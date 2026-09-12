@@ -1,0 +1,69 @@
+.card {
+  border: 1px solid var(--border-strong);
+  background: var(--surface-inset);
+  padding: 16px;
+  margin: 12px 0;
+}
+
+.heading {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: var(--track-caps);
+  color: var(--text-muted);
+  margin: 0 0 16px;
+}
+
+.done {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  border-left: 2px solid var(--border-mid);
+  padding-left: 10px;
+  margin: 12px 0;
+}
+
+.link {
+  color: var(--accent);
+}
+
+.error {
+  font-size: var(--text-sm);
+  color: var(--danger);
+  margin: 0 0 12px;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.dismiss {
+  padding: 10px 16px;
+  background: transparent;
+  border: 1px solid var(--border-mid);
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: var(--track-caps);
+  min-height: 44px;
+}
+.dismiss:hover {
+  background: var(--paper-white);
+}
+
+.create {
+  padding: 10px 20px;
+  background: var(--accent);
+  color: var(--paper-white);
+  border: none;
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: var(--track-caps);
+  min-height: 44px;
+}
+.create:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.create:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
