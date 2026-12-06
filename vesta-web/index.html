@@ -10,7 +10,7 @@
       // wrong theme. The prototype is light-by-default; an explicit stored
       // "dark" is honoured, absence means light (see src/theme).
       try {
-        var t = localStorage.getItem('kenny-theme')
+        var t = localStorage.getItem('vesta-theme') || localStorage.getItem('kenny-theme')
         if (t === 'dark' || t === 'light') {
           document.documentElement.setAttribute('data-theme', t)
         }

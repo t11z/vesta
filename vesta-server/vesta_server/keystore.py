@@ -47,7 +47,7 @@ from cryptography.hazmat.primitives.asymmetric.mldsa import (
 
 from .store import _configure_connection
 
-logger = logging.getLogger("kenny.keystore")
+logger = logging.getLogger("vesta.keystore")
 
 # Domain-separation label for the mutual-auth transcript (ADR-0022). Must stay
 # byte-identical to the Rust agent and the golden vectors.

@@ -76,7 +76,7 @@ HEARTBEAT_TIMEOUT_SECS = 3 * HEARTBEAT_SECS
 #: The agent treats any close as "reconnect with backoff".
 HEARTBEAT_CLOSE_CODE = 4408
 
-logger = logging.getLogger("kenny.tunnel")
+logger = logging.getLogger("vesta.tunnel")
 
 # Bound inbound frames so a compromised/malicious agent cannot exhaust server
 # memory/disk (CWE-400/770). Two limits, because the DoS surface differs by frame
@@ -250,7 +250,7 @@ class AgentTunnel:
                     source="server",
                     at=datetime.now(timezone.utc).isoformat(),
                     level="warn",
-                    target="kenny.policy",
+                    target="vesta.policy",
                     message=f"blocked {tool}: {reason}",
                     agent_id=agent_id,
                     fields={"tool": tool, "reason": reason},

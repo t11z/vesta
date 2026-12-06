@@ -293,7 +293,7 @@ def test_events_created_before_ticket_id_gain_the_column_and_keep_their_rows(tmp
     con.execute(
         "INSERT INTO events (at, agent_id, source, level, kind, target, message, fields) "
         "VALUES ('2026-08-01T00:00:00Z', 'OLD-PC', 'server', 'warn', 'alert', "
-        "'kenny.alert', 'OLD-PC: disk is filling up\nC: 91% used', '{\"priority\": \"high\"}')"
+        "'vesta.alert', 'OLD-PC: disk is filling up\nC: 91% used', '{\"priority\": \"high\"}')"
     )
     con.commit()
     assert "ticket_id" not in {r[1] for r in con.execute("PRAGMA table_info(events)")}

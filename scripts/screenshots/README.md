@@ -169,7 +169,7 @@ that nothing outranks it, and runs in CI with the rest of the frontend suite.
 This one resolves inheritance, specificity and load order in a real browser.
 
 It opens the Ask Kenny drawer on every route (through the same
-`kenny:ask-kenny-open` event the app uses), because that is the field it was
+`vesta:ask-vesta-open` event the app uses), because that is the field it was
 written for. Controls inside modals that are not open are not in the DOM and
 are not measured — the rule under test is a selector on element types and knows
 nothing about modals, so the rendered surface is evidence about all of them,

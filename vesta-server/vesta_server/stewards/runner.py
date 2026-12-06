@@ -175,7 +175,7 @@ EvidenceProvider = Callable[[], Awaitable[Iterable[str]]]
 #: May be a coroutine function.
 Precondition = Callable[[str | None, Mapping[str, Any]], "Awaitable[str | None] | str | None"]
 
-logger = logging.getLogger("kenny.stewards")
+logger = logging.getLogger("vesta.stewards")
 
 #: The catalog id of the steward that runs on a newly created ticket.
 TRIAGE_STEWARD_ID = "triage"

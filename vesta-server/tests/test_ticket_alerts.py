@@ -27,7 +27,7 @@ RECOVERED = {
 
 @pytest.fixture
 async def kit(tmp_path):
-    db = str(tmp_path / "kenny.sqlite")
+    db = str(tmp_path / "vesta.sqlite")
     store, events, state, tickets = (
         TelemetryStore(db),
         EventStore(db),

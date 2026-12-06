@@ -117,8 +117,8 @@ export default function Shell() {
     function onOpenRequest() {
       setChatOpen(true)
     }
-    window.addEventListener('kenny:ask-kenny-open', onOpenRequest)
-    return () => window.removeEventListener('kenny:ask-kenny-open', onOpenRequest)
+    window.addEventListener('vesta:ask-vesta-open', onOpenRequest)
+    return () => window.removeEventListener('vesta:ask-vesta-open', onOpenRequest)
   }, [])
 
   return (

@@ -15,27 +15,27 @@ afterEach(() => vi.restoreAllMocks())
 describe('LogLine', () => {
   it('renders a line that fits as plain text', () => {
     stubWidths(200, 400)
-    render(<LogLine what="kenny.tunnel" message={MESSAGE} />)
+    render(<LogLine what="vesta.tunnel" message={MESSAGE} />)
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('opens the full text in a popover when the line is cut off', () => {
     stubWidths(900, 400)
-    render(<LogLine what="kenny.tunnel" message={MESSAGE} />)
+    render(<LogLine what="vesta.tunnel" message={MESSAGE} />)
     const line = screen.getByRole('button')
     expect(line).toHaveAttribute('aria-expanded', 'false')
 
     fireEvent.click(line)
 
     const popover = screen.getByRole('dialog', { name: 'Full log line' })
-    expect(popover).toHaveTextContent(`kenny.tunnel ${MESSAGE}`)
+    expect(popover).toHaveTextContent(`vesta.tunnel ${MESSAGE}`)
     expect(popover).toHaveFocus()
     expect(line).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('closes on Escape and returns focus to the line', () => {
     stubWidths(900, 400)
-    render(<LogLine what="kenny.tunnel" message={MESSAGE} />)
+    render(<LogLine what="vesta.tunnel" message={MESSAGE} />)
     const line = screen.getByRole('button')
     fireEvent.keyDown(line, { key: 'Enter' })
     expect(screen.getByRole('dialog')).toBeInTheDocument()
@@ -48,7 +48,7 @@ describe('LogLine', () => {
 
   it('closes on a click outside but not on one inside the popover', () => {
     stubWidths(900, 400)
-    render(<LogLine what="kenny.tunnel" message={MESSAGE} />)
+    render(<LogLine what="vesta.tunnel" message={MESSAGE} />)
     fireEvent.click(screen.getByRole('button'))
 
     fireEvent.pointerDown(screen.getByRole('dialog'))

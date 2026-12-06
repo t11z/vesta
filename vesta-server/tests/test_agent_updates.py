@@ -38,9 +38,9 @@ SHA = hashlib.sha256(BINARY).hexdigest()
 def staged(tmp_path, monkeypatch):
     """Stage a Windows binary tagged 2.7.0 and no Linux one."""
 
-    p = tmp_path / "kenny-agent.exe"
+    p = tmp_path / "vesta-agent.exe"
     p.write_bytes(BINARY)
-    (tmp_path / "kenny-agent.exe.version").write_text("2.7.0")
+    (tmp_path / "vesta-agent.exe.version").write_text("2.7.0")
     monkeypatch.setenv("VESTA_AGENT_BINARY", str(p))
     monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
     monkeypatch.delenv("VESTA_AGENT_BINARY_LINUX", raising=False)

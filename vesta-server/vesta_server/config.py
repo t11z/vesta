@@ -52,7 +52,7 @@ from .logging_config import apply_log_level
 from .policy import SHELL_MODES
 from .store import WEBFILTER_HISTORY_MODES
 
-logger = logging.getLogger("kenny.config")
+logger = logging.getLogger("vesta.config")
 
 # Canonical boolean spellings (case-insensitive). Empty string counts as false.
 _BOOL_TRUE = {"1", "true", "yes", "on"}
@@ -532,7 +532,7 @@ _SPECS: list[SettingSpec] = [
     _spec("VESTA_PUBLIC_URL", ENV_GROUP, "str", "",
           "Public base URL", lifecycle="env_only",
           help="External base URL used to build agent download links."),
-    _spec("VESTA_DB_PATH", ENV_GROUP, "str", "kenny.sqlite",
+    _spec("VESTA_DB_PATH", ENV_GROUP, "str", "vesta.sqlite",
           "Database path", lifecycle="env_only"),
     _spec("VESTA_TLS", ENV_GROUP, "bool", "0",
           "TLS-terminated deployment", lifecycle="env_only",

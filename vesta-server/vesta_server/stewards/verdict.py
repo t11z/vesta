@@ -46,7 +46,7 @@ from ..toolloop import STEWARD_VERDICT_TOOL, STEWARD_VERDICTS, ToolExecutor
 from ..tools import redact_audit_args
 from ..tunnel import ToolError
 
-logger = logging.getLogger("kenny.stewards.verdict")
+logger = logging.getLogger("vesta.stewards.verdict")
 
 __all__ = ["TICKET_VERDICTS", "StewardVerdictService", "dedup_key", "register"]
 

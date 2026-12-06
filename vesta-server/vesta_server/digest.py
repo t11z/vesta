@@ -37,7 +37,7 @@ from .registry import AgentRegistry
 from .store import EventStore, HardwareHistoryStore, TelemetryStore
 from .trends import DISK_FULL_KPI_DAYS, battery_trend, disk_forecast
 
-logger = logging.getLogger("kenny.digest")
+logger = logging.getLogger("vesta.digest")
 
 # Which section a hardware forecast's device belongs to, so a host link opens
 # where the forecast's evidence is.

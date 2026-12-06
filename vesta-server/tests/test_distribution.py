@@ -21,7 +21,7 @@ LINUX_BYTES = b"\x7fELF fake kenny-agent linux payload"
 
 @pytest.fixture
 def binary(tmp_path, monkeypatch):
-    p = tmp_path / "kenny-agent.exe"
+    p = tmp_path / "vesta-agent.exe"
     p.write_bytes(BINARY_BYTES)
     monkeypatch.setenv("VESTA_AGENT_BINARY", str(p))
     monkeypatch.setenv("VESTA_PUBLIC_URL", "https://kenny.example.com")
@@ -222,7 +222,7 @@ def test_agent_binary_status_manual(tmp_path, binary):
 
 @pytest.fixture
 def linux_binary(tmp_path, monkeypatch):
-    p = tmp_path / "kenny-agent-linux"
+    p = tmp_path / "vesta-agent-linux"
     p.write_bytes(LINUX_BYTES)
     monkeypatch.setenv("VESTA_AGENT_BINARY_LINUX", str(p))
     monkeypatch.setenv("VESTA_PUBLIC_URL", "https://kenny.example.com")
@@ -304,7 +304,7 @@ def test_agent_binary_path_per_os_arch(tmp_path, monkeypatch):
     monkeypatch.delenv("VESTA_AGENT_BINARY_LINUX", raising=False)
     monkeypatch.delenv("VESTA_AGENT_BINARY_LINUX_AARCH64", raising=False)
     monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
-    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "vesta.sqlite"))
     assert agent_binary_path() is None
     assert agent_binary_path("linux", "x86_64") is None
 
@@ -559,11 +559,11 @@ def test_agent_binary_status_targets_reflect_per_arch_availability(tmp_path, mon
 def test_agent_binary_path_dev_resolves_channel_cache(tmp_path, monkeypatch):
     monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
     monkeypatch.delenv("VESTA_AGENT_BINARY_CACHE", raising=False)
-    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "vesta.sqlite"))
     # nothing cached yet
     assert agent_binary_path(channel="dev") is None
 
-    dev_cache = tmp_path / "kenny-agent-dev.exe"
+    dev_cache = tmp_path / "vesta-agent-dev.exe"
     dev_cache.write_bytes(LINUX_BYTES)
     assert agent_binary_path(channel="dev") == str(dev_cache)
     # stable path is unaffected by the dev cache existing
@@ -574,7 +574,7 @@ def test_agent_binary_path_dev_ignores_stable_manual_override(tmp_path, monkeypa
     """Dev has no manual-placement env in this iteration; VESTA_AGENT_BINARY
     (stable's override) must never leak into the dev resolution."""
 
-    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "vesta.sqlite"))
     manual = tmp_path / "manual.exe"
     manual.write_bytes(BINARY_BYTES)
     monkeypatch.setenv("VESTA_AGENT_BINARY", str(manual))
@@ -583,7 +583,7 @@ def test_agent_binary_path_dev_ignores_stable_manual_override(tmp_path, monkeypa
     # ...but dev does not, even though nothing is cached at the dev path
     assert agent_binary_path(channel="dev") is None
 
-    dev_cache = tmp_path / "kenny-agent-dev.exe"
+    dev_cache = tmp_path / "vesta-agent-dev.exe"
     dev_cache.write_bytes(LINUX_BYTES)
     assert agent_binary_path(channel="dev") == str(dev_cache)
 
@@ -591,9 +591,9 @@ def test_agent_binary_path_dev_ignores_stable_manual_override(tmp_path, monkeypa
 def test_agent_binary_path_dev_linux_per_arch(tmp_path, monkeypatch):
     monkeypatch.delenv("VESTA_AGENT_BINARY_LINUX", raising=False)
     monkeypatch.delenv("VESTA_AGENT_BINARY_LINUX_AARCH64", raising=False)
-    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "vesta.sqlite"))
     assert agent_binary_path("linux", "x86_64", "dev") is None
-    dev_lx = tmp_path / "kenny-agent-linux-x86_64-dev"
+    dev_lx = tmp_path / "vesta-agent-linux-x86_64-dev"
     dev_lx.write_bytes(LINUX_BYTES)
     assert agent_binary_path("linux", "x86_64", "dev") == str(dev_lx)
     # the stable linux cache is a distinct path, unaffected
@@ -604,7 +604,7 @@ def test_agent_binary_status_dev_sibling_in_status_route(tmp_path, monkeypatch):
     monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
     monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
     monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "dist.sqlite"))
-    dev_cache = tmp_path / "kenny-agent-dev.exe"
+    dev_cache = tmp_path / "vesta-agent-dev.exe"
     dev_cache.write_bytes(BINARY_BYTES)
     app = _app(tmp_path)
     with TestClient(app) as c:
@@ -634,7 +634,7 @@ def test_trigger_update_uses_agent_desired_channel(tmp_path, monkeypatch):
     monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
     monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "dist3.sqlite"))
     # Only a dev binary is configured (no stable one at all).
-    dev_cache = tmp_path / "kenny-agent-dev.exe"
+    dev_cache = tmp_path / "vesta-agent-dev.exe"
     dev_cache.write_bytes(BINARY_BYTES)
     app = _app(tmp_path)
     reg = app.state.registry
@@ -689,7 +689,7 @@ def test_cache_served_when_no_explicit_binary(tmp_path, monkeypatch):
 
     monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
     monkeypatch.setenv("VESTA_PUBLIC_URL", "https://kenny.example.com")
-    cache = tmp_path / "kenny-agent.exe"
+    cache = tmp_path / "vesta-agent.exe"
     cache.write_bytes(BINARY_BYTES)
     monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(cache))
     app = _app(tmp_path)
@@ -704,7 +704,7 @@ def test_explicit_binary_wins_over_cache(tmp_path, monkeypatch):
     """VESTA_AGENT_BINARY takes precedence over the GitHub cache."""
 
     monkeypatch.setenv("VESTA_PUBLIC_URL", "https://kenny.example.com")
-    cache = tmp_path / "kenny-agent.exe"
+    cache = tmp_path / "vesta-agent.exe"
     cache.write_bytes(b"CACHED BYTES")
     monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(cache))
     explicit = tmp_path / "manual.exe"

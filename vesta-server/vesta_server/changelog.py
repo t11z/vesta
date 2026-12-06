@@ -28,7 +28,7 @@ import httpx
 
 from . import agent_release
 
-logger = logging.getLogger("kenny.changelog")
+logger = logging.getLogger("vesta.changelog")
 
 CACHE_TTL_S = 300.0
 FETCH_TIMEOUT_S = 10.0

@@ -34,14 +34,15 @@ from .backup_targets import BackupDestination, LocalDestination, build_destinati
 from .config import CATALOG
 from .store import BackupTargetStore, _configure_connection
 
-logger = logging.getLogger("kenny.backup")
+logger = logging.getLogger("vesta.backup")
 
 DEFAULT_RETENTION = 7
 
 # Backup file names are generated exclusively by ``create()`` in this exact
 # shape; every public method taking a ``name`` validates against this pattern
 # as a defense against path traversal once this is wired to HTTP routes.
-_NAME_RE = re.compile(r"^kenny-backup-\d{8}T\d{6}Z\.sqlite$")
+# ``kenny-`` is the pre-rename prefix (ADR-0077): those backups stay listable and restorable.
+_NAME_RE = re.compile(r"^(?:vesta|kenny)-backup-\d{8}T\d{6}Z\.sqlite$")
 
 
 def _validate_name(name: str) -> None:
@@ -175,7 +176,7 @@ class BackupManager:
     async def create(self, trigger: str) -> dict[str, Any]:
         """Create a fresh consistent snapshot and push it to every active target."""
 
-        name = f"kenny-backup-{_utc_basic_now()}.sqlite"
+        name = f"vesta-backup-{_utc_basic_now()}.sqlite"
         os.makedirs(self.backup_dir, exist_ok=True)
         fd, staging_path = tempfile.mkstemp(dir=self.backup_dir, suffix=".tmp")
         os.close(fd)
@@ -371,7 +372,7 @@ def apply_pending_restore(db_path: str) -> str | None:
     if not os.path.exists(marker_path):
         return None
 
-    logger_ = logging.getLogger("kenny.backup")
+    logger_ = logging.getLogger("vesta.backup")
     try:
         with open(marker_path, encoding="utf-8") as fh:
             lines = [line.rstrip("\n") for line in fh.readlines()]

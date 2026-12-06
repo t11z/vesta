@@ -205,7 +205,7 @@ class World:
 
 @pytest.fixture
 async def world(tmp_path):
-    w = World(str(tmp_path / "kenny.sqlite"))
+    w = World(str(tmp_path / "vesta.sqlite"))
     await w.setup()
     yield w
     await w.close()

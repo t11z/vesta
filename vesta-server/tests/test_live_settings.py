@@ -240,7 +240,7 @@ async def test_prune_keeps_as_many_backups_as_the_retention_setting_says(
 ) -> None:
     stamps = (f"20260101T0000{n:02d}Z" for n in itertools.count())
     monkeypatch.setattr(backup_mod, "_utc_basic_now", lambda: next(stamps))
-    db_path = str(tmp_path / "kenny.sqlite")
+    db_path = str(tmp_path / "vesta.sqlite")
     telemetry = TelemetryStore(db_path=db_path)
     await telemetry.connect()
     await telemetry.close()

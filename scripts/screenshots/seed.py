@@ -26,7 +26,7 @@ personal access token already configured, rather than the legacy shared
 principal with no user row (``is_shared_token: true``), which would make
 ``profile.png`` show the empty "no editable account" state instead of the real
 password/2FA/PAT rows the Profile page actually has. ``capture.py`` uses the
-returned session id as the ``kenny_op`` cookie for the whole run.
+returned session id as the ``vesta_op`` cookie for the whole run.
 
 It also seeds a handful of demo **tickets** (``TicketService``, no Discord
 gateway involved) so the Tickets tab has a real list and one ticket shows a
@@ -328,7 +328,7 @@ async def _seed_activity(event_store: Any, base: datetime) -> None:
             level=level,
             agent_id=agent,
             message=message,
-            target=f"kenny.{source}",
+            target=f"vesta.{source}",
         )
 
 

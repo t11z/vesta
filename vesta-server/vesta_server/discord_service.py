@@ -96,7 +96,7 @@ __all__ = [
     "envelope",
 ]
 
-logger = logging.getLogger("kenny.discord")
+logger = logging.getLogger("vesta.discord")
 
 _MAX_TITLE_CHARS = 80
 

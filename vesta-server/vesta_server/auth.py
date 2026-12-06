@@ -40,9 +40,9 @@ if TYPE_CHECKING:
     from .registry import AgentRegistry
     from .userstore import UserStore
 
-logger = logging.getLogger("kenny.auth")
+logger = logging.getLogger("vesta.auth")
 
-COOKIE_NAME = "kenny_op"
+COOKIE_NAME = "vesta_op"
 _DEV_OPERATOR_TOKEN = "dev-operator-token"
 
 

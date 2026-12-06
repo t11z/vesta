@@ -12,9 +12,9 @@ from vesta_server.store import SettingsStore
 
 
 def test_a_legacy_variable_is_read_under_its_new_name() -> None:
-    env = {"KENNY_DB_PATH": "/data/kenny.sqlite"}
+    env = {"KENNY_DB_PATH": "/data/vesta.sqlite"}
     notices = env_compat.adopt_legacy_env(env)
-    assert env["VESTA_DB_PATH"] == "/data/kenny.sqlite"
+    assert env["VESTA_DB_PATH"] == "/data/vesta.sqlite"
     assert [lvl for lvl, _ in notices] == [logging.WARNING]
     assert "set VESTA_DB_PATH instead" in notices[0][1]
 

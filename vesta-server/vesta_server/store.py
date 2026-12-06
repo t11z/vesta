@@ -3,7 +3,7 @@
 Persists pushed snapshots with ~30-day retention. Provides a ``latest``
 accessor (most recent snapshot per agent), a ``history`` accessor (time series
 for the drill-down trend), and a ``prune`` retention helper. The DB path is
-configurable; the default ``kenny.sqlite`` is gitignored.
+configurable; the default ``vesta.sqlite`` is gitignored.
 
 See ADR 0007 for the push-model + SQLite rationale.
 """
@@ -21,7 +21,30 @@ from typing import Any, AsyncIterator, Callable, Mapping
 
 import aiosqlite
 
-DEFAULT_DB_PATH = "kenny.sqlite"
+DEFAULT_DB_PATH = "vesta.sqlite"
+#: The database's file name before the rename (ADR-0077).
+LEGACY_DB_NAME = "kenny.sqlite"
+
+
+def adopt_legacy_db(db_path: str) -> bool:
+    """Rename a pre-rename ``kenny.sqlite`` next to ``db_path`` to ``vesta.sqlite``.
+
+    Only when ``db_path`` is a ``vesta.sqlite`` that does not exist yet and a
+    ``kenny.sqlite`` sits beside it; the ``-wal``/``-shm`` companions move with it
+    so no committed transaction is left behind. Must run before any connection
+    opens the database. Returns whether anything moved.
+    """
+
+    if os.path.basename(db_path) != "vesta.sqlite" or os.path.exists(db_path):
+        return False
+    legacy = os.path.join(os.path.dirname(db_path), LEGACY_DB_NAME)
+    if not os.path.exists(legacy):
+        return False
+    for suffix in ("-wal", "-shm", ""):
+        if os.path.exists(legacy + suffix):
+            os.replace(legacy + suffix, db_path + suffix)
+    return True
+
 RETENTION_DAYS = 30
 # TelemetryStore's own default (ADR-0051), deliberately its own constant and
 # not a reuse of RETENTION_DAYS above: VESTA_TELEMETRY_RETENTION_DAYS's catalog
@@ -1352,7 +1375,7 @@ class EventStore:
         async with write_lock():
             cur = await self._conn.execute(
                 "INSERT INTO events (at, agent_id, source, level, kind, target, message, fields) "
-                "VALUES (?, ?, 'server', ?, 'alert', 'kenny.alert', ?, ?)",
+                "VALUES (?, ?, 'server', ?, 'alert', 'vesta.alert', ?, ?)",
                 (
                     at,
                     agent_id,

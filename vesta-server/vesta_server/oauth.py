@@ -42,7 +42,7 @@ from starlette.routing import Route
 from .auth import COOKIE_NAME, _PAGE_STYLE
 from .urls import mcp_resource_url, public_base_url
 
-logger = logging.getLogger("kenny.oauth")
+logger = logging.getLogger("vesta.oauth")
 
 #: Nominal scope advertised/accepted; vesta derives authority from the account,
 #: not from OAuth scopes, so this is informational.

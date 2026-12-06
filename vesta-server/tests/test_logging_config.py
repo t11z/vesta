@@ -39,7 +39,7 @@ def test_configure_logging_idempotent(monkeypatch) -> None:
 def test_store_log_handler_enqueues() -> None:
     handler = StoreLogHandler()
     record = logging.LogRecord(
-        name="kenny.tunnel",
+        name="vesta.tunnel",
         level=logging.INFO,
         pathname=__file__,
         lineno=1,
@@ -50,7 +50,7 @@ def test_store_log_handler_enqueues() -> None:
     handler.emit(record)
     payload = handler.queue.get_nowait()
     assert payload["level"] == "info"
-    assert payload["target"] == "kenny.tunnel"
+    assert payload["target"] == "vesta.tunnel"
     assert payload["message"] == "agent dev connected"
     assert "at" in payload
 
@@ -58,7 +58,7 @@ def test_store_log_handler_enqueues() -> None:
 def test_store_log_handler_skips_drain_logger() -> None:
     handler = StoreLogHandler()
     record = logging.LogRecord(
-        name="kenny.events.drain",
+        name="vesta.events.drain",
         level=logging.ERROR,
         pathname=__file__,
         lineno=1,
@@ -74,7 +74,7 @@ def test_store_log_handler_drops_when_full() -> None:
     handler = StoreLogHandler(maxsize=1)
     handler.queue.put_nowait({"filler": True})
     record = logging.LogRecord(
-        name="kenny.tunnel",
+        name="vesta.tunnel",
         level=logging.INFO,
         pathname=__file__,
         lineno=1,
@@ -96,7 +96,7 @@ async def test_drain_log_queue_persists(tmp_path) -> None:
             {
                 "at": "2026-06-04T18:00:01Z",
                 "level": "info",
-                "target": "kenny.tunnel",
+                "target": "vesta.tunnel",
                 "message": "agent dev connected",
             }
         )

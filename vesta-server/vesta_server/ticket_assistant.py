@@ -95,7 +95,7 @@ __all__ = [
     "redacted_payloads",
 ]
 
-logger = logging.getLogger("kenny.tickets.assistant")
+logger = logging.getLogger("vesta.tickets.assistant")
 
 #: Never offered on this surface, whatever the profile says. ``select_agent``'s
 #: only job is to change which machine the conversation acts on — precisely the

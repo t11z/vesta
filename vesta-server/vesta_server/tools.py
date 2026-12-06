@@ -50,7 +50,7 @@ from .webfilter import (
     validate_categories,
 )
 
-logger = logging.getLogger("kenny.tools")
+logger = logging.getLogger("vesta.tools")
 
 # OS-scoped capability tools: name -> the agent OS values that can serve it.
 # Enforced in ``make_forwarder`` so a wrong-OS call is refused with an actionable
@@ -649,7 +649,7 @@ def register_tools(
 
     # -- forwarding capability tools --------------------------------------
 
-    forward_logger = logging.getLogger("kenny.tools")
+    forward_logger = logging.getLogger("vesta.tools")
 
     def make_forwarder(tool_name: str):
         required_os = _OS_SCOPED_TOOLS.get(tool_name)

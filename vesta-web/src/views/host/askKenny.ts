@@ -1,6 +1,6 @@
 import { chatStore } from '../../chat/chatStore'
 
-export const ASK_KENNY_OPEN_EVENT = 'kenny:ask-kenny-open'
+export const ASK_KENNY_OPEN_EVENT = 'vesta:ask-vesta-open'
 
 /**
  * Hands a remediation prompt to the Ask Vesta chat drawer — what the section

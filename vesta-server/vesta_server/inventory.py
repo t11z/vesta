@@ -13,7 +13,7 @@ from __future__ import annotations
 import logging
 import os
 
-logger = logging.getLogger("kenny.inventory")
+logger = logging.getLogger("vesta.inventory")
 
 
 def seeded_in_env(agent_id: str) -> bool:

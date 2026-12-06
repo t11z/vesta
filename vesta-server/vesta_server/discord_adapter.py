@@ -29,7 +29,7 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any, AsyncIterator, Protocol, runtime_checkable
 
-logger = logging.getLogger("kenny.discord_adapter")
+logger = logging.getLogger("vesta.discord_adapter")
 
 # ---------------------------------------------------------------------------
 # Inbound event dataclasses (frozen)

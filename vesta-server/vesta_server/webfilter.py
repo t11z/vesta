@@ -64,7 +64,7 @@ from .store import (
     WebFilterStore,
 )
 
-logger = logging.getLogger("kenny.webfilter")
+logger = logging.getLogger("vesta.webfilter")
 
 # --- domain normalization / matching ------------------------------------------
 

@@ -11,7 +11,7 @@ flowchart TB
     Proxy["TLS proxy (Caddy)<br/>:443 https/wss"]
     subgraph Compose["docker compose"]
       Srv["vesta-server :8000"]
-      Vol[("volume: /data<br/>kenny.sqlite")]
+      Vol[("volume: /data<br/>vesta.sqlite")]
     end
     Proxy --> Srv
     Srv --- Vol
@@ -40,7 +40,7 @@ ANTHROPIC_API_KEY="sk-ant-..." \
 docker compose up --build -d
 ```
 
-The server is now on `http://localhost:8000` (data persists on the `kenny-data` volume). Open `/`
+The server is now on `http://localhost:8000` (data persists on the `vesta-data` volume). Open `/`
 and complete **first-run setup**: the first account you create becomes the **superuser**
 (ADR-0033). From there a superuser manages accounts under **Admin → Users**
 (roles `superuser` / `operator` / `user`, per-user host scope, and personal access tokens).
@@ -99,10 +99,10 @@ it is used with this one.
 | `VESTA_AGENT_BINARY_LINUX_AARCH64` | server | — | As above for **Linux `aarch64`** (Raspberry Pi / ARM NAS). |
 | `VESTA_GITHUB_TOKEN` | server | — | Token for polling a **private** `vesta-server` package on GHCR (ADR-0040). The agent binary and the changelog are read from GitHub anonymously (ADR-0057) and ignore it. |
 | `VESTA_GITHUB_REPO` | server | `t11z/vesta` | Repo to fetch the agent binary release from. |
-| `VESTA_AGENT_BINARY_CACHE` | server | `<dir of VESTA_DB_PATH>/kenny-agent.exe` | Where the auto-fetched binary is cached (the `/data` volume in the container). |
+| `VESTA_AGENT_BINARY_CACHE` | server | `<dir of VESTA_DB_PATH>/vesta-agent.exe` | Where the auto-fetched binary is cached (the `/data` volume in the container). |
 | `VESTA_AGENT_VERSION` | server | `0.2.0` | **Fallback** version label only — the GitHub release tag of the fetched binary leads (ADR-0015). Used when no tag is known (e.g. a manually-placed binary without a `.version` sidecar). |
 | `VESTA_HOST` / `VESTA_PORT` | server | `127.0.0.1` / `8000` | Bind address (container sets `0.0.0.0`). |
-| `VESTA_DB_PATH` | server | `kenny.sqlite` | SQLite store (snapshots, events, tokens, keys, chat, web filter — one file). Container: `/data/kenny.sqlite`. |
+| `VESTA_DB_PATH` | server | `vesta.sqlite` | SQLite store (snapshots, events, tokens, keys, chat, web filter — one file). Container: `/data/vesta.sqlite`. |
 | `VESTA_TELEMETRY_RETENTION_DAYS` | server | `30` | How long raw telemetry snapshots are kept (ADR-0051). Also editable in Admin → System. Snapshots dominate this database's size (~90 KB/row); lowering this is the main lever on disk usage. A decrease prunes on the next alert cycle (~60s); `DELETE` frees space for reuse but does not shrink the file — restore from a backup or `VACUUM` offline to reclaim disk. |
 | `VESTA_HW_HISTORY_RETENTION_DAYS` | server | `730` | How long the compact per-device daily hardware metrics are kept (ADR-0070): disk wear and error counters, GPU link width, fan speed per duty band and hardware-error counts, rolled up from the snapshots once a day. The wear-out, counter and fan-drift forecasts are fitted on them, so a short window hides slow trends. Minimum `30`; a few kilobytes per host per month. Also editable in Admin → System; a decrease prunes on the next alert cycle. |
 | `VESTA_SQLITE_BUSY_TIMEOUT_MS` | server | `20000` | How long a write waits for a contended SQLite lock before raising "database is locked" (ADR-0051). Read once at process start; not editable at runtime. |
@@ -290,7 +290,7 @@ public URL:
 # compose.yaml (server service) — excerpt
 environment:
   VESTA_PUBLIC_URL: https://kenny.example.com
-  VESTA_AGENT_BINARY: /data/kenny-agent.exe   # mount/copy the release artifact here
+  VESTA_AGENT_BINARY: /data/vesta-agent.exe   # mount/copy the release artifact here
   VESTA_AGENT_VERSION: "0.2.0"
 ```
 
@@ -309,8 +309,8 @@ install command instead of a ZIP (see
 
 ```yaml
 environment:
-  VESTA_AGENT_BINARY_LINUX: /data/kenny-agent-linux-x86_64          # static musl x86_64
-  VESTA_AGENT_BINARY_LINUX_AARCH64: /data/kenny-agent-linux-aarch64 # optional, Raspberry Pi / ARM NAS
+  VESTA_AGENT_BINARY_LINUX: /data/vesta-agent-linux-x86_64          # static musl x86_64
+  VESTA_AGENT_BINARY_LINUX_AARCH64: /data/vesta-agent-linux-aarch64 # optional, Raspberry Pi / ARM NAS
 ```
 
 ### Auto-fetch from GitHub (no manual binary placement)
@@ -447,7 +447,7 @@ flowchart LR
   RP --> RW["release.yml"]
   Tag["manual git tag v*"] --> RW
   RW --> Img["server image →<br/>ghcr.io/&lt;owner&gt;/vesta-server:&lt;tag&gt;"]
-  RW --> Exe["kenny-agent.exe<br/>(windows-latest)"]
+  RW --> Exe["vesta-agent.exe<br/>(windows-latest)"]
   RW --> Lnx["kenny-agent musl<br/>(x86_64 + aarch64)"]
   Exe --> Sha["+ SHA256"]
   Exe --> Sign["+ Authenticode<br/>(if cert secret set)"]
@@ -500,7 +500,7 @@ carries no verifiable publisher identity. The Windows build already carries PE i
 is wired but off by default:
 
 - Set the `WINDOWS_CERT_BASE64` (base64 of the signing cert) and `WINDOWS_CERT_PASSWORD` repo
-  secrets; `release.yml` then Authenticode-signs `kenny-agent.exe` with a timestamp. The server
+  secrets; `release.yml` then Authenticode-signs `vesta-agent.exe` with a timestamp. The server
   ships the exe **unmodified** (ADR-0030/0012), so the signature survives distribution and
   self-update.
 - Use a real **OV or EV** code-signing certificate whose subject matches the VERSIONINFO
@@ -513,11 +513,13 @@ is wired but off by default:
 
 ## Persistence, backups, upgrades
 
-- **Data**: the SQLite telemetry store lives on the `kenny-data` volume (`/data`). Telemetry
+- **Data**: the SQLite store `vesta.sqlite` lives on the `vesta-data` volume (`/data`). A server
+  that finds no `vesta.sqlite` but a `kenny.sqlite` beside it renames it (with its `-wal`/`-shm`
+  files) on start; backups named `kenny-backup-*` stay listable and restorable. Telemetry
   snapshots auto-prune after ~30 days.
 - **Backups**: vesta has a built-in backup manager ([ADR-0039](adr/0039-server-database-backup-and-restore.md),
   dashboard **Admin → Backup** section, superuser only) — do **not** point an external
-  sync/backup tool at `kenny.sqlite` directly; syncing the *live* WAL file causes lock
+  sync/backup tool at `vesta.sqlite` directly; syncing the *live* WAL file causes lock
   contention. Instead, on a schedule (`VESTA_BACKUP_INTERVAL_SECS`, default 6 h) or on
   demand, it writes a consistent `VACUUM INTO` snapshot to `<VESTA_DB_PATH dir>/backups/` —
   this directory holds only finished, static files and is what you should point
@@ -532,21 +534,22 @@ is wired but off by default:
   **Admin → Updates** section to roll a pinned version out to every agent, on both
   Windows and Linux (ADR-0034, ADR-0040).
 
-### Moving an installation from vesta-server to vesta-server
+### Moving an installation from kenny-server to vesta-server
 
 The server image is `ghcr.io/t11z/vesta-server` (ADR-0077). An installation that still runs
-`ghcr.io/nullthrone/vesta-server` keeps working and keeps handing out new agents, but it never
+`ghcr.io/nullthrone/kenny-server` keeps working and keeps handing out new agents, but it never
 reports a newer server version, because nothing is published to the old package any more. To
 move it:
 
 1. In `compose.yaml` (or wherever the image is set), change `image:` to
    `ghcr.io/t11z/vesta-server:<tag>`.
 2. Remove `KENNY_SERVER_IMAGE_REF`/`VESTA_SERVER_IMAGE_REF` and `KENNY_GITHUB_REPO`/`VESTA_GITHUB_REPO`
-   from the environment if they name the old location (`ghcr.io/nullthrone/vesta-server`, `nullthrone/kenny`); the defaults point at
+   from the environment if they name the old location (`ghcr.io/nullthrone/kenny-server`, `nullthrone/kenny`); the defaults point at
    the new one.
 3. `docker compose pull && docker compose up -d`.
 
-Nothing else has to change: the data volume, enrolled agents and their keys carry over as they are,
+Keep the volume your compose file already mounts at `/data` (the template now calls it
+`vesta-data`; renaming a volume detaches its data). Nothing else has to change: the data volume, enrolled agents and their keys carry over as they are,
 and `KENNY_*` variables are still read (see [Environment variables](#environment-variables)).
 Agents need no step of their own.
 

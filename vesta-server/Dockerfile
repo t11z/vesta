@@ -42,7 +42,7 @@ ARG VESTA_SERVER_VERSION=""
 # Bind to all interfaces inside the container; persist the SQLite store on a volume.
 ENV VESTA_HOST=0.0.0.0 \
     VESTA_PORT=8000 \
-    VESTA_DB_PATH=/data/kenny.sqlite \
+    VESTA_DB_PATH=/data/vesta.sqlite \
     VESTA_SERVER_VERSION=${VESTA_SERVER_VERSION}
 
 EXPOSE 8000

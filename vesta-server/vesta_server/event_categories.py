@@ -90,7 +90,7 @@ __all__ = [
     "verdict_model_tag",
 ]
 
-logger = logging.getLogger("kenny.event_categories")
+logger = logging.getLogger("vesta.event_categories")
 
 # Bumped whenever the *question* we ask changes, independently of the model.
 # A verdict is a function of both, so both belong in the stored ``model`` tag

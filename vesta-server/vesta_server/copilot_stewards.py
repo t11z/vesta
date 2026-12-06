@@ -69,7 +69,7 @@ from .toolloop import (
 from .tool_classes import TOOL_CLASSES
 from .tunnel import ToolError
 
-logger = logging.getLogger("kenny.copilot.stewards")
+logger = logging.getLogger("vesta.copilot.stewards")
 
 #: Runs ``steward_run_list`` returns by default, and at most.
 DEFAULT_LIST_LIMIT = 10

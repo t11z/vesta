@@ -8,7 +8,7 @@
  * being handed state, because the durable record of a turn is the ticket's
  * own timeline, not anything the drawer holds.
  */
-export const TICKET_TURN_EVENT = 'kenny:ticket-turn'
+export const TICKET_TURN_EVENT = 'vesta:ticket-turn'
 
 export function announceTicketTurn(ticketId: string): void {
   window.dispatchEvent(new CustomEvent(TICKET_TURN_EVENT, { detail: { ticketId } }))

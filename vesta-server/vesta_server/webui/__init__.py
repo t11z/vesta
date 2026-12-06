@@ -83,7 +83,7 @@ from ..webfilter import (
 )
 from .authz import guard, principal_of, strip_audit_args, strip_audit_rows, visible_ids
 
-logger = logging.getLogger("kenny.webui")
+logger = logging.getLogger("vesta.webui")
 
 #: Span of the per-host availability strip in ``/api/fleet`` (hourly cells).
 _FLEET_AVAILABILITY_DAYS = 7

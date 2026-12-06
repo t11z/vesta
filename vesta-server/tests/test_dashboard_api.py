@@ -217,7 +217,7 @@ def test_events_endpoint_filters(tmp_path):
         )
         c.portal.call(
             partial(es.insert_log, source="server", at="2026-06-05T10:00:01Z",
-                    level="info", target="kenny.tunnel", message="example-pc connected")
+                    level="info", target="vesta.tunnel", message="example-pc connected")
         )
         c.portal.call(partial(es.insert_audit, agent_id="example-pc", tool="winget_update", ok=True))
 

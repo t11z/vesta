@@ -55,7 +55,7 @@ def token(monkeypatch):
 
 
 def test_fetch_success_verifies_and_caches(tmp_path, token):
-    dest = str(tmp_path / "kenny-agent.exe")
+    dest = str(tmp_path / "vesta-agent.exe")
     res = agent_release.fetch_latest_agent_binary(
         client_factory=_factory(_handler(_release_json())), dest=dest
     )
@@ -63,22 +63,22 @@ def test_fetch_success_verifies_and_caches(tmp_path, token):
     assert res.source == "github"
     assert res.version == "0.2.4"  # leading "v" stripped from the tag
     assert res.asset_name == ASSET_NAME
-    assert (tmp_path / "kenny-agent.exe").read_bytes() == EXE_BYTES
+    assert (tmp_path / "vesta-agent.exe").read_bytes() == EXE_BYTES
     assert res.sha256 == hashlib.sha256(EXE_BYTES).hexdigest()
     # the release tag is persisted next to the binary and leads the agent version
-    assert (tmp_path / "kenny-agent.exe.version").read_text() == "0.2.4"
+    assert (tmp_path / "vesta-agent.exe.version").read_text() == "0.2.4"
     assert agent_release.resolve_agent_version(dest) == "0.2.4"
 
 
 def test_fetch_sha256_mismatch_fails(tmp_path, token):
-    dest = str(tmp_path / "kenny-agent.exe")
+    dest = str(tmp_path / "vesta-agent.exe")
     bad = f"{'0' * 64}  {ASSET_NAME}"
     res = agent_release.fetch_latest_agent_binary(
         client_factory=_factory(_handler(_release_json(), sha_text=bad)), dest=dest
     )
     assert not res.ok
     assert "verification failed" in res.message
-    assert not (tmp_path / "kenny-agent.exe").exists()
+    assert not (tmp_path / "vesta-agent.exe").exists()
     # no leftover temp files
     assert list(tmp_path.glob("*.part")) == []
 
@@ -121,23 +121,23 @@ def test_fetch_no_matching_asset(tmp_path, token):
 
 
 def test_fetch_missing_sha_proceeds_with_warning(tmp_path, token):
-    dest = str(tmp_path / "kenny-agent.exe")
+    dest = str(tmp_path / "vesta-agent.exe")
     res = agent_release.fetch_latest_agent_binary(
         client_factory=_factory(_handler(_release_json(with_sha=False))), dest=dest
     )
     assert res.ok
     assert "no .sha256" in res.message
-    assert (tmp_path / "kenny-agent.exe").read_bytes() == EXE_BYTES
+    assert (tmp_path / "vesta-agent.exe").read_bytes() == EXE_BYTES
 
 
 def test_resolve_version_tag_leads_over_env(tmp_path, monkeypatch):
     monkeypatch.setenv("VESTA_AGENT_VERSION", "9.9.9")
-    binary = tmp_path / "kenny-agent.exe"
+    binary = tmp_path / "vesta-agent.exe"
     binary.write_bytes(EXE_BYTES)
     # no sidecar -> falls back to the env override (normalized)
     assert agent_release.resolve_agent_version(str(binary)) == "9.9.9"
     # a sidecar (the release tag) leads over the env override
-    (tmp_path / "kenny-agent.exe.version").write_text("v0.3.0\n")
+    (tmp_path / "vesta-agent.exe.version").write_text("v0.3.0\n")
     assert agent_release.resolve_agent_version(str(binary)) == "0.3.0"
 
 
@@ -164,8 +164,8 @@ def test_parse_sha256_format():
 
 def test_cache_path_derives_from_db(monkeypatch, tmp_path):
     monkeypatch.delenv("VESTA_AGENT_BINARY_CACHE", raising=False)
-    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "sub" / "kenny.sqlite"))
-    assert agent_release.cache_path() == str(tmp_path / "sub" / "kenny-agent.exe")
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "sub" / "vesta.sqlite"))
+    assert agent_release.cache_path() == str(tmp_path / "sub" / "vesta-agent.exe")
     monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(tmp_path / "override.exe"))
     assert agent_release.cache_path() == str(tmp_path / "override.exe")
 
@@ -179,7 +179,7 @@ def test_binary_status_unavailable(monkeypatch):
 
 
 def test_binary_status_manual(tmp_path, monkeypatch):
-    p = tmp_path / "kenny-agent.exe"
+    p = tmp_path / "vesta-agent.exe"
     p.write_bytes(EXE_BYTES)
     monkeypatch.setenv("VESTA_AGENT_BINARY", str(p))
     st = agent_release.binary_status(manual_path=str(p))
@@ -211,15 +211,15 @@ def test_linux_asset_re_matches_musl_arches():
 
 def test_cache_path_per_os_arch(monkeypatch, tmp_path):
     monkeypatch.delenv("VESTA_AGENT_BINARY_CACHE", raising=False)
-    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
-    assert agent_release.cache_path("linux", "x86_64") == str(tmp_path / "kenny-agent-linux-x86_64")
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "vesta.sqlite"))
+    assert agent_release.cache_path("linux", "x86_64") == str(tmp_path / "vesta-agent-linux-x86_64")
     assert agent_release.cache_path("linux", "aarch64") == str(
-        tmp_path / "kenny-agent-linux-aarch64"
+        tmp_path / "vesta-agent-linux-aarch64"
     )
     # the windows cache override does not leak into the linux paths
     monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(tmp_path / "override.exe"))
     assert agent_release.cache_path() == str(tmp_path / "override.exe")
-    assert agent_release.cache_path("linux", "x86_64") == str(tmp_path / "kenny-agent-linux-x86_64")
+    assert agent_release.cache_path("linux", "x86_64") == str(tmp_path / "vesta-agent-linux-x86_64")
 
 
 def _full_release_json() -> dict:
@@ -265,17 +265,17 @@ def _full_handler():
 
 def test_fetch_caches_windows_and_all_linux_arches(tmp_path, token, monkeypatch):
     monkeypatch.delenv("VESTA_AGENT_BINARY_CACHE", raising=False)
-    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "vesta.sqlite"))
     res = agent_release.fetch_latest_agent_binary(client_factory=_factory(_full_handler()))
     assert res.ok
     # windows result leads the return value...
     assert res.asset_name == ASSET_NAME
-    assert (tmp_path / "kenny-agent.exe").read_bytes() == EXE_BYTES
+    assert (tmp_path / "vesta-agent.exe").read_bytes() == EXE_BYTES
     # ...and every linux musl arch is cached with its own .version sidecar
-    assert (tmp_path / "kenny-agent-linux-x86_64").read_bytes() == LINUX_X64_BYTES
-    assert (tmp_path / "kenny-agent-linux-aarch64").read_bytes() == LINUX_ARM_BYTES
-    assert (tmp_path / "kenny-agent-linux-x86_64.version").read_text() == "0.2.4"
-    assert (tmp_path / "kenny-agent-linux-aarch64.version").read_text() == "0.2.4"
+    assert (tmp_path / "vesta-agent-linux-x86_64").read_bytes() == LINUX_X64_BYTES
+    assert (tmp_path / "vesta-agent-linux-aarch64").read_bytes() == LINUX_ARM_BYTES
+    assert (tmp_path / "vesta-agent-linux-x86_64.version").read_text() == "0.2.4"
+    assert (tmp_path / "vesta-agent-linux-aarch64.version").read_text() == "0.2.4"
     # the aggregate message mentions the linux assets that were also fetched
     assert "linux" in res.message
 
@@ -338,7 +338,7 @@ def test_select_release_dev_picks_newest_prerelease(token):
 
 def test_fetch_dev_channel_downloads_prerelease_asset(tmp_path, token, monkeypatch):
     monkeypatch.delenv("VESTA_AGENT_BINARY_CACHE", raising=False)
-    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "vesta.sqlite"))
     res = agent_release.fetch_latest_agent_binary(
         client_factory=_factory(_channel_handler()), channel="dev"
     )
@@ -346,12 +346,12 @@ def test_fetch_dev_channel_downloads_prerelease_asset(tmp_path, token, monkeypat
     assert res.asset_name == DEV_ASSET_NAME
     assert res.version == "2.0.5-dev.17"
     # cached to the dev cache path, not the stable one
-    assert (tmp_path / "kenny-agent-dev.exe").read_bytes() == DEV_EXE_BYTES
-    assert not (tmp_path / "kenny-agent.exe").exists()
+    assert (tmp_path / "vesta-agent-dev.exe").read_bytes() == DEV_EXE_BYTES
+    assert not (tmp_path / "vesta-agent.exe").exists()
 
 
 def test_fetch_dev_channel_no_release_returns_none(tmp_path, token, monkeypatch):
-    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "vesta.sqlite"))
 
     def handle(request: httpx.Request) -> httpx.Response:
         url = str(request.url)
@@ -418,7 +418,7 @@ def test_select_release_dev_ignores_drafts_and_unparseable_tags():
 
 def test_fetch_dev_channel_serves_newer_stable_build(tmp_path, token, monkeypatch):
     monkeypatch.delenv("VESTA_AGENT_BINARY_CACHE", raising=False)
-    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "vesta.sqlite"))
     stable_name = "kenny-agent-v2.5.0-x86_64-pc-windows-msvc.exe"
     old_dev_name = "kenny-agent-v2.4.1-dev.88-x86_64-pc-windows-msvc.exe"
 
@@ -453,24 +453,24 @@ def test_fetch_dev_channel_serves_newer_stable_build(tmp_path, token, monkeypatc
     assert res.version == "2.5.0"
     # Still the dev cache slot: what a dev-channel host is served, and what
     # `trigger_update` reads the version sidecar from.
-    dev_cache = tmp_path / "kenny-agent-dev.exe"
+    dev_cache = tmp_path / "vesta-agent-dev.exe"
     assert dev_cache.read_bytes() == EXE_BYTES
     assert agent_release.resolve_agent_version(str(dev_cache)) == "2.5.0"
 
 
 def test_cache_path_dev_differs_from_stable(monkeypatch, tmp_path):
     monkeypatch.delenv("VESTA_AGENT_BINARY_CACHE", raising=False)
-    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "vesta.sqlite"))
     stable = agent_release.cache_path("windows", "x86_64", "stable")
     dev = agent_release.cache_path("windows", "x86_64", "dev")
-    assert stable == str(tmp_path / "kenny-agent.exe")
-    assert dev == str(tmp_path / "kenny-agent-dev.exe")
+    assert stable == str(tmp_path / "vesta-agent.exe")
+    assert dev == str(tmp_path / "vesta-agent-dev.exe")
     assert stable != dev
     # windows/stable is byte-identical to the pre-channel default call
     assert agent_release.cache_path() == stable
     # linux dev gets a -dev suffix, distinct from the stable linux cache
     assert agent_release.cache_path("linux", "x86_64", "dev") == str(
-        tmp_path / "kenny-agent-linux-x86_64-dev"
+        tmp_path / "vesta-agent-linux-x86_64-dev"
     )
     assert agent_release.cache_path("linux", "x86_64", "dev") != agent_release.cache_path(
         "linux", "x86_64", "stable"
@@ -485,7 +485,7 @@ def test_dev_tagged_asset_still_matches_asset_re():
 def test_binary_status_dev_never_reports_manual_source(tmp_path, monkeypatch):
     """Dev has no manual-override env in this iteration; status is always cache."""
 
-    p = tmp_path / "kenny-agent-dev.exe"
+    p = tmp_path / "vesta-agent-dev.exe"
     p.write_bytes(EXE_BYTES)
     # Even if VESTA_AGENT_BINARY happens to be set (stable's override), the
     # dev channel must not honor it.
@@ -499,7 +499,7 @@ def test_fetch_linux_only_release_returns_success(tmp_path, token, monkeypatch):
     """A release with only linux assets still caches them and returns ok."""
 
     monkeypatch.delenv("VESTA_AGENT_BINARY_CACHE", raising=False)
-    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "vesta.sqlite"))
     rel = {
         "tag_name": "v0.2.4",
         "assets": [{"name": LINUX_X64_NAME, "browser_download_url": LINUX_X64_URL}],
@@ -516,9 +516,9 @@ def test_fetch_linux_only_release_returns_success(tmp_path, token, monkeypatch):
     res = agent_release.fetch_latest_agent_binary(client_factory=_factory(handle))
     assert res.ok
     assert res.asset_name == LINUX_X64_NAME
-    assert (tmp_path / "kenny-agent-linux-x86_64").read_bytes() == LINUX_X64_BYTES
+    assert (tmp_path / "vesta-agent-linux-x86_64").read_bytes() == LINUX_X64_BYTES
     # no windows binary was produced
-    assert not (tmp_path / "kenny-agent.exe").exists()
+    assert not (tmp_path / "vesta-agent.exe").exists()
 
 
 # -- ADR-0057: releases are read anonymously ----------------------------------

@@ -97,7 +97,7 @@ def _sse(event: dict[str, Any]) -> bytes:
 
     return f"data: {json.dumps(event, default=str)}\n\n".encode()
 
-logger = logging.getLogger("kenny.webui.tickets")
+logger = logging.getLogger("vesta.webui.tickets")
 
 # -- small local helpers (mirrors webui/users.py's shape) ----------------------
 

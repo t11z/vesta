@@ -481,7 +481,7 @@ async def test_three_failed_runs_in_a_row_move_a_steward_in_act_back_to_shadow(w
     assert await w.runner.mode_of("posture") == "shadow"
     assert await w.steward_store.get_mode("posture") == "shadow"
     # Who did it is on the event log, once for the mode change and once for the reason.
-    logs = [e for e in await w.event_store.query(kind="log") if e.get("target", "").startswith("kenny.stewards")]
+    logs = [e for e in await w.event_store.query(kind="log") if e.get("target", "").startswith("vesta.stewards")]
     actors = {e["fields"].get("actor") for e in logs if e["fields"].get("steward") == "posture"}
     assert BREAKER_ACTOR in actors
     assert any(e["level"] == "warning" and "circuit breaker" in e["message"] for e in logs)
