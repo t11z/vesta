@@ -88,7 +88,7 @@ default)` are the shipped choices — and applies wherever that account acts, Di
 included. See [Capability profiles](itsm.md#capability-profiles).
 
 Existing single-token installs keep working across the upgrade: the legacy
-`KENNY_OPERATOR_TOKEN` is still accepted as a back-compat superuser while you create real
+`VESTA_OPERATOR_TOKEN` is still accepted as a back-compat superuser while you create real
 accounts.
 
 ---
@@ -220,7 +220,7 @@ online/offline. Below it, one row of actions:
   [Dev channel](setup.md#dev-channel-adr-0048).
 - **Remove** *(operator/superuser only)* — takes the host out of inventory: purges its
   snapshots, events, tokens, keys, web-filter state, and scope assignments. Destructive —
-  confirms first. A host still pinned via `KENNY_AGENT_TOKENS` is refused, since it would
+  confirms first. A host still pinned via `VESTA_AGENT_TOKENS` is refused, since it would
   just re-appear on the next restart.
 
 A scoped `user` sees only refresh and remote help on its assigned hosts; the rest need
@@ -471,7 +471,7 @@ from a cold load, not just from clicking through the queue. It shows:
   next to the verdict rather than behind a click, because it is the reason to believe it.
   The card says what was found about the machine and nothing about vesta's own machinery:
   whether the server is configured to close a ticket on a verdict like this one
-  ([`KENNY_TRIAGE_RESOLVE`](setup.md)) is answered by the ticket's state in the header, and
+  ([`VESTA_TRIAGE_RESOLVE`](setup.md)) is answered by the ticket's state in the header, and
   the trail records the rest. Where the verdict proposes muting a recurring event pattern,
   the row carries a one-click **MUTE ON THIS PC** button that creates the suppression rule
   for that host.
@@ -639,8 +639,8 @@ settings, a section shows the state they act on: the Discord connection, the bac
 the update rollout.
 
 Two settings let vesta act on its own — **Let triage resolve a ticket**
-(`KENNY_TRIAGE_RESOLVE`) and the global switch for the
-[stewards](#stewards) (`KENNY_STEWARDS_ENABLED`). Switching either on,
+(`VESTA_TRIAGE_RESOLVE`) and the global switch for the
+[stewards](#stewards) (`VESTA_STEWARDS_ENABLED`). Switching either on,
 or resetting it, needs a superuser signed in here, not an API token
 ([ADR-0072](adr/0072-standing-authorizations-consent-given-ahead.md)); switching either
 off works with any superuser credential.
@@ -786,7 +786,7 @@ off is `shadow`, on is `act`.
   refused with `400` for triage, for a steward whose mode is `off` (a preview is no way
   round that switch), and for a bad target; `409` when the global switch or AI is off,
   when a preview of the same steward on the same host is still running (one at a time), when
-  the steward has had `KENNY_STEWARDS_PREVIEWS_PER_DAY` previews in the last 24 hours, or when
+  the steward has had `VESTA_STEWARDS_PREVIEWS_PER_DAY` previews in the last 24 hours, or when
   a cap refused the run. A refused preview leaves no run behind, so a refusal carries no
   `run_id`. It answers `202` with `run_id` as soon as the run is admitted and carries on in
   the background; watch it at `GET /api/stewards/runs/{run_id}`. Previews count
@@ -837,12 +837,12 @@ command run and creating, saving or deleting a [built steward](#built-stewards) 
 person's consent, so they
 need a superuser signed in to their own account in a browser. The same calls made with a
 personal access token, an OAuth token (what Claude uses for `/mcp`) or the shared operator
-token are refused with `403`; reading stays open to them. Switching `KENNY_TRIAGE_RESOLVE`
-or `KENNY_STEWARDS_ENABLED` on, or resetting either, takes the same.
+token are refused with `403`; reading stays open to them. Switching `VESTA_TRIAGE_RESOLVE`
+or `VESTA_STEWARDS_ENABLED` on, or resetting either, takes the same.
 
 Each of these writes must also come from the dashboard itself. One whose `Sec-Fetch-Site`
 header is present and not `same-origin` or `none`, or whose `Origin` header is neither the
-request's own scheme and host nor that of `KENNY_PUBLIC_URL`, is refused with `403`; one
+request's own scheme and host nor that of `VESTA_PUBLIC_URL`, is refused with `403`; one
 that carries a body must send it as `Content-Type: application/json`, else `415`. The
 session cookie is `SameSite=Lax`, which still lets another site on the same domain (another
 port or subdomain) make the browser send it with a form; a form can send neither JSON nor
@@ -1117,7 +1117,7 @@ target); an unmet precondition is `409`, and so is a machine somebody is signed 
 the steward's `require_idle` is on (code `host_not_idle`: the machine itself is asked, and
 one that cannot say counts as in use). Last, `409` when a run of this steward on this target that a person started,
 preview or command, is still running, when the steward has had
-`KENNY_STEWARDS_COMMANDS_PER_DAY` command runs in the last 24 hours, or when a global cap
+`VESTA_STEWARDS_COMMANDS_PER_DAY` command runs in the last 24 hours, or when a global cap
 skipped the run. A refusal answers `{"error", "code"}`, plus the `run_id` of the *skipped*
 run a cap left behind; `503` when no executor or model is configured. A run that is
 admitted answers `202` with `{"run_id", "steward_id", "host_id", "mode", "trigger",
@@ -1311,7 +1311,7 @@ claims** table for enrollment path A (`/link` in Discord), the **linked identiti
 an unlink button), and **link manually** for enrollment path B, with a guild-member picker.
 See [Enrollment: linking a Discord account](itsm.md#enrollment-linking-a-discord-account).
 
-Without a bot token (`KENNY_DISCORD_BOT_TOKEN`, set in the environment) the section shows
+Without a bot token (`VESTA_DISCORD_BOT_TOKEN`, set in the environment) the section shows
 the settings and a **No bot token** note in place of the rest.
 
 ### Backup
@@ -1327,7 +1327,7 @@ for the full rationale.
 
 - **Settings** — **backup interval** (`0` pauses automatic backups; a change retimes the
   running loop) and **backup retention** (the newest *N* kept per target). The local
-  backups directory itself is set in the environment (`KENNY_BACKUP_DIR`, by default a
+  backups directory itself is set in the environment (`VESTA_BACKUP_DIR`, by default a
   `backups/` directory next to the database). *Point your sync tool at that directory,
   never at `kenny.sqlite` itself.*
 - **Create backup now** — triggers an out-of-schedule snapshot immediately (`VACUUM INTO`,
@@ -1485,7 +1485,7 @@ See [Accounts & roles](#accounts-roles-the-user-menu) above.
   Unlinking only takes privilege away, so it needs no operator step.
 - **Set your theme** — persisted per account, independent of the browser you're on.
 
-A legacy shared-token identity (the back-compat `KENNY_OPERATOR_TOKEN` superuser) has no
+A legacy shared-token identity (the back-compat `VESTA_OPERATOR_TOKEN` superuser) has no
 editable account: Profile, PATs, and 2FA are all hidden for it.
 
 ---

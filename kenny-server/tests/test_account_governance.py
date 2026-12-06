@@ -413,7 +413,7 @@ async def test_account_tool_forwards_to_a_windows_agent(tmp_path, monkeypatch) -
 
     from test_server_e2e import SERVER_SEED_B64, MockAgent, _free_port, _Server
 
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "accounts.sqlite"))
 
@@ -456,7 +456,7 @@ async def test_account_tool_forwards_to_a_linux_agent(tmp_path, monkeypatch) -> 
 
     from test_server_e2e import SERVER_SEED_B64, MockAgent, _free_port, _Server
 
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "accounts_linux.sqlite"))
 
@@ -499,7 +499,7 @@ async def test_account_tool_refused_on_an_os_with_no_implementation(
 
     from test_server_e2e import SERVER_SEED_B64, MockAgent, _free_port, _Server
 
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "accounts_macos.sqlite"))
 

@@ -125,10 +125,10 @@ Set automatically by `capture.py`, but override-able:
 
 | var | value | why |
 |-----|-------|-----|
-| `KENNY_OPERATOR_TOKEN` | `demo-operator-token` | legacy back-compat token, set as a deployment would; the browser itself signs in with a real seeded session, not this token (see `seed.SeedResult.session_id`) |
-| `KENNY_ALERT_INTERVAL_SECS` | `0` | disable the alert loop |
-| `KENNY_WEBFILTER_REFRESH_SECS` | `0` | disable external-list fetches |
-| `KENNY_DB_PATH` | tempfile | throwaway SQLite (removed after the run) |
+| `VESTA_OPERATOR_TOKEN` | `demo-operator-token` | legacy back-compat token, set as a deployment would; the browser itself signs in with a real seeded session, not this token (see `seed.SeedResult.session_id`) |
+| `VESTA_ALERT_INTERVAL_SECS` | `0` | disable the alert loop |
+| `VESTA_WEBFILTER_REFRESH_SECS` | `0` | disable external-list fetches |
+| `VESTA_DB_PATH` | tempfile | throwaway SQLite (removed after the run) |
 | `PLAYWRIGHT_BROWSERS_PATH` | env-provided | where Chromium lives |
 
 **Fonts / proxy.** Chromium fetches Google Fonts through `HTTPS_PROXY`; the

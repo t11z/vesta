@@ -137,7 +137,7 @@ _RESERVED_PREFIXES = (
 
 #: Settings whose truthy value lets a steward act on its own: triage resolving
 #: tickets (its ``act``), and the global switch every steward's runs need.
-_AUTONOMY_SETTINGS: frozenset[str] = frozenset({"KENNY_TRIAGE_RESOLVE", "KENNY_STEWARDS_ENABLED"})
+_AUTONOMY_SETTINGS: frozenset[str] = frozenset({"VESTA_TRIAGE_RESOLVE", "VESTA_STEWARDS_ENABLED"})
 
 
 def _person_at_a_browser(request: Request) -> bool:
@@ -191,10 +191,10 @@ def _origin_key(url: str) -> tuple[str, str, int] | None:
 
 
 def _own_origins(request: Request) -> set[tuple[str, str, int]]:
-    """The origins this server answers as: the request's own, and ``KENNY_PUBLIC_URL``'s."""
+    """The origins this server answers as: the request's own, and ``VESTA_PUBLIC_URL``'s."""
 
     own = {_origin_key(f"{request.url.scheme}://{request.url.netloc}")}
-    public = os.environ.get("KENNY_PUBLIC_URL", "").strip()
+    public = os.environ.get("VESTA_PUBLIC_URL", "").strip()
     if public:
         own.add(_origin_key(public))
     own.discard(None)
@@ -210,7 +210,7 @@ def _browser_write_refusal(request: Request, *, needs_json: bool = True) -> JSON
     (``403``) when the browser says it came from anywhere but this dashboard
     (``Sec-Fetch-Site`` present and not ``same-origin``/``none``, or an
     ``Origin`` that is not the request's own scheme and host or
-    ``KENNY_PUBLIC_URL``'s), and, when it carries a body (``needs_json``), unless
+    ``VESTA_PUBLIC_URL``'s), and, when it carries a body (``needs_json``), unless
     that body is declared ``Content-Type: application/json`` (``415``), which a
     form cannot send and a cross-origin script cannot send without a CORS
     preflight this server never answers.
@@ -1167,7 +1167,7 @@ def build_api_routes(
         """Remove a host from inventory: purge all of its data (ADR-0033).
 
         Operator+ only (the route guard enforces this); a ``user`` role can never
-        reach it. Refuses hosts pinned via ``KENNY_AGENT_TOKENS`` since they would
+        reach it. Refuses hosts pinned via ``VESTA_AGENT_TOKENS`` since they would
         be re-seeded on the next restart.
         """
 
@@ -1179,7 +1179,7 @@ def build_api_routes(
                 {
                     "error": "seeded",
                     "detail": (
-                        "host is pinned in KENNY_AGENT_TOKENS; remove it there first"
+                        "host is pinned in VESTA_AGENT_TOKENS; remove it there first"
                     ),
                 },
                 status_code=409,
@@ -1278,7 +1278,7 @@ def build_api_routes(
     async def _shell_allow_body() -> dict[str, Any]:
         mode = "unrestricted"
         if settings is not None:
-            mode = str(settings.get("KENNY_SHELL_POLICY_MODE") or "unrestricted")
+            mode = str(settings.get("VESTA_SHELL_POLICY_MODE") or "unrestricted")
         rules = await shell_allow_store.list() if shell_allow_store is not None else []
         # The shipped rules ride along so the page can tell a default rule from a
         # changed or custom one, and say what a reset would restore.
@@ -1480,7 +1480,7 @@ def build_api_routes(
         the previous mode until each agent happened to reconnect (ADR-0064).
         """
 
-        if key in ("KENNY_SHELL_POLICY_MODE", "KENNY_WEBFILTER_DEFAULT_HISTORY"):
+        if key in ("VESTA_SHELL_POLICY_MODE", "VESTA_WEBFILTER_DEFAULT_HISTORY"):
             # The default history decides `policy.collect` for every host whose
             # web filter was never configured (ADR-0069).
             await tunnel.broadcast_policy()
@@ -2348,8 +2348,8 @@ def build_api_routes(
         backups = await backup_mgr.list()
         targets = [_mask_target(t) for t in await backup_target_store.list()]
         config = {
-            "interval_secs": settings.get("KENNY_BACKUP_INTERVAL_SECS") if settings else None,
-            "retention": settings.get("KENNY_BACKUP_RETENTION") if settings else None,
+            "interval_secs": settings.get("VESTA_BACKUP_INTERVAL_SECS") if settings else None,
+            "retention": settings.get("VESTA_BACKUP_RETENTION") if settings else None,
             "backup_dir": backup_mgr.backup_dir,
         }
         return JSONResponse({"backups": backups, "config": config, "targets": targets})
@@ -2526,7 +2526,7 @@ def build_api_routes(
         server = available.get("server")
         if not server or not server.get("ok") or server.get("version") == __version__:
             return None
-        image_ref = settings.get("KENNY_SERVER_IMAGE_REF") if settings else None
+        image_ref = settings.get("VESTA_SERVER_IMAGE_REF") if settings else None
         digest = server.get("digest")
         ref = f"{image_ref}@{digest}" if image_ref and digest else None
         return {
@@ -2541,9 +2541,9 @@ def build_api_routes(
         status = await update_mgr.fleet_status()
         status["server_apply"] = _server_apply_hint(status.get("available") or {})
         status["config"] = {
-            "check_interval_secs": settings.get("KENNY_UPDATE_CHECK_INTERVAL_SECS") if settings else None,
-            "rollout_on_connect": settings.get("KENNY_AGENT_ROLLOUT_ON_CONNECT") if settings else None,
-            "server_image_ref": settings.get("KENNY_SERVER_IMAGE_REF") if settings else None,
+            "check_interval_secs": settings.get("VESTA_UPDATE_CHECK_INTERVAL_SECS") if settings else None,
+            "rollout_on_connect": settings.get("VESTA_AGENT_ROLLOUT_ON_CONNECT") if settings else None,
+            "server_image_ref": settings.get("VESTA_SERVER_IMAGE_REF") if settings else None,
         }
         return JSONResponse(status)
 
@@ -3296,7 +3296,7 @@ def _chat_model(request: Request) -> str | None:
     """
 
     settings = getattr(request.app.state, "settings", None)
-    return settings.get("KENNY_CHAT_MODEL") if settings is not None else None
+    return settings.get("VESTA_CHAT_MODEL") if settings is not None else None
 
 
 def build_chat_routes(

@@ -56,10 +56,10 @@ DEFENDER_ON = {"status": "ok", "summary": "on", "enabled": True, "realtime_prote
 
 @pytest.fixture(autouse=True)
 def _env(monkeypatch: pytest.MonkeyPatch) -> None:
-    for key in ("KENNY_TRIAGE_RESOLVE", "KENNY_STEWARDS_ENABLED", COMMANDS_PER_DAY_SETTING):
+    for key in ("VESTA_TRIAGE_RESOLVE", "VESTA_STEWARDS_ENABLED", COMMANDS_PER_DAY_SETTING):
         monkeypatch.delenv(key, raising=False)
     # Triage would answer the alert ticket with the scripted model first.
-    monkeypatch.setenv("KENNY_TRIAGE_ENABLED", "false")
+    monkeypatch.setenv("VESTA_TRIAGE_ENABLED", "false")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-not-a-real-key")
 
 

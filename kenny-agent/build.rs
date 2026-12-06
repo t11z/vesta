@@ -1,11 +1,11 @@
 //! Stamp the agent version, led by the GitHub release tag (ADR-0015).
 //!
-//! At release build time CI sets `KENNY_AGENT_VERSION=<tag>` (e.g. `v0.3.0`);
-//! we expose it to the crate as the compile-time env `KENNY_BUILD_VERSION`.
+//! At release build time CI sets `VESTA_AGENT_VERSION=<tag>` (e.g. `v0.3.0`);
+//! we expose it to the crate as the compile-time env `VESTA_BUILD_VERSION`.
 //! For dev/CI builds without the tag set, we fall back to the Cargo package
 //! version, so the binary always reports a sensible version.
 //!
-//! Also stamps the release channel (ADR-0048): CI sets `KENNY_AGENT_CHANNEL=dev` on
+//! Also stamps the release channel (ADR-0048): CI sets `VESTA_AGENT_CHANNEL=dev` on
 //! the `release-dev.yml` build; every other build (stable release, local `cargo
 //! build`, CI's own test builds) leaves it unset and gets `stable`.
 
@@ -13,21 +13,21 @@ use std::env;
 use std::path::{Path, PathBuf};
 
 fn main() {
-    let version = env::var("KENNY_AGENT_VERSION")
+    let version = env::var("VESTA_AGENT_VERSION")
         .ok()
         .map(|v| v.trim().trim_start_matches('v').to_string())
         .filter(|v| !v.is_empty())
         .unwrap_or_else(|| env::var("CARGO_PKG_VERSION").unwrap());
-    println!("cargo:rustc-env=KENNY_BUILD_VERSION={version}");
-    println!("cargo:rerun-if-env-changed=KENNY_AGENT_VERSION");
+    println!("cargo:rustc-env=VESTA_BUILD_VERSION={version}");
+    println!("cargo:rerun-if-env-changed=VESTA_AGENT_VERSION");
 
-    let channel = env::var("KENNY_AGENT_CHANNEL")
+    let channel = env::var("VESTA_AGENT_CHANNEL")
         .ok()
         .map(|c| c.trim().to_string())
         .filter(|c| !c.is_empty())
         .unwrap_or_else(|| "stable".to_string());
-    println!("cargo:rustc-env=KENNY_BUILD_CHANNEL={channel}");
-    println!("cargo:rerun-if-env-changed=KENNY_AGENT_CHANNEL");
+    println!("cargo:rustc-env=VESTA_BUILD_CHANNEL={channel}");
+    println!("cargo:rerun-if-env-changed=VESTA_AGENT_CHANNEL");
 
     embed_deny_rules();
 
@@ -52,7 +52,7 @@ fn main() {
         );
         res.set("OriginalFilename", "kenny-agent.exe");
         res.set("LegalCopyright", "kenny contributors — AGPL-3.0-only");
-        // Reuse the same version string that leads `KENNY_BUILD_VERSION` (ADR-0015), so the
+        // Reuse the same version string that leads `VESTA_BUILD_VERSION` (ADR-0015), so the
         // PE version matches what the agent reports on the wire.
         res.set("FileVersion", &version);
         res.set("ProductVersion", &version);
@@ -71,11 +71,11 @@ fn main() {
 /// A raw `include_str!("../../docs/policy/deny_rules.json")` works for native builds (the
 /// whole repo is checked out) but breaks the Linux release build: `cross` compiles inside a
 /// container that mounts only the crate directory, so the repo-root `docs/` is not visible.
-/// The release workflow therefore hands us the catalog's directory in `KENNY_DENY_RULES_DIR`
+/// The release workflow therefore hands us the catalog's directory in `VESTA_DENY_RULES_DIR`
 /// (mounted into the container via `Cross.toml`); everywhere else we fall back to the path
 /// relative to the crate manifest.
 fn embed_deny_rules() {
-    let src = match env::var_os("KENNY_DENY_RULES_DIR") {
+    let src = match env::var_os("VESTA_DENY_RULES_DIR") {
         Some(dir) => PathBuf::from(dir).join("deny_rules.json"),
         None => Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap())
             .join("../docs/policy/deny_rules.json"),
@@ -84,5 +84,5 @@ fn embed_deny_rules() {
     std::fs::copy(&src, &dst)
         .unwrap_or_else(|e| panic!("failed to copy deny-rule catalog from {src:?}: {e}"));
     println!("cargo:rerun-if-changed={}", src.display());
-    println!("cargo:rerun-if-env-changed=KENNY_DENY_RULES_DIR");
+    println!("cargo:rerun-if-env-changed=VESTA_DENY_RULES_DIR");
 }

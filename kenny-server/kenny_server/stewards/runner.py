@@ -12,10 +12,10 @@ than in the steward so no steward can forget one:
    the steward and the run. Each change a generic run makes is put on its row
    when the gate allows it, before it is forwarded
    (``StewardStore.append_action``), so the record never lags the host.
-2. **The global switch** (``KENNY_STEWARDS_ENABLED``) and **the steward's mode**.
+2. **The global switch** (``VESTA_STEWARDS_ENABLED``) and **the steward's mode**.
    ``off`` either way means the run never existed: nothing is recorded.
-3. **The global caps**, concurrent runs (``KENNY_STEWARDS_MAX_CONCURRENT``) and
-   tokens over the last 24 hours (``KENNY_STEWARDS_DAILY_TOKENS``), checked
+3. **The global caps**, concurrent runs (``VESTA_STEWARDS_MAX_CONCURRENT``) and
+   tokens over the last 24 hours (``VESTA_STEWARDS_DAILY_TOKENS``), checked
    before the model is called. A run a cap refuses *is* recorded, as
    ``skipped`` with the reason, because "vesta would have looked but was over
    budget" is something a person needs to be able to see. The concurrency cap
@@ -34,8 +34,8 @@ which keeps running on its ticket's own surface (``triage.TriageService``);
 :class:`~kenny_server.stewards.policy.StewardPolicy` and the ordinary tool loop.
 
 Triage's mode is not stored here. It is derived from the settings that already
-switch it (``KENNY_TRIAGE_ENABLED`` and the AI availability behind it -> ``off``;
-``KENNY_TRIAGE_RESOLVE`` off -> ``shadow``, on -> ``act``), so there is one
+switch it (``VESTA_TRIAGE_ENABLED`` and the AI availability behind it -> ``off``;
+``VESTA_TRIAGE_RESOLVE`` off -> ``shadow``, on -> ``act``), so there is one
 source of truth and nothing to migrate; :meth:`StewardRunner.set_mode` writes those
 settings for it. Every other steward's mode is its ``steward_settings`` row, or the
 spec's default while nobody has chosen one.
@@ -191,16 +191,16 @@ PREVIEW_TRIGGER_PREFIX = "preview:"
 _MAX_PREVIEWER = 64
 
 #: The global switch, and the two caps every run is checked against.
-ENABLED_SETTING = "KENNY_STEWARDS_ENABLED"
-MAX_CONCURRENT_SETTING = "KENNY_STEWARDS_MAX_CONCURRENT"
-DAILY_TOKENS_SETTING = "KENNY_STEWARDS_DAILY_TOKENS"
+ENABLED_SETTING = "VESTA_STEWARDS_ENABLED"
+MAX_CONCURRENT_SETTING = "VESTA_STEWARDS_MAX_CONCURRENT"
+DAILY_TOKENS_SETTING = "VESTA_STEWARDS_DAILY_TOKENS"
 
 #: How many previews of one steward may start in any 24 hours.
-PREVIEWS_PER_DAY_SETTING = "KENNY_STEWARDS_PREVIEWS_PER_DAY"
+PREVIEWS_PER_DAY_SETTING = "VESTA_STEWARDS_PREVIEWS_PER_DAY"
 
 #: The settings triage's mode is derived from and written to.
-_TRIAGE_ENABLED = "KENNY_TRIAGE_ENABLED"
-_TRIAGE_RESOLVE = "KENNY_TRIAGE_RESOLVE"
+_TRIAGE_ENABLED = "VESTA_TRIAGE_ENABLED"
+_TRIAGE_RESOLVE = "VESTA_TRIAGE_RESOLVE"
 
 #: How long a finished run stays on the record.
 RUN_RETENTION_DAYS = 90
@@ -748,7 +748,7 @@ class StewardRunner:
         """Set what a run started without explicit ``client``/``model``/``executor`` uses.
 
         ``model`` may be a callable, read at each run start, so a live setting
-        (``KENNY_CHAT_MODEL``) reaches the next run. Arguments left ``None``
+        (``VESTA_CHAT_MODEL``) reaches the next run. Arguments left ``None``
         keep what was configured before.
         """
 
@@ -1085,10 +1085,10 @@ class StewardRunner:
 
         For ``triage`` this writes its settings through the same
         :meth:`~kenny_server.config.Settings.set` the dashboard's settings page
-        uses, so their apply-hooks rebind it at once; ``KENNY_TRIAGE_RESOLVE``
-        is written before ``KENNY_TRIAGE_ENABLED`` so a ticket created between
+        uses, so their apply-hooks rebind it at once; ``VESTA_TRIAGE_RESOLVE``
+        is written before ``VESTA_TRIAGE_ENABLED`` so a ticket created between
         the two writes never runs in the mode being left, and ``off`` writes
-        ``KENNY_TRIAGE_RESOLVE`` off as well. The mode in force can
+        ``VESTA_TRIAGE_RESOLVE`` off as well. The mode in force can
         differ from ``mode``: triage chosen ``shadow`` stays ``off`` while no AI
         key or gateway is configured.
 

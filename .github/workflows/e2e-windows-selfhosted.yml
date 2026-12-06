@@ -11,7 +11,7 @@ name: E2E Windows (self-hosted)
 #
 # This workflow is intentionally manual-only (workflow_dispatch) and stays inert
 # until someone registers a `[self-hosted, windows]` runner -- nothing runs it on
-# pushes or PRs. KENNY_E2E_FULL=1 opts the integration test into the extra,
+# pushes or PRs. VESTA_E2E_FULL=1 opts the integration test into the extra,
 # interactive-desktop tool (screen_capture). The genuinely disruptive tools
 # (net_adapter_reset, winget_install/uninstall, agent_update) are documented in
 # the test but deliberately not asserted automatically; run them by hand.
@@ -41,7 +41,7 @@ jobs:
       - name: Run full-fidelity integration test
         working-directory: kenny-server
         env:
-          KENNY_E2E: "1"
-          KENNY_E2E_FULL: "1"
-          KENNY_AGENT_BIN: ${{ github.workspace }}\kenny-agent\target\debug\kenny-agent.exe
+          VESTA_E2E: "1"
+          VESTA_E2E_FULL: "1"
+          VESTA_AGENT_BIN: ${{ github.workspace }}\kenny-agent\target\debug\kenny-agent.exe
         run: python -m pytest tests/test_integration_e2e.py -q

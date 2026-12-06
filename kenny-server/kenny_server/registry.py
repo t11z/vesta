@@ -4,7 +4,7 @@ Tracks which agents are connected, authenticates their tokens, exposes a
 per-agent ``send_fn`` for the tunnel to push frames, and holds the operator's
 "active agent" selection for forwarded tool calls.
 
-Tokens come from the ``KENNY_AGENT_TOKENS`` env var (``id=token`` pairs,
+Tokens come from the ``VESTA_AGENT_TOKENS`` env var (``id=token`` pairs,
 comma-separated) or fall back to a hardcoded dev map. This is a deliberately
 simple dev auth store; hardening is a later phase.
 """
@@ -31,7 +31,7 @@ _DEV_TOKENS: dict[str, str] = {
 def load_tokens() -> dict[str, str]:
     """Load the per-agent token map from env, falling back to the dev map."""
 
-    raw = os.environ.get("KENNY_AGENT_TOKENS", "").strip()
+    raw = os.environ.get("VESTA_AGENT_TOKENS", "").strip()
     if not raw:
         return dict(_DEV_TOKENS)
     tokens: dict[str, str] = {}

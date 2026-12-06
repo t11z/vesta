@@ -4,25 +4,25 @@ Mutual agent⇄server authentication (ADR-0022). Each agent holds its own Ed2551
 keypair; the server stores that agent's **public** key (base64, standard padding)
 in an ``agent_keys`` table and verifies the agent's ``auth`` signature against it.
 The server itself holds one server-wide Ed25519 keypair: the private seed comes
-from ``KENNY_SERVER_PRIVATE_KEY`` / ``KENNY_SERVER_PRIVATE_KEY_FILE`` (base64 raw
+from ``VESTA_SERVER_PRIVATE_KEY`` / ``VESTA_SERVER_PRIVATE_KEY_FILE`` (base64 raw
 32-byte seed); when neither is set the store generates one, persists the seed in a
 ``server_identity`` table, and logs the public key at WARNING so the operator can
 pin it in the installer.
 
 Key rotation mirrors :class:`~kenny_server.tokenstore.AgentTokenStore`: a re-key
 demotes the old public key to a grace-period key that keeps verifying until the
-new one is first seen or ``KENNY_KEY_GRACE_SECS`` elapses, so re-keying never
+new one is first seen or ``VESTA_KEY_GRACE_SECS`` elapses, so re-keying never
 instantly bricks a still-connected agent.
 
 Hybrid signatures (ADR-0076): next to the Ed25519 keys the store holds an
 ML-DSA-65 (FIPS 204) key for the server — its 32-byte seed from
-``KENNY_SERVER_PQ_PRIVATE_KEY`` / ``KENNY_SERVER_PQ_PRIVATE_KEY_FILE``, else
+``VESTA_SERVER_PQ_PRIVATE_KEY`` / ``VESTA_SERVER_PQ_PRIVATE_KEY_FILE``, else
 generated on first start and persisted in a ``server_pq_identity`` table — and,
 per agent, the agent's ML-DSA-65 public key in ``agent_keys.pq_public_key``. The
 agent's ML-DSA-65 key is learned on its first hybrid handshake, authenticated by
 its enrolled Ed25519 key, and must match on every later hybrid handshake.
 
-Shares the same DB file as the other stores (``KENNY_DB_PATH``); it opens its own
+Shares the same DB file as the other stores (``VESTA_DB_PATH``); it opens its own
 aiosqlite connection to keep the stores independent and simple. See ADR-0022.
 """
 
@@ -183,7 +183,7 @@ def _grace_secs() -> int:
     agent. ``0`` restores instant invalidation.
     """
 
-    raw = os.environ.get("KENNY_KEY_GRACE_SECS")
+    raw = os.environ.get("VESTA_KEY_GRACE_SECS")
     if raw is None or raw == "":
         return _DEFAULT_GRACE_SECS
     try:
@@ -272,7 +272,7 @@ class KeyStore:
 
         Explicit operator-initiated re-key. The previous key keeps verifying
         until the new one is first seen by :meth:`verify_signature` or the grace
-        window (``KENNY_KEY_GRACE_SECS``) lapses. A re-key is a new identity, so
+        window (``VESTA_KEY_GRACE_SECS``) lapses. A re-key is a new identity, so
         the recorded ML-DSA-65 key is cleared too; the agent's next hybrid
         handshake records its key again.
         """
@@ -443,8 +443,8 @@ class KeyStore:
     async def _load_server_key(self) -> None:
         """Load (or generate-and-persist) the server-wide Ed25519 private key.
 
-        Precedence: ``KENNY_SERVER_PRIVATE_KEY`` (base64 seed) >
-        ``KENNY_SERVER_PRIVATE_KEY_FILE`` (path to base64 seed) > a seed persisted
+        Precedence: ``VESTA_SERVER_PRIVATE_KEY`` (base64 seed) >
+        ``VESTA_SERVER_PRIVATE_KEY_FILE`` (path to base64 seed) > a seed persisted
         in the ``server_identity`` table. When none exists, generate one, persist
         it, and log the public key at WARNING so the operator can pin it.
         """
@@ -477,16 +477,16 @@ class KeyStore:
         await self._conn.commit()
         self._server_key = key
         logger.warning(
-            "no KENNY_SERVER_PRIVATE_KEY set; generated a server identity. "
+            "no VESTA_SERVER_PRIVATE_KEY set; generated a server identity. "
             "Pin this public key in the agent installer: %s",
             self.server_public_key_b64(),
         )
 
     @staticmethod
     def _seed_from_env() -> bytes | None:
-        raw = os.environ.get("KENNY_SERVER_PRIVATE_KEY", "").strip()
+        raw = os.environ.get("VESTA_SERVER_PRIVATE_KEY", "").strip()
         if not raw:
-            path = os.environ.get("KENNY_SERVER_PRIVATE_KEY_FILE", "").strip()
+            path = os.environ.get("VESTA_SERVER_PRIVATE_KEY_FILE", "").strip()
             if path:
                 with open(path, "r", encoding="utf-8") as fh:
                     raw = fh.read().strip()
@@ -495,15 +495,15 @@ class KeyStore:
         seed = base64.b64decode(raw)
         if len(seed) != 32:
             raise ValueError(
-                "KENNY_SERVER_PRIVATE_KEY must be a base64 raw 32-byte Ed25519 seed"
+                "VESTA_SERVER_PRIVATE_KEY must be a base64 raw 32-byte Ed25519 seed"
             )
         return seed
 
     async def _load_server_pq_key(self) -> None:
         """Load (or generate-and-persist) the server-wide ML-DSA-65 private key.
 
-        Precedence mirrors the Ed25519 key: ``KENNY_SERVER_PQ_PRIVATE_KEY``
-        (base64 32-byte FIPS 204 seed) > ``KENNY_SERVER_PQ_PRIVATE_KEY_FILE`` >
+        Precedence mirrors the Ed25519 key: ``VESTA_SERVER_PQ_PRIVATE_KEY``
+        (base64 32-byte FIPS 204 seed) > ``VESTA_SERVER_PQ_PRIVATE_KEY_FILE`` >
         the seed persisted in ``server_pq_identity``. When none exists, generate
         one and persist it. An existing Ed25519 identity is never touched, so an
         upgraded server keeps the key its agents pin (ADR-0076).
@@ -532,25 +532,25 @@ class KeyStore:
         )
         await self._conn.commit()
         self._server_pq_key = key
-        if os.environ.get("KENNY_SERVER_PRIVATE_KEY", "").strip() or os.environ.get(
-            "KENNY_SERVER_PRIVATE_KEY_FILE", ""
+        if os.environ.get("VESTA_SERVER_PRIVATE_KEY", "").strip() or os.environ.get(
+            "VESTA_SERVER_PRIVATE_KEY_FILE", ""
         ).strip():
             # The Ed25519 identity lives outside the database but the ML-DSA-65 one
             # now lives inside it: losing the database would change the key agents
             # pin on first use. Say so once.
             logger.warning(
                 "generated the server ML-DSA-65 identity and stored it in the database; "
-                "set KENNY_SERVER_PQ_PRIVATE_KEY (or _FILE) next to "
-                "KENNY_SERVER_PRIVATE_KEY to keep it outside the database"
+                "set VESTA_SERVER_PQ_PRIVATE_KEY (or _FILE) next to "
+                "VESTA_SERVER_PRIVATE_KEY to keep it outside the database"
             )
         else:
             logger.info("generated the server ML-DSA-65 identity (ADR-0076)")
 
     @staticmethod
     def _pq_seed_from_env() -> bytes | None:
-        raw = os.environ.get("KENNY_SERVER_PQ_PRIVATE_KEY", "").strip()
+        raw = os.environ.get("VESTA_SERVER_PQ_PRIVATE_KEY", "").strip()
         if not raw:
-            path = os.environ.get("KENNY_SERVER_PQ_PRIVATE_KEY_FILE", "").strip()
+            path = os.environ.get("VESTA_SERVER_PQ_PRIVATE_KEY_FILE", "").strip()
             if path:
                 with open(path, "r", encoding="utf-8") as fh:
                     raw = fh.read().strip()
@@ -559,7 +559,7 @@ class KeyStore:
         seed = base64.b64decode(raw)
         if len(seed) != _MLDSA_SEED_LEN:
             raise ValueError(
-                "KENNY_SERVER_PQ_PRIVATE_KEY must be a base64 32-byte ML-DSA-65 seed"
+                "VESTA_SERVER_PQ_PRIVATE_KEY must be a base64 32-byte ML-DSA-65 seed"
             )
         return seed
 

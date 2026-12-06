@@ -6,7 +6,7 @@ and the RFC 9728 ``resource_metadata`` pointer in the 401 challenge
 (``auth.py``). Keeping the derivation in one place avoids drift and the layering
 smell of importing it out of ``distribution.py`` into ``auth.py``.
 
-The base is taken from ``KENNY_PUBLIC_URL`` when set (the externally reachable
+The base is taken from ``VESTA_PUBLIC_URL`` when set (the externally reachable
 origin behind the TLS proxy), else falls back to ``http://localhost:<port>`` for
 local/dev use.
 """
@@ -22,10 +22,10 @@ MCP_PATH = "/mcp"
 def public_base_url() -> str:
     """Externally reachable base URL of this server, without a trailing slash."""
 
-    base = os.environ.get("KENNY_PUBLIC_URL", "").strip()
+    base = os.environ.get("VESTA_PUBLIC_URL", "").strip()
     if base:
         return base.rstrip("/")
-    port = os.environ.get("KENNY_PORT", "8000")
+    port = os.environ.get("VESTA_PORT", "8000")
     return f"http://localhost:{port}"
 
 

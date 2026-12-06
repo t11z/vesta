@@ -25,7 +25,7 @@ use crate::protocol::{Frame, Log, LogLevel};
 const CAPACITY: usize = 256;
 
 /// Environment variable selecting the minimum level to forward (default `info`).
-const LEVEL_ENV: &str = "KENNY_LOG_FORWARD_LEVEL";
+const LEVEL_ENV: &str = "VESTA_LOG_FORWARD_LEVEL";
 
 /// Target prefix of this module: never forwarded, to break the feedback loop.
 const SELF_TARGET: &str = "kenny_agent::log_forward";

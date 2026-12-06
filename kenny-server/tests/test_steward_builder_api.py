@@ -33,10 +33,10 @@ EVIL = "http://evil.example:3000"
 
 @pytest.fixture(autouse=True)
 def _env(monkeypatch: pytest.MonkeyPatch) -> None:
-    for key in ("KENNY_TRIAGE_ENABLED", "KENNY_TRIAGE_RESOLVE", "KENNY_STEWARDS_ENABLED"):
+    for key in ("VESTA_TRIAGE_ENABLED", "VESTA_TRIAGE_RESOLVE", "VESTA_STEWARDS_ENABLED"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-not-a-real-key")
-    monkeypatch.setenv("KENNY_OPERATOR_TOKEN", LEGACY_TOKEN)
+    monkeypatch.setenv("VESTA_OPERATOR_TOKEN", LEGACY_TOKEN)
 
 
 def _listed(c: TestClient, headers: dict[str, str] = BROWSER) -> dict[str, dict[str, Any]]:

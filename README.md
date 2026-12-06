@@ -183,7 +183,7 @@ The full docs site: **<https://t11z.github.io/vesta/>** (built from `docs/` with
 
 ```bash
 # Server (Docker Compose): dashboard, MCP endpoint, agent tunnel on one port
-cp .env.example .env   # set KENNY_OPERATOR_TOKEN etc. (see docs/setup.md)
+cp .env.example .env   # set VESTA_OPERATOR_TOKEN etc. (see docs/setup.md)
 docker compose up -d
 ```
 

@@ -307,7 +307,7 @@ def test_the_done_list_says_which_tickets_kenny_resolved_itself(tmp_path) -> Non
 
     That only works if vesta's decisions are distinguishable from a person's
     without opening each ticket — otherwise judging whether to switch on
-    `KENNY_TRIAGE_RESOLVE` means reading every timeline, which is the work this
+    `VESTA_TRIAGE_RESOLVE` means reading every timeline, which is the work this
     whole feature exists to remove.
     """
 
@@ -342,7 +342,7 @@ def test_the_done_list_tells_dropped_apart_from_withdrawn(tmp_path) -> None:
 
     One was withdrawn -- somebody decided it was not needed. The other was
     dropped by the sweeper because nobody came back to it for
-    ``KENNY_TICKET_ABANDON_SECS``. Reading DONE to judge whether the queue is
+    ``VESTA_TICKET_ABANDON_SECS``. Reading DONE to judge whether the queue is
     being worked only means anything if the row says which happened.
     """
 

@@ -29,7 +29,7 @@ if __package__ in (None, ""):
 else:
     from . import seed
 
-# The legacy back-compat token, set as KENNY_OPERATOR_TOKEN as a deployment
+# The legacy back-compat token, set as VESTA_OPERATOR_TOKEN as a deployment
 # would. The browser itself signs in with a real "thomas" session
 # (``Dashboard.session_id``), not this cookie: the shared-token identity has no
 # user row and would make profile.png show its empty "no editable account"
@@ -60,12 +60,12 @@ def free_port() -> int:
 def configure_env(db_path: str) -> None:
     """Env that must be set before ``build_app`` (background loops off, token fixed)."""
 
-    os.environ["KENNY_DB_PATH"] = db_path
-    os.environ["KENNY_OPERATOR_TOKEN"] = OPERATOR_TOKEN
-    os.environ["KENNY_ALERT_INTERVAL_SECS"] = "0"
-    os.environ["KENNY_WEBFILTER_REFRESH_SECS"] = "0"
+    os.environ["VESTA_DB_PATH"] = db_path
+    os.environ["VESTA_OPERATOR_TOKEN"] = OPERATOR_TOKEN
+    os.environ["VESTA_ALERT_INTERVAL_SECS"] = "0"
+    os.environ["VESTA_WEBFILTER_REFRESH_SECS"] = "0"
     # No TLS locally; the operator cookie is accepted over plain http.
-    os.environ.pop("KENNY_TLS", None)
+    os.environ.pop("VESTA_TLS", None)
 
 
 def chromium_executable() -> str | None:

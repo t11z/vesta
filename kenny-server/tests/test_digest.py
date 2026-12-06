@@ -273,7 +273,7 @@ async def test_digest_reaches_discord_with_host_links(stores, monkeypatch) -> No
 
     from kenny_server.notify import DiscordNotifier
 
-    monkeypatch.setenv("KENNY_PUBLIC_URL", "https://kenny.example")
+    monkeypatch.setenv("VESTA_PUBLIC_URL", "https://kenny.example")
     captured: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:

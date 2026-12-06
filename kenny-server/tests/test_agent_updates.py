@@ -41,10 +41,10 @@ def staged(tmp_path, monkeypatch):
     p = tmp_path / "kenny-agent.exe"
     p.write_bytes(BINARY)
     (tmp_path / "kenny-agent.exe.version").write_text("2.7.0")
-    monkeypatch.setenv("KENNY_AGENT_BINARY", str(p))
-    monkeypatch.setenv("KENNY_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
-    monkeypatch.delenv("KENNY_AGENT_BINARY_LINUX", raising=False)
-    monkeypatch.setenv("KENNY_PUBLIC_URL", "https://kenny.example.com")
+    monkeypatch.setenv("VESTA_AGENT_BINARY", str(p))
+    monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
+    monkeypatch.delenv("VESTA_AGENT_BINARY_LINUX", raising=False)
+    monkeypatch.setenv("VESTA_PUBLIC_URL", "https://kenny.example.com")
     return p
 
 
@@ -599,7 +599,7 @@ async def test_mcp_updates_an_outdated_agent_from_the_staged_binary(tmp_path, mo
     from fastmcp.exceptions import ToolError as McpToolError
     from test_server_e2e import SERVER_SEED_B64, MockAgent, _free_port, _Server
 
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "mcp.sqlite"))
 

@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 
 /// Environment override for the control-file path (used by tests and flexible
 /// deployments). When unset, [`control_path`] falls back to a platform default.
-pub const CONTROL_FILE_ENV: &str = "KENNY_CONTROL_FILE";
+pub const CONTROL_FILE_ENV: &str = "VESTA_CONTROL_FILE";
 
 /// File name of the persisted control state.
 pub const CONTROL_FILE: &str = "kenny-agent.control.json";
@@ -41,7 +41,7 @@ impl Default for ControlState {
 
 /// Resolve the control-file path.
 ///
-/// Precedence: `KENNY_CONTROL_FILE` override → a shared, cross-session location.
+/// Precedence: `VESTA_CONTROL_FILE` override → a shared, cross-session location.
 /// On Windows that is `%ProgramData%\kenny\` (readable by the LocalSystem service and
 /// writable by the user's tray once `install` has granted the ACL). Elsewhere (dev/CI)
 /// it is the system temp dir, which keeps single-user foreground runs and tests simple.
@@ -174,7 +174,7 @@ pub fn is_mutating(tool: &str) -> bool {
 }
 
 /// Process-wide lock serializing every test that mutates the global
-/// `KENNY_CONTROL_FILE` env var — shared across modules (e.g. `dispatch` tests) so they
+/// `VESTA_CONTROL_FILE` env var — shared across modules (e.g. `dispatch` tests) so they
 /// never interleave with each other.
 #[cfg(test)]
 pub(crate) static TEST_ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());

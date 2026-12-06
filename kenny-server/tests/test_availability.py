@@ -292,7 +292,7 @@ def test_offline_threshold_is_the_alerting_one() -> None:
             self.value = value
 
         def get(self, key):
-            assert key == "KENNY_ALERT_OFFLINE_AFTER_SECS"
+            assert key == "VESTA_ALERT_OFFLINE_AFTER_SECS"
             return self.value
 
     assert availability.offline_after_secs(None) == DEFAULT_OFFLINE_AFTER_S

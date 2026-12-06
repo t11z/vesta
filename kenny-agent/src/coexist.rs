@@ -27,7 +27,7 @@ use crate::protocol::ErrorCode;
 /// Default watchlist: the anti-cheat **processes** themselves, present exactly while a
 /// protected title is being protected. Matched case-insensitively and `.exe`-insensitively
 /// against the running process image names. Operators extend this with game exes via
-/// `KENNY_COEXIST_PROCESSES`.
+/// `VESTA_COEXIST_PROCESSES`.
 const COEXIST_DEFAULT: &[&str] = &[
     "EasyAntiCheat.exe",
     "EasyAntiCheat_EOS.exe",
@@ -37,14 +37,14 @@ const COEXIST_DEFAULT: &[&str] = &[
 ];
 
 /// Enable/disable the whole feature (default on).
-const ENV_ENABLED: &str = "KENNY_COEXIST_ENABLED";
+const ENV_ENABLED: &str = "VESTA_COEXIST_ENABLED";
 /// Comma-separated extra process names to watch (extends [`COEXIST_DEFAULT`]).
-const ENV_PROCESSES: &str = "KENNY_COEXIST_PROCESSES";
+const ENV_PROCESSES: &str = "VESTA_COEXIST_PROCESSES";
 /// How often to poll the process list, in seconds (default [`DEFAULT_POLL_SECS`]).
-const ENV_POLL_SECS: &str = "KENNY_COEXIST_POLL_SECS";
+const ENV_POLL_SECS: &str = "VESTA_COEXIST_POLL_SECS";
 /// Stretched telemetry push interval while a game is active, in seconds
 /// (default [`DEFAULT_TELEMETRY_SECS`]).
-const ENV_TELEMETRY_SECS: &str = "KENNY_COEXIST_TELEMETRY_INTERVAL_SECS";
+const ENV_TELEMETRY_SECS: &str = "VESTA_COEXIST_TELEMETRY_INTERVAL_SECS";
 
 const DEFAULT_POLL_SECS: u64 = 5;
 const DEFAULT_TELEMETRY_SECS: u64 = 3600;

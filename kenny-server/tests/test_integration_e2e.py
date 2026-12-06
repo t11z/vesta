@@ -10,7 +10,7 @@ snapshot. Asserts the round-trip through the real wire protocol on both sides.
 
 On a Windows runner the test additionally drives the real `#[cfg(windows)]` tool
 paths (CIM/WMI diagnostics, `ipconfig /flushdns`, winget) that return `unsupported`
-on the Linux build — see `_assert_windows_tools`. Set `KENNY_E2E_FULL=1` (intended
+on the Linux build — see `_assert_windows_tools`. Set `VESTA_E2E_FULL=1` (intended
 for a self-hosted runner with an interactive desktop) to also exercise
 `screen_capture`.
 
@@ -22,9 +22,9 @@ collectors read back through the snapshot — `installed_software` from dpkg,
 systemd-backed `services`/`time_sync` sections (structural only, since a sandbox may
 have no systemd bus). See `_assert_linux`.
 
-Skipped unless the agent binary is available: set ``KENNY_AGENT_BIN`` to its path,
+Skipped unless the agent binary is available: set ``VESTA_AGENT_BIN`` to its path,
 or build it (``cd kenny-agent && cargo build``) so the default debug path exists.
-Set ``KENNY_E2E=1`` to force-fail (instead of skip) when the binary is missing.
+Set ``VESTA_E2E=1`` to force-fail (instead of skip) when the binary is missing.
 """
 
 from __future__ import annotations
@@ -76,7 +76,7 @@ _TELEMETRY_BUDGET_S = _TELEMETRY_POLLS * _TELEMETRY_POLL_INTERVAL_S
 # Windows needs the most: diag_processes, diag_services (CIM Win32_Service),
 # diag_eventlog (Get-WinEvent), net_config, net_dns_flush (real
 # `ipconfig /flushdns`), the shell_exec OS-guard boundary, winget_list, and
-# (under KENNY_E2E_FULL=1) screen_capture. Observed release-runner wall time
+# (under VESTA_E2E_FULL=1) screen_capture. Observed release-runner wall time
 # for this section alone was ~55-70s; this leaves real headroom above that.
 # The Linux side finishes in low single-digit seconds in practice, but is
 # still given enough headroom that its own summed budget clears the 90s
@@ -90,7 +90,7 @@ _TEST_TIMEOUT_S = (
 
 
 def _agent_bin() -> Path | None:
-    env = os.environ.get("KENNY_AGENT_BIN")
+    env = os.environ.get("VESTA_AGENT_BIN")
     if env:
         candidate = Path(env)
     else:
@@ -131,7 +131,7 @@ async def test_real_agent_end_to_end(tmp_path) -> None:
     binary = _agent_bin()
     if binary is None:
         msg = f"agent binary not found (looked at {_DEFAULT_BIN}); build with `cargo build`"
-        if os.environ.get("KENNY_E2E") == "1":
+        if os.environ.get("VESTA_E2E") == "1":
             pytest.fail(msg)
         pytest.skip(msg)
 
@@ -284,8 +284,8 @@ async def _assert_windows_tools(client) -> None:
 
     # Full-fidelity, interactive-desktop tools only make sense on a real machine
     # (a self-hosted runner). Hosted runners are headless with no logged-in
-    # session, so this is gated behind KENNY_E2E_FULL=1.
-    if os.environ.get("KENNY_E2E_FULL") == "1":
+    # session, so this is gated behind VESTA_E2E_FULL=1.
+    if os.environ.get("VESTA_E2E_FULL") == "1":
         shot = await _call(client, "screen_capture")
         assert shot["format"] == "png"
         assert shot["image_b64"], "screen_capture returned an empty image"

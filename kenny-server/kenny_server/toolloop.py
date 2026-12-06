@@ -1418,7 +1418,7 @@ _MAX_TOKENS_THINKING = 16_000
 #: Models that answered a thinking request with a 400, remembered so the
 #: rejection is paid once per process rather than once per turn.
 #:
-#: ``KENNY_CHAT_MODEL`` is a live setting (``config.py``): an operator can point
+#: ``VESTA_CHAT_MODEL`` is a live setting (``config.py``): an operator can point
 #: this loop at a model old enough to predate adaptive thinking, and on a
 #: self-hosted server nobody is watching the logs. Degrading to a chat with no
 #: visible reasoning is the correct failure; refusing to answer is not.

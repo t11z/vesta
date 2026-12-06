@@ -26,7 +26,7 @@ def _app(tmp_path, name="updates_api.sqlite"):
 
 
 def _write_cached_binary(tmp_path, monkeypatch, db_name, version):
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / db_name))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / db_name))
     path = agent_release.cache_path("windows", "x86_64")
     with open(path, "wb") as fh:
         fh.write(BINARY_BYTES)
@@ -117,7 +117,7 @@ def test_updates_campaign_approve_apply_revoke(tmp_path, monkeypatch) -> None:
 
 
 def test_updates_campaign_approve_400_without_cached_binary(tmp_path, monkeypatch) -> None:
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "updates_api.sqlite"))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "updates_api.sqlite"))
     app = _app(tmp_path)
     with TestClient(app) as c:
         r = c.post("/api/updates/campaigns", headers=_bearer(app), json={"version": "9.9.9"})

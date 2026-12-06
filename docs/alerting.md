@@ -23,7 +23,7 @@ decides *interruption*, auto-ticket rules decide *work*.
 | A pushed episode recovers | **push** | Discord edits the original message; ntfy gets a silent low-priority note |
 | An episode that was never pushed recovers | **record** | Nothing |
 | A recovery the operator caused (a suppression) | **record** | Nothing. A Discord message is still edited |
-| A host goes silent for `KENNY_ALERT_MISSING_AFTER_DAYS` | **daily** | A line in the next daily summary |
+| A host goes silent for `VESTA_ALERT_MISSING_AFTER_DAYS` | **daily** | A line in the next daily summary |
 | A host goes offline or comes back | — | Nothing. Offline only pauses health evaluation |
 | An inventory change on the allowlist | **push** | One message now |
 | Any other inventory change | **record** | Nothing (Log page, digest counts) |
@@ -93,7 +93,7 @@ conditions that were already notified.
     threshold (default 2700 s = three missed 15-min pushes) **and** the in-memory registry
     holds no live tunnel connection. Health evaluation is skipped for offline agents, so a
     stale snapshot can't flap. Being offline notifies no one: a PC that is switched off is
-    not an incident. A host with no telemetry for `KENNY_ALERT_MISSING_AFTER_DAYS`
+    not an incident. A host with no telemetry for `VESTA_ALERT_MISSING_AFTER_DAYS`
     (default 7) is **missing**. Its agent is broken or gone, which nobody would otherwise
     notice, so it appears once in the daily summary and opens a ticket. When it reports
     again, the ticket resolves quietly.
@@ -226,7 +226,7 @@ restart) and reports what appeared, disappeared or changed in the inventory sect
 | `local_accounts` | account added/removed, admin/enabled changed |
 
 Most of these are routine: software updates, a USB stick, a service switching start type.
-Only changes on the **push allowlist** (`KENNY_ALERT_CHANGE_PUSH`, a comma list of
+Only changes on the **push allowlist** (`VESTA_ALERT_CHANGE_PUSH`, a comma list of
 `section` or `section:kind`) push. The default is `local_accounts` (every kind) plus
 `autostart:added`, `scheduled_tasks:added` and `browser_extensions:added`. Those are new
 persistence mechanisms and any account drift, which are rare and each worth an
@@ -290,14 +290,14 @@ diff) into a short prose outlook and lists the hardware at risk beneath it.
 
 ## Daily summary
 
-What can wait is collected into one message a day at `KENNY_ALERT_DAILY_HOUR` (UTC,
+What can wait is collected into one message a day at `VESTA_ALERT_DAILY_HOUR` (UTC,
 default 08:00):
 
 - It lists findings routed `daily` since the last summary that are **still open** now: warn
   findings, missing hosts, disk and hardware forecasts. One line per host and section, with the current
   reason and how long it has been open. A finding that came and went in between is left out.
 - A crit that was already pushed is not repeated. It counts towards the `N older finding(s)
-  still open` line, which is followed by a link to the Inbox when `KENNY_PUBLIC_URL` is set.
+  still open` line, which is followed by a link to the Inbox when `VESTA_PUBLIC_URL` is set.
 - **Nothing is sent when nothing is new.**
 - The weekly digest's slot is skipped, so that morning brings one message.
 - Its state is persisted like the digest's, so a restart neither loses nor repeats a summary.
@@ -315,7 +315,7 @@ line is on the dashboard. Rendered from data already in the stores, it holds:
   below list separately (a host that is filling up, wearing out and failing updates is
   one finding). It is an annotation, never the record: the lines below are computed and
   unchanged. It is left out when the **Weekly digest summary** feature
-  (`KENNY_AI_DIGEST_ENABLED`, Admin → AI) is off, no API key or gateway is set, or the
+  (`VESTA_AI_DIGEST_ENABLED`, Admin → AI) is off, no API key or gateway is set, or the
   model answers late (30 s) or unusably;
 - one line per host that needs attention, with the names of its sections at that
   severity (crit hosts first, at most 8 lines, the rest as `+N more hosts`). Rule
@@ -328,16 +328,16 @@ line is on the dashboard. Rendered from data already in the stores, it holds:
 - posture findings as a count per host;
 - 7-day screen time per host.
 
-When `KENNY_PUBLIC_URL` is set, Discord shows every host name as a link to its host page
+When `VESTA_PUBLIC_URL` is set, Discord shows every host name as a link to its host page
 (opened at the relevant section), the alert count as a link to the Log, and a closing
 **Open vesta** link to the fleet. ntfy and the generic webhook get the same overview as
-plain text ending in one `Details:` URL. Without `KENNY_PUBLIC_URL` the digest carries no
+plain text ending in one `Details:` URL. Without `VESTA_PUBLIC_URL` the digest carries no
 links.
 
-- Scheduled by default **Monday 08:00** (`KENNY_DIGEST_DAY` / `KENNY_DIGEST_HOUR`); the
+- Scheduled by default **Monday 08:00** (`VESTA_DIGEST_DAY` / `VESTA_DIGEST_HOUR`); the
   last-sent time is persisted so a restart never double-sends, and the first digest
   arrives at the next scheduled slot rather than on install.
-- Only sent if `KENNY_DIGEST_ENABLED` is on **and** at least one notifier is configured.
+- Only sent if `VESTA_DIGEST_ENABLED` is on **and** at least one notifier is configured.
 - Preview it without sending via **Preview digest** in **Admin → Alerts & notifications**,
   or the operator-only endpoint **`GET /api/digest/preview`**.
 
@@ -348,9 +348,9 @@ HTTP POST each):
 
 | Channel | Setting | Payload |
 |---------|---------|---------|
-| **ntfy** | `KENNY_NTFY_URL` (+ optional `KENNY_NTFY_TOKEN` bearer) | POST body to an ntfy topic; title/priority/tags as headers — works out of the box with the ntfy phone apps |
-| **Generic webhook** | `KENNY_WEBHOOK_URL` | JSON POST (`kind`, `route`, `title`, `body`, `priority`, `tags`, `agent_id`, `event_type`, `sections`, `at`) — every route, not only pushes |
-| **Discord** | `KENNY_DISCORD_WEBHOOK_URL` | A Discord embed with one line per finding, coloured by severity (red crit, amber warn, green resolved, grey informational), a timestamp, and a link to the host page when `KENNY_PUBLIC_URL` is set (in the weekly digest, each host name links to its host page) |
+| **ntfy** | `VESTA_NTFY_URL` (+ optional `VESTA_NTFY_TOKEN` bearer) | POST body to an ntfy topic; title/priority/tags as headers — works out of the box with the ntfy phone apps |
+| **Generic webhook** | `VESTA_WEBHOOK_URL` | JSON POST (`kind`, `route`, `title`, `body`, `priority`, `tags`, `agent_id`, `event_type`, `sections`, `at`) — every route, not only pushes |
+| **Discord** | `VESTA_DISCORD_WEBHOOK_URL` | A Discord embed with one line per finding, coloured by severity (red crit, amber warn, green resolved, grey informational), a timestamp, and a link to the host page when `VESTA_PUBLIC_URL` is set (in the weekly digest, each host name links to its host page) |
 
 A pushed health alert on Discord is **one message that shows its current state**:
 
@@ -382,26 +382,26 @@ touches no cooldown — and lists each channel as `delivered` or `failed · <rea
 
 ## Configuration
 
-Every key below except `KENNY_ALERT_INTERVAL_SECS` is also editable in **Admin → Alerts &
+Every key below except `VESTA_ALERT_INTERVAL_SECS` is also editable in **Admin → Alerts &
 notifications**, where a saved value wins over the environment and applies on the next
-alert pass. `KENNY_ALERT_INTERVAL_SECS` is set in the environment only and read at startup.
+alert pass. `VESTA_ALERT_INTERVAL_SECS` is set in the environment only and read at startup.
 See [`setup.md`](setup.md) for the full list.
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `KENNY_ALERT_INTERVAL_SECS` | `60` | Evaluation interval; `0` disables the loop |
-| `KENNY_ALERT_COOLDOWN_SECS` | `3600` | Per-scope flap suppression window |
-| `KENNY_ALERT_OFFLINE_AFTER_SECS` | `2700` | Offline after this (three missed 15-min pushes); pauses health evaluation, notifies no one |
-| `KENNY_ALERT_MISSING_AFTER_DAYS` | `7` | A host silent this long is missing (daily summary + ticket) |
-| `KENNY_ALERT_DAILY_HOUR` | `8` | Daily summary hour (0–23, UTC) |
-| `KENNY_ALERT_CHANGE_PUSH` | `local_accounts,autostart:added,scheduled_tasks:added,browser_extensions:added` | Inventory changes that push; the rest are recorded |
-| `KENNY_DIGEST_ENABLED` | `1` | Send the weekly digest |
-| `KENNY_DIGEST_DAY` | `mon` | Digest day of week |
-| `KENNY_DIGEST_HOUR` | `8` | Digest hour (0–23) |
-| `KENNY_NTFY_URL` | *(empty)* | ntfy topic URL; empty = channel off |
-| `KENNY_NTFY_TOKEN` | *(empty)* | Optional ntfy bearer token |
-| `KENNY_WEBHOOK_URL` | *(empty)* | Generic JSON webhook URL; empty = channel off |
-| `KENNY_DISCORD_WEBHOOK_URL` | *(empty)* | Discord webhook URL; empty = channel off |
+| `VESTA_ALERT_INTERVAL_SECS` | `60` | Evaluation interval; `0` disables the loop |
+| `VESTA_ALERT_COOLDOWN_SECS` | `3600` | Per-scope flap suppression window |
+| `VESTA_ALERT_OFFLINE_AFTER_SECS` | `2700` | Offline after this (three missed 15-min pushes); pauses health evaluation, notifies no one |
+| `VESTA_ALERT_MISSING_AFTER_DAYS` | `7` | A host silent this long is missing (daily summary + ticket) |
+| `VESTA_ALERT_DAILY_HOUR` | `8` | Daily summary hour (0–23, UTC) |
+| `VESTA_ALERT_CHANGE_PUSH` | `local_accounts,autostart:added,scheduled_tasks:added,browser_extensions:added` | Inventory changes that push; the rest are recorded |
+| `VESTA_DIGEST_ENABLED` | `1` | Send the weekly digest |
+| `VESTA_DIGEST_DAY` | `mon` | Digest day of week |
+| `VESTA_DIGEST_HOUR` | `8` | Digest hour (0–23) |
+| `VESTA_NTFY_URL` | *(empty)* | ntfy topic URL; empty = channel off |
+| `VESTA_NTFY_TOKEN` | *(empty)* | Optional ntfy bearer token |
+| `VESTA_WEBHOOK_URL` | *(empty)* | Generic JSON webhook URL; empty = channel off |
+| `VESTA_DISCORD_WEBHOOK_URL` | *(empty)* | Discord webhook URL; empty = channel off |
 
 ## See also
 

@@ -12,7 +12,7 @@ export type AiFeature = (typeof AI_FEATURES)[number]
 
 /** `GET /api/ai/status` — the master switch, whether a key or gateway is set, and which features may run. */
 export interface AiStatus {
-  /** The master switch (`KENNY_AI_ENABLED`); off means every feature is off. */
+  /** The master switch (`VESTA_AI_ENABLED`); off means every feature is off. */
   enabled: boolean
   /** A key or an AI gateway is set (ADR-0068: a gateway may hold the provider key). */
   configured: boolean

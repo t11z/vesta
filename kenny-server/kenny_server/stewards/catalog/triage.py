@@ -28,7 +28,7 @@ TRIAGE = StewardSpec(
     triggers_allowed=TriggerSet(events=frozenset({TICKET_CREATED}), editable=False),
     tools=ticket_assistant.TRIAGE_TOOLS,
     verdict_tool=toolloop.TRIAGE_VERDICT_TOOL,
-    # The hash binds the default; KENNY_TRIAGE_MAX_ITERATIONS may move the live cap per install.
+    # The hash binds the default; VESTA_TRIAGE_MAX_ITERATIONS may move the live cap per install.
     budget=Budget(max_iterations=DEFAULT_MAX_ITERATIONS),
     default_mode="shadow",
 )

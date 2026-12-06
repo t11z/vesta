@@ -46,8 +46,8 @@ These are high-signal places to look first, but they are **not** the full surfac
 surfaces is in scope even if it is absent below.
 
 - **Operator auth** (`kenny-server/kenny_server/auth.py`): shared single token; login cookie
-  carries the raw token; insecure dev fallback when `KENNY_OPERATOR_TOKEN` is unset; constant-time
-  compare; `Secure` cookie only under `KENNY_TLS`; `/d/*` and `/login` auth exemptions; no
+  carries the raw token; insecure dev fallback when `VESTA_OPERATOR_TOKEN` is unset; constant-time
+  compare; `Secure` cookie only under `VESTA_TLS`; `/d/*` and `/login` auth exemptions; no
   rate-limiting on `/login` (operator-token brute force).
 - **Agent auth** (`registry.py`, `tokenstore.py`, `keystore.py`): token-at-rest (hashed vs
   plaintext), rotation, dev fallback tokens, comparison timing, replay across reconnects; Ed25519

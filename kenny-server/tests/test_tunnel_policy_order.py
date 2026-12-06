@@ -80,7 +80,7 @@ class _HandshakeSocket:
 
 @pytest.fixture
 async def parts(tmp_path, monkeypatch):
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
     db = str(tmp_path / "order.sqlite")
     store, events, wf, keys = (
         TelemetryStore(db), EventStore(db), WebFilterStore(db), KeyStore(db)

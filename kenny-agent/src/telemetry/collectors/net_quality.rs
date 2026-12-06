@@ -5,7 +5,7 @@
 //! reference host via `Test-Connection -Count 5` (per-ping results; both the
 //! PS 5.1 `ResponseTime` and PS 7 `Latency` shapes are handled). `latency_ms` is
 //! the median of successful echoes and `null` at 100 % loss. The reference host
-//! defaults to `1.1.1.1` and can be overridden with the `KENNY_NET_QUALITY_REF_HOST`
+//! defaults to `1.1.1.1` and can be overridden with the `VESTA_NET_QUALITY_REF_HOST`
 //! environment variable.
 //!
 //! Gateway and reference are probed by two separate PowerShell invocations so each
@@ -47,13 +47,13 @@ pub mod core {
     /// Default reference host when the override is unset or invalid.
     pub const DEFAULT_REF_HOST: &str = "1.1.1.1";
 
-    /// Reference host: `KENNY_NET_QUALITY_REF_HOST` (validated) or the default.
+    /// Reference host: `VESTA_NET_QUALITY_REF_HOST` (validated) or the default.
     ///
     /// Read with `std::env::var` at collect time: collectors have no handle on the
     /// clap config, and the agent's other knobs are environment-driven too (every
     /// flag in `config.rs` has an `env = "KENNY_*"` binding).
     pub fn ref_host() -> String {
-        match std::env::var("KENNY_NET_QUALITY_REF_HOST") {
+        match std::env::var("VESTA_NET_QUALITY_REF_HOST") {
             Ok(h) if is_valid_host(h.trim()) => h.trim().to_string(),
             _ => DEFAULT_REF_HOST.to_string(),
         }

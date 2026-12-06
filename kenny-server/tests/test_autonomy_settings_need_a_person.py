@@ -1,7 +1,7 @@
 """Switching unattended action on through a setting is consent, too (ADR-0072).
 
-Triage's ``act`` is its ``KENNY_TRIAGE_RESOLVE`` setting, and every steward run
-needs ``KENNY_STEWARDS_ENABLED``. Turning either on — or resetting it, which may
+Triage's ``act`` is its ``VESTA_TRIAGE_RESOLVE`` setting, and every steward run
+needs ``VESTA_STEWARDS_ENABLED``. Turning either on — or resetting it, which may
 land on an "on" default or environment value — takes a superuser at a browser,
 exactly like promoting a steward to ``act``. Turning either off is never a
 widening and stays open to any superuser credential.
@@ -20,7 +20,7 @@ from test_stewards_api import (
     use_credential,
 )
 
-AUTONOMY_KEYS = ["KENNY_TRIAGE_RESOLVE", "KENNY_STEWARDS_ENABLED"]
+AUTONOMY_KEYS = ["VESTA_TRIAGE_RESOLVE", "VESTA_STEWARDS_ENABLED"]
 
 
 @pytest.fixture(autouse=True)
@@ -30,7 +30,7 @@ def _env(monkeypatch: pytest.MonkeyPatch) -> None:
     for key in AUTONOMY_KEYS:
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-not-a-real-key")
-    monkeypatch.setenv("KENNY_OPERATOR_TOKEN", LEGACY_TOKEN)
+    monkeypatch.setenv("VESTA_OPERATOR_TOKEN", LEGACY_TOKEN)
 
 
 @pytest.mark.parametrize("key", AUTONOMY_KEYS)
@@ -67,5 +67,5 @@ def test_other_settings_keep_accepting_any_superuser_credential(tmp_path, kind: 
     app, pats = _app_with_operator(tmp_path)
     with TestClient(app) as c:
         h = use_credential(c, kind, pats)
-        r = c.put("/api/settings/KENNY_TRIAGE_MAX_ITERATIONS", json={"value": "6"}, headers=h)
+        r = c.put("/api/settings/VESTA_TRIAGE_MAX_ITERATIONS", json={"value": "6"}, headers=h)
         assert r.status_code == 200, r.text

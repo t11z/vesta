@@ -58,7 +58,7 @@ Each host has two independent settings
   stored unmatched domains immediately; it cannot be undone.
 - **Changing enforcement is an edit like any other**: it shows up as drift until you apply.
 - **A new PC** starts at Off with matches only, so nothing is collected. The history it
-  starts with is the `KENNY_WEBFILTER_DEFAULT_HISTORY` setting (Admin → Settings → Web
+  starts with is the `VESTA_WEBFILTER_DEFAULT_HISTORY` setting (Admin → Settings → Web
   filter), fixed when the PC is first heard from; changing the setting affects new PCs only.
 - **Upgrading changes nothing that is recorded.** Every PC that was already reporting web
   activity keeps full history and the filter behaviour it had.
@@ -139,7 +139,7 @@ has no clock and no notion of a category or a window — reverting at the end of
 the exact same push as tightening at its start. A background loop checks each scheduled
 host and pushes only when the list the schedule computes for *right now* differs from what
 was last applied, so a pass over an unchanged fleet costs nothing on the wire. Set
-`KENNY_WEBFILTER_SCHEDULE_SECS=0` to disable the loop entirely.
+`VESTA_WEBFILTER_SCHEDULE_SECS=0` to disable the loop entirely.
 
 The schedule **only ever adds a category to what already blocks**. It is not screen-time
 enforcement: it does not limit how long a PC may be used, does not lock anyone out, and
@@ -187,7 +187,7 @@ This is a real, visible operational state, not a hidden failure:
   filter's primary control — even while it cannot be enforced. Monitoring does not stop
   because blocking cannot proceed.
 - **The remedy**: turn off a category, add `allow` entries to narrow the effective list, or
-  lower `KENNY_WEBFILTER_MAX_BLOCK_DOMAINS` (the soft cap the capped categories share — see
+  lower `VESTA_WEBFILTER_MAX_BLOCK_DOMAINS` (the soft cap the capped categories share — see
   [External lists](#external-lists)).
 
 ## Health signal
@@ -260,12 +260,12 @@ The four source URLs and the cap are editable in the dashboard's
 applies on the next refresh. The refresh interval is environment-only and read at startup.
 See [`setup.md`](setup.md):
 
-- `KENNY_WEBFILTER_ADULT_URL`
-- `KENNY_WEBFILTER_BYPASS_URL`
-- `KENNY_WEBFILTER_GAMBLING_URL`
-- `KENNY_WEBFILTER_PIRACY_URL`
-- `KENNY_WEBFILTER_MAX_BLOCK_DOMAINS`
-- `KENNY_WEBFILTER_REFRESH_SECS` (environment-only; `0` disables the refresh)
+- `VESTA_WEBFILTER_ADULT_URL`
+- `VESTA_WEBFILTER_BYPASS_URL`
+- `VESTA_WEBFILTER_GAMBLING_URL`
+- `VESTA_WEBFILTER_PIRACY_URL`
+- `VESTA_WEBFILTER_MAX_BLOCK_DOMAINS`
+- `VESTA_WEBFILTER_REFRESH_SECS` (environment-only; `0` disables the refresh)
 
 The local categories (`social`, `gaming`, `streaming`, `shopping`, `chat`) have no source
 URL and nothing to fetch — they carry only the custom entries a host has tagged with them.

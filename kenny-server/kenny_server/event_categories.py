@@ -102,7 +102,7 @@ _VERDICT_REVISION = "impact-1"
 
 def verdict_model_tag() -> str:
     """The stored ``model`` tag for a verdict asked now: the fast model in force
-    (``KENNY_FAST_MODEL``) and the question's revision."""
+    (``VESTA_FAST_MODEL``) and the question's revision."""
 
     return f"{ai.current().fast_model()}/{_VERDICT_REVISION}"
 

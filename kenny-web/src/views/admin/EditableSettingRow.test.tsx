@@ -14,7 +14,7 @@ const { default: EditableSettingRow } = await import('./EditableSettingRow')
 /** One row exactly as `config.py::Settings.describe` puts it on the wire. */
 function wireRow(over: Partial<RawSettingRow> = {}): RawSettingRow {
   return {
-    key: 'KENNY_DISCORD_ENABLED',
+    key: 'VESTA_DISCORD_ENABLED',
     group: 'Discord & Tickets',
     type: 'bool',
     label: 'Discord bot enabled',
@@ -90,7 +90,7 @@ describe('EditableSettingRow — restart settings', () => {
   })
 
   it('does not warn about a restart for a live setting', () => {
-    renderWire(wireRow({ key: 'KENNY_TRIAGE_ENABLED', lifecycle: 'live', label: 'Triage' }))
+    renderWire(wireRow({ key: 'VESTA_TRIAGE_ENABLED', lifecycle: 'live', label: 'Triage' }))
     fireEvent.click(screen.getByRole('button', { name: 'EDIT' }))
     expect(screen.queryByText('Takes effect after the server restarts.')).not.toBeInTheDocument()
   })

@@ -61,7 +61,7 @@ KEY_ENV = {"ANTHROPIC_API_KEY": "sk-test-not-a-real-key"}
 
 @pytest.fixture(autouse=True)
 def _api_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    for key in ("KENNY_TRIAGE_ENABLED", "KENNY_TRIAGE_RESOLVE", "KENNY_STEWARDS_ENABLED"):
+    for key in ("VESTA_TRIAGE_ENABLED", "VESTA_TRIAGE_RESOLVE", "VESTA_STEWARDS_ENABLED"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-not-a-real-key")
 
@@ -581,7 +581,7 @@ def test_a_preview_answers_409_when_stewards_are_switched_off(tmp_path) -> None:
     app, pats = _app(tmp_path)
     with TestClient(app) as c:
         _know_host(c, app)
-        c.portal.call(lambda: app.state.settings.set("KENNY_STEWARDS_ENABLED", "0"))
+        c.portal.call(lambda: app.state.settings.set("VESTA_STEWARDS_ENABLED", "0"))
         r = c.post(
             "/api/stewards/posture/runs", json={"host_id": HOST}, headers=_h(pats["op"])
         )
@@ -595,7 +595,7 @@ def test_a_cap_refused_preview_answers_409_and_leaves_no_run(tmp_path) -> None:
         store = app.state.steward_store
 
         async def spend() -> None:
-            await app.state.settings.set("KENNY_STEWARDS_DAILY_TOKENS", "100")
+            await app.state.settings.set("VESTA_STEWARDS_DAILY_TOKENS", "100")
             run = await store.start_run(
                 steward_id="triage", spec_hash="h", trigger="on_demand", mode="shadow"
             )
@@ -633,8 +633,8 @@ def _route_and_proposal(c: TestClient, app: Any, pats: dict[str, str]) -> tuple[
 @pytest.mark.parametrize(
     ("setting", "value", "code"),
     [
-        ("KENNY_STEWARDS_ENABLED", "0", "stewards_off"),
-        ("KENNY_AI_ENABLED", "0", "ai_unavailable"),
+        ("VESTA_STEWARDS_ENABLED", "0", "stewards_off"),
+        ("VESTA_AI_ENABLED", "0", "ai_unavailable"),
     ],
 )
 def test_the_copilot_offers_no_card_the_route_would_refuse(tmp_path, setting, value, code) -> None:
@@ -650,7 +650,7 @@ def test_the_daily_preview_limit_refuses_the_route_and_the_proposal_alike(tmp_pa
     app, pats = _app(tmp_path, *(_done() for _ in range(2)))
     with TestClient(app) as c:
         _know_host(c, app)
-        c.portal.call(lambda: app.state.settings.set("KENNY_STEWARDS_PREVIEWS_PER_DAY", "2"))
+        c.portal.call(lambda: app.state.settings.set("VESTA_STEWARDS_PREVIEWS_PER_DAY", "2"))
         for _ in range(2):
             status, code = _route_and_proposal(c, app, pats)
             assert (status, code) == (202, "proposed")

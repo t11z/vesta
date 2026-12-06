@@ -7,8 +7,8 @@ completes the hybrid handshake (both halves verified on both sides), pins the se
 ML-DSA-65 key, and the server records the agent's. A second run with hybrid required
 on both sides must still connect.
 
-Skipped unless the agent binary is available (``KENNY_AGENT_BIN`` or the default
-debug path); ``KENNY_E2E=1`` turns the skip into a failure, as in
+Skipped unless the agent binary is available (``VESTA_AGENT_BIN`` or the default
+debug path); ``VESTA_E2E=1`` turns the skip into a failure, as in
 ``test_integration_e2e.py``.
 """
 
@@ -36,7 +36,7 @@ _REGISTER_POLLS = 150  # x 0.1 s
 
 
 def _agent_bin() -> Path | None:
-    env = os.environ.get("KENNY_AGENT_BIN")
+    env = os.environ.get("VESTA_AGENT_BIN")
     if env:
         candidate = Path(env)
     else:
@@ -87,7 +87,7 @@ async def _run_until_online(app, binary: Path, port: int, key_file: Path, extra_
         env={
             **os.environ,
             "RUST_LOG": "info",
-            "KENNY_AGENT_KEY_FILE": str(key_file),
+            "VESTA_AGENT_KEY_FILE": str(key_file),
             **extra_env,
         },
     )
@@ -123,13 +123,13 @@ async def test_real_agent_upgrades_to_hybrid_auth(tmp_path, monkeypatch) -> None
     binary = _agent_bin()
     if binary is None:
         msg = f"agent binary not found (looked at {_DEFAULT_BIN}); build with `cargo build`"
-        if os.environ.get("KENNY_E2E") == "1":
+        if os.environ.get("VESTA_E2E") == "1":
             pytest.fail(msg)
         pytest.skip(msg)
 
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", VECTORS["server_seed_b64"])
-    monkeypatch.delenv("KENNY_SERVER_PQ_PRIVATE_KEY", raising=False)
-    monkeypatch.delenv("KENNY_REQUIRE_HYBRID_AGENT_AUTH", raising=False)
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", VECTORS["server_seed_b64"])
+    monkeypatch.delenv("VESTA_SERVER_PQ_PRIVATE_KEY", raising=False)
+    monkeypatch.delenv("VESTA_REQUIRE_HYBRID_AGENT_AUTH", raising=False)
     # A pre-0.24 installation: only the Ed25519 seed on disk, enrolled server-side.
     key_file = tmp_path / "kenny-agent.key"
     key_file.write_bytes(base64.b64decode(VECTORS["agent_seed_b64"]))
@@ -149,5 +149,5 @@ async def test_real_agent_upgrades_to_hybrid_auth(tmp_path, monkeypatch) -> None
         assert pin_file.read_text().strip() == store.server_pq_public_key_b64()
 
         # After the transition: hybrid required on both sides, still connects.
-        monkeypatch.setenv("KENNY_REQUIRE_HYBRID_AGENT_AUTH", "1")
-        await _run_until_online(app, binary, port, key_file, {"KENNY_REQUIRE_HYBRID_AUTH": "1"})
+        monkeypatch.setenv("VESTA_REQUIRE_HYBRID_AGENT_AUTH", "1")
+        await _run_until_online(app, binary, port, key_file, {"VESTA_REQUIRE_HYBRID_AUTH": "1"})

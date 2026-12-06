@@ -108,7 +108,7 @@ def test_login_rejects_wrong_credentials(tmp_path) -> None:
 
 
 def test_login_rate_limited_after_repeated_failures(tmp_path, monkeypatch) -> None:
-    monkeypatch.setenv("KENNY_LOGIN_MAX_ATTEMPTS", "3")
+    monkeypatch.setenv("VESTA_LOGIN_MAX_ATTEMPTS", "3")
     app = _app(tmp_path)
     with TestClient(app) as c:
         _create_first_user(c)
@@ -132,7 +132,7 @@ def test_login_rate_limited_after_repeated_failures(tmp_path, monkeypatch) -> No
 def test_login_lockout_is_per_username(tmp_path, monkeypatch) -> None:
     """One account's failures must not lock out another on the same IP (#126)."""
 
-    monkeypatch.setenv("KENNY_LOGIN_MAX_ATTEMPTS", "3")
+    monkeypatch.setenv("VESTA_LOGIN_MAX_ATTEMPTS", "3")
     app = _app(tmp_path)
     with TestClient(app) as c:
         _create_first_user(c, username="admin")
@@ -205,7 +205,7 @@ async def test_agent_auth_via_store(tmp_path) -> None:
 
 
 def test_secure_cookie_under_tls(tmp_path, monkeypatch) -> None:
-    monkeypatch.setenv("KENNY_TLS", "1")
+    monkeypatch.setenv("VESTA_TLS", "1")
     app = _app(tmp_path)
     with TestClient(app) as c:
         r = _create_first_user(c)
@@ -216,7 +216,7 @@ def test_secure_cookie_under_tls(tmp_path, monkeypatch) -> None:
 
 
 def test_cookie_not_secure_without_tls(tmp_path, monkeypatch) -> None:
-    monkeypatch.delenv("KENNY_TLS", raising=False)
+    monkeypatch.delenv("VESTA_TLS", raising=False)
     app = _app(tmp_path)
     with TestClient(app) as c:
         r = _create_first_user(c)

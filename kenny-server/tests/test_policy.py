@@ -366,7 +366,7 @@ def test_shell_allow_api_round_trip(tmp_path) -> None:
         assert [r["id"] for r in resp.json()["allow"]][-1] == "al_uname"
 
         c.put(
-            "/api/settings/KENNY_SHELL_POLICY_MODE",
+            "/api/settings/VESTA_SHELL_POLICY_MODE",
             headers=h,
             json={"value": "allowlist"},
         )
@@ -434,7 +434,7 @@ def test_shell_policy_is_superuser_only(tmp_path) -> None:
         assert c.post("/api/policy/shell-allow", headers=h, json={}).status_code == 403
         assert c.delete("/api/policy/shell-allow/x", headers=h).status_code == 403
         assert c.put(
-            "/api/settings/KENNY_SHELL_POLICY_MODE", headers=h, json={"value": "off"}
+            "/api/settings/VESTA_SHELL_POLICY_MODE", headers=h, json={"value": "off"}
         ).status_code == 403
         # Adding a deny rule stays an operator action.
         assert c.post("/api/policy/rules", headers=h, json={
@@ -455,7 +455,7 @@ async def test_policy_frame_carries_the_shell_policy(tmp_path) -> None:
         assert frame["shell"] == {"mode": "unrestricted", "allow": []}
 
         await store.add(id="al_uname", applies_to="posix", pattern="uname -a", reason="r")
-        await app.state.settings.set("KENNY_SHELL_POLICY_MODE", "allowlist")
+        await app.state.settings.set("VESTA_SHELL_POLICY_MODE", "allowlist")
         frame = await tunnel._policy_frame("dev")
         assert frame["shell"]["mode"] == "allowlist"
         assert [r["id"] for r in frame["shell"]["allow"]] == ["al_uname"]

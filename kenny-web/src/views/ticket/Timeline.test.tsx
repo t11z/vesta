@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
 import Timeline from './Timeline'
 import type { TimelineEntry } from './types'
-import { KENNY_REPLY } from '../../test/markdownSamples'
+import { VESTA_REPLY } from '../../test/markdownSamples'
 
 function entry(over: Partial<TimelineEntry>): TimelineEntry {
   return {
@@ -33,7 +33,7 @@ function show(ui: ReactElement) {
 describe('Timeline', () => {
   it("renders vesta's reply as markdown", () => {
     const { container } = show(
-      <Timeline entries={[entry({ actor: 'assistant', text: KENNY_REPLY })]} />,
+      <Timeline entries={[entry({ actor: 'assistant', text: VESTA_REPLY })]} />,
     )
 
     expect(container.querySelectorAll('ul li')).toHaveLength(2)
@@ -44,7 +44,7 @@ describe('Timeline', () => {
 
   it('renders an unprompted investigation the same way — it is the same assistant', () => {
     const { container } = show(
-      <Timeline entries={[entry({ actor: 'triage', text: KENNY_REPLY })]} />,
+      <Timeline entries={[entry({ actor: 'triage', text: VESTA_REPLY })]} />,
     )
     expect(container.querySelectorAll('ul li')).toHaveLength(2)
     expect(container.textContent).toContain('VESTA · UNPROMPTED')
@@ -53,7 +53,7 @@ describe('Timeline', () => {
   it("leaves a person's own message unparsed, but keeps their line breaks", () => {
     const { container } = show(
       <Timeline
-        entries={[entry({ actor: 'operator:1', body: 'verbatim', text: KENNY_REPLY })]}
+        entries={[entry({ actor: 'operator:1', body: 'verbatim', text: VESTA_REPLY })]}
       />,
     )
 

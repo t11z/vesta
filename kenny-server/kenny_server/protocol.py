@@ -83,7 +83,7 @@ class Register(BaseModel):
 
     From v0.8 the agent puts ``protocol`` and a fresh ``client_nonce`` on the
     wire to select the mutual-auth handshake; ``token`` is optional/legacy and
-    only honoured during the migration window (``KENNY_ALLOW_TOKEN_AUTH``).
+    only honoured during the migration window (``VESTA_ALLOW_TOKEN_AUTH``).
     """
 
     model_config = ConfigDict(extra="forbid")

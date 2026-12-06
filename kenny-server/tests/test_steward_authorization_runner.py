@@ -563,7 +563,7 @@ async def test_triage_act_needs_the_reviewed_hash_too(world) -> None:
         await runner.set_mode("triage", "act", actor="admin")
     with pytest.raises(HashMismatch):
         await runner.set_mode("triage", "act", actor="admin", effective_hash="0" * 64)
-    assert world.settings.get("KENNY_TRIAGE_RESOLVE") is False
+    assert world.settings.get("VESTA_TRIAGE_RESOLVE") is False
     shown = await runner.live_hash("triage")
     assert await runner.set_mode("triage", "act", actor="admin", effective_hash=shown) == "act"
 

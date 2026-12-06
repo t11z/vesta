@@ -2,7 +2,7 @@
 
 Simulates an existing database (a host with telemetry, no user accounts) and
 asserts that booting the new server: creates the new tables idempotently, keeps
-the existing host in inventory, keeps the shared ``KENNY_OPERATOR_TOKEN`` working
+the existing host in inventory, keeps the shared ``VESTA_OPERATOR_TOKEN`` working
 as a superuser machine credential, and offers first-run setup because no account
 exists yet.
 """
@@ -43,7 +43,7 @@ def _seed_existing_db(db_path: str) -> None:
 
 
 def test_upgrade_preserves_hosts_and_shared_token(tmp_path, monkeypatch) -> None:
-    monkeypatch.setenv("KENNY_OPERATOR_TOKEN", "legacy-secret")
+    monkeypatch.setenv("VESTA_OPERATOR_TOKEN", "legacy-secret")
     db_path = str(tmp_path / "old.sqlite")
     _seed_existing_db(db_path)
 

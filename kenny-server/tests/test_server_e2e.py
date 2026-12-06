@@ -224,7 +224,7 @@ class MockAgent:
         assert self.ws is not None
         frame = _fixture("telemetry_snapshot.json")
         frame["agent_id"] = self.agent_id
-        # Inflate a section summary past KENNY_MAX_TELEMETRY_BYTES (but well under
+        # Inflate a section summary past VESTA_MAX_TELEMETRY_BYTES (but well under
         # the absolute frame ceiling, so it is parsed and then dropped by kind).
         section = next(iter(frame["snapshot"]))
         frame["snapshot"][section]["summary"] = "x" * (600 * 1024)
@@ -236,7 +236,7 @@ class MockAgent:
         assert self.ws is not None
         frame = _fixture("telemetry_snapshot.json")
         frame["agent_id"] = self.agent_id
-        # Exceed KENNY_MAX_FRAME_BYTES (8 MiB): rejected before parsing.
+        # Exceed VESTA_MAX_FRAME_BYTES (8 MiB): rejected before parsing.
         section = next(iter(frame["snapshot"]))
         frame["snapshot"][section]["summary"] = "x" * (9 * 1024 * 1024)
         await self.ws.send(json.dumps(frame))
@@ -256,7 +256,7 @@ class MockAgent:
 
 @pytest.mark.asyncio
 async def test_e2e_forward_and_telemetry(tmp_path, monkeypatch) -> None:
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "e2e.sqlite"))
 
@@ -309,7 +309,7 @@ async def test_e2e_forward_and_telemetry(tmp_path, monkeypatch) -> None:
 async def test_e2e_shell_exec_forwards_on_linux_agent(tmp_path, monkeypatch) -> None:
     """``shell_exec`` forwards normally to a Linux-registered agent."""
 
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "shell.sqlite"))
 
@@ -343,7 +343,7 @@ async def test_e2e_os_guard_refuses_wrong_shell_tool(tmp_path, monkeypatch) -> N
 
     from fastmcp.exceptions import ToolError
 
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "os_guard.sqlite"))
 
@@ -389,7 +389,7 @@ async def test_e2e_telemetry_arch_mirrors_into_registry(tmp_path, monkeypatch) -
     updates the registry's stored arch for that agent — the periodic second
     channel alongside the one-time ``register.meta.arch``."""
 
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "arch.sqlite"))
 
@@ -415,7 +415,7 @@ async def test_e2e_oversized_telemetry_dropped(tmp_path, monkeypatch) -> None:
     """An oversized telemetry frame is dropped (not stored) and the connection
     survives, so a following normal push is still persisted."""
 
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "oversized.sqlite"))
 
@@ -443,7 +443,7 @@ async def test_e2e_large_screenshot_response_passes(tmp_path, monkeypatch) -> No
     """A large ``screen_capture`` response (past the telemetry cap, within the
     absolute frame ceiling) is delivered — not dropped like an unsolicited push."""
 
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "screenshot.sqlite"))
 
@@ -472,7 +472,7 @@ async def test_e2e_huge_frame_dropped(tmp_path, monkeypatch) -> None:
     """A frame past the absolute ceiling is dropped before parsing; the socket
     survives so a following normal push is still persisted."""
 
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "huge.sqlite"))
 
@@ -500,7 +500,7 @@ async def test_e2e_log_frame_persisted_and_connect_logged(tmp_path, monkeypatch)
     """An agent ``log`` frame is persisted (kind='log', source='agent'); the
     tunnel also records a server-side connect log event."""
 
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "e2e_log.sqlite"))
 
@@ -536,7 +536,7 @@ async def test_e2e_log_frame_persisted_and_connect_logged(tmp_path, monkeypatch)
 @pytest.mark.asyncio
 async def test_e2e_bad_token_rejected(tmp_path, caplog, monkeypatch) -> None:
     # Legacy token path (migration window): explicitly enabled.
-    monkeypatch.setenv("KENNY_ALLOW_TOKEN_AUTH", "1")
+    monkeypatch.setenv("VESTA_ALLOW_TOKEN_AUTH", "1")
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "e2e2.sqlite"))
     async with _Server(app, port):
@@ -561,10 +561,10 @@ async def test_e2e_bad_token_rejected(tmp_path, caplog, monkeypatch) -> None:
 
 @pytest.mark.asyncio
 async def test_e2e_legacy_token_auth_succeeds(tmp_path, monkeypatch) -> None:
-    """A legacy token-only register still registers when KENNY_ALLOW_TOKEN_AUTH=1."""
+    """A legacy token-only register still registers when VESTA_ALLOW_TOKEN_AUTH=1."""
 
-    monkeypatch.setenv("KENNY_ALLOW_TOKEN_AUTH", "1")
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_ALLOW_TOKEN_AUTH", "1")
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "e2e_legacy.sqlite"))
     async with _Server(app, port):
@@ -581,7 +581,7 @@ async def test_e2e_legacy_token_auth_succeeds(tmp_path, monkeypatch) -> None:
 async def test_e2e_bad_signature_rejected(tmp_path, monkeypatch) -> None:
     """An agent that sends a bad agent_sig is closed 4401 and gets no request."""
 
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "e2e_badsig.sqlite"))
     ws_url = f"ws://127.0.0.1:{port}/agent/ws"
@@ -660,7 +660,7 @@ async def _register_once(ws_url: str, agent_id: str, token: str) -> bool:
 async def test_e2e_rotation_grace_window_keeps_live_agent(tmp_path, monkeypatch) -> None:
     """Rotating an installer token must not instantly brick a live agent (#10)."""
 
-    monkeypatch.setenv("KENNY_ALLOW_TOKEN_AUTH", "1")
+    monkeypatch.setenv("VESTA_ALLOW_TOKEN_AUTH", "1")
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "e2e3.sqlite"))
     ws_url = f"ws://127.0.0.1:{port}/agent/ws"
@@ -685,7 +685,7 @@ async def test_e2e_spoofed_agent_id_is_dropped(tmp_path, monkeypatch) -> None:
     """A frame whose agent_id != the authenticated connection is dropped, not
     persisted under the forged id (kenny-sec:tunnel/frame-agent-id-spoofing)."""
 
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "spoof.sqlite"))
 
@@ -731,9 +731,9 @@ async def test_e2e_telemetry_push_kicks_classification(tmp_path, monkeypatch) ->
 
     from kenny_server import event_categories
 
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
-    monkeypatch.setenv("KENNY_ALERT_INTERVAL_SECS", "0")
+    monkeypatch.setenv("VESTA_ALERT_INTERVAL_SECS", "0")
 
     class _Messages:
         calls = 0
@@ -799,7 +799,7 @@ async def test_e2e_silent_agent_is_closed_and_marked_offline(tmp_path, monkeypat
 
     from kenny_server import tunnel as tunnel_module
 
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
     monkeypatch.setattr(tunnel_module, "HEARTBEAT_TIMEOUT_SECS", 0.5)
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "silent.sqlite"))
@@ -832,7 +832,7 @@ async def test_e2e_availability_route_fleet_strip_and_mcp_tool_agree(
 
     import httpx
 
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "availability.sqlite"))
 

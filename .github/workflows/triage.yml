@@ -9,7 +9,7 @@ name: Triage bot
 #   * CLAUDE_CODE_OAUTH_TOKEN — Anthropic/model auth (run `claude setup-token` locally).
 #   * Kenny GitHub App — create a GitHub App named "Kenny Triage", upload a dog avatar, install it on
 #     this repo with Issues: read/write, Pull requests: read/write, Contents: read/write.
-#     Store its App ID as the secret KENNY_APP_ID and its private key as KENNY_APP_PRIVATE_KEY.
+#     Store its App ID as the secret VESTA_APP_ID and its private key as VESTA_APP_PRIVATE_KEY.
 #     Each job mints a short-lived installation token from these and passes it as github_token,
 #     so every comment/label/PR is attributed to `kenny-triage[bot]`.
 # Create the labels it uses: bug, feature, question, docs, needs-info, confirmed, security,
@@ -54,8 +54,8 @@ jobs:
       - uses: actions/create-github-app-token@v3
         id: app-token
         with:
-          app-id: ${{ secrets.KENNY_APP_ID }}
-          private-key: ${{ secrets.KENNY_APP_PRIVATE_KEY }}
+          app-id: ${{ secrets.VESTA_APP_ID }}
+          private-key: ${{ secrets.VESTA_APP_PRIVATE_KEY }}
       - uses: anthropics/claude-code-action@f3b070c88125d33dbae5653df5f143101d4ea9dc # v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -128,8 +128,8 @@ jobs:
       - uses: actions/create-github-app-token@v3
         id: app-token
         with:
-          app-id: ${{ secrets.KENNY_APP_ID }}
-          private-key: ${{ secrets.KENNY_APP_PRIVATE_KEY }}
+          app-id: ${{ secrets.VESTA_APP_ID }}
+          private-key: ${{ secrets.VESTA_APP_PRIVATE_KEY }}
       - uses: anthropics/claude-code-action@f3b070c88125d33dbae5653df5f143101d4ea9dc # v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

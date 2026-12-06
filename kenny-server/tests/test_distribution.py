@@ -23,8 +23,8 @@ LINUX_BYTES = b"\x7fELF fake kenny-agent linux payload"
 def binary(tmp_path, monkeypatch):
     p = tmp_path / "kenny-agent.exe"
     p.write_bytes(BINARY_BYTES)
-    monkeypatch.setenv("KENNY_AGENT_BINARY", str(p))
-    monkeypatch.setenv("KENNY_PUBLIC_URL", "https://kenny.example.com")
+    monkeypatch.setenv("VESTA_AGENT_BINARY", str(p))
+    monkeypatch.setenv("VESTA_PUBLIC_URL", "https://kenny.example.com")
     return p
 
 
@@ -71,7 +71,7 @@ def test_installer_returns_zip_with_token(tmp_path, binary):
 
 
 def test_installer_503_without_binary(tmp_path, monkeypatch):
-    monkeypatch.delenv("KENNY_AGENT_BINARY", raising=False)
+    monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
     app = _app(tmp_path)
     with TestClient(app) as c:
         assert c.get("/api/agents/example-pc/installer", headers=_bearer(app)).status_code == 503
@@ -195,9 +195,9 @@ def test_enroll_missing_public_key_400(tmp_path):
 
 
 def test_agent_binary_status_unavailable(tmp_path, monkeypatch):
-    monkeypatch.delenv("KENNY_AGENT_BINARY", raising=False)
-    monkeypatch.delenv("KENNY_GITHUB_TOKEN", raising=False)
-    monkeypatch.setenv("KENNY_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
+    monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
+    monkeypatch.delenv("VESTA_GITHUB_TOKEN", raising=False)
+    monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
     app = _app(tmp_path)
     with TestClient(app) as c:
         r = c.get("/api/agent-binary", headers=_bearer(app))
@@ -224,8 +224,8 @@ def test_agent_binary_status_manual(tmp_path, binary):
 def linux_binary(tmp_path, monkeypatch):
     p = tmp_path / "kenny-agent-linux"
     p.write_bytes(LINUX_BYTES)
-    monkeypatch.setenv("KENNY_AGENT_BINARY_LINUX", str(p))
-    monkeypatch.setenv("KENNY_PUBLIC_URL", "https://kenny.example.com")
+    monkeypatch.setenv("VESTA_AGENT_BINARY_LINUX", str(p))
+    monkeypatch.setenv("VESTA_PUBLIC_URL", "https://kenny.example.com")
     return p
 
 
@@ -300,24 +300,24 @@ def test_install_sh_pinned_arch_skips_uname_detection():
 
 def test_agent_binary_path_per_os_arch(tmp_path, monkeypatch):
     # windows default is bit-identical to today
-    monkeypatch.delenv("KENNY_AGENT_BINARY", raising=False)
-    monkeypatch.delenv("KENNY_AGENT_BINARY_LINUX", raising=False)
-    monkeypatch.delenv("KENNY_AGENT_BINARY_LINUX_AARCH64", raising=False)
-    monkeypatch.setenv("KENNY_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
+    monkeypatch.delenv("VESTA_AGENT_BINARY_LINUX", raising=False)
+    monkeypatch.delenv("VESTA_AGENT_BINARY_LINUX_AARCH64", raising=False)
+    monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
     assert agent_binary_path() is None
     assert agent_binary_path("linux", "x86_64") is None
 
     lx = tmp_path / "linux-x64"
     lx.write_bytes(LINUX_BYTES)
-    monkeypatch.setenv("KENNY_AGENT_BINARY_LINUX", str(lx))
+    monkeypatch.setenv("VESTA_AGENT_BINARY_LINUX", str(lx))
     assert agent_binary_path("linux", "x86_64") == str(lx)
     # aarch64 uses a distinct env var and is still unset here
     assert agent_binary_path("linux", "aarch64") is None
 
     arm = tmp_path / "linux-arm"
     arm.write_bytes(LINUX_BYTES)
-    monkeypatch.setenv("KENNY_AGENT_BINARY_LINUX_AARCH64", str(arm))
+    monkeypatch.setenv("VESTA_AGENT_BINARY_LINUX_AARCH64", str(arm))
     assert agent_binary_path("linux", "aarch64") == str(arm)
     # windows still unaffected
     assert agent_binary_path() is None
@@ -372,11 +372,11 @@ def test_share_link_pinned_arch_survives_mint_to_fetch_gap(tmp_path, monkeypatch
 
     arm = tmp_path / "linux-arm"
     arm.write_bytes(LINUX_BYTES)
-    monkeypatch.delenv("KENNY_AGENT_BINARY", raising=False)
-    monkeypatch.delenv("KENNY_AGENT_BINARY_LINUX", raising=False)
-    monkeypatch.setenv("KENNY_AGENT_BINARY_LINUX_AARCH64", str(arm))
-    monkeypatch.setenv("KENNY_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
-    monkeypatch.setenv("KENNY_PUBLIC_URL", "https://kenny.example.com")
+    monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
+    monkeypatch.delenv("VESTA_AGENT_BINARY_LINUX", raising=False)
+    monkeypatch.setenv("VESTA_AGENT_BINARY_LINUX_AARCH64", str(arm))
+    monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
+    monkeypatch.setenv("VESTA_PUBLIC_URL", "https://kenny.example.com")
     app = _app(tmp_path)
     with TestClient(app) as c:
         r = c.post(
@@ -403,10 +403,10 @@ def test_share_link_pinned_arch_survives_mint_to_fetch_gap(tmp_path, monkeypatch
 def test_installer_pinned_arch_query_param_reaches_the_script(tmp_path, monkeypatch):
     lx = tmp_path / "linux-x64"
     lx.write_bytes(LINUX_BYTES)
-    monkeypatch.delenv("KENNY_AGENT_BINARY", raising=False)
-    monkeypatch.setenv("KENNY_AGENT_BINARY_LINUX", str(lx))
-    monkeypatch.setenv("KENNY_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
-    monkeypatch.setenv("KENNY_PUBLIC_URL", "https://kenny.example.com")
+    monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
+    monkeypatch.setenv("VESTA_AGENT_BINARY_LINUX", str(lx))
+    monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
+    monkeypatch.setenv("VESTA_PUBLIC_URL", "https://kenny.example.com")
     app = _app(tmp_path)
     with TestClient(app) as c:
         r = c.get(
@@ -421,10 +421,10 @@ def test_update_picks_linux_binary_for_linux_agent(tmp_path, monkeypatch):
     # Only a linux binary is configured (no windows binary at all).
     lx = tmp_path / "linux-x64"
     lx.write_bytes(LINUX_BYTES)
-    monkeypatch.delenv("KENNY_AGENT_BINARY", raising=False)
-    monkeypatch.setenv("KENNY_AGENT_BINARY_LINUX", str(lx))
-    monkeypatch.setenv("KENNY_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
-    monkeypatch.setenv("KENNY_PUBLIC_URL", "https://kenny.example.com")
+    monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
+    monkeypatch.setenv("VESTA_AGENT_BINARY_LINUX", str(lx))
+    monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
+    monkeypatch.setenv("VESTA_PUBLIC_URL", "https://kenny.example.com")
     app = _app(tmp_path)
     # Register a linux agent, then mark it offline so the update fails fast at the
     # send (502) rather than 503 — proving it resolved the linux binary by os.
@@ -473,11 +473,11 @@ def test_update_picks_aarch64_binary_for_aarch64_agent(tmp_path, monkeypatch):
 
     arm = tmp_path / "linux-arm"
     arm.write_bytes(LINUX_BYTES)
-    monkeypatch.delenv("KENNY_AGENT_BINARY", raising=False)
-    monkeypatch.delenv("KENNY_AGENT_BINARY_LINUX", raising=False)
-    monkeypatch.setenv("KENNY_AGENT_BINARY_LINUX_AARCH64", str(arm))
-    monkeypatch.setenv("KENNY_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
-    monkeypatch.setenv("KENNY_PUBLIC_URL", "https://kenny.example.com")
+    monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
+    monkeypatch.delenv("VESTA_AGENT_BINARY_LINUX", raising=False)
+    monkeypatch.setenv("VESTA_AGENT_BINARY_LINUX_AARCH64", str(arm))
+    monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
+    monkeypatch.setenv("VESTA_PUBLIC_URL", "https://kenny.example.com")
     app = _app(tmp_path)
     reg = app.state.registry
 
@@ -501,11 +501,11 @@ def test_update_defaults_to_x86_64_for_legacy_agent_without_arch(tmp_path, monke
 
     arm = tmp_path / "linux-arm"
     arm.write_bytes(LINUX_BYTES)
-    monkeypatch.delenv("KENNY_AGENT_BINARY", raising=False)
-    monkeypatch.delenv("KENNY_AGENT_BINARY_LINUX", raising=False)
-    monkeypatch.setenv("KENNY_AGENT_BINARY_LINUX_AARCH64", str(arm))
-    monkeypatch.setenv("KENNY_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
-    monkeypatch.setenv("KENNY_PUBLIC_URL", "https://kenny.example.com")
+    monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
+    monkeypatch.delenv("VESTA_AGENT_BINARY_LINUX", raising=False)
+    monkeypatch.setenv("VESTA_AGENT_BINARY_LINUX_AARCH64", str(arm))
+    monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
+    monkeypatch.setenv("VESTA_PUBLIC_URL", "https://kenny.example.com")
     app = _app(tmp_path)
     reg = app.state.registry
 
@@ -520,8 +520,8 @@ def test_update_defaults_to_x86_64_for_legacy_agent_without_arch(tmp_path, monke
 
 
 def test_agent_binary_status_by_os(tmp_path, linux_binary, monkeypatch):
-    monkeypatch.delenv("KENNY_AGENT_BINARY", raising=False)
-    monkeypatch.setenv("KENNY_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
+    monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
+    monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
     app = _app(tmp_path)
     with TestClient(app) as c:
         body = c.get("/api/agent-binary", headers=_bearer(app)).json()
@@ -538,10 +538,10 @@ def test_agent_binary_status_targets_reflect_per_arch_availability(tmp_path, mon
 
     lx = tmp_path / "linux-x64"
     lx.write_bytes(LINUX_BYTES)
-    monkeypatch.delenv("KENNY_AGENT_BINARY", raising=False)
-    monkeypatch.delenv("KENNY_AGENT_BINARY_LINUX_AARCH64", raising=False)
-    monkeypatch.setenv("KENNY_AGENT_BINARY_LINUX", str(lx))
-    monkeypatch.setenv("KENNY_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
+    monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
+    monkeypatch.delenv("VESTA_AGENT_BINARY_LINUX_AARCH64", raising=False)
+    monkeypatch.setenv("VESTA_AGENT_BINARY_LINUX", str(lx))
+    monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
     app = _app(tmp_path)
     with TestClient(app) as c:
         targets = c.get("/api/agent-binary", headers=_bearer(app)).json()["targets"]
@@ -557,9 +557,9 @@ def test_agent_binary_status_targets_reflect_per_arch_availability(tmp_path, mon
 
 
 def test_agent_binary_path_dev_resolves_channel_cache(tmp_path, monkeypatch):
-    monkeypatch.delenv("KENNY_AGENT_BINARY", raising=False)
-    monkeypatch.delenv("KENNY_AGENT_BINARY_CACHE", raising=False)
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
+    monkeypatch.delenv("VESTA_AGENT_BINARY_CACHE", raising=False)
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
     # nothing cached yet
     assert agent_binary_path(channel="dev") is None
 
@@ -571,13 +571,13 @@ def test_agent_binary_path_dev_resolves_channel_cache(tmp_path, monkeypatch):
 
 
 def test_agent_binary_path_dev_ignores_stable_manual_override(tmp_path, monkeypatch):
-    """Dev has no manual-placement env in this iteration; KENNY_AGENT_BINARY
+    """Dev has no manual-placement env in this iteration; VESTA_AGENT_BINARY
     (stable's override) must never leak into the dev resolution."""
 
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
     manual = tmp_path / "manual.exe"
     manual.write_bytes(BINARY_BYTES)
-    monkeypatch.setenv("KENNY_AGENT_BINARY", str(manual))
+    monkeypatch.setenv("VESTA_AGENT_BINARY", str(manual))
     # stable resolves the manual override...
     assert agent_binary_path() == str(manual)
     # ...but dev does not, even though nothing is cached at the dev path
@@ -589,9 +589,9 @@ def test_agent_binary_path_dev_ignores_stable_manual_override(tmp_path, monkeypa
 
 
 def test_agent_binary_path_dev_linux_per_arch(tmp_path, monkeypatch):
-    monkeypatch.delenv("KENNY_AGENT_BINARY_LINUX", raising=False)
-    monkeypatch.delenv("KENNY_AGENT_BINARY_LINUX_AARCH64", raising=False)
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.delenv("VESTA_AGENT_BINARY_LINUX", raising=False)
+    monkeypatch.delenv("VESTA_AGENT_BINARY_LINUX_AARCH64", raising=False)
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
     assert agent_binary_path("linux", "x86_64", "dev") is None
     dev_lx = tmp_path / "kenny-agent-linux-x86_64-dev"
     dev_lx.write_bytes(LINUX_BYTES)
@@ -601,9 +601,9 @@ def test_agent_binary_path_dev_linux_per_arch(tmp_path, monkeypatch):
 
 
 def test_agent_binary_status_dev_sibling_in_status_route(tmp_path, monkeypatch):
-    monkeypatch.delenv("KENNY_AGENT_BINARY", raising=False)
-    monkeypatch.setenv("KENNY_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "dist.sqlite"))
+    monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
+    monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "dist.sqlite"))
     dev_cache = tmp_path / "kenny-agent-dev.exe"
     dev_cache.write_bytes(BINARY_BYTES)
     app = _app(tmp_path)
@@ -617,9 +617,9 @@ def test_agent_binary_status_dev_sibling_in_status_route(tmp_path, monkeypatch):
 
 
 def test_agent_binary_status_dev_absent_when_no_dev_cache(tmp_path, monkeypatch):
-    monkeypatch.delenv("KENNY_AGENT_BINARY", raising=False)
-    monkeypatch.setenv("KENNY_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "dist2.sqlite"))
+    monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
+    monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "dist2.sqlite"))
     app = _app(tmp_path)
     with TestClient(app) as c:
         body = c.get("/api/agent-binary", headers=_bearer(app)).json()
@@ -629,10 +629,10 @@ def test_agent_binary_status_dev_absent_when_no_dev_cache(tmp_path, monkeypatch)
 def test_trigger_update_uses_agent_desired_channel(tmp_path, monkeypatch):
     """A manual 'update now' for a dev-desired agent pulls the dev binary."""
 
-    monkeypatch.setenv("KENNY_PUBLIC_URL", "https://kenny.example.com")
-    monkeypatch.setenv("KENNY_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
-    monkeypatch.delenv("KENNY_AGENT_BINARY", raising=False)
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "dist3.sqlite"))
+    monkeypatch.setenv("VESTA_PUBLIC_URL", "https://kenny.example.com")
+    monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(tmp_path / "nope.exe"))
+    monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "dist3.sqlite"))
     # Only a dev binary is configured (no stable one at all).
     dev_cache = tmp_path / "kenny-agent-dev.exe"
     dev_cache.write_bytes(BINARY_BYTES)
@@ -666,12 +666,12 @@ def test_agent_binary_status_requires_auth(tmp_path, binary):
 def test_agent_binary_fetch_attempts_without_a_token(tmp_path, monkeypatch):
     """No credential is a precondition any more (ADR-0057), so nothing refuses up front.
 
-    This route used to 400 without KENNY_GITHUB_TOKEN. Reads are anonymous now, so
+    This route used to 400 without VESTA_GITHUB_TOKEN. Reads are anonymous now, so
     the attempt is always worth making; whether it succeeds is the network's answer,
     not a configuration check's.
     """
 
-    monkeypatch.delenv("KENNY_GITHUB_TOKEN", raising=False)
+    monkeypatch.delenv("VESTA_GITHUB_TOKEN", raising=False)
 
     def fake_fetch(**_kwargs):
         return agent_release.FetchResult(ok=True, source="github", message="fetched", version="9.9.9")
@@ -685,13 +685,13 @@ def test_agent_binary_fetch_attempts_without_a_token(tmp_path, monkeypatch):
 
 
 def test_cache_served_when_no_explicit_binary(tmp_path, monkeypatch):
-    """With no KENNY_AGENT_BINARY, the GitHub cache file is served."""
+    """With no VESTA_AGENT_BINARY, the GitHub cache file is served."""
 
-    monkeypatch.delenv("KENNY_AGENT_BINARY", raising=False)
-    monkeypatch.setenv("KENNY_PUBLIC_URL", "https://kenny.example.com")
+    monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
+    monkeypatch.setenv("VESTA_PUBLIC_URL", "https://kenny.example.com")
     cache = tmp_path / "kenny-agent.exe"
     cache.write_bytes(BINARY_BYTES)
-    monkeypatch.setenv("KENNY_AGENT_BINARY_CACHE", str(cache))
+    monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(cache))
     app = _app(tmp_path)
     with TestClient(app) as c:
         r = c.get("/api/agents/example-pc/installer", headers=_bearer(app))
@@ -701,15 +701,15 @@ def test_cache_served_when_no_explicit_binary(tmp_path, monkeypatch):
 
 
 def test_explicit_binary_wins_over_cache(tmp_path, monkeypatch):
-    """KENNY_AGENT_BINARY takes precedence over the GitHub cache."""
+    """VESTA_AGENT_BINARY takes precedence over the GitHub cache."""
 
-    monkeypatch.setenv("KENNY_PUBLIC_URL", "https://kenny.example.com")
+    monkeypatch.setenv("VESTA_PUBLIC_URL", "https://kenny.example.com")
     cache = tmp_path / "kenny-agent.exe"
     cache.write_bytes(b"CACHED BYTES")
-    monkeypatch.setenv("KENNY_AGENT_BINARY_CACHE", str(cache))
+    monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(cache))
     explicit = tmp_path / "manual.exe"
     explicit.write_bytes(BINARY_BYTES)
-    monkeypatch.setenv("KENNY_AGENT_BINARY", str(explicit))
+    monkeypatch.setenv("VESTA_AGENT_BINARY", str(explicit))
     app = _app(tmp_path)
     with TestClient(app) as c:
         r = c.get("/api/agents/example-pc/installer", headers=_bearer(app))
@@ -730,8 +730,8 @@ def test_explicit_binary_wins_over_cache(tmp_path, monkeypatch):
 def test_agent_binary_status_carries_the_durable_last_check(tmp_path, monkeypatch):
     """A failure recorded before this process started is still reported."""
 
-    monkeypatch.delenv("KENNY_AGENT_BINARY", raising=False)
-    monkeypatch.delenv("KENNY_GITHUB_TOKEN", raising=False)
+    monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
+    monkeypatch.delenv("VESTA_GITHUB_TOKEN", raising=False)
     app = _app(tmp_path)
     with TestClient(app) as c:
         c.portal.call(
@@ -758,8 +758,8 @@ def test_agent_binary_status_records_the_startup_attempt(tmp_path, monkeypatch):
     which is exactly the shape a real unreachable GitHub would take.
     """
 
-    monkeypatch.delenv("KENNY_AGENT_BINARY", raising=False)
-    monkeypatch.delenv("KENNY_GITHUB_TOKEN", raising=False)
+    monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
+    monkeypatch.delenv("VESTA_GITHUB_TOKEN", raising=False)
     app = _app(tmp_path)
     with TestClient(app) as c:
         body = c.get("/api/agent-binary", headers=_bearer(app)).json()
@@ -772,7 +772,7 @@ def test_agent_binary_status_records_the_startup_attempt(tmp_path, monkeypatch):
 def test_agent_binary_status_survives_a_missing_update_store(tmp_path, monkeypatch):
     """Fleet reads this route on every render; a store hiccup is not a 500."""
 
-    monkeypatch.delenv("KENNY_AGENT_BINARY", raising=False)
+    monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
     app = _app(tmp_path)
     with TestClient(app) as c:
         app.state.update_store = None
@@ -784,8 +784,8 @@ def test_agent_binary_status_survives_a_missing_update_store(tmp_path, monkeypat
 def test_manual_fetch_persists_its_outcome_durably(tmp_path, monkeypatch):
     """An operator's failed retry outlives the process that ran it."""
 
-    monkeypatch.delenv("KENNY_AGENT_BINARY", raising=False)
-    monkeypatch.setenv("KENNY_GITHUB_TOKEN", "ghp_whatever")
+    monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
+    monkeypatch.setenv("VESTA_GITHUB_TOKEN", "ghp_whatever")
 
     def fake_fetch(**_kwargs):
         return agent_release.FetchResult(

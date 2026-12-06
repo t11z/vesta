@@ -90,8 +90,8 @@ export default function AboutModal({ open, onClose }: AboutModalProps) {
   const refreshFailed = lastCheck ? !lastCheck.ok : lastFetch ? !lastFetch.ok : false
   const refreshMessage = lastCheck?.message ?? lastFetch?.message ?? ''
   /**
-   * CI stamps one git tag into both `KENNY_SERVER_VERSION` and
-   * `KENNY_AGENT_VERSION` (`.github/workflows/_release-artifacts.yml`), so for
+   * CI stamps one git tag into both `VESTA_SERVER_VERSION` and
+   * `VESTA_AGENT_VERSION` (`.github/workflows/_release-artifacts.yml`), so for
    * two stable builds a difference is not a preference — it means the staged
    * binary has not been refreshed since an older release.
    */

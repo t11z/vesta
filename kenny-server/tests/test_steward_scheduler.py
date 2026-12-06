@@ -1037,7 +1037,7 @@ async def test_one_steward_failing_does_not_skip_the_others(
 
 
 def test_the_interval_setting_is_a_live_setting_with_the_loops_floor() -> None:
-    spec = SETTINGS_CATALOG["KENNY_STEWARDS_SCHEDULE_INTERVAL_SECS"]
+    spec = SETTINGS_CATALOG["VESTA_STEWARDS_SCHEDULE_INTERVAL_SECS"]
     assert spec.lifecycle == "live"
     assert spec.default_raw == "300"
     assert spec.min == MIN_INTERVAL_S == 60
