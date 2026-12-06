@@ -3,7 +3,7 @@
   "agent_id": "example-pc",
   "at": "2026-06-04T18:00:01Z",
   "level": "warn",
-  "target": "kenny_agent::tunnel",
+  "target": "vesta_agent::tunnel",
   "message": "tunnel error; backing off",
   "fields": { "error": "connection reset", "backoff_secs": 4 }
 }

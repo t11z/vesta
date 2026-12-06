@@ -1,6 +1,6 @@
 # Rendering the dashboard headlessly
 
-Three tools that look at the same thing: the **real** web dashboard (`kenny-web/`,
+Three tools that look at the same thing: the **real** web dashboard (`vesta-web/`,
 the React/TypeScript console) rendered against a **mock** demo fleet of ~6
 family PCs, in kenny's real fonts (Jost + Public Sans + JetBrains Mono —
 Nullthrone's display/body/mono stack), served in-process and driven by headless
@@ -16,7 +16,7 @@ and an audit are statements about the same dashboard.
 ## Quick start
 
 ```bash
-cd kenny-server
+cd vesta-server
 pip install -e ".[dev,screenshots]"      # server deps + Playwright
 # Chromium is provided by the environment — do NOT run `playwright install`.
 
@@ -40,9 +40,9 @@ non-zero if any shot failed. It never runs `playwright install`.
 `harness.demo_dashboard()` does steps 1-3 in one event loop, so the state it
 seeds is the state the browser sees:
 
-1. **build** — `kenny_server.main.build_app(db_path=<tempfile>)` with the demo
-   env applied first (see *Env knobs*). The prebuilt `kenny-web` output must
-   already exist at `kenny_server/webui/dist/` (`npm --prefix kenny-web run
+1. **build** — `vesta_server.main.build_app(db_path=<tempfile>)` with the demo
+   env applied first (see *Env knobs*). The prebuilt `vesta-web` output must
+   already exist at `vesta_server/webui/dist/` (`npm --prefix vesta-web run
    build`) — the server has no build step of its own.
 2. **serve** — an in-process `uvicorn.Server` on `127.0.0.1:<free port>`.
 3. **seed** — `seed.seed_app(app)` writes the demo fleet into `app.state`, and
@@ -108,7 +108,7 @@ Each `Shot` declares:
 To add a figure: append a `Shot`. To adjust one: edit its `actions`/`selector`.
 See `shots.py`'s module docstring for the full selector strategy (the global
 `kc-*` hooks, `Modal`'s `role="dialog"`, and the handful of `data-shot`
-attributes added to `kenny-web/src/**` for anchors nothing else provides).
+attributes added to `vesta-web/src/**` for anchors nothing else provides).
 
 Two figures from the pre-redesign manifest — a live confirm-gate mid-turn, and
 an AI-generated Diagnosis/Action/Urgency recommendation — are not reproduced:
@@ -156,14 +156,14 @@ out. It reports the element, the route, the size it computed to and the label
 it carries, and exits non-zero.
 
 It renders once, at `402×874` with `is_mobile` and `has_touch` on, because the
-rule holding the floor (`kenny-web/src/styles/global.css`) is gated on
+rule holding the floor (`vesta-web/src/styles/global.css`) is gated on
 `(hover: none) and (pointer: coarse)` — the pointer, not the viewport, since an
 iPhone in landscape is wider than the 760px breakpoint and still zooms. The
 audit checks that Chromium actually reports those two media features before it
 measures anything; if it ever stops, every measurement would be taken with the
 rule inactive, so that is a hard failure with the fix in its message.
 
-It is the half of the invariant that `kenny-web/src/styles/noZoom.test.ts`
+It is the half of the invariant that `vesta-web/src/styles/noZoom.test.ts`
 cannot see. That test reads the stylesheets and checks that the rule exists and
 that nothing outranks it, and runs in CI with the rest of the frontend suite.
 This one resolves inheritance, specificity and load order in a real browser.
@@ -182,7 +182,7 @@ border box of the nearest ancestor that draws one (a border or a background) —
 the box an operator reads as "the card". It reports the element, the box it
 broke out of, the pixels, and the text it was carrying, and exits non-zero.
 
-It is the half of the invariant that `kenny-web/src/styles/containment.test.ts`
+It is the half of the invariant that `vesta-web/src/styles/containment.test.ts`
 cannot see. That test reads the stylesheets and catches the *generator* of these
 bugs — an unshrinkable, unwrappable label with no width bound — and runs in CI
 with the rest of the frontend suite. This one needs a browser, so it runs on

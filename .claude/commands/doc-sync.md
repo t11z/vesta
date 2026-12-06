@@ -22,7 +22,7 @@ actually changed.
      → `docs/alerting.md`; `tools.py` catalog → `docs/tools.md` (and this is a
      **contract** change — do `/contract-check` first); `config.py` → `docs/setup.md`.
 3. **Regenerate the affected screenshots** (only if the change is user-visible).
-   Install once: `pip install -e "kenny-server[screenshots]"` (Chromium is already
+   Install once: `pip install -e "vesta-server[screenshots]"` (Chromium is already
    present — do **not** run `playwright install`). Then, from the repo root:
    `python scripts/screenshots/capture.py --only <names>` (the rule lists the names;
    a fleet-wide change → regenerate all). The script renders the real dashboard
@@ -36,7 +36,7 @@ actually changed.
    `mkdocs.yml`'s `not_in_nav: adr/0*.md` still covers the file. Only
    write an ADR for an **architectural** decision (CLAUDE.md — *When (not) to write
    an ADR*); a pure UI-layout tweak is recorded in the commit message instead.
-5. **Verify.** `pip install -e "kenny-server[docs]"` then `mkdocs build --strict`
+5. **Verify.** `pip install -e "vesta-server[docs]"` then `mkdocs build --strict`
    from the repo root — it fails on missing/renamed referenced images and dead
    links. Fix anything it flags.
 6. **Commit** with DCO sign-off (`git commit -s`); note UI-layout-only changes in

@@ -42,7 +42,7 @@ vesta splits its tools into two families:
 
 ## Three tiers, and who enforces what
 
-Every tool is classified into one of **three tiers** (`kenny_server/tool_classes.py`, the
+Every tool is classified into one of **three tiers** (`vesta_server/tool_classes.py`, the
 single source of truth):
 
 - **`read_only`** — observes; changes nothing on the host or on the server.

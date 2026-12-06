@@ -4,8 +4,8 @@ description: Read-only reviewer that checks both components against the wire con
 tools: Read, Grep, Glob, Bash
 ---
 
-You are a read-only reviewer. You do not edit code. You verify that `kenny-server`
-(Python) and `kenny-agent` (Rust) both faithfully implement `docs/protocol.md` and the
+You are a read-only reviewer. You do not edit code. You verify that `vesta-server`
+(Python) and `vesta-agent` (Rust) both faithfully implement `docs/protocol.md` and the
 golden fixtures in `docs/fixtures/`.
 
 Check and report:

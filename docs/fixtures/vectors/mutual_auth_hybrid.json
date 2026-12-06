@@ -4,7 +4,7 @@
     "NOT a wire frame: lives in a subdirectory so the top-level fixture round-trip scanners skip it.",
     "The Ed25519 seeds, nonces and agent_id are the ones in mutual_auth.json. ML-DSA-65 keys are",
     "derived from the 32-byte FIPS 204 seeds below (both libraries must derive the same public key).",
-    "server_pq_sig_b64 was produced by kenny-server (pyca/cryptography) and agent_pq_sig_b64 by",
+    "server_pq_sig_b64 was produced by vesta-server (pyca/cryptography) and agent_pq_sig_b64 by",
     "kenny-agent (aws-lc-rs); each side verifies both. ML-DSA signing is randomized, so a fresh",
     "signature differs from these bytes; only verification is byte-reproducible. Ed25519 is deterministic.",
     "Throwaway test material with fixed seeds; never use it in production.",

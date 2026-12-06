@@ -3,7 +3,7 @@ version: 2
 updates:
   # Python server (pyproject.toml)
   - package-ecosystem: pip
-    directory: /kenny-server
+    directory: /vesta-server
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
@@ -14,7 +14,7 @@ updates:
 
   # Rust agent (Cargo.toml / Cargo.lock)
   - package-ecosystem: cargo
-    directory: /kenny-agent
+    directory: /vesta-agent
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
@@ -35,7 +35,7 @@ updates:
 
   # Server container base image
   - package-ecosystem: docker
-    directory: /kenny-server
+    directory: /vesta-server
     schedule:
       interval: weekly
     labels: ["dependencies", "docker"]

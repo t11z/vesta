@@ -4,8 +4,8 @@ description: Run the local end-to-end smoke test (server + agent + one tool call
 
 Run kenny end-to-end on this machine (a Linux dev agent is fine):
 
-1. Start `kenny-server` locally (uvicorn/FastMCP) on a free localhost port, in the background.
-2. Start `kenny-agent` against `ws://localhost:<port>/agent/ws` with a dev agent id/token,
+1. Start `vesta-server` locally (uvicorn/FastMCP) on a free localhost port, in the background.
+2. Start `vesta-agent` against `ws://localhost:<port>/agent/ws` with a dev agent id/token,
    in the background.
 3. Drive the MCP endpoint (MCP client or HTTP): `list_agents` → `select_agent("dev")` →
    `shell_exec {command:"echo hi"}` (the agent registers as `os: linux` on a Linux dev
