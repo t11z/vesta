@@ -126,7 +126,7 @@ async def demo_dashboard() -> AsyncIterator[Dashboard]:
     db_path = str(Path(tmp.name) / "demo.sqlite")
     configure_env(db_path)
 
-    from kenny_server.main import build_app
+    from vesta_server.main import build_app
 
     app = build_app(db_path=db_path)
     port = free_port()

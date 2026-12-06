@@ -28,7 +28,7 @@ commands on them through vesta. For installing and hosting the server, see
 ```mermaid
 flowchart LR
   Operator(("Operator"))
-  subgraph Server["kenny-server (cloud)"]
+  subgraph Server["vesta-server (cloud)"]
     UI["Dashboard + Chat<br/>/ , /api/*"]
     MCP["MCP endpoint<br/>/mcp"]
     Tunnel["Agent tunnel<br/>/agent/ws"]
@@ -241,7 +241,7 @@ sequenceDiagram
   participant UI as Dashboard
   participant User as Target user (Windows)
   participant Agent as kenny-agent
-  participant Server as kenny-server
+  participant Server as vesta-server
   Op->>UI: download installer / share link
   UI-->>Op: ZIP (exe + install.bat + token)
   Op-->>User: send link / ZIP
@@ -264,7 +264,7 @@ binary (with rollback on failure), and restarts it.
 ```mermaid
 sequenceDiagram
   actor Op as Operator
-  participant Server as kenny-server
+  participant Server as vesta-server
   participant Agent as kenny-agent (service)
   Op->>Server: update agent
   Server->>Agent: agent_update {version, url, sha256}

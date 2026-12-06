@@ -2,7 +2,7 @@
 
 Single entrypoint that, in one event loop:
 
-1. sets the demo env + builds the app (``kenny_server.main.build_app``),
+1. sets the demo env + builds the app (``vesta_server.main.build_app``),
 2. serves it with an in-process ``uvicorn.Server`` (so the same ``app.state`` we
    seed is the one the browser hits — in-memory state like the screenshot store
    and registry online flags survive),
@@ -59,7 +59,7 @@ async def _capture_shot(context: Any, base_url: str, shot: shots.Shot, out_dir: 
     )
     try:
         await page.goto(base_url + "/" + shot.hash, wait_until="networkidle", timeout=30000)
-        # kenny-web mounts React at #root (index.html), not the old hand-written
+        # vesta-web mounts React at #root (index.html), not the old hand-written
         # app's #app.
         await page.wait_for_selector("#root", state="attached", timeout=15000)
         await harness.assert_fonts(page)

@@ -5,7 +5,7 @@ the nearest ancestor that actually draws one (a border or a background). That
 ancestor is what an operator reads as "the card"; a child sticking out of it is
 the glitch this audit exists to catch, whatever produced it.
 
-It is the half of the invariant that `kenny-web/src/styles/containment.test.ts`
+It is the half of the invariant that `vesta-web/src/styles/containment.test.ts`
 cannot see. That test reads the stylesheets and catches the generator of these
 bugs — an unshrinkable, unwrappable label with no width bound. This one runs
 the real thing in a real browser at three widths, so it also catches the cases

@@ -30,9 +30,9 @@ the code and the commit message. Records are ~1 page, numbered gap-free `0001..N
 
 - `docs/protocol.md` + `docs/fixtures/` — the agent⇄server wire **contract** (single
   source of truth). Frame and tool schemas live here, nowhere else.
-- `kenny-server/` — Python/FastMCP server: MCP endpoint for Claude, agent tunnel,
-  telemetry store, web dashboard. See `kenny-server/CLAUDE.md`.
-- `kenny-agent/` — Rust single-binary agent on each managed host. See `kenny-agent/CLAUDE.md`.
+- `vesta-server/` — Python/FastMCP server: MCP endpoint for Claude, agent tunnel,
+  telemetry store, web dashboard. See `vesta-server/CLAUDE.md`.
+- `vesta-agent/` — Rust single-binary agent on each managed host. See `vesta-agent/CLAUDE.md`.
 - `docs/adr/` — architecture decisions.
 - `.claude/` — subagents, slash commands, skills.
 
@@ -60,15 +60,15 @@ the code and the commit message. Records are ~1 page, numbered gap-free `0001..N
 
 ## Build & test
 
-- Dashboard: `npm --prefix kenny-web install && npm --prefix kenny-web run build` (Vite + React + TypeScript);
-  `npm --prefix kenny-web run typecheck` and `npm --prefix kenny-web test` for checks.
+- Dashboard: `npm --prefix vesta-web install && npm --prefix vesta-web run build` (Vite + React + TypeScript);
+  `npm --prefix vesta-web run typecheck` and `npm --prefix vesta-web test` for checks.
   Contributors only — end users get the prebuilt UI shipped in the server.
-- Server: `cd kenny-server && pytest` — exactly that; `python -m pytest` adds the working
+- Server: `cd vesta-server && pytest` — exactly that; `python -m pytest` adds the working
   directory to `sys.path` and hides import errors CI will hit.
-- Agent: `cd kenny-agent && cargo test && cargo build`
+- Agent: `cd vesta-agent && cargo test && cargo build`
 - End-to-end smoke test: `/e2e`
 
 ## Skills & commands
 
 `/new-adr`, `/add-tool`, `/add-collector`, `/contract-check`, `/e2e`, `/security-review`. Skills:
-`kenny-protocol`, `kenny-add-capability`, `kenny-telemetry`.
+`vesta-protocol`, `vesta-add-capability`, `vesta-telemetry`.

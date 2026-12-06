@@ -17,11 +17,11 @@ driver runs before capturing. Actions are a tiny vocabulary interpreted by
 
 Selector strategy (Nullthrone is CSS Modules — no hand-written class names):
 
-* Prefer the global ``kc-*`` hooks from ``kenny-web/src/styles/global.css``
+* Prefer the global ``kc-*`` hooks from ``vesta-web/src/styles/global.css``
   (``kc-header``, ``kc-hostactions``, ``kc-adminnav``, ``kc-kpis``, ``kc-chat``,
   ``kc-actions``, ``kc-logline``, ``kc-stagger-row``, …) — these are the one set
   of class names the app promises to keep stable across views.
-* ``Modal`` (``kenny-web/src/components/Modal/Modal.tsx``) always renders
+* ``Modal`` (``vesta-web/src/components/Modal/Modal.tsx``) always renders
   ``role="dialog"`` — a reliable generic selector for "whichever modal is open"
   since only one is ever mounted at a time.
 * Where neither exists, a small number of ``data-shot="<name>"`` attributes were

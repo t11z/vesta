@@ -1,6 +1,6 @@
 # Golden fixtures
 
-Canonical on-the-wire frames. **Both** `kenny-server` (Python) and `kenny-agent`
+Canonical on-the-wire frames. **Both** `vesta-server` (Python) and `kenny-agent`
 (Rust) load these exact files and assert round-trip (parse → serialize → equal value).
 This is the executable form of `docs/protocol.md` and the technical basis for building
 the two components in parallel without drift.
@@ -77,8 +77,8 @@ execute and must agree on.
 | `vectors/hardware_event_query.json` | the closed set of Windows event providers/ids/levels and Linux kernel-message matchers the agent queries for `hardware_errors`; the agent's constant and the server's attribution tables must both equal it |
 | `vectors/fs_cleanup_targets.json` | the agent's fixed `fs_cleanup`/`fs_cleanup_scan` target catalog per OS, in catalog order, with each target's `min_age_days`; the agent's constant and the server's target validation must both equal it |
 
-`policy_decisions.json` is the joined test for `kenny-agent/src/policy.rs` and
-`kenny-server/kenny_server/policy.py`, which mirror each other by hand. Adding a case is
+`policy_decisions.json` is the joined test for `vesta-agent/src/policy.rs` and
+`vesta-server/vesta_server/policy.py`, which mirror each other by hand. Adding a case is
 how a new guard behaviour gets pinned on both sides at once.
 
 ## `null` versus absent in section payloads

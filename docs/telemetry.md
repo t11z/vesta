@@ -20,7 +20,7 @@ wire shape see [`protocol.md`](protocol.md).
   because wear and bearing drift unfold over months, longer than raw snapshots live. The
   [hardware forecasts](alerting.md#forecasts) are fitted on it. See
   [ADR-0070](adr/0070-long-lived-per-device-hardware-history.md).
-- The server evaluates **health rules server-side** ([`health_rules.py`](https://github.com/t11z/vesta/blob/main/kenny-server/kenny_server/health_rules.py)).
+- The server evaluates **health rules server-side** ([`health_rules.py`](https://github.com/t11z/vesta/blob/main/vesta-server/vesta_server/health_rules.py)).
   These rules are **authoritative** for fleet aggregation: thresholds can change without
   redeploying agents.
 - Each section also carries an **agent-set status**. Where a section has a server-side

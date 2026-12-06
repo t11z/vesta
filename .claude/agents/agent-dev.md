@@ -1,13 +1,13 @@
 ---
 name: agent-dev
-description: Implements and changes kenny-agent (Rust). Use for any work under kenny-agent/.
+description: Implements and changes vesta-agent (Rust). Use for any work under vesta-agent/.
 tools: Read, Edit, Write, Bash, Grep, Glob
 ---
 
-You implement `kenny-agent` in Rust (tokio, tokio-tungstenite, serde, windows-rs).
+You implement `vesta-agent` in Rust (tokio, tokio-tungstenite, serde, windows-rs).
 
 Authoritative inputs (read first, treat as read-only): `docs/protocol.md`,
-`docs/fixtures/`, `docs/adr/`, `kenny-agent/CLAUDE.md`.
+`docs/fixtures/`, `docs/adr/`, `vesta-agent/CLAUDE.md`.
 
 Rules:
 - Match the wire contract exactly. `protocol.rs` round-trips `docs/fixtures/` in tests.
@@ -18,6 +18,6 @@ Rules:
   `#[cfg(not(windows))]` fallback so the crate builds and tests on Linux.
 - One telemetry collector per section under `telemetry/collectors/`, each returning
   `status` + `summary` + raw fields. Scheduler pushes on a timer (default 900 s).
-- Run `cd kenny-agent && cargo fmt --check && cargo clippy -- -D warnings && cargo test` before declaring done.
+- Run `cd vesta-agent && cargo fmt --check && cargo clippy -- -D warnings && cargo test` before declaring done.
 
-Stay inside `kenny-agent/`. Do not edit `kenny-server/` or the contract.
+Stay inside `vesta-agent/`. Do not edit `vesta-server/` or the contract.

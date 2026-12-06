@@ -20,9 +20,9 @@ it fits.**
 A fixed list goes stale as the code grows; enumerate the live surface yourself so new code is never
 silently out of scope. Before judging anything, build a coverage map from the code:
 
-- **Enumerate every agent handler** in `kenny-agent/src/handlers/` (one by one — do not assume the
+- **Enumerate every agent handler** in `vesta-agent/src/handlers/` (one by one — do not assume the
   set below is complete).
-- **Enumerate every server entry point** under `kenny-server/kenny_server/`: FastMCP tools, HTTP/API
+- **Enumerate every server entry point** under `vesta-server/vesta_server/`: FastMCP tools, HTTP/API
   routes, the agent WebSocket handler, and the download/distribution and auth routes.
 - **Trace every place agent-controlled data is rendered** (dashboard / web UI) **or executed**
   (agent handlers, chat tool-calls) — these are the highest-value sinks.
@@ -45,35 +45,35 @@ code-anchored findings). For kenny's context, walk at least:
 These are high-signal places to look first, but they are **not** the full surface — anything 1a
 surfaces is in scope even if it is absent below.
 
-- **Operator auth** (`kenny-server/kenny_server/auth.py`): shared single token; login cookie
+- **Operator auth** (`vesta-server/vesta_server/auth.py`): shared single token; login cookie
   carries the raw token; insecure dev fallback when `VESTA_OPERATOR_TOKEN` is unset; constant-time
   compare; `Secure` cookie only under `VESTA_TLS`; `/d/*` and `/login` auth exemptions; no
   rate-limiting on `/login` (operator-token brute force).
 - **Agent auth** (`registry.py`, `tokenstore.py`, `keystore.py`): token-at-rest (hashed vs
   plaintext), rotation, dev fallback tokens, comparison timing, replay across reconnects; Ed25519
   mutual-auth key storage, key rotation / grace period (ADR-0022).
-- **Self-update** (`kenny-agent/src/handlers/agent_update.rs`, server `distribution.py`): the agent
+- **Self-update** (`vesta-agent/src/handlers/agent_update.rs`, server `distribution.py`): the agent
   fetches and executes a binary from a server-supplied `url` — who can trigger `agent_update`, is
   the `sha256` an *authenticated* integrity check (or MITM-forgeable, i.e. no code signature?), is
   TLS enforced on the download, and is the swap/rollback safe? (supply-chain / RCE, CWE-494/CWE-829).
 - **Distribution links** (`distribution.py`): `/d/installer|binary/{nonce}` public endpoints —
   nonce entropy/expiry, one-time vs reusable (binary nonce is not consumed), and the installer ZIP
   embedding the agent token in plaintext `install.bat` (token leakage via a shared link).
-- **Command-exec handlers** (`kenny-agent/src/handlers/` powershell/winget/fs/network): RCE/admin by
+- **Command-exec handlers** (`vesta-agent/src/handlers/` powershell/winget/fs/network): RCE/admin by
   design — check argument injection and **path traversal / arbitrary read** in `fs.*`, and timeouts.
 - **Diagnostics & remote-presence handlers** (`diagnostics.rs`, `screenshot.rs`, `remotehelp.rs`):
   information disclosure and privileged actions; Session 0 → user-session delegation over tray IPC
   (named pipes) for `screen_capture` / `remotehelp_*` (ADR-0018/0021) — who can trigger them and
   what the IPC trusts.
-- **Server-side chat & recommendations** (`kenny-server/kenny_server/chat.py`, `recommend.py`): can
+- **Server-side chat & recommendations** (`vesta-server/vesta_server/chat.py`, `recommend.py`): can
   the confirm-gate for state-changing tools be bypassed; **prompt injection** from agent-controlled
   telemetry / `fs_read` content / cached facts / tool output steering Claude into
   read-only-but-sensitive calls (e.g. `screen_capture`, reading secrets); session isolation; API-key
   handling (CWE-77/CWE-94 adjacent).
-- **Tool guard & policy** (`kenny-agent/src/...` tool guard, server `policy.py`): deterministic
+- **Tool guard & policy** (`vesta-agent/src/...` tool guard, server `policy.py`): deterministic
   deny-rule enforcement and the server-side mirror (ADR-0019/0020) — can a denied tool slip through
   either side, regex/catalog gaps.
-- **Web UI XSS** (`kenny-server/kenny_server/webui/index.html`): agent-controlled telemetry fields
+- **Web UI XSS** (`vesta-server/vesta_server/webui/index.html`): agent-controlled telemetry fields
   (e.g. section `summary`, hostnames) rendered into `innerHTML` without escaping → stored XSS in the
   operator's browser from a malicious/compromised agent (CWE-79).
 - **Transport** (`docs/protocol.md`, agent `tunnel.rs`): `ws://` permitted (token in clear); server

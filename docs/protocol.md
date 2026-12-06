@@ -1,17 +1,17 @@
 # vesta Wire Protocol (v0.24)
 
 > **Single source of truth.** This document and the JSON files in `docs/fixtures/`
-> define the contract between `kenny-server` (Python) and `kenny-agent` (Rust).
+> define the contract between `vesta-server` (Python) and `kenny-agent` (Rust).
 > Both sides validate against the same fixtures. **Do not** copy schemas into
 > `CLAUDE.md` — link here instead. Changes to this contract are a synchronization
 > point: bump the version, update fixtures, then update both implementations.
 
 ## Transport
 
-- `kenny-agent` opens an **outbound** WebSocket (WSS in production) to `kenny-server`
+- `kenny-agent` opens an **outbound** WebSocket (WSS in production) to `vesta-server`
   at `/agent/ws`. The agent never listens for inbound connections.
 - All frames are UTF-8 JSON objects, one frame per WebSocket text message.
-- Claude talks to `kenny-server` over MCP (Streamable HTTP). That MCP layer is
+- Claude talks to `vesta-server` over MCP (Streamable HTTP). That MCP layer is
   separate from this agent⇄server wire protocol; MCP tool calls are translated by
   the server into `request` frames on the tunnel.
 - Authentication on this tunnel is **mutual** and per-agent, using Ed25519 signatures
@@ -523,7 +523,7 @@ dropped under pressure — `log` frames are never retried like a `request`.
   "agent_id": "example-pc",
   "at": "2026-06-04T18:00:01Z",
   "level": "warn",
-  "target": "kenny_agent::tunnel",
+  "target": "vesta_agent::tunnel",
   "message": "tunnel error; backing off",
   "fields": { "error": "connection reset", "backoff_secs": 4 }
 }
@@ -1576,7 +1576,7 @@ rules and cross-snapshot diffing) is server-side.
 
 Health thresholds (e.g. disk used > 80% ⇒ `warn` and ≥ 95% ⇒ `crit`; Defender
 real-time protection off ⇒ `crit`; Defender scan older than 14 days ⇒ `warn`) are
-evaluated **server-side** in `kenny-server/kenny_server/health_rules.py`. The agent
+evaluated **server-side** in `vesta-server/vesta_server/health_rules.py`. The agent
 SHOULD set a reasonable `status` per section, but the server's rules are authoritative
 for fleet aggregation. These thresholds are illustrative of the data-driven rules in
 `health_rules.py`, which is the source of truth for exact boundaries.

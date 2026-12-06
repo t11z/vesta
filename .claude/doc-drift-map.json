@@ -6,7 +6,7 @@
     {
       "id": "dashboard-ui",
       "why": "The single-page fleet console. Any visible change to tabs, widgets, KPI tiles, charts, action buttons, deep-link hashes, or themes drifts the widget-by-widget reference and its screenshots.",
-      "sources": ["kenny-server/kenny_server/webui/index.html"],
+      "sources": ["vesta-server/vesta_server/webui/index.html"],
       "docs": ["docs/dashboard.md"],
       "screenshots": [
         "header", "overview", "overview-light", "fleet-console", "agent-detail",
@@ -19,9 +19,9 @@
       "id": "dashboard-api",
       "why": "The /api/* routes that feed the dashboard. A change to their response shape changes what the dashboard renders and what the reference describes.",
       "sources": [
-        "kenny-server/kenny_server/webui/__init__.py",
-        "kenny-server/kenny_server/webui/inbox.py",
-        "kenny-server/kenny_server/webui/tickets.py"
+        "vesta-server/vesta_server/webui/__init__.py",
+        "vesta-server/vesta_server/webui/inbox.py",
+        "vesta-server/vesta_server/webui/tickets.py"
       ],
       "docs": ["docs/dashboard.md", "docs/telemetry.md", "docs/itsm.md"],
       "screenshots": ["overview", "agent-detail", "inbox", "ticket-detail"],
@@ -31,8 +31,8 @@
       "id": "health-rules",
       "why": "Authoritative server-side health thresholds. The telemetry reference quotes exact thresholds and the Overview/Flagged/reliability views are driven by them.",
       "sources": [
-        "kenny-server/kenny_server/health_rules.py",
-        "kenny-server/kenny_server/reliability_suppression.py"
+        "vesta-server/vesta_server/health_rules.py",
+        "vesta-server/vesta_server/reliability_suppression.py"
       ],
       "docs": ["docs/telemetry.md", "docs/dashboard.md"],
       "screenshots": ["overview", "reliability", "flagged"],
@@ -42,11 +42,11 @@
       "id": "fleet-analytics",
       "why": "Fleet aggregation, trends, forecasts, AI recommendations, and change diffs shown on Overview and Agent detail.",
       "sources": [
-        "kenny-server/kenny_server/fleet_stats.py",
-        "kenny-server/kenny_server/trends.py",
-        "kenny-server/kenny_server/forecast.py",
-        "kenny-server/kenny_server/recommend.py",
-        "kenny-server/kenny_server/diffs.py"
+        "vesta-server/vesta_server/fleet_stats.py",
+        "vesta-server/vesta_server/trends.py",
+        "vesta-server/vesta_server/forecast.py",
+        "vesta-server/vesta_server/recommend.py",
+        "vesta-server/vesta_server/diffs.py"
       ],
       "docs": ["docs/dashboard.md", "docs/telemetry.md"],
       "screenshots": ["overview", "agent-detail", "ai-recommendation"],
@@ -55,7 +55,7 @@
     {
       "id": "parental-controls",
       "why": "Web activity, the per-host web filter, and screen time.",
-      "sources": ["kenny-server/kenny_server/webfilter*"],
+      "sources": ["vesta-server/vesta_server/webfilter*"],
       "docs": ["docs/parental-controls.md"],
       "screenshots": ["parental-controls"],
       "adr": "A change to the filter's trust/precedence model is architectural (see ADR-0024); the list editor UI is not."
@@ -63,7 +63,7 @@
     {
       "id": "account-governance",
       "why": "Who may sign in to a PC: the account_* tools, the accounts panel, and the local_accounts/logon_failures sections behind them. Local and Microsoft accounts share one surface, so a change to what is possible for one changes the reference for both.",
-      "sources": ["kenny-server/kenny_server/webui/index.html", "kenny-server/kenny_server/tools.py"],
+      "sources": ["vesta-server/vesta_server/webui/index.html", "vesta-server/vesta_server/tools.py"],
       "docs": ["docs/account-governance.md"],
       "screenshots": [],
       "adr": "Changing what kenny may do to an account, or the privacy line around naming accounts, is architectural (see ADR-0042); a panel-layout tweak is not."
@@ -72,9 +72,9 @@
       "id": "alerting",
       "why": "Push alerts on health transitions, inventory-change notifications, disk/battery forecasts, and the weekly digest.",
       "sources": [
-        "kenny-server/kenny_server/alerting.py",
-        "kenny-server/kenny_server/notify.py",
-        "kenny-server/kenny_server/digest.py"
+        "vesta-server/vesta_server/alerting.py",
+        "vesta-server/vesta_server/notify.py",
+        "vesta-server/vesta_server/digest.py"
       ],
       "docs": ["docs/alerting.md"],
       "screenshots": ["activity-events"],
@@ -83,7 +83,7 @@
     {
       "id": "tool-catalog",
       "why": "The capability/orchestration tool catalog and the confirm-gate the tool reference documents.",
-      "sources": ["kenny-server/kenny_server/tools.py"],
+      "sources": ["vesta-server/vesta_server/tools.py"],
       "docs": ["docs/tools.md"],
       "screenshots": ["copilot-confirm", "activity-audit"],
       "adr": "Adding/renaming a tool is a CONTRACT change: change docs/protocol.md + docs/fixtures/ and run /contract-check first."
@@ -91,7 +91,7 @@
     {
       "id": "runtime-settings",
       "why": "The runtime settings catalog exposed by the dashboard settings editor (ADR-0032) and documented in setup.",
-      "sources": ["kenny-server/kenny_server/config.py"],
+      "sources": ["vesta-server/vesta_server/config.py"],
       "docs": ["docs/dashboard.md", "docs/setup.md"],
       "screenshots": [],
       "adr": "A new settings surface may warrant an ADR; adding one knob does not."

@@ -412,5 +412,5 @@ See [`setup.md`](setup.md) for the full list.
 - [ADR-0027](adr/0027-push-alerting-ntfy-webhook-and-weekly-digest.md) — push alerting & weekly digest
 - [ADR-0067](adr/0067-alert-delivery-is-routed-by-actionability.md) — routes, the daily summary, editing in place
 - [ADR-0070](adr/0070-long-lived-per-device-hardware-history.md) — the per-device hardware history the hardware forecasts are fitted on
-- `kenny-server/kenny_server/ticket_rules.py` — the auto-ticket rule model, and why an
+- `vesta-server/vesta_server/ticket_rules.py` — the auto-ticket rule model, and why an
   empty rule table reproduces the coded default

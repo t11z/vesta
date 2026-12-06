@@ -13,8 +13,8 @@ body:
       label: Component
       description: Which part of vesta is affected?
       options:
-        - kenny-server (Python)
-        - kenny-agent (Rust / Windows)
+        - vesta-server (Python)
+        - vesta-agent (Rust / Windows)
         - dashboard (web UI)
         - protocol / contract
         - docs

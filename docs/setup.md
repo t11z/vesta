@@ -1,6 +1,6 @@
 # vesta — Setup & Operations
 
-How to host **kenny-server**, configure it, build and distribute **kenny-agent**, and cut releases.
+How to host **vesta-server**, configure it, build and distribute **kenny-agent**, and cut releases.
 For day-to-day operator use, see [`user-guide.md`](user-guide.md).
 
 ## Topology
@@ -10,7 +10,7 @@ flowchart TB
   subgraph Cloud["Small cloud host (e.g. OCI Free Tier)"]
     Proxy["TLS proxy (Caddy)<br/>:443 https/wss"]
     subgraph Compose["docker compose"]
-      Srv["kenny-server :8000"]
+      Srv["vesta-server :8000"]
       Vol[("volume: /data<br/>kenny.sqlite")]
     end
     Proxy --> Srv
@@ -97,7 +97,7 @@ it is used with this one.
 | `VESTA_AGENT_BINARY` | server | — | Path to the prebuilt `kenny-agent.exe` the server serves for **Windows** installer download + self-update. Overrides the GitHub auto-fetch when set. |
 | `VESTA_AGENT_BINARY_LINUX` | server | — | Path to the prebuilt **Linux** `x86_64` agent binary (static musl) the server serves for the Linux install script + self-update. Overrides the GitHub auto-fetch when set. |
 | `VESTA_AGENT_BINARY_LINUX_AARCH64` | server | — | As above for **Linux `aarch64`** (Raspberry Pi / ARM NAS). |
-| `VESTA_GITHUB_TOKEN` | server | — | Token for polling a **private** `kenny-server` package on GHCR (ADR-0040). The agent binary and the changelog are read from GitHub anonymously (ADR-0057) and ignore it. |
+| `VESTA_GITHUB_TOKEN` | server | — | Token for polling a **private** `vesta-server` package on GHCR (ADR-0040). The agent binary and the changelog are read from GitHub anonymously (ADR-0057) and ignore it. |
 | `VESTA_GITHUB_REPO` | server | `t11z/vesta` | Repo to fetch the agent binary release from. |
 | `VESTA_AGENT_BINARY_CACHE` | server | `<dir of VESTA_DB_PATH>/kenny-agent.exe` | Where the auto-fetched binary is cached (the `/data` volume in the container). |
 | `VESTA_AGENT_VERSION` | server | `0.2.0` | **Fallback** version label only — the GitHub release tag of the fetched binary leads (ADR-0015). Used when no tag is known (e.g. a manually-placed binary without a `.version` sidecar). |
@@ -269,11 +269,11 @@ state-changing tool call still waits for an operator, whatever the gateway retur
 
 ```bash
 # server
-cd kenny-server && pip install -e ".[dev]"
-VESTA_OPERATOR_TOKEN=dev VESTA_HOST=127.0.0.1 VESTA_PORT=8000 kenny-server
+cd vesta-server && pip install -e ".[dev]"
+VESTA_OPERATOR_TOKEN=dev VESTA_HOST=127.0.0.1 VESTA_PORT=8000 vesta-server
 
 # agent (foreground; Linux builds via cfg fallbacks)
-cd kenny-agent && cargo run -- --server ws://127.0.0.1:8000/agent/ws \
+cd vesta-agent && cargo run -- --server ws://127.0.0.1:8000/agent/ws \
   --agent-id dev --token dev-token --telemetry-interval-secs 30
 ```
 
@@ -532,17 +532,17 @@ is wired but off by default:
   **Admin → Updates** section to roll a pinned version out to every agent, on both
   Windows and Linux (ADR-0034, ADR-0040).
 
-### Moving an installation from kenny-server to vesta-server
+### Moving an installation from vesta-server to vesta-server
 
 The server image is `ghcr.io/t11z/vesta-server` (ADR-0077). An installation that still runs
-`ghcr.io/nullthrone/kenny-server` keeps working and keeps handing out new agents, but it never
+`ghcr.io/nullthrone/vesta-server` keeps working and keeps handing out new agents, but it never
 reports a newer server version, because nothing is published to the old package any more. To
 move it:
 
 1. In `compose.yaml` (or wherever the image is set), change `image:` to
    `ghcr.io/t11z/vesta-server:<tag>`.
 2. Remove `KENNY_SERVER_IMAGE_REF`/`VESTA_SERVER_IMAGE_REF` and `KENNY_GITHUB_REPO`/`VESTA_GITHUB_REPO`
-   from the environment if they name the old location (`ghcr.io/nullthrone/kenny-server`, `nullthrone/kenny`); the defaults point at
+   from the environment if they name the old location (`ghcr.io/nullthrone/vesta-server`, `nullthrone/kenny`); the defaults point at
    the new one.
 3. `docker compose pull && docker compose up -d`.
 

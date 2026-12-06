@@ -88,7 +88,7 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
-          file: kenny-server/Dockerfile
+          file: vesta-server/Dockerfile
           load: true
           platforms: linux/amd64
           tags: ${{ steps.meta.outputs.tags }}
@@ -130,7 +130,7 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
-          file: kenny-server/Dockerfile
+          file: vesta-server/Dockerfile
           push: true
           platforms: linux/amd64,linux/arm64
           tags: ${{ steps.meta.outputs.tags }}
@@ -140,7 +140,7 @@ jobs:
           cache-from: type=gha
 
   agent-binary:
-    name: kenny-agent.exe -> Release asset
+    name: vesta-agent.exe -> Release asset
     runs-on: windows-latest
     env:
       HAS_CERT: ${{ secrets.WINDOWS_CERT_BASE64 != '' }}
@@ -150,7 +150,7 @@ jobs:
           ref: ${{ inputs.ref }}
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
       - name: Build release binary
-        working-directory: kenny-agent
+        working-directory: vesta-agent
         # The release tag is the leading source of the agent version (ADR-0015):
         # build.rs stamps it into the binary (reported as meta.version). The channel
         # (ADR-0048) is stamped the same way; stable never sets it, so build.rs's
@@ -166,28 +166,28 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install server
-        working-directory: kenny-server
+        working-directory: vesta-server
         run: pip install -e ".[dev]"
       - name: E2E against the release binary
-        working-directory: kenny-server
+        working-directory: vesta-server
         env:
           VESTA_E2E: "1"
-          VESTA_AGENT_BIN: ${{ github.workspace }}\kenny-agent\target\release\kenny-agent.exe
+          VESTA_AGENT_BIN: ${{ github.workspace }}\vesta-agent\target\release\vesta-agent.exe
         run: python -m pytest tests/test_integration_e2e.py tests/test_integration_hybrid_auth.py -q
       - name: Stage artifact
         id: stage
         shell: pwsh
-        working-directory: kenny-agent
+        working-directory: vesta-agent
         run: |
           $name = "vesta-agent-${{ inputs.version }}-x86_64-pc-windows-msvc.exe"
-          Copy-Item target/release/kenny-agent.exe $name
+          Copy-Item target/release/vesta-agent.exe $name
           "artifact=$name" >> $env:GITHUB_OUTPUT
           "legacy=kenny-agent-${{ inputs.version }}-x86_64-pc-windows-msvc.exe" >> $env:GITHUB_OUTPUT
       # Optional Authenticode signing when a cert is configured (skipped otherwise).
       - name: Code sign (optional)
         if: ${{ env.HAS_CERT == 'true' }}
         shell: pwsh
-        working-directory: kenny-agent
+        working-directory: vesta-agent
         env:
           CERT_B64: ${{ secrets.WINDOWS_CERT_BASE64 }}
           CERT_PW: ${{ secrets.WINDOWS_CERT_PASSWORD }}
@@ -201,7 +201,7 @@ jobs:
       # own .sha256, because the file names the asset it hashes.
       - name: Copy to the legacy name and hash both
         shell: pwsh
-        working-directory: kenny-agent
+        working-directory: vesta-agent
         run: |
           Copy-Item "${{ steps.stage.outputs.artifact }}" "${{ steps.stage.outputs.legacy }}"
           foreach ($name in @("${{ steps.stage.outputs.artifact }}", "${{ steps.stage.outputs.legacy }}")) {
@@ -213,13 +213,13 @@ jobs:
           tag_name: ${{ inputs.version }}
           prerelease: ${{ inputs.prerelease }}
           files: |
-            kenny-agent/${{ steps.stage.outputs.artifact }}
-            kenny-agent/${{ steps.stage.outputs.artifact }}.sha256
-            kenny-agent/${{ steps.stage.outputs.legacy }}
-            kenny-agent/${{ steps.stage.outputs.legacy }}.sha256
+            vesta-agent/${{ steps.stage.outputs.artifact }}
+            vesta-agent/${{ steps.stage.outputs.artifact }}.sha256
+            vesta-agent/${{ steps.stage.outputs.legacy }}
+            vesta-agent/${{ steps.stage.outputs.legacy }}.sha256
 
   agent-binary-linux:
-    name: kenny-agent (linux musl) -> Release asset
+    name: vesta-agent (linux musl) -> Release asset
     runs-on: ubuntu-latest
     # Depends on agent-binary so the Release (and, for a dev tag that doesn't exist yet,
     # the git tag itself — softprops/action-gh-release creates it from `tag_name`) is
@@ -247,11 +247,11 @@ jobs:
       # `cross` cross-compiles a fully static musl binary inside a target-matched Docker
       # image (C toolchain for bundled rusqlite included), so no host musl setup is needed.
       # VESTA_AGENT_VERSION/VESTA_AGENT_CHANNEL are forwarded into the container via
-      # kenny-agent/Cross.toml.
+      # vesta-agent/Cross.toml.
       - name: Install cross
         run: cargo install cross --locked --version 0.2.5
       - name: Build release binary
-        working-directory: kenny-agent
+        working-directory: vesta-agent
         # The release tag leads the agent version (ADR-0015): build.rs stamps it.
         # VESTA_DENY_RULES_DIR points build.rs at the shared deny-rule catalog
         # (docs/policy/, ADR-0020), which lives outside the crate; Cross.toml mounts this
@@ -269,24 +269,24 @@ jobs:
           python-version: "3.11"
       - name: Install server
         if: ${{ matrix.e2e }}
-        working-directory: kenny-server
+        working-directory: vesta-server
         run: pip install -e ".[dev]"
       - name: E2E against the release binary
         if: ${{ matrix.e2e }}
-        working-directory: kenny-server
+        working-directory: vesta-server
         env:
           VESTA_E2E: "1"
-          VESTA_AGENT_BIN: ${{ github.workspace }}/kenny-agent/target/${{ matrix.target }}/release/kenny-agent
+          VESTA_AGENT_BIN: ${{ github.workspace }}/vesta-agent/target/${{ matrix.target }}/release/vesta-agent
         run: python -m pytest tests/test_integration_e2e.py tests/test_integration_hybrid_auth.py -q
       - name: Stage artifact
         id: stage
-        working-directory: kenny-agent
+        working-directory: vesta-agent
         run: |
           set -euo pipefail
           # Published under the current and the legacy prefix (ADR-0077).
           name="vesta-agent-${{ inputs.version }}-${{ matrix.target }}"
           legacy="kenny-agent-${{ inputs.version }}-${{ matrix.target }}"
-          cp "target/${{ matrix.target }}/release/kenny-agent" "$name"
+          cp "target/${{ matrix.target }}/release/vesta-agent" "$name"
           cp "$name" "$legacy"
           sha256sum "$name" > "$name.sha256"
           sha256sum "$legacy" > "$legacy.sha256"
@@ -298,7 +298,7 @@ jobs:
           tag_name: ${{ inputs.version }}
           prerelease: ${{ inputs.prerelease }}
           files: |
-            kenny-agent/${{ steps.stage.outputs.artifact }}
-            kenny-agent/${{ steps.stage.outputs.artifact }}.sha256
-            kenny-agent/${{ steps.stage.outputs.legacy }}
-            kenny-agent/${{ steps.stage.outputs.legacy }}.sha256
+            vesta-agent/${{ steps.stage.outputs.artifact }}
+            vesta-agent/${{ steps.stage.outputs.artifact }}.sha256
+            vesta-agent/${{ steps.stage.outputs.legacy }}
+            vesta-agent/${{ steps.stage.outputs.legacy }}.sha256
