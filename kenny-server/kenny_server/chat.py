@@ -807,7 +807,7 @@ async def run_turn(
     if session.pending is not None:
         raise RuntimeError("session has a pending confirmation; resolve it first")
 
-    model = model or os.environ.get("KENNY_CHAT_MODEL", DEFAULT_MODEL)
+    model = model or os.environ.get("VESTA_CHAT_MODEL", DEFAULT_MODEL)
     session.turn_active = True
     try:
         heal_session(session)
@@ -931,7 +931,7 @@ async def run_turn_events(
     if session.pending is not None:
         raise RuntimeError("session has a pending confirmation; resolve it first")
 
-    model = model or os.environ.get("KENNY_CHAT_MODEL", DEFAULT_MODEL)
+    model = model or os.environ.get("VESTA_CHAT_MODEL", DEFAULT_MODEL)
     session.turn_active = True
     try:
         heal_session(session)
@@ -965,7 +965,7 @@ async def confirm_pending(
     if session.pending is None:
         raise RuntimeError("no pending confirmation for this session")
 
-    model = model or os.environ.get("KENNY_CHAT_MODEL", DEFAULT_MODEL)
+    model = model or os.environ.get("VESTA_CHAT_MODEL", DEFAULT_MODEL)
     session.turn_active = True
     try:
         resume_event = await apply_confirmation(
@@ -1005,7 +1005,7 @@ async def confirm_pending_events(
     if session.pending is None:
         raise RuntimeError("no pending confirmation for this session")
 
-    model = model or os.environ.get("KENNY_CHAT_MODEL", DEFAULT_MODEL)
+    model = model or os.environ.get("VESTA_CHAT_MODEL", DEFAULT_MODEL)
     session.turn_active = True
     try:
         async for event in confirmation_events(

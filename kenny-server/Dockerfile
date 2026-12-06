@@ -37,13 +37,13 @@ RUN pip install --no-cache-dir ".[discord]" && mkdir -p /data
 
 # The release workflow passes the git tag here so the running server reports its
 # real version (see kenny_server/__init__.py); unset for local/dev builds.
-ARG KENNY_SERVER_VERSION=""
+ARG VESTA_SERVER_VERSION=""
 
 # Bind to all interfaces inside the container; persist the SQLite store on a volume.
-ENV KENNY_HOST=0.0.0.0 \
-    KENNY_PORT=8000 \
-    KENNY_DB_PATH=/data/kenny.sqlite \
-    KENNY_SERVER_VERSION=${KENNY_SERVER_VERSION}
+ENV VESTA_HOST=0.0.0.0 \
+    VESTA_PORT=8000 \
+    VESTA_DB_PATH=/data/kenny.sqlite \
+    VESTA_SERVER_VERSION=${VESTA_SERVER_VERSION}
 
 EXPOSE 8000
 VOLUME ["/data"]

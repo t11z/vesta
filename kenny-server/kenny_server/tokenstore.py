@@ -6,12 +6,12 @@ over the hex digest. New tokens are minted with :func:`secrets.token_urlsafe`
 and returned to the caller **once**; only their hash is persisted.
 
 On first connect the store **seeds** the historic dev token map and any
-``KENNY_AGENT_TOKENS`` env pairs so existing agents/tests keep authenticating
+``VESTA_AGENT_TOKENS`` env pairs so existing agents/tests keep authenticating
 without a manual rotation step. Seeding never overwrites an already-stored
 agent (so a rotated token survives a restart).
 
 Shares the same DB file as :class:`~kenny_server.store.TelemetryStore`
-(``KENNY_DB_PATH``); it opens its own aiosqlite connection to keep the two
+(``VESTA_DB_PATH``); it opens its own aiosqlite connection to keep the two
 stores independent and simple. See ADR-0014.
 """
 
@@ -53,7 +53,7 @@ def _grace_secs() -> int:
     ADR-0014. ``0`` restores the historic instant-invalidation behaviour.
     """
 
-    raw = os.environ.get("KENNY_TOKEN_GRACE_SECS")
+    raw = os.environ.get("VESTA_TOKEN_GRACE_SECS")
     if raw is None or raw == "":
         return _DEFAULT_GRACE_SECS
     try:
@@ -167,7 +167,7 @@ class AgentTokenStore:
 
         The plaintext is returned **once** and never stored; callers must capture
         it. Any previously issued token is demoted to a grace-period token that
-        keeps verifying until the new one is first used or ``KENNY_TOKEN_GRACE_SECS``
+        keeps verifying until the new one is first used or ``VESTA_TOKEN_GRACE_SECS``
         elapses, so generating an installer never instantly bricks a live agent
         (ADR-0014).
         """

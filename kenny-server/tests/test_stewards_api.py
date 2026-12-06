@@ -23,10 +23,10 @@ class _FakeAnthropic:
 
 @pytest.fixture(autouse=True)
 def _env(monkeypatch: pytest.MonkeyPatch) -> None:
-    for key in ("KENNY_TRIAGE_ENABLED", "KENNY_TRIAGE_RESOLVE", "KENNY_STEWARDS_ENABLED"):
+    for key in ("VESTA_TRIAGE_ENABLED", "VESTA_TRIAGE_RESOLVE", "VESTA_STEWARDS_ENABLED"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-not-a-real-key")
-    monkeypatch.setenv("KENNY_OPERATOR_TOKEN", LEGACY_TOKEN)
+    monkeypatch.setenv("VESTA_OPERATOR_TOKEN", LEGACY_TOKEN)
 
 
 def _pat_for(c: TestClient, username: str) -> str:
@@ -141,7 +141,7 @@ def test_an_operator_cannot_choose_a_mode(tmp_path) -> None:
     with TestClient(app) as c:
         r = c.put("/api/stewards/triage/mode", json={"mode": "act"}, headers=_h(pats["op"]))
         assert r.status_code == 403
-        assert app.state.settings.get("KENNY_TRIAGE_RESOLVE") is False
+        assert app.state.settings.get("VESTA_TRIAGE_RESOLVE") is False
 
 
 def test_a_superuser_moves_triage_through_its_settings(tmp_path) -> None:
@@ -157,7 +157,7 @@ def test_a_superuser_moves_triage_through_its_settings(tmp_path) -> None:
         assert r.status_code == 200
         assert r.json() == {"steward_id": "triage", "mode": "act", "requested": "act"}
         # The settings the Admin page shows, and the live consumer they drive.
-        assert app.state.settings.get("KENNY_TRIAGE_RESOLVE") is True
+        assert app.state.settings.get("VESTA_TRIAGE_RESOLVE") is True
         assert app.state.triage.resolve_enabled is True
         assert c.portal.call(app.state.stewards.mode_of, "triage") == "act"
         assert {a["id"]: a for a in c.get("/api/stewards", headers=h).json()["stewards"]}[
@@ -166,14 +166,14 @@ def test_a_superuser_moves_triage_through_its_settings(tmp_path) -> None:
 
         r = c.put("/api/stewards/triage/mode", json={"mode": "off"}, headers=h)
         assert r.status_code == 200 and r.json()["mode"] == "off"
-        assert app.state.settings.get("KENNY_TRIAGE_ENABLED") is False
+        assert app.state.settings.get("VESTA_TRIAGE_ENABLED") is False
         # The binding follows: a new ticket no longer reaches the runner.
         assert app.state.tickets._triage is None
 
         r = c.put("/api/stewards/triage/mode", json={"mode": "shadow"}, headers=h)
         assert r.json()["mode"] == "shadow"
         assert app.state.tickets._triage is not None
-        assert app.state.settings.get("KENNY_TRIAGE_RESOLVE") is False
+        assert app.state.settings.get("VESTA_TRIAGE_RESOLVE") is False
 
         # Who chose each mode is on the event log.
         logs = c.portal.call(lambda: app.state.event_store.query(kind="log", limit=500))
@@ -200,8 +200,8 @@ def test_bad_mode_writes(tmp_path) -> None:
             headers={**h, "Content-Type": "application/json"},
         )
         assert r.status_code == 400
-        assert app.state.settings.get("KENNY_TRIAGE_RESOLVE") is False
-        assert app.state.settings.get("KENNY_TRIAGE_ENABLED") is True
+        assert app.state.settings.get("VESTA_TRIAGE_RESOLVE") is False
+        assert app.state.settings.get("VESTA_TRIAGE_ENABLED") is True
 
 
 def test_steward_routes_are_not_in_the_host_enroll_exemption(tmp_path) -> None:
@@ -233,7 +233,7 @@ def test_act_names_the_hash_the_superuser_was_shown(tmp_path) -> None:
         assert r.status_code == 400
         r = c.put(url, json={"mode": "act", "effective_hash": "0" * 64}, headers=BROWSER)
         assert r.status_code == 409
-        assert app.state.settings.get("KENNY_TRIAGE_RESOLVE") is False
+        assert app.state.settings.get("VESTA_TRIAGE_RESOLVE") is False
         # Leaving act needs no hash: nothing is consented to.
         assert c.put(url, json={"mode": "shadow"}, headers=BROWSER).status_code == 200
 
@@ -269,8 +269,8 @@ def test_a_mode_change_needs_a_person_at_a_browser(tmp_path, kind: str) -> None:
         assert r.status_code == 403, (kind, r.text)
         assert "dashboard" in r.json()["error"]
         assert c.put(url, json={"mode": "off"}, headers=h).status_code == 403
-        assert app.state.settings.get("KENNY_TRIAGE_RESOLVE") is False
-        assert app.state.settings.get("KENNY_TRIAGE_ENABLED") is True
+        assert app.state.settings.get("VESTA_TRIAGE_RESOLVE") is False
+        assert app.state.settings.get("VESTA_TRIAGE_ENABLED") is True
 
 
 def _request_as(principal: Any) -> Any:

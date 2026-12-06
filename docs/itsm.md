@@ -115,13 +115,13 @@ in the kitchen rather than in Discord, or when you are picking up an escalated t
 gate's own timeout, never by someone declaring the wait over.
 
 A ticket blocked on `user` or `operator` for a while gets one reminder
-(`KENNY_TICKET_STALL_NUDGE_SECS`, default 2 days), and a `user` block still unanswered after
-longer (`KENNY_TICKET_STALL_GIVEUP_SECS`, default 7 days) is re-blocked on `operator` — the
+(`VESTA_TICKET_STALL_NUDGE_SECS`, default 2 days), and a `user` block still unanswered after
+longer (`VESTA_TICKET_STALL_GIVEUP_SECS`, default 7 days) is re-blocked on `operator` — the
 person it was waiting on did not answer, so a human needs to pick it up. `approval` never
 gets nudged by this: it has its own clock, the approval TTL below.
 
 **A ticket nobody works is eventually dropped.** If neither an operator nor the requester
-touches a `new` or `in_progress` ticket for `KENNY_TICKET_ABANDON_SECS` (default 14 days),
+touches a `new` or `in_progress` ticket for `VESTA_TICKET_ABANDON_SECS` (default 14 days),
 the sweep cancels it and records *why* — the ticket reads "dropped, nobody worked on it"
 rather than looking like somebody withdrew it, and the Discord thread is told in as many
 words. This is the last rung of the same ladder: remind, escalate, give up. Only people
@@ -130,7 +130,7 @@ sitting on an approval gate is never dropped this way, because that wait has its
 timeout and ending the ticket would deny a live request as a side effect. Set the value to
 `0` to switch it off.
 
-A `resolved` ticket auto-closes after a while if nobody reopens it (`KENNY_TICKET_AUTOCLOSE_SECS`,
+A `resolved` ticket auto-closes after a while if nobody reopens it (`VESTA_TICKET_AUTOCLOSE_SECS`,
 default 2 days) — a housekeeping sweep that runs alongside the alert and backup loops, not
 anything the requester has to do. `closed` is final: reopening it is not possible, only the
 `resolved` window before auto-close is the undo window.
@@ -186,7 +186,7 @@ When a step needs you, vesta posts an **approval card** — in the operator chan
 configured one, otherwise in the ticket's own thread — with the exact tool and arguments.
 The [Inbox](dashboard.md#inbox) says which ticket is waiting for one and the header's
 **Inbox badge** counts it from anywhere in the dashboard. Approvals are **persistent**:
-they survive a server restart, and they expire after `KENNY_TICKET_APPROVAL_TTL_SECS`
+they survive a server restart, and they expire after `VESTA_TICKET_APPROVAL_TTL_SECS`
 (default 24 h) — an expiry counts as a denial, and vesta tells the requester so.
 
 In the dashboard a gate is answered in the **Ask vesta** drawer, the one place vesta asks
@@ -215,7 +215,7 @@ Whether it does is not in the event. It is only on the machine.
   consent, and nobody is present in an investigation to give it. Everything that changes
   a PC is simply not available to it.
 - **One PC** — the one the ticket is about, frozen when the ticket was created.
-- **A bounded number of steps** (`KENNY_TRIAGE_MAX_ITERATIONS`, default 8). An
+- **A bounded number of steps** (`VESTA_TRIAGE_MAX_ITERATIONS`, default 8). An
   investigation that runs out does not guess: it produces no verdict, and the ticket
   stays open with whatever it did find.
 
@@ -228,7 +228,7 @@ suppression rule** — a suggestion only; creating one stays yours.
 
 ### Letting vesta close what it checked
 
-Off by default. With **Let triage resolve a ticket** (`KENNY_TRIAGE_RESOLVE`, in
+Off by default. With **Let triage resolve a ticket** (`VESTA_TRIAGE_RESOLVE`, in
 **Admin → AI**) on, vesta may set a ticket to `resolved` itself — but only when all three
 hold:
 
@@ -268,7 +268,7 @@ looked at one machine and can only vouch for that one; widening a rule to the wh
 stays a separate decision in the [Reliability section](dashboard.md#reliability).
 
 Nothing is closed outright: `resolved` keeps the full reopen window
-(`KENNY_TICKET_AUTOCLOSE_SECS`, default 2 days), and you or the requester can put it back
+(`VESTA_TICKET_AUTOCLOSE_SECS`, default 2 days), and you or the requester can put it back
 to in-progress at any point in it. The verdict, its evidence and the fact that vesta
 decided are all on the ticket's timeline.
 
@@ -277,7 +277,7 @@ runs and still writes its findings, you just make the call. That is the sensible
 start: read a few weeks of verdicts, then decide whether they earn the switch.
 
 Turn the whole thing off with **Investigate new tickets automatically**
-(`KENNY_TRIAGE_ENABLED`) in **Admin → AI**; tickets then arrive uninvestigated. It also
+(`VESTA_TRIAGE_ENABLED`) in **Admin → AI**; tickets then arrive uninvestigated. It also
 stays off while the AI master switch there is off, and without an Anthropic API key or an
 AI gateway (Admin → AI, or `ANTHROPIC_API_KEY` / `ANTHROPIC_BASE_URL`) — there is nothing
 to investigate with.
@@ -442,7 +442,7 @@ the surface it was had on and the ticket is a record, not a second transcript of
 
 The **raw transcript** — the verbatim back-and-forth vesta needs only to resume a ticket
 after a restart — is working state, not the record. It is pruned after
-`KENNY_TICKET_RETENTION_DAYS` (default 30 days) once a ticket is closed. Nothing about the
+`VESTA_TICKET_RETENTION_DAYS` (default 30 days) once a ticket is closed. Nothing about the
 ticket, its summary, or its audit trail depends on the transcript still existing; deleting
 it loses nothing you would ever need to read back.
 
@@ -484,7 +484,7 @@ access to your server, but there is no reason to advertise it.
 once — there is no "reveal" later, so if you lose it you reset it again, and resetting
 immediately invalidates the previous one.
 
-Put it in `KENNY_DISCORD_BOT_TOKEN`. This one is **environment-only**: it is never written
+Put it in `VESTA_DISCORD_BOT_TOKEN`. This one is **environment-only**: it is never written
 to vesta's database and never editable in the Admin UI, so rotating it means changing
 the environment and restarting. A leaked bot token lets anyone act as your bot in your
 server — treat it like the operator token.
@@ -518,7 +518,7 @@ the slash commands never appear.
 | View Channels | See the support and operator channels at all |
 | Send Messages | Reply, and post approval cards |
 | Send Messages in Threads | Everything after a ticket is opened happens in a thread |
-| Create Private Threads | A ticket thread is private by default (`KENNY_DISCORD_PRIVATE_THREADS`) |
+| Create Private Threads | A ticket thread is private by default (`VESTA_DISCORD_PRIVATE_THREADS`) |
 | Manage Threads | Archive and lock a thread when its ticket closes |
 | Read Message History | Read the thread it is working in |
 | Embed Links | Approval cards are embeds |
@@ -541,12 +541,12 @@ was never invited.
 Turn on **User Settings → Advanced → Developer Mode**, then right-click a server or channel
 and **Copy ID** to get the snowflakes for:
 
-- **`KENNY_DISCORD_GUILD_IDS`** — the server(s) vesta may react in. **This is a hard
+- **`VESTA_DISCORD_GUILD_IDS`** — the server(s) vesta may react in. **This is a hard
   allowlist and an empty one denies everywhere**; there is no allow-all mode, on purpose. An
   event from any other guild is dropped before anything else happens, including before the
   author is looked up.
-- **`KENNY_DISCORD_SUPPORT_CHANNEL_ID`** — where a mention opens a ticket.
-- **`KENNY_DISCORD_OPERATOR_CHANNEL_ID`** — where approval cards go (the ticket thread
+- **`VESTA_DISCORD_SUPPORT_CHANNEL_ID`** — where a mention opens a ticket.
+- **`VESTA_DISCORD_OPERATOR_CHANNEL_ID`** — where approval cards go (the ticket thread
   otherwise).
 
 Restrict the operator channel to yourself as good hygiene — but understand what that is and
@@ -557,7 +557,7 @@ is defence in depth, not the control.
 
 ### 6. Switch it on
 
-Set `KENNY_DISCORD_ENABLED=1` (or turn on **Discord bot enabled** in **Admin → Discord**)
+Set `VESTA_DISCORD_ENABLED=1` (or turn on **Discord bot enabled** in **Admin → Discord**)
 and restart. The bot connects on startup; nothing happens before that, and nothing happens
 at all without a token.
 

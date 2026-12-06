@@ -80,7 +80,7 @@ def _mgr(tmp_path, *, tunnel=None, settings=None, registry=None) -> UpdateManage
 def _write_cached_binary(
     tmp_path, monkeypatch, os_name, arch, version, content=b"binary-bytes", channel="stable"
 ):
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
     path = agent_release.cache_path(os_name, arch, channel)
     with open(path, "wb") as fh:
         fh.write(content)
@@ -121,7 +121,7 @@ async def test_approve_campaign_defaults_to_latest_known_availability(tmp_path, 
 
 
 async def test_approve_campaign_raises_without_a_cached_match(tmp_path, monkeypatch):
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
     mgr = _mgr(tmp_path)
     await mgr.store.connect()
     with pytest.raises(ValueError, match="no cached agent binary"):
@@ -241,7 +241,7 @@ async def test_apply_now_skips_offline_agents(tmp_path, monkeypatch):
 
 
 async def test_apply_now_raises_without_an_active_campaign(tmp_path, monkeypatch):
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
     mgr = _mgr(tmp_path)
     await mgr.store.connect()
     with pytest.raises(ValueError, match="no active campaign"):
@@ -342,7 +342,7 @@ async def test_suspend_refused_on_completed_campaign(tmp_path, monkeypatch):
 async def test_on_agent_connect_noop_when_setting_disabled(tmp_path, monkeypatch):
     monkeypatch.setattr(update_manager, "ON_CONNECT_DELAY_S", 0)
     mgr, tunnel, campaign = await _campaign_with_agent(tmp_path, monkeypatch)
-    # KENNY_AGENT_ROLLOUT_ON_CONNECT defaults to "0" (off)
+    # VESTA_AGENT_ROLLOUT_ON_CONNECT defaults to "0" (off)
     await mgr.on_agent_connect("pc-1")
     assert tunnel.calls == []
     await mgr.store.close()
@@ -354,7 +354,7 @@ async def test_on_agent_connect_applies_pinned_campaign_when_enabled(tmp_path, m
     registry = AgentRegistry()
     registry.register_signed_async("pc-1", {"os": "windows", "arch": "x86_64", "version": "0.9.0"}, _noop)
     tunnel = _FakeTunnel()
-    settings = _settings({"KENNY_AGENT_ROLLOUT_ON_CONNECT": "1"})
+    settings = _settings({"VESTA_AGENT_ROLLOUT_ON_CONNECT": "1"})
     mgr = _mgr(tmp_path, tunnel=tunnel, settings=settings, registry=registry)
     await mgr.store.connect()
     await mgr.approve_campaign(version="1.0.0", on_connect=True)
@@ -369,7 +369,7 @@ async def test_on_agent_connect_swallows_errors(tmp_path, monkeypatch):
     """A hook failure must never raise into the tunnel (ADR-0040)."""
 
     monkeypatch.setattr(update_manager, "ON_CONNECT_DELAY_S", 0)
-    settings = _settings({"KENNY_AGENT_ROLLOUT_ON_CONNECT": "1"})
+    settings = _settings({"VESTA_AGENT_ROLLOUT_ON_CONNECT": "1"})
     mgr = _mgr(tmp_path, settings=settings)
 
     class _BoomStore(UpdateStore):
@@ -386,7 +386,7 @@ async def test_on_agent_connect_swallows_errors(tmp_path, monkeypatch):
 
 
 async def test_check_now_records_newer_server_tag(tmp_path, monkeypatch):
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
     monkeypatch.setattr(update_manager, "__version__", "1.0.0")
 
     async def fake_fetch(image_ref, *, github_token=None, client_factory=None):
@@ -405,7 +405,7 @@ async def test_check_now_records_newer_server_tag(tmp_path, monkeypatch):
 
 
 async def test_check_now_records_up_to_date_when_not_newer(tmp_path, monkeypatch):
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
     monkeypatch.setattr(update_manager, "__version__", "1.4.0")
 
     async def fake_fetch(image_ref, *, github_token=None, client_factory=None):
@@ -549,7 +549,7 @@ async def test_fleet_status_reports_actual_and_desired_channel(tmp_path, monkeyp
 async def test_check_now_populates_dev_availability_without_disturbing_stable(
     tmp_path, monkeypatch
 ):
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
     _write_cached_binary(tmp_path, monkeypatch, "windows", "x86_64", "1.0.0", channel="stable")
 
     async def fake_fetch_tag(image_ref, *, github_token=None, client_factory=None, channel="stable"):

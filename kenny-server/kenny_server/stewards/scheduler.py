@@ -113,7 +113,7 @@ __all__ = [
 ]
 
 #: The live setting a pass's cadence is read from (``config.py``).
-INTERVAL_SETTING = "KENNY_STEWARDS_SCHEDULE_INTERVAL_SECS"
+INTERVAL_SETTING = "VESTA_STEWARDS_SCHEDULE_INTERVAL_SECS"
 
 #: The shortest cadence a loop honours, whatever the setting says.
 MIN_INTERVAL_S = 60

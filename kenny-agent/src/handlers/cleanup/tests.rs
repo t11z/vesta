@@ -963,7 +963,7 @@ mod linux_only {
         }
     }
 
-    const IN_MOUNT_NS: &str = "KENNY_CLEANUP_TEST_IN_MOUNT_NS";
+    const IN_MOUNT_NS: &str = "VESTA_CLEANUP_TEST_IN_MOUNT_NS";
     const NS_RAN: &str = "KENNY-NS-TEST-RAN";
     const NS_SKIP: &str = "KENNY-NS-TEST-SKIP";
 
@@ -1298,9 +1298,9 @@ mod linux_only {
         if !Path::new("/usr/bin/env").is_file() {
             return;
         }
-        std::env::set_var("KENNY_CLEANUP_LEAK_PROBE", "1");
+        std::env::set_var("VESTA_CLEANUP_LEAK_PROBE", "1");
         let out = run_fixed("/usr/bin/env", &[], Duration::from_secs(10)).unwrap();
-        std::env::remove_var("KENNY_CLEANUP_LEAK_PROBE");
+        std::env::remove_var("VESTA_CLEANUP_LEAK_PROBE");
         let mut vars: Vec<&str> = out.stdout.lines().collect();
         vars.sort_unstable();
         assert_eq!(

@@ -38,7 +38,7 @@ from .tools import build_health
 
 __all__ = ["ai_available", "build_facts", "deterministic_summary", "forecast_events"]
 
-# The fast model (``KENNY_FAST_MODEL``) is sufficient for a few sentences of
+# The fast model (``VESTA_FAST_MODEL``) is sufficient for a few sentences of
 # forecast prose — the same model the AI Recommendation uses. The ceiling holds
 # the model's reasoning as well as the ~300-token answer.
 _MAX_TOKENS = 2048

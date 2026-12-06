@@ -19,35 +19,35 @@ use clap::{Args, Parser, Subcommand};
 #[derive(Debug, Clone, Args)]
 pub struct RunArgs {
     /// WebSocket URL of kenny-server, e.g. `wss://kenny.example.com/agent/ws`.
-    #[arg(long, env = "KENNY_SERVER")]
+    #[arg(long, env = "VESTA_SERVER")]
     pub server: String,
 
     /// Stable identifier for this agent (e.g. `example-pc`).
-    #[arg(long = "agent-id", env = "KENNY_AGENT_ID")]
+    #[arg(long = "agent-id", env = "VESTA_AGENT_ID")]
     pub agent_id: String,
 
     /// Per-agent bearer token presented in the `register` frame. **Legacy** and
     /// optional from v0.8: only used during the migration window when the signature
     /// path is not configured. See ADR-0022.
-    #[arg(long, env = "KENNY_TOKEN")]
+    #[arg(long, env = "VESTA_TOKEN")]
     pub token: Option<String>,
 
     /// Pinned server Ed25519 public key (standard base64). Required for the mutual-auth
     /// signature path (v0.8): the agent verifies the server's `challenge` against it.
-    #[arg(long = "server-pubkey", env = "KENNY_SERVER_PUBKEY")]
+    #[arg(long = "server-pubkey", env = "VESTA_SERVER_PUBKEY")]
     pub server_pubkey: Option<String>,
 
     /// Pinned server ML-DSA-65 public key (standard base64, 1952 bytes) for the hybrid
     /// handshake (v0.24, ADR-0076). Optional: without it the agent pins the key the server
     /// presents in its first hybrid `challenge`, authenticated by the Ed25519 pin.
-    #[arg(long = "server-pq-pubkey", env = "KENNY_SERVER_PQ_PUBKEY")]
+    #[arg(long = "server-pq-pubkey", env = "VESTA_SERVER_PQ_PUBKEY")]
     pub server_pq_pubkey: Option<String>,
 
     /// Refuse an Ed25519-only (legacy) `challenge`: only the hybrid Ed25519 + ML-DSA-65
     /// form authenticates the server. Turn on once the server runs v0.24 (ADR-0076).
     #[arg(
         long = "require-hybrid-auth",
-        env = "KENNY_REQUIRE_HYBRID_AUTH",
+        env = "VESTA_REQUIRE_HYBRID_AUTH",
         action = clap::ArgAction::SetTrue,
         value_parser = clap::builder::BoolishValueParser::new()
     )]
@@ -56,13 +56,13 @@ pub struct RunArgs {
     /// One-time enrollment token (carried by the installer). On first run, when no agent
     /// key exists yet, the agent enrolls its freshly generated public key with the server
     /// over HTTPS using this token. See ADR-0022.
-    #[arg(long = "enroll-token", env = "KENNY_ENROLL_TOKEN")]
+    #[arg(long = "enroll-token", env = "VESTA_ENROLL_TOKEN")]
     pub enroll_token: Option<String>,
 
     /// Telemetry push interval in seconds (default 900 per ADR-0007).
     #[arg(
         long = "telemetry-interval-secs",
-        env = "KENNY_TELEMETRY_INTERVAL_SECS",
+        env = "VESTA_TELEMETRY_INTERVAL_SECS",
         default_value_t = 900
     )]
     pub telemetry_interval_secs: u64,
@@ -77,7 +77,7 @@ pub const SERVICE_NAME: &str = "kenny-agent";
 /// Top-level CLI. The run flags live here (top level) so the no-subcommand form
 /// keeps working; `command` is optional and defaults to running the tunnel.
 #[derive(Debug, Parser)]
-#[command(name = "kenny-agent", version = env!("KENNY_BUILD_VERSION"), about)]
+#[command(name = "kenny-agent", version = env!("VESTA_BUILD_VERSION"), about)]
 pub struct Cli {
     #[command(subcommand)]
     pub command: Option<Command>,
@@ -94,35 +94,35 @@ pub struct Cli {
 /// run path is selected we validate that the required fields are present.
 #[derive(Debug, Clone, Args)]
 pub struct TopLevelRunArgs {
-    #[arg(long, env = "KENNY_SERVER")]
+    #[arg(long, env = "VESTA_SERVER")]
     pub server: Option<String>,
 
-    #[arg(long = "agent-id", env = "KENNY_AGENT_ID")]
+    #[arg(long = "agent-id", env = "VESTA_AGENT_ID")]
     pub agent_id: Option<String>,
 
-    #[arg(long, env = "KENNY_TOKEN")]
+    #[arg(long, env = "VESTA_TOKEN")]
     pub token: Option<String>,
 
-    #[arg(long = "server-pubkey", env = "KENNY_SERVER_PUBKEY")]
+    #[arg(long = "server-pubkey", env = "VESTA_SERVER_PUBKEY")]
     pub server_pubkey: Option<String>,
 
-    #[arg(long = "server-pq-pubkey", env = "KENNY_SERVER_PQ_PUBKEY")]
+    #[arg(long = "server-pq-pubkey", env = "VESTA_SERVER_PQ_PUBKEY")]
     pub server_pq_pubkey: Option<String>,
 
     #[arg(
         long = "require-hybrid-auth",
-        env = "KENNY_REQUIRE_HYBRID_AUTH",
+        env = "VESTA_REQUIRE_HYBRID_AUTH",
         action = clap::ArgAction::SetTrue,
         value_parser = clap::builder::BoolishValueParser::new()
     )]
     pub require_hybrid_auth: bool,
 
-    #[arg(long = "enroll-token", env = "KENNY_ENROLL_TOKEN")]
+    #[arg(long = "enroll-token", env = "VESTA_ENROLL_TOKEN")]
     pub enroll_token: Option<String>,
 
     #[arg(
         long = "telemetry-interval-secs",
-        env = "KENNY_TELEMETRY_INTERVAL_SECS"
+        env = "VESTA_TELEMETRY_INTERVAL_SECS"
     )]
     pub telemetry_interval_secs: Option<u64>,
 }
@@ -313,7 +313,7 @@ mod tests {
             "--server-pubkey",
             "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
         ];
-        std::env::remove_var("KENNY_REQUIRE_HYBRID_AUTH");
+        std::env::remove_var("VESTA_REQUIRE_HYBRID_AUTH");
         let run = Cli::parse_from(base).run.into_run_args().unwrap();
         assert!(!run.require_hybrid_auth);
         assert!(run.server_pq_pubkey.is_none());
@@ -325,7 +325,7 @@ mod tests {
         assert_eq!(run.server_pq_pubkey.as_deref(), Some("QUJD"));
 
         for (value, want) in [("1", true), ("true", true), ("0", false), ("false", false)] {
-            std::env::set_var("KENNY_REQUIRE_HYBRID_AUTH", value);
+            std::env::set_var("VESTA_REQUIRE_HYBRID_AUTH", value);
             let run = Cli::try_parse_from(base)
                 .unwrap_or_else(|e| panic!("env {value}: {e}"))
                 .run
@@ -333,7 +333,7 @@ mod tests {
                 .unwrap();
             assert_eq!(run.require_hybrid_auth, want, "env {value}");
         }
-        std::env::remove_var("KENNY_REQUIRE_HYBRID_AUTH");
+        std::env::remove_var("VESTA_REQUIRE_HYBRID_AUTH");
     }
 
     #[test]

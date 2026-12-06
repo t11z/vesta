@@ -1,10 +1,10 @@
 # vesta server stack.
 #
-#   KENNY_OPERATOR_TOKEN=... docker compose up --build
+#   VESTA_OPERATOR_TOKEN=... docker compose up --build
 #
 # The server listens on :8000 (HTTP). For real (non-local) use, terminate TLS in
 # front of it so agents can dial wss:// and operators use https:// — enable the
-# bundled Caddy reverse proxy with `--profile tls` and set KENNY_DOMAIN (see ADR-0010,
+# bundled Caddy reverse proxy with `--profile tls` and set VESTA_DOMAIN (see ADR-0010,
 # ADR-0008). The SQLite telemetry store is persisted on the `kenny-data` volume.
 
 services:
@@ -12,23 +12,23 @@ services:
     build:
       context: .
       dockerfile: kenny-server/Dockerfile
-    # Canonical image is ghcr.io/t11z/vesta-server; forks override with KENNY_OWNER.
-    image: ghcr.io/${KENNY_OWNER:-t11z}/vesta-server:dev
+    # Canonical image is ghcr.io/t11z/vesta-server; forks override with VESTA_OWNER.
+    image: ghcr.io/${VESTA_OWNER:-t11z}/vesta-server:dev
     environment:
       # Required: the operator bearer token (MCP + dashboard + chat).
-      KENNY_OPERATOR_TOKEN: ${KENNY_OPERATOR_TOKEN:?set KENNY_OPERATOR_TOKEN}
+      VESTA_OPERATOR_TOKEN: ${VESTA_OPERATOR_TOKEN:?set VESTA_OPERATOR_TOKEN}
       # Optional: per-agent tokens "id=token,id2=token2"; Anthropic key for the chat.
-      KENNY_AGENT_TOKENS: ${KENNY_AGENT_TOKENS:-}
+      VESTA_AGENT_TOKENS: ${VESTA_AGENT_TOKENS:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      KENNY_DB_PATH: /data/kenny.sqlite
+      VESTA_DB_PATH: /data/kenny.sqlite
       # Optional: let the server fetch the prebuilt agent binary from GitHub Releases
       # (ADR-0015), reading GitHub anonymously (ADR-0057): on startup the latest
       # kenny-agent.exe is downloaded, sha256-verified, and cached at
       # /data/kenny-agent.exe (on the kenny-data volume). Placing a binary at
-      # KENNY_AGENT_BINARY overrides the fetch. The token below is needed only to
+      # VESTA_AGENT_BINARY overrides the fetch. The token below is needed only to
       # poll a *private* server image on GHCR (ADR-0040), never for the agent.
-      KENNY_GITHUB_TOKEN: ${KENNY_GITHUB_TOKEN:-}
-      KENNY_GITHUB_REPO: ${KENNY_GITHUB_REPO:-t11z/vesta}
+      VESTA_GITHUB_TOKEN: ${VESTA_GITHUB_TOKEN:-}
+      VESTA_GITHUB_REPO: ${VESTA_GITHUB_REPO:-t11z/vesta}
     ports:
       - "8000:8000"
     volumes:
@@ -45,8 +45,8 @@ services:
     profiles: ["tls"]
     depends_on: [server]
     environment:
-      KENNY_DOMAIN: ${KENNY_DOMAIN:-}
-    command: caddy reverse-proxy --from ${KENNY_DOMAIN:-localhost} --to server:8000
+      VESTA_DOMAIN: ${VESTA_DOMAIN:-}
+    command: caddy reverse-proxy --from ${VESTA_DOMAIN:-localhost} --to server:8000
     ports:
       - "443:443"
       - "80:80"

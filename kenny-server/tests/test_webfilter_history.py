@@ -220,7 +220,7 @@ class _Settings:
 
 
 def test_default_history_setting_is_declared() -> None:
-    spec = CATALOG["KENNY_WEBFILTER_DEFAULT_HISTORY"]
+    spec = CATALOG["VESTA_WEBFILTER_DEFAULT_HISTORY"]
     assert spec.type == "enum" and spec.lifecycle == "live"
     assert spec.group == "Web filter"
     assert spec.choices == WEBFILTER_HISTORY_MODES
@@ -234,11 +234,11 @@ async def test_service_resolves_the_default_history_live(tmp_path) -> None:
         assert (await WebFilterService(s, _StubCache()).get_config("pc1"))["history"] == (
             "violations"
         )
-        settings = _Settings(KENNY_WEBFILTER_DEFAULT_HISTORY="full")
+        settings = _Settings(VESTA_WEBFILTER_DEFAULT_HISTORY="full")
         service = WebFilterService(s, _StubCache(), settings=settings)
         config = await service.get_config("pc1")
         assert (config["history"], config["collecting"]) == ("full", True)
-        settings.values["KENNY_WEBFILTER_DEFAULT_HISTORY"] = "violations"
+        settings.values["VESTA_WEBFILTER_DEFAULT_HISTORY"] = "violations"
         config = await service.get_config("pc1")
         assert (config["history"], config["collecting"]) == ("violations", False)
         with pytest.raises(ValueError):
@@ -254,7 +254,7 @@ async def test_first_contact_fixes_the_default_for_that_host(tmp_path) -> None:
     s = WebFilterStore(db_path=str(tmp_path / "first.sqlite"))
     await s.connect()
     try:
-        settings = _Settings(KENNY_WEBFILTER_DEFAULT_HISTORY="full")
+        settings = _Settings(VESTA_WEBFILTER_DEFAULT_HISTORY="full")
         service = WebFilterService(s, _StubCache(), settings=settings)
         payload = {"status": "ok", "summary": "1 domain", "domains": [
             {"domain": "example.com", "first_seen": None, "last_seen": None,
@@ -263,7 +263,7 @@ async def test_first_contact_fixes_the_default_for_that_host(tmp_path) -> None:
         stored = await service.record_activity("seen-pc", payload)
         assert stored["domains"], "full history keeps the domain"
 
-        settings.values["KENNY_WEBFILTER_DEFAULT_HISTORY"] = "violations"
+        settings.values["VESTA_WEBFILTER_DEFAULT_HISTORY"] = "violations"
         assert (await service.get_config("seen-pc"))["history"] == "full"
         assert (await service.get_config("new-pc"))["history"] == "violations"
         assert (await service.record_activity("seen-pc", payload))["domains"]
@@ -421,8 +421,8 @@ class _Harness:
 
 @pytest.fixture
 async def harness(tmp_path, monkeypatch):
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
-    monkeypatch.setenv("KENNY_WEBFILTER_REFRESH_SECS", "0")  # no external fetch
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_WEBFILTER_REFRESH_SECS", "0")  # no external fetch
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "wf_history.sqlite"))
     async with _Server(app, port):

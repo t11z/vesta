@@ -1203,10 +1203,10 @@ async def test_sweep_loop_expires_nudges_autocloses_and_survives_a_bad_pass(
         clock.advance(7200)
 
         settings = {
-            "KENNY_TICKET_SWEEP_INTERVAL_SECS": 60,
-            "KENNY_TICKET_AUTOCLOSE_SECS": 3600,
-            "KENNY_TICKET_STALL_NUDGE_SECS": 0,
-            "KENNY_TICKET_STALL_GIVEUP_SECS": 0,
+            "VESTA_TICKET_SWEEP_INTERVAL_SECS": 60,
+            "VESTA_TICKET_AUTOCLOSE_SECS": 3600,
+            "VESTA_TICKET_STALL_NUDGE_SECS": 0,
+            "VESTA_TICKET_STALL_GIVEUP_SECS": 0,
         }
         real_sleep = asyncio.sleep
         slept: list[float] = []

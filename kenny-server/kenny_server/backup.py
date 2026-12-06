@@ -133,7 +133,7 @@ class BackupManager:
         self.db_path = db_path
         self.target_store = target_store
         # How many backups each target keeps, asked for on every prune so the
-        # operator's KENNY_BACKUP_RETENTION applies from the next run on.
+        # operator's VESTA_BACKUP_RETENTION applies from the next run on.
         self._retention = retention or (lambda: self.DEFAULT_RETENTION)
         self.backup_dir = backup_dir or os.path.join(
             os.path.dirname(os.path.abspath(db_path)) or ".", "backups"

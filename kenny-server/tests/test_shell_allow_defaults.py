@@ -213,7 +213,7 @@ async def test_reset_restores_defaults_and_reaches_the_agents(tmp_path) -> None:
             c.delete(f"/api/policy/shell-allow/{r['id']}", headers=h)
         c.post("/api/policy/shell-allow", headers=h, json={
             "id": "al_mine", "applies_to": "posix", "pattern": "cat /etc/shadow", "reason": "r"})
-        c.put("/api/settings/KENNY_SHELL_POLICY_MODE", headers=h, json={"value": "allowlist"})
+        c.put("/api/settings/VESTA_SHELL_POLICY_MODE", headers=h, json={"value": "allowlist"})
 
         resp = c.post("/api/policy/shell-allow/reset", headers=h)
         assert resp.status_code == 200

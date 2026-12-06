@@ -80,7 +80,7 @@ def _policy_dirs() -> list[Path]:
 def _catalog_candidates() -> list[Path]:
     """Ordered candidate paths for the shared deny-rule catalog."""
 
-    env = os.environ.get("KENNY_POLICY_CATALOG", "").strip()
+    env = os.environ.get("VESTA_POLICY_CATALOG", "").strip()
     if env:
         return [Path(env)]
     return [d / "deny_rules.json" for d in _policy_dirs()]
@@ -100,7 +100,7 @@ def _load_catalog_rules() -> list[dict[str, Any]]:
     if path is None:
         logger.warning(
             "policy catalog not found; server mirror disabled (operator rules only). "
-            "Set KENNY_POLICY_CATALOG or ship docs/policy/deny_rules.json."
+            "Set VESTA_POLICY_CATALOG or ship docs/policy/deny_rules.json."
         )
         return []
     try:

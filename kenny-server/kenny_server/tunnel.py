@@ -98,9 +98,9 @@ logger = logging.getLogger("kenny.tunnel")
 #
 # An offending frame is dropped + logged, never parsed-into-store (byte ceiling) or
 # never persisted (per-kind cap). Tune down per deployment.
-_MAX_FRAME_BYTES = int(os.environ.get("KENNY_MAX_FRAME_BYTES", str(8 * 1024 * 1024)))
-_MAX_TELEMETRY_BYTES = int(os.environ.get("KENNY_MAX_TELEMETRY_BYTES", str(256 * 1024)))
-_MAX_SECTIONS = int(os.environ.get("KENNY_MAX_TELEMETRY_SECTIONS", "128"))
+_MAX_FRAME_BYTES = int(os.environ.get("VESTA_MAX_FRAME_BYTES", str(8 * 1024 * 1024)))
+_MAX_TELEMETRY_BYTES = int(os.environ.get("VESTA_MAX_TELEMETRY_BYTES", str(256 * 1024)))
+_MAX_SECTIONS = int(os.environ.get("VESTA_MAX_TELEMETRY_SECTIONS", "128"))
 
 
 def _parse_version(value: str) -> tuple[int, ...]:
@@ -139,9 +139,9 @@ def _hybrid_path(frame: Register) -> bool:
 
 
 def _require_hybrid() -> bool:
-    """Whether only the hybrid handshake is accepted (``KENNY_REQUIRE_HYBRID_AGENT_AUTH``)."""
+    """Whether only the hybrid handshake is accepted (``VESTA_REQUIRE_HYBRID_AGENT_AUTH``)."""
 
-    return os.environ.get("KENNY_REQUIRE_HYBRID_AGENT_AUTH", "0").strip().lower() in (
+    return os.environ.get("VESTA_REQUIRE_HYBRID_AGENT_AUTH", "0").strip().lower() in (
         "1",
         "true",
         "yes",
@@ -152,7 +152,7 @@ def _require_hybrid() -> bool:
 def _token_auth_enabled() -> bool:
     """Whether legacy bearer-token auth is still accepted (migration window)."""
 
-    return os.environ.get("KENNY_ALLOW_TOKEN_AUTH", "1") not in ("0", "false", "")
+    return os.environ.get("VESTA_ALLOW_TOKEN_AUTH", "1") not in ("0", "false", "")
 
 
 def _b64_or_none(value: str | None) -> bytes | None:
@@ -300,7 +300,7 @@ class AgentTunnel:
 
         if self.settings is None or self.shell_allow_store is None:
             return None
-        mode = str(self.settings.get("KENNY_SHELL_POLICY_MODE") or "unrestricted")
+        mode = str(self.settings.get("VESTA_SHELL_POLICY_MODE") or "unrestricted")
         rows = await self.shell_allow_store.list()
         if self.policy_engine is not None:
             self.policy_engine.set_shell_policy(mode, rows)
@@ -511,7 +511,7 @@ class AgentTunnel:
             # legacy token is never accepted once hybrid is required.
             logger.warning(
                 "agent %s did not offer the hybrid handshake (protocol %s) and "
-                "KENNY_REQUIRE_HYBRID_AGENT_AUTH is on; closing 4401",
+                "VESTA_REQUIRE_HYBRID_AGENT_AUTH is on; closing 4401",
                 frame.agent_id,
                 frame.protocol,
             )

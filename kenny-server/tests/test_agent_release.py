@@ -51,7 +51,7 @@ def _factory(handler):
 
 @pytest.fixture
 def token(monkeypatch):
-    monkeypatch.setenv("KENNY_GITHUB_TOKEN", "ghp_test")
+    monkeypatch.setenv("VESTA_GITHUB_TOKEN", "ghp_test")
 
 
 def test_fetch_success_verifies_and_caches(tmp_path, token):
@@ -84,7 +84,7 @@ def test_fetch_sha256_mismatch_fails(tmp_path, token):
 
 
 # ``test_fetch_no_token_returns_none`` stood here and asserted the opposite of what
-# vesta now does: that without KENNY_GITHUB_TOKEN the network must not be touched at
+# vesta now does: that without VESTA_GITHUB_TOKEN the network must not be touched at
 # all. ADR-0057 reversed that decision, and its replacement is
 # ``test_fetches_without_any_token_configured`` further down.
 
@@ -131,7 +131,7 @@ def test_fetch_missing_sha_proceeds_with_warning(tmp_path, token):
 
 
 def test_resolve_version_tag_leads_over_env(tmp_path, monkeypatch):
-    monkeypatch.setenv("KENNY_AGENT_VERSION", "9.9.9")
+    monkeypatch.setenv("VESTA_AGENT_VERSION", "9.9.9")
     binary = tmp_path / "kenny-agent.exe"
     binary.write_bytes(EXE_BYTES)
     # no sidecar -> falls back to the env override (normalized)
@@ -142,9 +142,9 @@ def test_resolve_version_tag_leads_over_env(tmp_path, monkeypatch):
 
 
 def test_resolve_version_env_fallback_and_default(monkeypatch):
-    monkeypatch.delenv("KENNY_AGENT_VERSION", raising=False)
+    monkeypatch.delenv("VESTA_AGENT_VERSION", raising=False)
     assert agent_release.resolve_agent_version(None) == agent_release.DEFAULT_VERSION
-    monkeypatch.setenv("KENNY_AGENT_VERSION", "v1.2.3")
+    monkeypatch.setenv("VESTA_AGENT_VERSION", "v1.2.3")
     assert agent_release.resolve_agent_version(None) == "1.2.3"
 
 
@@ -163,15 +163,15 @@ def test_parse_sha256_format():
 
 
 def test_cache_path_derives_from_db(monkeypatch, tmp_path):
-    monkeypatch.delenv("KENNY_AGENT_BINARY_CACHE", raising=False)
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "sub" / "kenny.sqlite"))
+    monkeypatch.delenv("VESTA_AGENT_BINARY_CACHE", raising=False)
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "sub" / "kenny.sqlite"))
     assert agent_release.cache_path() == str(tmp_path / "sub" / "kenny-agent.exe")
-    monkeypatch.setenv("KENNY_AGENT_BINARY_CACHE", str(tmp_path / "override.exe"))
+    monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(tmp_path / "override.exe"))
     assert agent_release.cache_path() == str(tmp_path / "override.exe")
 
 
 def test_binary_status_unavailable(monkeypatch):
-    monkeypatch.delenv("KENNY_AGENT_BINARY", raising=False)
+    monkeypatch.delenv("VESTA_AGENT_BINARY", raising=False)
     st = agent_release.binary_status(manual_path=None)
     assert not st.ok
     assert st.source == "none"
@@ -181,7 +181,7 @@ def test_binary_status_unavailable(monkeypatch):
 def test_binary_status_manual(tmp_path, monkeypatch):
     p = tmp_path / "kenny-agent.exe"
     p.write_bytes(EXE_BYTES)
-    monkeypatch.setenv("KENNY_AGENT_BINARY", str(p))
+    monkeypatch.setenv("VESTA_AGENT_BINARY", str(p))
     st = agent_release.binary_status(manual_path=str(p))
     assert st.ok
     assert st.source == "manual"
@@ -210,14 +210,14 @@ def test_linux_asset_re_matches_musl_arches():
 
 
 def test_cache_path_per_os_arch(monkeypatch, tmp_path):
-    monkeypatch.delenv("KENNY_AGENT_BINARY_CACHE", raising=False)
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.delenv("VESTA_AGENT_BINARY_CACHE", raising=False)
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
     assert agent_release.cache_path("linux", "x86_64") == str(tmp_path / "kenny-agent-linux-x86_64")
     assert agent_release.cache_path("linux", "aarch64") == str(
         tmp_path / "kenny-agent-linux-aarch64"
     )
     # the windows cache override does not leak into the linux paths
-    monkeypatch.setenv("KENNY_AGENT_BINARY_CACHE", str(tmp_path / "override.exe"))
+    monkeypatch.setenv("VESTA_AGENT_BINARY_CACHE", str(tmp_path / "override.exe"))
     assert agent_release.cache_path() == str(tmp_path / "override.exe")
     assert agent_release.cache_path("linux", "x86_64") == str(tmp_path / "kenny-agent-linux-x86_64")
 
@@ -264,8 +264,8 @@ def _full_handler():
 
 
 def test_fetch_caches_windows_and_all_linux_arches(tmp_path, token, monkeypatch):
-    monkeypatch.delenv("KENNY_AGENT_BINARY_CACHE", raising=False)
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.delenv("VESTA_AGENT_BINARY_CACHE", raising=False)
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
     res = agent_release.fetch_latest_agent_binary(client_factory=_factory(_full_handler()))
     assert res.ok
     # windows result leads the return value...
@@ -337,8 +337,8 @@ def test_select_release_dev_picks_newest_prerelease(token):
 
 
 def test_fetch_dev_channel_downloads_prerelease_asset(tmp_path, token, monkeypatch):
-    monkeypatch.delenv("KENNY_AGENT_BINARY_CACHE", raising=False)
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.delenv("VESTA_AGENT_BINARY_CACHE", raising=False)
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
     res = agent_release.fetch_latest_agent_binary(
         client_factory=_factory(_channel_handler()), channel="dev"
     )
@@ -351,7 +351,7 @@ def test_fetch_dev_channel_downloads_prerelease_asset(tmp_path, token, monkeypat
 
 
 def test_fetch_dev_channel_no_release_returns_none(tmp_path, token, monkeypatch):
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
 
     def handle(request: httpx.Request) -> httpx.Response:
         url = str(request.url)
@@ -417,8 +417,8 @@ def test_select_release_dev_ignores_drafts_and_unparseable_tags():
 
 
 def test_fetch_dev_channel_serves_newer_stable_build(tmp_path, token, monkeypatch):
-    monkeypatch.delenv("KENNY_AGENT_BINARY_CACHE", raising=False)
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.delenv("VESTA_AGENT_BINARY_CACHE", raising=False)
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
     stable_name = "kenny-agent-v2.5.0-x86_64-pc-windows-msvc.exe"
     old_dev_name = "kenny-agent-v2.4.1-dev.88-x86_64-pc-windows-msvc.exe"
 
@@ -459,8 +459,8 @@ def test_fetch_dev_channel_serves_newer_stable_build(tmp_path, token, monkeypatc
 
 
 def test_cache_path_dev_differs_from_stable(monkeypatch, tmp_path):
-    monkeypatch.delenv("KENNY_AGENT_BINARY_CACHE", raising=False)
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.delenv("VESTA_AGENT_BINARY_CACHE", raising=False)
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
     stable = agent_release.cache_path("windows", "x86_64", "stable")
     dev = agent_release.cache_path("windows", "x86_64", "dev")
     assert stable == str(tmp_path / "kenny-agent.exe")
@@ -487,9 +487,9 @@ def test_binary_status_dev_never_reports_manual_source(tmp_path, monkeypatch):
 
     p = tmp_path / "kenny-agent-dev.exe"
     p.write_bytes(EXE_BYTES)
-    # Even if KENNY_AGENT_BINARY happens to be set (stable's override), the
+    # Even if VESTA_AGENT_BINARY happens to be set (stable's override), the
     # dev channel must not honor it.
-    monkeypatch.setenv("KENNY_AGENT_BINARY", str(p))
+    monkeypatch.setenv("VESTA_AGENT_BINARY", str(p))
     st = agent_release.binary_status(manual_path=str(p), channel="dev")
     assert st.ok
     assert st.source == "cache"
@@ -498,8 +498,8 @@ def test_binary_status_dev_never_reports_manual_source(tmp_path, monkeypatch):
 def test_fetch_linux_only_release_returns_success(tmp_path, token, monkeypatch):
     """A release with only linux assets still caches them and returns ok."""
 
-    monkeypatch.delenv("KENNY_AGENT_BINARY_CACHE", raising=False)
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "kenny.sqlite"))
+    monkeypatch.delenv("VESTA_AGENT_BINARY_CACHE", raising=False)
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "kenny.sqlite"))
     rel = {
         "tag_name": "v0.2.4",
         "assets": [{"name": LINUX_X64_NAME, "browser_download_url": LINUX_X64_URL}],
@@ -547,8 +547,8 @@ def test_never_sends_a_credential_even_when_one_is_configured(tmp_path, monkeypa
     the next refactor and the failure mode it caused returns with it.
     """
 
-    monkeypatch.setenv("KENNY_GITHUB_TOKEN", "ghp_should_never_be_sent")
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "k.sqlite"))
+    monkeypatch.setenv("VESTA_GITHUB_TOKEN", "ghp_should_never_be_sent")
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "k.sqlite"))
 
     seen, factory = _captured_requests(lambda _r: httpx.Response(404, json={"message": "nope"}))
     agent_release.fetch_latest_agent_binary(client_factory=factory)
@@ -563,8 +563,8 @@ def test_never_sends_a_credential_even_when_one_is_configured(tmp_path, monkeypa
 def test_fetches_without_any_token_configured(tmp_path, monkeypatch):
     """No credential is a precondition any more — the attempt is simply made."""
 
-    monkeypatch.delenv("KENNY_GITHUB_TOKEN", raising=False)
-    monkeypatch.setenv("KENNY_DB_PATH", str(tmp_path / "k.sqlite"))
+    monkeypatch.delenv("VESTA_GITHUB_TOKEN", raising=False)
+    monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "k.sqlite"))
 
     seen, factory = _captured_requests(lambda _r: httpx.Response(404, json={"message": "nope"}))
     result = agent_release.fetch_latest_agent_binary(client_factory=factory)
@@ -624,7 +624,7 @@ def test_404_points_at_the_manual_path_for_a_private_repo():
 
     text = agent_release.describe_http_error(_status_error(404), "t11z/vesta")
     assert "not public" in text
-    assert "KENNY_AGENT_BINARY" in text
+    assert "VESTA_AGENT_BINARY" in text
 
 
 def test_a_non_json_error_body_does_not_break_the_description():

@@ -182,7 +182,7 @@ def test_build_apply_args_allow_removes_seed_entry() -> None:
 
 
 def test_build_apply_args_external_cap(monkeypatch) -> None:
-    monkeypatch.setenv("KENNY_WEBFILTER_MAX_BLOCK_DOMAINS", "3")
+    monkeypatch.setenv("VESTA_WEBFILTER_MAX_BLOCK_DOMAINS", "3")
     cache = _StubCache(adult={f"d{i}.adult" for i in range(50)})
     config = {"use_external_adult": True, "use_bypass_protection": False, "doh_policy": "disable"}
     args = build_apply_args(config, [], cache)
@@ -294,7 +294,7 @@ def test_effective_list_new_external_category_provenance() -> None:
 def test_build_apply_args_capped_categories_share_one_budget(monkeypatch) -> None:
     """Two content categories share the extract budget; bypass is never trimmed."""
 
-    monkeypatch.setenv("KENNY_WEBFILTER_MAX_BLOCK_DOMAINS", "4")
+    monkeypatch.setenv("VESTA_WEBFILTER_MAX_BLOCK_DOMAINS", "4")
     cache = _StubCache(
         adult={f"a{i}.adult" for i in range(10)},
         bypass={f"b{i}.bypass" for i in range(10)},
@@ -1060,8 +1060,8 @@ class WebfilterMockAgent(MockAgent):
 
 @pytest.mark.asyncio
 async def test_integration_webfilter(tmp_path, monkeypatch) -> None:
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
-    monkeypatch.setenv("KENNY_WEBFILTER_REFRESH_SECS", "0")  # no external fetch
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_WEBFILTER_REFRESH_SECS", "0")  # no external fetch
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "wf_e2e.sqlite"))
     base = f"http://127.0.0.1:{port}"
@@ -1125,8 +1125,8 @@ async def test_integration_webfilter(tmp_path, monkeypatch) -> None:
 
 @pytest.mark.asyncio
 async def test_integration_webfilter_disabled(tmp_path, monkeypatch) -> None:
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
-    monkeypatch.setenv("KENNY_WEBFILTER_REFRESH_SECS", "0")
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_WEBFILTER_REFRESH_SECS", "0")
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "wf_disabled.sqlite"))
     base = f"http://127.0.0.1:{port}"
@@ -1163,9 +1163,9 @@ async def test_integration_webfilter_schedule(tmp_path, monkeypatch) -> None:
     unchanged flat ``{domains, doh_policy, list_hash}``.
     """
 
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
-    monkeypatch.setenv("KENNY_WEBFILTER_REFRESH_SECS", "0")
-    monkeypatch.setenv("KENNY_WEBFILTER_SCHEDULE_SECS", "0")  # drive passes by hand
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_WEBFILTER_REFRESH_SECS", "0")
+    monkeypatch.setenv("VESTA_WEBFILTER_SCHEDULE_SECS", "0")  # drive passes by hand
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "wf_sched.sqlite"))
     base = f"http://127.0.0.1:{port}"
@@ -1280,9 +1280,9 @@ async def test_integration_webfilter_over_cap_is_refused_server_side(
 ) -> None:
     """Over the agent's cap the server refuses; it never pushes a doomed list."""
 
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
-    monkeypatch.setenv("KENNY_WEBFILTER_REFRESH_SECS", "0")
-    monkeypatch.setenv("KENNY_WEBFILTER_SCHEDULE_SECS", "0")
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_WEBFILTER_REFRESH_SECS", "0")
+    monkeypatch.setenv("VESTA_WEBFILTER_SCHEDULE_SECS", "0")
     monkeypatch.setattr(webfilter, "_HARD_CAP", 5)
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "wf_cap.sqlite"))
@@ -1341,9 +1341,9 @@ async def test_integration_bypass_request_is_a_ticket(tmp_path, monkeypatch) -> 
 
     assert "web_filter" in KNOWN_CATEGORIES
 
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
-    monkeypatch.setenv("KENNY_WEBFILTER_REFRESH_SECS", "0")
-    monkeypatch.setenv("KENNY_WEBFILTER_SCHEDULE_SECS", "0")
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_WEBFILTER_REFRESH_SECS", "0")
+    monkeypatch.setenv("VESTA_WEBFILTER_SCHEDULE_SECS", "0")
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "wf_req.sqlite"))
     base = f"http://127.0.0.1:{port}"

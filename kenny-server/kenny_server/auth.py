@@ -8,8 +8,8 @@ order:
 1. ``Authorization: Bearer <pat>`` — a per-user **personal access token** (how
    Claude reaches ``/mcp``).
 2. A session cookie carrying an opaque **session id** (how the browser logs in).
-3. **Back-compat:** the legacy shared ``KENNY_OPERATOR_TOKEN`` /
-   ``KENNY_OPERATOR_TOKENS`` — accepted as a synthetic *superuser* so an existing
+3. **Back-compat:** the legacy shared ``VESTA_OPERATOR_TOKEN`` /
+   ``VESTA_OPERATOR_TOKENS`` — accepted as a synthetic *superuser* so an existing
    single-token install (and Claude's existing config) keeps working across the
    upgrade with no manual steps. Deprecated; see ADR-0033.
 
@@ -113,21 +113,21 @@ def _env_principal() -> Principal:
 
 
 def load_operator_token() -> str:
-    """Primary operator token (``KENNY_OPERATOR_TOKEN``) or insecure dev fallback.
+    """Primary operator token (``VESTA_OPERATOR_TOKEN``) or insecure dev fallback.
 
     Kept for callers that want a single canonical token (e.g. tests). Additional
     accepted tokens live in :func:`load_operator_tokens`.
     """
 
-    token = os.environ.get("KENNY_OPERATOR_TOKEN", "").strip()
+    token = os.environ.get("VESTA_OPERATOR_TOKEN", "").strip()
     if token:
         return token
-    if os.environ.get("KENNY_OPERATOR_TOKENS", "").strip():
+    if os.environ.get("VESTA_OPERATOR_TOKENS", "").strip():
         # Only the comma-separated set is configured; use its first member.
         return load_operator_tokens()[0]
     logger.warning(
-        "KENNY_OPERATOR_TOKEN is not set; using an INSECURE dev operator token. "
-        "Set KENNY_OPERATOR_TOKEN (and serve over wss/https) before any non-local use."
+        "VESTA_OPERATOR_TOKEN is not set; using an INSECURE dev operator token. "
+        "Set VESTA_OPERATOR_TOKEN (and serve over wss/https) before any non-local use."
     )
     return _DEV_OPERATOR_TOKEN
 
@@ -135,16 +135,16 @@ def load_operator_token() -> str:
 def load_operator_tokens() -> list[str]:
     """All accepted operator tokens.
 
-    Combines ``KENNY_OPERATOR_TOKEN`` (single) with the optional
-    ``KENNY_OPERATOR_TOKENS`` comma-separated list. Falls back to the insecure
+    Combines ``VESTA_OPERATOR_TOKEN`` (single) with the optional
+    ``VESTA_OPERATOR_TOKENS`` comma-separated list. Falls back to the insecure
     dev token (with a warning) when neither is set.
     """
 
     tokens: list[str] = []
-    single = os.environ.get("KENNY_OPERATOR_TOKEN", "").strip()
+    single = os.environ.get("VESTA_OPERATOR_TOKEN", "").strip()
     if single:
         tokens.append(single)
-    raw = os.environ.get("KENNY_OPERATOR_TOKENS", "").strip()
+    raw = os.environ.get("VESTA_OPERATOR_TOKENS", "").strip()
     for part in raw.split(","):
         part = part.strip()
         if part and part not in tokens:
@@ -152,7 +152,7 @@ def load_operator_tokens() -> list[str]:
     if tokens:
         return tokens
     logger.warning(
-        "No operator token configured (KENNY_OPERATOR_TOKEN/KENNY_OPERATOR_TOKENS); "
+        "No operator token configured (VESTA_OPERATOR_TOKEN/VESTA_OPERATOR_TOKENS); "
         "using an INSECURE dev operator token. Set one (and serve over wss/https) "
         "before any non-local use."
     )
@@ -318,13 +318,13 @@ class OperatorAuthMiddleware:
         expected = mcp_resource_url()
         if row["resource"] != expected:
             # A known, unexpired token bound to a different audience than this
-            # server currently advertises — almost always a KENNY_PUBLIC_URL
+            # server currently advertises — almost always a VESTA_PUBLIC_URL
             # mismatch (scheme/host/trailing slash). Log it so the operator can see
             # why an authorized client still fails to connect, instead of a silent
             # 401 (the token value itself is never logged).
             logger.warning(
                 "oauth: rejecting token bound to resource %r; this server expects %r "
-                "(check KENNY_PUBLIC_URL)",
+                "(check VESTA_PUBLIC_URL)",
                 row["resource"],
                 expected,
             )
@@ -521,7 +521,7 @@ def _safe_next(raw: str | None) -> str:
 def _ttl_human(secs: int) -> str:
     """Render a TTL in whatever whole unit fits it cleanly, e.g. ``"7 days"``.
 
-    ``KENNY_SESSION_TTL_SECS`` is free-form seconds, so the footer copy has to
+    ``VESTA_SESSION_TTL_SECS`` is free-form seconds, so the footer copy has to
     cope with a value that is not a whole number of days (an operator could set
     it to an hour for testing) without printing something like "0 days".
     """
@@ -587,11 +587,11 @@ _SETUP_HTML = (
 def _tls_enabled() -> bool:
     """Whether the deployment is behind TLS (set the ``secure`` cookie flag)."""
 
-    return os.environ.get("KENNY_TLS", "").strip() in ("1", "true", "True", "yes")
+    return os.environ.get("VESTA_TLS", "").strip() in ("1", "true", "True", "yes")
 
 
 def _session_ttl_secs() -> int:
-    raw = os.environ.get("KENNY_SESSION_TTL_SECS", "").strip()
+    raw = os.environ.get("VESTA_SESSION_TTL_SECS", "").strip()
     if not raw:
         return _DEFAULT_SESSION_TTL_SECS
     try:
@@ -620,12 +620,12 @@ class LoginRateLimiter:
         self.max_attempts = (
             max_attempts
             if max_attempts is not None
-            else int(os.environ.get("KENNY_LOGIN_MAX_ATTEMPTS", "5"))
+            else int(os.environ.get("VESTA_LOGIN_MAX_ATTEMPTS", "5"))
         )
         self.lockout_secs = (
             lockout_secs
             if lockout_secs is not None
-            else float(os.environ.get("KENNY_LOGIN_LOCKOUT_SECS", "60"))
+            else float(os.environ.get("VESTA_LOGIN_LOCKOUT_SECS", "60"))
         )
         self._clock = clock
         self._fails: dict[str, int] = {}
@@ -695,7 +695,7 @@ def build_auth_routes(
             # Throttle per (client IP, username): behind a shared NAT (a whole
             # family on one public IP) one member's failures must not lock out the
             # others (CWE-307). The real client IP requires uvicorn proxy-header
-            # trust in production (see main.run / KENNY_FORWARDED_ALLOW_IPS).
+            # trust in production (see main.run / VESTA_FORWARDED_ALLOW_IPS).
             limiter_key = f"{ip}|{username}"
             retry = limiter.retry_after(limiter_key)
             if retry is not None:

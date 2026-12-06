@@ -78,7 +78,7 @@ logger = logging.getLogger("kenny.stewards.commands")
 COMMAND_TRIGGER_PREFIX = "command:"
 
 #: How many command runs of one steward may start in any 24 hours.
-COMMANDS_PER_DAY_SETTING = "KENNY_STEWARDS_COMMANDS_PER_DAY"
+COMMANDS_PER_DAY_SETTING = "VESTA_STEWARDS_COMMANDS_PER_DAY"
 
 #: What the readiness view shows for a constraint whose values server code
 #: computes when the run starts (ADR-0072 rule 6): they do not exist yet.

@@ -31,7 +31,7 @@ const GROUP_SLUGS: [string, string][] = [
 
 function settingRow(slug: string) {
   return {
-    key: `KENNY_TEST_${slug.toUpperCase().replace(/-/g, '_')}`,
+    key: `VESTA_TEST_${slug.toUpperCase().replace(/-/g, '_')}`,
     group: slug,
     type: 'int',
     label: `row of ${slug}`,

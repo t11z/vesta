@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { HOSTILE, KENNY_REPLY } from '../../test/markdownSamples'
+import { HOSTILE, VESTA_REPLY } from '../../test/markdownSamples'
 
 const { apiGetMock } = vi.hoisted(() => ({ apiGetMock: vi.fn() }))
 vi.mock('../../api/client', () => ({
@@ -71,8 +71,8 @@ describe('AboutModal', () => {
 
   /**
    * The reported bug from the operator's side: a server on 2.2.x showing a
-   * 2.1.0 agent. CI stamps one git tag into both `KENNY_SERVER_VERSION` and
-   * `KENNY_AGENT_VERSION`, so the dialog names the anomaly instead of leaving
+   * 2.1.0 agent. CI stamps one git tag into both `VESTA_SERVER_VERSION` and
+   * `VESTA_AGENT_VERSION`, so the dialog names the anomaly instead of leaving
    * the operator to notice two numbers do not match.
    */
   it('flags a staged agent version that lags the server', async () => {
@@ -233,7 +233,7 @@ describe('AboutModal', () => {
   })
 
   it('renders release notes as markdown, not as literal marks', async () => {
-    mockApi({ '/api/changelog': { repo: 't11z/vesta', ok: true, releases: [{ ...RELEASES[0], body: KENNY_REPLY }] } })
+    mockApi({ '/api/changelog': { repo: 't11z/vesta', ok: true, releases: [{ ...RELEASES[0], body: VESTA_REPLY }] } })
     renderModal()
     await waitFor(() => expect(document.body.querySelector('strong')).toBeInTheDocument())
     expect(document.body.querySelectorAll('li').length).toBeGreaterThan(0)
@@ -271,13 +271,13 @@ describe('AboutModal', () => {
       '/api/changelog': {
         repo: 't11z/vesta',
         ok: false,
-        error: 'GitHub rejected the credentials (401) — KENNY_GITHUB_TOKEN is invalid or expired.',
+        error: 'GitHub rejected the credentials (401) — VESTA_GITHUB_TOKEN is invalid or expired.',
         releases: [],
       },
     })
     renderModal()
     await waitFor(() =>
-      expect(screen.getByText(/KENNY_GITHUB_TOKEN is invalid or expired/)).toBeInTheDocument(),
+      expect(screen.getByText(/VESTA_GITHUB_TOKEN is invalid or expired/)).toBeInTheDocument(),
     )
     expect(screen.queryByText('No release notes')).not.toBeInTheDocument()
   })

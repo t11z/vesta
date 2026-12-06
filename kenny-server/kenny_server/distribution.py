@@ -1,7 +1,7 @@
 """Agent distribution: download an installer from the GUI, share an expiring link,
 and trigger a server-side self-update (ADR-0012, ADR-0013).
 
-The server serves a **prebuilt** agent binary (``KENNY_AGENT_BINARY``) and injects
+The server serves a **prebuilt** agent binary (``VESTA_AGENT_BINARY``) and injects
 per-install config — it does not build per download. Endpoints:
 
 * ``GET  /api/agents/{id}/installer``    (operator) -> Windows: a ZIP (exe + setup.bat +
@@ -93,9 +93,9 @@ def agent_binary_path(
     GitHub-fetched cache (``agent_release.cache_path``) is used if present
     (ADR-0015). Overrides (stable only):
 
-    * windows/x86_64 -> ``KENNY_AGENT_BINARY`` (the default, pre-Linux behavior).
-    * linux/x86_64   -> ``KENNY_AGENT_BINARY_LINUX``.
-    * linux/aarch64  -> ``KENNY_AGENT_BINARY_LINUX_AARCH64``.
+    * windows/x86_64 -> ``VESTA_AGENT_BINARY`` (the default, pre-Linux behavior).
+    * linux/x86_64   -> ``VESTA_AGENT_BINARY_LINUX``.
+    * linux/aarch64  -> ``VESTA_AGENT_BINARY_LINUX_AARCH64``.
 
     ``channel="dev"`` has no manual-placement env in this iteration (ADR-0048)
     — it goes straight to the channel-aware cache path.
@@ -107,7 +107,7 @@ def agent_binary_path(
 
     if os_name == "linux":
         env = (
-            "KENNY_AGENT_BINARY_LINUX_AARCH64" if arch == "aarch64" else "KENNY_AGENT_BINARY_LINUX"
+            "VESTA_AGENT_BINARY_LINUX_AARCH64" if arch == "aarch64" else "VESTA_AGENT_BINARY_LINUX"
         )
         override = os.environ.get(env, "").strip()
         if override and os.path.exists(override):
@@ -115,7 +115,7 @@ def agent_binary_path(
         cache = agent_release.cache_path("linux", arch)
         return cache if os.path.exists(cache) else None
 
-    path = os.environ.get("KENNY_AGENT_BINARY", "").strip()
+    path = os.environ.get("VESTA_AGENT_BINARY", "").strip()
     if path and os.path.exists(path):
         return path
     cache = agent_release.cache_path()
@@ -465,7 +465,7 @@ def _attachment(filename: str) -> str:
 
 def _build_installer_zip(binary: str, agent_id: str, token: str, server_pubkey: str) -> bytes:
     wss = _wss_url()
-    interval = int(os.environ.get("KENNY_TELEMETRY_INTERVAL_SECS", "900") or 900)
+    interval = int(os.environ.get("VESTA_TELEMETRY_INTERVAL_SECS", "900") or 900)
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         with open(binary, "rb") as fh:
@@ -493,7 +493,7 @@ def build_download_routes(
         return key_store.server_public_key_b64() if key_store is not None else ""
 
     def _interval() -> int:
-        return int(os.environ.get("KENNY_TELEMETRY_INTERVAL_SECS", "900") or 900)
+        return int(os.environ.get("VESTA_TELEMETRY_INTERVAL_SECS", "900") or 900)
 
     def _req_os(request: Request) -> str:
         return (request.query_params.get("os") or "windows").strip().lower() or "windows"

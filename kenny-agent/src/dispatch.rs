@@ -136,7 +136,7 @@ mod tests {
 
     /// Point the control file at a temp path in the given state for the closure's
     /// duration, then restore the environment. Serialized via the crate-wide
-    /// `control::TEST_ENV_LOCK` so it never races other `KENNY_CONTROL_FILE` tests.
+    /// `control::TEST_ENV_LOCK` so it never races other `VESTA_CONTROL_FILE` tests.
     #[allow(clippy::await_holding_lock)] // single-threaded test runtime; lock guards env
     async fn with_remote_control<F>(enabled: bool, name: &str, f: F) -> Response
     where

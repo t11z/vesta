@@ -35,10 +35,10 @@ WITH_COMMAND = {**BASELINE, "command": True}
 
 @pytest.fixture(autouse=True)
 def _env(monkeypatch: pytest.MonkeyPatch) -> None:
-    for key in ("KENNY_TRIAGE_ENABLED", "KENNY_TRIAGE_RESOLVE", "KENNY_STEWARDS_ENABLED"):
+    for key in ("VESTA_TRIAGE_ENABLED", "VESTA_TRIAGE_RESOLVE", "VESTA_STEWARDS_ENABLED"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-not-a-real-key")
-    monkeypatch.setenv("KENNY_OPERATOR_TOKEN", LEGACY_TOKEN)
+    monkeypatch.setenv("VESTA_OPERATOR_TOKEN", LEGACY_TOKEN)
 
 
 def _body(c: TestClient, triggers: dict[str, Any] = WITH_COMMAND, **overrides: Any) -> dict[str, Any]:

@@ -39,7 +39,7 @@ function renderSection(masterOn: boolean) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <AiSection rows={[row('KENNY_AI_ENABLED', 'AI features', masterOn), row('KENNY_AI_ASK_ENABLED', 'Ask vesta', true)]} />
+      <AiSection rows={[row('VESTA_AI_ENABLED', 'AI features', masterOn), row('VESTA_AI_ASK_ENABLED', 'Ask vesta', true)]} />
     </QueryClientProvider>,
   )
 }
@@ -57,14 +57,14 @@ describe('AiSection — the master switch', () => {
     const toggle = screen.getByRole('switch', { name: 'AI features' })
     expect(toggle).toHaveAttribute('aria-checked', 'true')
     fireEvent.click(toggle)
-    await waitFor(() => expect(apiPutMock).toHaveBeenCalledWith('/api/settings/KENNY_AI_ENABLED', { value: false }))
+    await waitFor(() => expect(apiPutMock).toHaveBeenCalledWith('/api/settings/VESTA_AI_ENABLED', { value: false }))
   })
 
   it('switches it back on, and says nothing runs while it is off', async () => {
     renderSection(false)
     expect(await screen.findByText(/AI is switched off/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('switch', { name: 'AI features' }))
-    await waitFor(() => expect(apiPutMock).toHaveBeenCalledWith('/api/settings/KENNY_AI_ENABLED', { value: true }))
+    await waitFor(() => expect(apiPutMock).toHaveBeenCalledWith('/api/settings/VESTA_AI_ENABLED', { value: true }))
   })
 
   it('is not listed a second time among the per-feature settings', () => {
@@ -79,7 +79,7 @@ function renderWithStatus(status: Record<string, unknown>) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <AiSection rows={[row('KENNY_AI_ENABLED', 'AI features', true)]} />
+      <AiSection rows={[row('VESTA_AI_ENABLED', 'AI features', true)]} />
     </QueryClientProvider>,
   )
 }

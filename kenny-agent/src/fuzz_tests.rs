@@ -10,7 +10,7 @@
 //! would actually run a shell command, touch an account, or change network config —
 //! they only exercise the `Disabled` short-circuit in `dispatch::run`. Switching it
 //! off takes a control file that says so: remote control ships **on** and a missing
-//! file reads as enabled (ADR-0011), so an unset `KENNY_CONTROL_FILE` is the *most*
+//! file reads as enabled (ADR-0011), so an unset `VESTA_CONTROL_FILE` is the *most*
 //! permissive state, not the safest one. [`fuzz_dispatch_never_panics`] asserts the
 //! switch really is off before it fuzzes anything, because nothing else in the test
 //! would notice if it were not.
@@ -284,7 +284,7 @@ async fn fuzz_dispatch_never_panics() {
     let _guard = crate::control::TEST_ENV_LOCK.lock().unwrap();
     // Turn the local kill switch off for the duration, so every mutating tool below
     // stops at the `Disabled` short-circuit instead of reaching its handler. This
-    // needs a control file that says so — leaving `KENNY_CONTROL_FILE` unset points
+    // needs a control file that says so — leaving `VESTA_CONTROL_FILE` unset points
     // at the machine's real state path, and a missing file there reads as *enabled*.
     let control = std::env::temp_dir().join("kenny-fuzz-dispatch.control.json");
     std::env::set_var(crate::control::CONTROL_FILE_ENV, &control);

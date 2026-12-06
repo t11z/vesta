@@ -362,7 +362,7 @@ mod tests {
     #[test]
     fn os_support_section_reports_channel() {
         let v = collect().into_value();
-        // Test builds never set KENNY_AGENT_CHANNEL, so this asserts the
+        // Test builds never set VESTA_AGENT_CHANNEL, so this asserts the
         // build.rs default (`stable`) as well as the field's presence.
         assert_eq!(v["channel"].as_str().unwrap(), crate::BUILD_CHANNEL);
         assert_eq!(v["channel"].as_str().unwrap(), "stable");

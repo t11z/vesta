@@ -26,7 +26,7 @@
   endpoint + web UI) with a separate operator token (see ADR-0008), unrelated to this
   handshake.
 - **Migration window:** during rollout a server may still accept the legacy per-agent
-  bearer `register.token` (symmetric) when `KENNY_ALLOW_TOKEN_AUTH=1`; the signature path
+  bearer `register.token` (symmetric) when `VESTA_ALLOW_TOKEN_AUTH=1`; the signature path
   is selected whenever `register.protocol >= "0.8"` and `register.client_nonce` is present.
   The token path is removed at cutover. See ADR-0022 and ADR-0014.
 - **Hybrid signatures (v0.24):** each signature in the handshake can be a **hybrid** of
@@ -68,7 +68,7 @@ Every frame has a `type` field. Known types:
 normalized CPU architecture (from `std::env::consts::ARCH`, collapsing `arm64` to
 `aarch64`); the server uses it to select the matching self-update binary. Legacy agents
 that omit it are treated as `x86_64`. `channel` ∈ {`stable`, `dev`} is the release
-channel this binary was **built** from (`KENNY_AGENT_CHANNEL` at build time, default
+channel this binary was **built** from (`VESTA_AGENT_CHANNEL` at build time, default
 `stable`; see ADR-0048) — it is the agent's *actual* channel, distinct from the
 *desired* channel an operator sets per agent server-side (dashboard/`/api/agents/{id}`),
 which decides what a dev-channel update campaign is allowed to target. Legacy agents
@@ -78,7 +78,7 @@ that omit it are treated as `stable`. `protocol` is the agent's `PROTOCOL_VERSIO
 registers the connection until the agent's `auth` verifies).
 
 `token` (a per-agent bearer secret) is **optional and legacy**: it is only honoured
-during the migration window (`KENNY_ALLOW_TOKEN_AUTH=1`) and only when `protocol`/
+during the migration window (`VESTA_ALLOW_TOKEN_AUTH=1`) and only when `protocol`/
 `client_nonce` are absent, in which case the server authenticates the token against its
 per-agent token store and registers immediately (no `challenge`/`auth`). On failure the
 server closes the socket with a non-1000 code (`4401`).
@@ -223,19 +223,19 @@ signature by the Rust agent, and each side verifies both.
 
 | peer state | server | agent |
 |---|---|---|
-| agent `protocol < "0.24"` | legacy `challenge`; accepted unless `KENNY_REQUIRE_HYBRID_AGENT_AUTH=1` | — |
+| agent `protocol < "0.24"` | legacy `challenge`; accepted unless `VESTA_REQUIRE_HYBRID_AGENT_AUTH=1` | — |
 | agent `protocol >= "0.24"` | hybrid `challenge`; only a hybrid `auth` is accepted | — |
-| server sends a legacy `challenge` | — | accepted unless `--require-hybrid-auth` / `KENNY_REQUIRE_HYBRID_AUTH=1` |
+| server sends a legacy `challenge` | — | accepted unless `--require-hybrid-auth` / `VESTA_REQUIRE_HYBRID_AUTH=1` |
 | server sends a hybrid `challenge` | — | both halves must verify; ML-DSA-65 key must equal the pin (or becomes the pin) |
 | hybrid ML-DSA-65 key differs from the one on record | rejected (`4401`) | handshake aborted |
 
 During the transition both switches stay off, so a mixed fleet works: a pre-0.24 agent
 against a 0.24 server and a 0.24 agent against a pre-0.24 server both complete the
 legacy handshake. Once every agent and the server run 0.24, the operator turns on
-`KENNY_REQUIRE_HYBRID_AGENT_AUTH` on the server (it also refuses the legacy token path)
-and `KENNY_REQUIRE_HYBRID_AUTH` on the agents; from then on an Ed25519-only signature is
+`VESTA_REQUIRE_HYBRID_AGENT_AUTH` on the server (it also refuses the legacy token path)
+and `VESTA_REQUIRE_HYBRID_AUTH` on the agents; from then on an Ed25519-only signature is
 never accepted. An agent can be given its server ML-DSA-65 pin explicitly
-(`--server-pq-pubkey` / `KENNY_SERVER_PQ_PUBKEY`) instead of learning it on first use.
+(`--server-pq-pubkey` / `VESTA_SERVER_PQ_PUBKEY`) instead of learning it on first use.
 
 #### Enrollment (first contact)
 
@@ -512,7 +512,7 @@ shape inside `response.result`, optionally restricted to `args.sections`.
 The agent forwards its own structured log events (from `tracing`) to the server so
 operator-visible events survive when the agent runs as a Windows service and its
 stderr is discarded. The agent emits one frame per event for events at or above a
-configurable level (`KENNY_LOG_FORWARD_LEVEL`, default `info`); the agent still
+configurable level (`VESTA_LOG_FORWARD_LEVEL`, default `info`); the agent still
 writes a fuller record to a local rotating file. Forwarding is best-effort: while the
 agent is disconnected, events accumulate in a bounded buffer and the oldest are
 dropped under pressure — `log` frames are never retried like a `request`.
@@ -1545,7 +1545,7 @@ rules and cross-snapshot diffing) is server-side.
 
 - **`net_quality`** — a stateless probe of link quality at collection time: a handful
   of ICMP echoes to the default gateway and to a reference host (default `1.1.1.1`,
-  agent-side override `KENNY_NET_QUALITY_REF_HOST`). `latency_ms` is the median and is
+  agent-side override `VESTA_NET_QUALITY_REF_HOST`). `latency_ms` is the median and is
   `null` at 100 % loss.
 
   ```json
@@ -1655,7 +1655,7 @@ agent puts it on the wire in `register.protocol` to select the mutual-auth hands
   `os_support` telemetry section on every push — the same one-time-plus-periodic
   reporting pattern `arch` established at v0.13 (ADR-0036), reused here for the second
   release channel (ADR-0048). `channel` is the **built-in** value baked in at compile
-  time (`KENNY_AGENT_CHANNEL`, default `stable`); it says what stream produced this
+  time (`VESTA_AGENT_CHANNEL`, default `stable`); it says what stream produced this
   binary, not what an operator wants it to become. Additive: no frame/tool-schema
   changes, `RegisterMeta`/`Section` already accept new fields. Legacy agents that omit
   `channel` on either wire are treated as `stable`.

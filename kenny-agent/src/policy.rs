@@ -55,7 +55,7 @@ const GITHUB_HOSTS: &[&str] = &["github.com", "objects.githubusercontent.com"];
 /// self-contained. `build.rs` copies the repo's `docs/policy/deny_rules.json` into
 /// `OUT_DIR` and we embed that copy. The indirection is what lets the `cross`
 /// release build (which mounts only the crate directory, not the repo root) reach the
-/// catalog — build.rs is handed its location via `KENNY_DENY_RULES_DIR`. See build.rs.
+/// catalog — build.rs is handed its location via `VESTA_DENY_RULES_DIR`. See build.rs.
 const CATALOG_JSON: &str = include_str!(concat!(env!("OUT_DIR"), "/deny_rules.json"));
 
 /// Record the configured server's host for the `agent_update` allowlist. Called once at
@@ -146,7 +146,7 @@ fn operator() -> &'static RwLock<Grouped> {
 }
 
 /// Environment override for the persisted shell-policy path (tests, flexible deployments).
-pub const SHELL_POLICY_FILE_ENV: &str = "KENNY_SHELL_POLICY_FILE";
+pub const SHELL_POLICY_FILE_ENV: &str = "VESTA_SHELL_POLICY_FILE";
 
 /// File name of the persisted shell execution mode. Covered by a `self_protection` rule in
 /// the shared catalog: it is guard state, not an ordinary file.

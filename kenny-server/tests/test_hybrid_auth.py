@@ -2,7 +2,7 @@
 
 Covers the key store (server ML-DSA-65 identity, per-agent ML-DSA-65 key learned
 on first use, both halves required), the tunnel's algorithm policy (hybrid for
-``protocol >= 0.24``, legacy for older agents, ``KENNY_REQUIRE_HYBRID_AGENT_AUTH``)
+``protocol >= 0.24``, legacy for older agents, ``VESTA_REQUIRE_HYBRID_AGENT_AUTH``)
 and the seam between the ``cryptography`` pin in ``pyproject.toml`` and what the
 installed backend can actually do.
 """
@@ -67,8 +67,8 @@ def _vector_agent_transcript() -> bytes:
 
 
 async def _store(tmp_path, monkeypatch, name: str = "keys.sqlite") -> KeyStore:
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", VECTORS["server_seed_b64"])
-    monkeypatch.setenv("KENNY_SERVER_PQ_PRIVATE_KEY", VECTORS["server_pq_seed_b64"])
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", VECTORS["server_seed_b64"])
+    monkeypatch.setenv("VESTA_SERVER_PQ_PRIVATE_KEY", VECTORS["server_pq_seed_b64"])
     store = KeyStore(str(tmp_path / name))
     await store.connect()
     return store
@@ -117,10 +117,10 @@ async def test_upgrade_keeps_ed25519_identity_and_adds_pq_identity(tmp_path, mon
     """A database from before v0.24 keeps its Ed25519 seed and enrolled keys; the
     ML-DSA-65 identity is generated once on first start and then reloaded."""
 
-    monkeypatch.delenv("KENNY_SERVER_PRIVATE_KEY", raising=False)
-    monkeypatch.delenv("KENNY_SERVER_PRIVATE_KEY_FILE", raising=False)
-    monkeypatch.delenv("KENNY_SERVER_PQ_PRIVATE_KEY", raising=False)
-    monkeypatch.delenv("KENNY_SERVER_PQ_PRIVATE_KEY_FILE", raising=False)
+    monkeypatch.delenv("VESTA_SERVER_PRIVATE_KEY", raising=False)
+    monkeypatch.delenv("VESTA_SERVER_PRIVATE_KEY_FILE", raising=False)
+    monkeypatch.delenv("VESTA_SERVER_PQ_PRIVATE_KEY", raising=False)
+    monkeypatch.delenv("VESTA_SERVER_PQ_PRIVATE_KEY_FILE", raising=False)
     path = tmp_path / "old.sqlite"
     con = sqlite3.connect(path)
     con.executescript(
@@ -340,8 +340,8 @@ async def _accepted(ws) -> bool:
 
 @pytest.mark.asyncio
 async def test_hybrid_handshake_for_a_v024_agent(tmp_path, monkeypatch) -> None:
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", VECTORS["server_seed_b64"])
-    monkeypatch.setenv("KENNY_SERVER_PQ_PRIVATE_KEY", VECTORS["server_pq_seed_b64"])
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", VECTORS["server_seed_b64"])
+    monkeypatch.setenv("VESTA_SERVER_PQ_PRIVATE_KEY", VECTORS["server_pq_seed_b64"])
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "hy.sqlite"))
     async with _Server(app, port):
@@ -356,7 +356,7 @@ async def test_hybrid_handshake_for_a_v024_agent(tmp_path, monkeypatch) -> None:
 
 @pytest.mark.asyncio
 async def test_legacy_auth_in_reply_to_hybrid_challenge_is_refused(tmp_path, monkeypatch) -> None:
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", VECTORS["server_seed_b64"])
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", VECTORS["server_seed_b64"])
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "strip.sqlite"))
     async with _Server(app, port):
@@ -370,8 +370,8 @@ async def test_legacy_auth_in_reply_to_hybrid_challenge_is_refused(tmp_path, mon
 async def test_pre_024_agent_still_gets_the_legacy_handshake(tmp_path, monkeypatch) -> None:
     """Mixed fleet: an agent that predates v0.24 authenticates as before."""
 
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", VECTORS["server_seed_b64"])
-    monkeypatch.delenv("KENNY_REQUIRE_HYBRID_AGENT_AUTH", raising=False)
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", VECTORS["server_seed_b64"])
+    monkeypatch.delenv("VESTA_REQUIRE_HYBRID_AGENT_AUTH", raising=False)
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "old.sqlite"))
     async with _Server(app, port):
@@ -385,8 +385,8 @@ async def test_pre_024_agent_still_gets_the_legacy_handshake(tmp_path, monkeypat
 
 @pytest.mark.asyncio
 async def test_require_hybrid_refuses_legacy_agents(tmp_path, monkeypatch) -> None:
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", VECTORS["server_seed_b64"])
-    monkeypatch.setenv("KENNY_REQUIRE_HYBRID_AGENT_AUTH", "1")
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", VECTORS["server_seed_b64"])
+    monkeypatch.setenv("VESTA_REQUIRE_HYBRID_AGENT_AUTH", "1")
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "req.sqlite"))
     async with _Server(app, port):

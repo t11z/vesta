@@ -23,7 +23,7 @@ Design guarantees:
 * **Fail-open.** Any error (not a git repo, no baseline, bad JSON, ...) exits 0
   so a tooling hiccup never wedges a session.
 * **Loop-safe.** Honors ``stop_hook_active`` and exits 0 on the second pass.
-* **Escapable.** ``KENNY_SKIP_DOC_DRIFT`` in the env, or ``[skip-doc-drift]`` in
+* **Escapable.** ``VESTA_SKIP_DOC_DRIFT`` in the env, or ``[skip-doc-drift]`` in
   HEAD's commit message, suppresses the check (for pure refactors with no visible
   change).
 
@@ -322,7 +322,7 @@ def main() -> None:
         _allow()
 
     # 2. Escape hatches.
-    if os.environ.get("KENNY_SKIP_DOC_DRIFT", "").strip():
+    if os.environ.get("VESTA_SKIP_DOC_DRIFT", "").strip():
         _allow()
     head_msg = _git("log", "-1", "--format=%B") or ""
     if "[skip-doc-drift]" in head_msg:
@@ -440,7 +440,7 @@ def _render_reason(
     lines.append(
         "If the code change is NOT user-visible (a pure refactor with no doc "
         "impact), record that in the commit message and add `[skip-doc-drift]` "
-        "to it, or set KENNY_SKIP_DOC_DRIFT=1 - then this check will pass."
+        "to it, or set VESTA_SKIP_DOC_DRIFT=1 - then this check will pass."
     )
     return "\n".join(lines)
 

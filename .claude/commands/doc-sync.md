@@ -44,4 +44,4 @@ actually changed.
 
 If a change genuinely has no doc impact (a refactor with no visible or documented
 behavior change), record that in the commit and add `[skip-doc-drift]` to the
-message (or set `KENNY_SKIP_DOC_DRIFT=1`) so the hook does not block.
+message (or set `VESTA_SKIP_DOC_DRIFT=1`) so the hook does not block.

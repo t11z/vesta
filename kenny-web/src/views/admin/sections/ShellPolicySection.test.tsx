@@ -17,7 +17,7 @@ const { default: ShellPolicySection } = await import('./ShellPolicySection')
 
 function modeRow(value: string): AdminRow {
   return {
-    key: 'KENNY_SHELL_POLICY_MODE',
+    key: 'VESTA_SHELL_POLICY_MODE',
     label: 'Shell execution mode',
     help: 'What powershell_exec and shell_exec may run fleet-wide.',
     value,

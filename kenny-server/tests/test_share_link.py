@@ -40,8 +40,8 @@ LINUX_BYTES = b"\x7fELF fake kenny-agent linux payload"
 def binary(tmp_path, monkeypatch):
     p = tmp_path / "kenny-agent.exe"
     p.write_bytes(BINARY_BYTES)
-    monkeypatch.setenv("KENNY_AGENT_BINARY", str(p))
-    monkeypatch.setenv("KENNY_PUBLIC_URL", "https://kenny.example.com")
+    monkeypatch.setenv("VESTA_AGENT_BINARY", str(p))
+    monkeypatch.setenv("VESTA_PUBLIC_URL", "https://kenny.example.com")
     return p
 
 
@@ -49,8 +49,8 @@ def binary(tmp_path, monkeypatch):
 def linux_binary(tmp_path, monkeypatch):
     p = tmp_path / "kenny-agent"
     p.write_bytes(LINUX_BYTES)
-    monkeypatch.setenv("KENNY_AGENT_BINARY_LINUX", str(p))
-    monkeypatch.setenv("KENNY_PUBLIC_URL", "https://kenny.example.com")
+    monkeypatch.setenv("VESTA_AGENT_BINARY_LINUX", str(p))
+    monkeypatch.setenv("VESTA_PUBLIC_URL", "https://kenny.example.com")
     return p
 
 

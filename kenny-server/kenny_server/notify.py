@@ -7,8 +7,8 @@ evaluation still runs and records history, it just pushes nothing.
 
 Which channels exist is *resolved per dispatch*, not captured at startup
 (ADR-0054). :class:`NotifierProvider` reads the four channel keys
-(``KENNY_NTFY_URL``, ``KENNY_NTFY_TOKEN``, ``KENNY_WEBHOOK_URL``,
-``KENNY_DISCORD_WEBHOOK_URL``) through :class:`~kenny_server.config.Settings`
+(``VESTA_NTFY_URL``, ``VESTA_NTFY_TOKEN``, ``VESTA_WEBHOOK_URL``,
+``VESTA_DISCORD_WEBHOOK_URL``) through :class:`~kenny_server.config.Settings`
 when one is wired — which resolves DB override > env var > default itself — and
 falls back to reading the environment directly when it is not, so a server
 constructed without a settings layer behaves exactly as it did before. The
@@ -221,12 +221,12 @@ def severity_of(notification: Notification) -> str:
 def public_link_base() -> str:
     """The dashboard origin a link in a chat message may point at, or ``""``.
 
-    Only an explicitly configured ``KENNY_PUBLIC_URL`` counts: the localhost
+    Only an explicitly configured ``VESTA_PUBLIC_URL`` counts: the localhost
     fallback ``urls.public_base_url`` uses for development is a dead link on
     the phone that reads the message.
     """
 
-    return os.environ.get("KENNY_PUBLIC_URL", "").strip().rstrip("/")
+    return os.environ.get("VESTA_PUBLIC_URL", "").strip().rstrip("/")
 
 
 def _duration(delta_s: float) -> str:
@@ -411,10 +411,10 @@ class DiscordNotifier(_HttpNotifier):
 # webhook or ntfy topic URL is bearer-equivalent, so it is never serialised
 # back out of the settings API.
 CHANNEL_KEYS: tuple[str, ...] = (
-    "KENNY_NTFY_URL",
-    "KENNY_NTFY_TOKEN",
-    "KENNY_WEBHOOK_URL",
-    "KENNY_DISCORD_WEBHOOK_URL",
+    "VESTA_NTFY_URL",
+    "VESTA_NTFY_TOKEN",
+    "VESTA_WEBHOOK_URL",
+    "VESTA_DISCORD_WEBHOOK_URL",
 )
 
 

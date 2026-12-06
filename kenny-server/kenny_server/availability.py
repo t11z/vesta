@@ -12,7 +12,7 @@ contiguous ``online``/``offline``/``unknown`` segments covering the window.
   apart are online between them, a longer gap is offline, and after the last
   push the host counts as online for ``offline_after_secs`` and offline after.
   ``offline_after_secs`` is the alert engine's offline threshold
-  (``KENNY_ALERT_OFFLINE_AFTER_SECS``), so the chart and alerting agree on what
+  (``VESTA_ALERT_OFFLINE_AFTER_SECS``), so the chart and alerting agree on what
   offline means.
 * Before a host's first known snapshot or session it is ``unknown``: it was not
   enrolled yet.
@@ -86,7 +86,7 @@ def _inside(intervals: list[tuple[datetime, datetime]], starts: list[datetime], 
 def offline_after_secs(settings: Any) -> int:
     """The offline threshold, read the way the alert engine reads it (live)."""
 
-    value = settings.get("KENNY_ALERT_OFFLINE_AFTER_SECS") if settings is not None else None
+    value = settings.get("VESTA_ALERT_OFFLINE_AFTER_SECS") if settings is not None else None
     return int(value) if value is not None else DEFAULT_OFFLINE_AFTER_S
 
 

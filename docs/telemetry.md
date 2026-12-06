@@ -9,14 +9,14 @@ wire shape see [`protocol.md`](protocol.md).
 ## How telemetry flows
 
 - The agent runs its collectors and **pushes** one JSON snapshot to the server — by
-  default **every 15 minutes** (`KENNY_TELEMETRY_INTERVAL_SECS`, default `900`), plus an
+  default **every 15 minutes** (`VESTA_TELEMETRY_INTERVAL_SECS`, default `900`), plus an
   **immediate first push** right after it connects, so a freshly onboarded PC appears with
   real data at once. The on-demand `telemetry_collect` tool forces a "refresh now".
 - The server **persists** every snapshot in SQLite — the latest plus roughly **30 days of
   per-agent history** for the health trend and heatmaps.
 - A **daily rollup** distils the hardware-health signals (disk wear and error counters,
   GPU link width, fan speed per duty band, hardware-error counts) into a compact
-  per-device table kept for **two years** (`KENNY_HW_HISTORY_RETENTION_DAYS`, default 730),
+  per-device table kept for **two years** (`VESTA_HW_HISTORY_RETENTION_DAYS`, default 730),
   because wear and bearing drift unfold over months, longer than raw snapshots live. The
   [hardware forecasts](alerting.md#forecasts) are fitted on it. See
   [ADR-0070](adr/0070-long-lived-per-device-hardware-history.md).
@@ -122,7 +122,7 @@ five sections that used to carry the agent's own grade (`services`, `encryption`
 `status: "ok"` — and the rules above are the only judgement, so the server can relax a
 section as well as tighten it. A non-ok section also carries `since`/`age_seconds` on
 the read paths that have an alert-state store: how long it has held its *current* status,
-as recorded by the alert loop (so ages exist only while `KENNY_ALERT_INTERVAL_SECS` > 0).
+as recorded by the alert loop (so ages exist only while `VESTA_ALERT_INTERVAL_SECS` > 0).
 See [ADR-0058](adr/0058-time-aware-findings-and-incident-posture-split.md).
 
 ## Reliability categorization
@@ -232,8 +232,8 @@ See [ADR-0029](adr/0029-screen-time-aggregated-session-minutes.md), and the
 
     | Variable | Default | Meaning |
     |----------|---------|---------|
-    | `KENNY_MAX_TELEMETRY_BYTES` | `262144` (256 KiB) | maximum encoded size of one push |
-    | `KENNY_MAX_TELEMETRY_SECTIONS` | `128` | maximum number of sections per push |
+    | `VESTA_MAX_TELEMETRY_BYTES` | `262144` (256 KiB) | maximum encoded size of one push |
+    | `VESTA_MAX_TELEMETRY_SECTIONS` | `128` | maximum number of sections per push |
 
 See [`setup.md`](setup.md) for these and other environment variables, and
 [`protocol.md`](protocol.md) for the on-the-wire telemetry frame and section shapes.

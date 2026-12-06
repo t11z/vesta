@@ -123,7 +123,7 @@ async def test_sends_no_credential_even_when_one_is_configured(monkeypatch):
     adds a way for the read to fail — which is exactly how it did fail.
     """
 
-    monkeypatch.setenv("KENNY_GITHUB_TOKEN", "ghp_should_never_be_sent")
+    monkeypatch.setenv("VESTA_GITHUB_TOKEN", "ghp_should_never_be_sent")
     seen: list[httpx.Request] = []
 
     def handle(request: httpx.Request) -> httpx.Response:

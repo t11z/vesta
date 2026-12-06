@@ -22,7 +22,7 @@ REDIRECT_URI = "http://localhost:7777/callback"
 
 @pytest.fixture()
 def app(tmp_path, monkeypatch):
-    monkeypatch.setenv("KENNY_PUBLIC_URL", PUBLIC_URL)
+    monkeypatch.setenv("VESTA_PUBLIC_URL", PUBLIC_URL)
     return build_app(db_path=str(tmp_path / "oauth.sqlite"))
 
 

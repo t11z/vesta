@@ -54,7 +54,7 @@ own per-agent token; you authenticate to the server with the **operator token**.
 
 1. Open the server in a browser (e.g. `https://kenny.example.com/`).
 2. You are redirected to `/login`. Enter the **operator token** (set by whoever runs the server as
-   `KENNY_OPERATOR_TOKEN`). A cookie keeps you signed in; `/logout` clears it.
+   `VESTA_OPERATOR_TOKEN`). A cookie keeps you signed in; `/logout` clears it.
 
 > The web UI and a local Claude client are two separate front doors to the same account. The
 > browser uses this login cookie; Claude Desktop uses the **OAuth flow** (see
