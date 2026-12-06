@@ -181,8 +181,15 @@ def _install_legacy(old: Path, port: int) -> None:
     else:
         _run(["mkdir", "-p", str(exe.parent)])
         _run(["install", "-m", "0755", str(old), str(exe)])
-    _run([str(exe), "install", "--server", f"ws://127.0.0.1:{port}/agent/ws",
-          "--agent-id", AGENT_ID, "--token", TOKEN, "--telemetry-interval-secs", "3600"])
+    cmd = [str(exe), "install", "--server", f"ws://127.0.0.1:{port}/agent/ws",
+           "--agent-id", AGENT_ID, "--token", TOKEN, "--telemetry-interval-secs", "3600"]
+    # No pipes: on Windows `install` also starts the tray, which would inherit them and
+    # keep them open long after `install` returned.
+    subprocess.run(
+        cmd if WINDOWS else ["sudo", "-n", *cmd],
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        check=True, timeout=120,
+    )
 
 
 def _set_deadline() -> None:
@@ -224,7 +231,7 @@ def _swap_in(new: Path) -> None:
 async def _wait(predicate, timeout_s: float, what: str) -> None:
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
-        if predicate():
+        if await asyncio.to_thread(predicate):
             return
         await asyncio.sleep(1)
     raise AssertionError(f"timed out waiting for {what}\n{_diagnostics()}")
@@ -255,10 +262,10 @@ async def test_legacy_host_moves_to_the_vesta_layout(tmp_path, clean_host) -> No
     app = build_app(db_path=str(tmp_path / "migration.sqlite"))
 
     async with _Server(app, port):
-        _install_legacy(old, port)
+        await asyncio.to_thread(_install_legacy, old, port)
         await _wait(lambda: _online(app), 120, "the legacy agent to connect")
 
-        _swap_in(new)
+        await asyncio.to_thread(_swap_in, new)
 
         await _wait(
             lambda: (_record() or {}).get("status") == "done",
@@ -288,12 +295,12 @@ async def test_unconfirmed_migration_rolls_back(tmp_path, clean_host) -> None:
     app = build_app(db_path=str(tmp_path / "rollback.sqlite"))
 
     async with _Server(app, port):
-        _install_legacy(old, port)
+        await asyncio.to_thread(_install_legacy, old, port)
         await _wait(lambda: _online(app), 120, "the legacy agent to connect")
-        _set_deadline()
+        await asyncio.to_thread(_set_deadline)
 
     # The server is down: the new service can never be accepted.
-    _swap_in(new)
+    await asyncio.to_thread(_swap_in, new)
     await _wait(lambda: _record() is not None, 120, "the migration to start")
     await _wait(
         lambda: _exists(_state_dir("kenny") / "migration-failed.json")

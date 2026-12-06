@@ -48,6 +48,9 @@ pub const SWITCH_ENV: &str = "VESTA_HOST_MIGRATION";
 /// How long a [`Failed`] marker blocks another attempt by the same agent version.
 pub const RETRY_AFTER: Duration = Duration::from_secs(24 * 3600);
 
+/// Holds the process id of the running watchdog, in the current state directory.
+pub const WATCHDOG_FILE: &str = "migration-watch.pid";
+
 /// How often the watchdog looks at the record.
 const WATCH_INTERVAL: Duration = Duration::from_secs(5);
 
@@ -75,9 +78,6 @@ pub struct Record {
     pub legacy_exe: PathBuf,
     /// Agent version that performed the migration.
     pub version: String,
-    /// Process id of the running watchdog, if one was started.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub watchdog_pid: Option<u32>,
 }
 
 /// Left in the legacy state directory when a migration rolled back.
@@ -173,7 +173,9 @@ fn write_record(record: &Record) -> std::io::Result<()> {
 
 fn write_json<T: Serialize>(path: &Path, value: &T) -> std::io::Result<()> {
     let bytes = serde_json::to_vec_pretty(value).map_err(std::io::Error::other)?;
-    let tmp = path.with_extension("tmp");
+    // Per-process temp name: the legacy service, the new service and the watchdog may
+    // write at the same time, and a shared temp file interleaves their writes.
+    let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
     std::fs::write(&tmp, bytes)?;
     std::fs::rename(&tmp, path)
 }
@@ -287,8 +289,48 @@ pub fn session_accepted() {
     });
 }
 
-fn ensure_watchdog(record: &Record) {
-    if record.watchdog_pid.is_some_and(process_alive) {
+fn watchdog_path() -> PathBuf {
+    CURRENT.state_dir().join(WATCHDOG_FILE)
+}
+
+fn running_watchdog() -> Option<u32> {
+    let pid = std::fs::read_to_string(watchdog_path())
+        .ok()?
+        .trim()
+        .parse()
+        .ok()?;
+    process_alive(pid).then_some(pid)
+}
+
+/// Become the only watchdog: create the pid file exclusively, or take over a stale one.
+/// Returns false when another watchdog is alive.
+fn claim_watchdog() -> std::io::Result<bool> {
+    use std::io::Write as _;
+    let path = watchdog_path();
+    for _ in 0..2 {
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+        {
+            Ok(mut f) => {
+                write!(f, "{}", std::process::id())?;
+                return Ok(true);
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                if running_watchdog().is_some() {
+                    return Ok(false);
+                }
+                let _ = std::fs::remove_file(&path);
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(false)
+}
+
+fn ensure_watchdog(_record: &Record) {
+    if running_watchdog().is_some() {
         return;
     }
     if let Err(e) = platform::spawn_watchdog() {
@@ -305,11 +347,9 @@ fn process_alive(pid: u32) -> bool {
 
 /// The `migrate-watch` helper: roll back a pending migration that is not confirmed in time.
 pub fn watch() -> anyhow::Result<()> {
-    let Some(mut record) = read_record() else {
+    if read_record().is_none() || !claim_watchdog()? {
         return Ok(());
-    };
-    record.watchdog_pid = Some(std::process::id());
-    write_record(&record)?;
+    }
     loop {
         let Some(record) = read_record() else {
             return Ok(());
@@ -343,7 +383,6 @@ fn new_record(service_name: &str, deadline: Duration) -> anyhow::Result<Record> 
         legacy_service: service_name.to_string(),
         legacy_exe: std::env::current_exe()?,
         version: crate::BUILD_VERSION.to_string(),
-        watchdog_pid: None,
     })
 }
 
@@ -721,11 +760,9 @@ mod tests {
             legacy_service: "kenny-agent".into(),
             legacy_exe: PathBuf::from("/opt/kenny/kenny-agent"),
             version: "2.9.0".into(),
-            watchdog_pid: None,
         };
         let json = serde_json::to_string(&r).unwrap();
         assert!(json.contains("\"status\":\"pending\""), "{json}");
-        assert!(!json.contains("watchdog_pid"), "{json}");
         assert_eq!(serde_json::from_str::<Record>(&json).unwrap(), r);
     }
 
