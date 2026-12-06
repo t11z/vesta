@@ -6,7 +6,7 @@ Below that, Safari on iOS zooms the whole page in on focus and does not zoom
 back out, which is what an operator reports as "the Ask Kenny panel jumps when
 I tap the box".
 
-It is the half of the invariant that ``kenny-web/src/styles/noZoom.test.ts``
+It is the half of the invariant that ``vesta-web/src/styles/noZoom.test.ts``
 cannot see. That test reads the stylesheets and checks that the rule holding
 the floor exists and that nothing outranks it. This one runs the real thing in
 a real browser and measures what each control actually computes to, with

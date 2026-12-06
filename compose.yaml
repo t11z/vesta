@@ -11,7 +11,7 @@ services:
   server:
     build:
       context: .
-      dockerfile: kenny-server/Dockerfile
+      dockerfile: vesta-server/Dockerfile
     # Canonical image is ghcr.io/t11z/vesta-server; forks override with VESTA_OWNER.
     image: ghcr.io/${VESTA_OWNER:-t11z}/vesta-server:dev
     environment:

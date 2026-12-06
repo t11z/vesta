@@ -1,6 +1,6 @@
 {
   "vectors_version": 1,
-  "comment": "Joined vectors for the shipped shell allow rules (docs/policy/shell_allow_defaults.json). Each case runs one shell call through the guard with the built-in deny catalog, no operator deny rules, and the shell mode set to allowlist with exactly the shipped rules. kenny-server/tests/test_shell_allow_defaults.py and kenny-agent/src/policy.rs (shell_allow_defaults_vectors) must reach the same verdict for every case. Every shipped rule must be admitted by at least one 'allow' case.",
+  "comment": "Joined vectors for the shipped shell allow rules (docs/policy/shell_allow_defaults.json). Each case runs one shell call through the guard with the built-in deny catalog, no operator deny rules, and the shell mode set to allowlist with exactly the shipped rules. vesta-server/tests/test_shell_allow_defaults.py and vesta-agent/src/policy.rs (shell_allow_defaults_vectors) must reach the same verdict for every case. Every shipped rule must be admitted by at least one 'allow' case.",
   "cases": [
     {
       "tool": "shell_exec",

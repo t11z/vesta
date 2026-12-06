@@ -19,7 +19,7 @@ use them — family PCs, a home lab, a small office.
 flowchart LR
   Operator(("Operator"))
   Claude["Claude<br/>(local client, optional)"]
-  subgraph Server["kenny-server (cloud)"]
+  subgraph Server["vesta-server (cloud)"]
     UI["Dashboard + Chat"]
     MCP["MCP endpoint /mcp"]
     Tunnel["Agent tunnel /agent/ws"]
@@ -36,7 +36,7 @@ flowchart LR
   Store --> UI
 ```
 
-- **kenny-server** (Python / FastMCP) — MCP endpoint for Claude, the agent tunnel, the
+- **vesta-server** (Python / FastMCP) — MCP endpoint for Claude, the agent tunnel, the
   telemetry store (SQLite), and the operator dashboard. One ASGI app, one port.
 - **kenny-agent** (Rust, single binary) — runs on each managed host, Windows or Linux, dials
   **out** to the server (NAT/firewall friendly), executes tool calls in the user's session,

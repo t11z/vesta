@@ -174,7 +174,7 @@ _LINK_RE = re.compile(r"(?:(?:docs/|\.\./)?adr/|\()(\d{4})-[a-z0-9-]+\.md")
 _SCAN_SUFFIXES = {".md", ".py", ".rs", ".json", ".html", ".yml", ".yaml", ".toml"}
 _SCAN_SKIP_DIRS = {".git", "target", "node_modules", "__pycache__", ".pytest_cache", ".venv"}
 # Vendored third-party bundles are not ours to police; their README beside them is.
-_SCAN_SKIP_FILES = {"kenny-server/kenny_server/webui/assets/echarts.min.js"}
+_SCAN_SKIP_FILES = {"vesta-server/vesta_server/webui/assets/echarts.min.js"}
 
 
 def _record_files(adr_dir: Path) -> dict[str, Path]:
@@ -431,7 +431,7 @@ def _render_reason(
         )
         lines.append(f"       {cmd}")
         lines.append(
-            "     (install once: pip install -e \"kenny-server[screenshots]\"; "
+            "     (install once: pip install -e \"vesta-server[screenshots]\"; "
             "Chromium is already present - do not run `playwright install`)."
         )
         lines.append("  2. Run `mkdocs build --strict` and fix any broken image/link refs.")

@@ -17,7 +17,7 @@ Please include:
 
 - a description and impact assessment,
 - steps to reproduce or a proof of concept,
-- affected component(s) and version/commit (`kenny-server`, `kenny-agent`, the wire
+- affected component(s) and version/commit (`vesta-server`, `vesta-agent`, the wire
   protocol), and
 - any suggested remediation.
 

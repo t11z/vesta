@@ -24,13 +24,13 @@ use them — family PCs, a home lab, a small office.
 flowchart LR
   Operator(("Operator"))
   Claude["Claude<br/>(local client, optional)"]
-  subgraph Server["kenny-server (cloud)"]
+  subgraph Server["vesta-server (cloud)"]
     UI["Dashboard + Chat"]
     MCP["MCP endpoint /mcp"]
     Tunnel["Agent tunnel /agent/ws"]
     Store[("Telemetry store<br/>SQLite")]
   end
-  Agent["kenny-agent (Windows / Linux host)<br/>PowerShell / shell · winget · systemd<br/>filesystem · screenshot · collectors"]
+  Agent["vesta-agent (Windows / Linux host)<br/>PowerShell / shell · winget · systemd<br/>filesystem · screenshot · collectors"]
 
   Operator -->|https dashboard + chat| UI
   Operator --> Claude -->|MCP, OAuth| MCP
@@ -41,9 +41,9 @@ flowchart LR
   Store --> UI
 ```
 
-- **kenny-server** (Python / FastMCP): stable MCP endpoint for Claude, the agent tunnel,
+- **vesta-server** (Python / FastMCP): stable MCP endpoint for Claude, the agent tunnel,
   the telemetry store (SQLite), and the operator dashboard. One ASGI app, one port.
-- **kenny-agent** (Rust, single binary): runs on each managed host — Windows or Linux —
+- **vesta-agent** (Rust, single binary): runs on each managed host — Windows or Linux —
   dials **out** to the server (NAT/firewall friendly), executes tool calls in the user's
   session, and pushes periodic health snapshots.
 
@@ -194,10 +194,10 @@ details — TLS, environment variables, building the agent — are in **[docs/se
 
 ```bash
 # server
-cd kenny-server && pip install -e ".[dev]" && pytest
+cd vesta-server && pip install -e ".[dev]" && pytest
 
 # agent (builds on Linux too, via cfg fallbacks)
-cd kenny-agent && cargo test && cargo build
+cd vesta-agent && cargo test && cargo build
 ```
 
 Helper commands inside Claude Code: `/new-adr`, `/add-tool`, `/add-collector`,

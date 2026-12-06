@@ -38,20 +38,20 @@ jobs:
         with:
           filters: |
             server:
-              - 'kenny-server/**'
+              - 'vesta-server/**'
             # The dashboard SPA (ADR-0052): typechecked and unit-tested on its
             # own, not by the server job, and not exercised by the e2e jobs.
             web:
-              - 'kenny-web/**'
+              - 'vesta-web/**'
             agent:
-              - 'kenny-agent/**'
+              - 'vesta-agent/**'
             contract:
               - 'docs/protocol.md'
               - 'docs/fixtures/**'
             ci:
               - '.github/workflows/ci.yml'
       # A negated pattern only excludes under `every`: under the default `some`
-      # it matches every file outside the excluded tree (kenny-web/, docs/, ...)
+      # it matches every file outside the excluded tree (vesta-web/, docs/, ...)
       # and turns the filter on for nearly every change. `every` lives in its own
       # step because it would make multi-pattern filters like `contract` above
       # require a file to match all of their patterns.
@@ -60,22 +60,22 @@ jobs:
         with:
           predicate-quantifier: 'every'
           filters: |
-            # Server code minus kenny_server/webui/ (the dashboard's HTTP API
+            # Server code minus vesta_server/webui/ (the dashboard's HTTP API
             # and static assets). The e2e jobs exercise the agent<->server
             # tunnel, not the dashboard API, so webui/ changes skip them; the
             # server job still covers webui/ through `server` above.
             server_code:
-              - 'kenny-server/**'
-              - '!kenny-server/kenny_server/webui/**'
+              - 'vesta-server/**'
+              - '!vesta-server/vesta_server/webui/**'
 
   server:
-    name: kenny-server (Python)
+    name: vesta-server (Python)
     needs: changes
     if: ${{ needs.changes.outputs.server == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.ci == 'true' }}
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: kenny-server
+        working-directory: vesta-server
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -89,20 +89,20 @@ jobs:
         run: pytest -q
 
   web:
-    name: kenny-web (frontend)
+    name: vesta-web (frontend)
     needs: changes
     if: ${{ needs.changes.outputs.web == 'true' || needs.changes.outputs.ci == 'true' }}
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: kenny-web
+        working-directory: vesta-web
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: "npm"
-          cache-dependency-path: kenny-web/package-lock.json
+          cache-dependency-path: vesta-web/package-lock.json
       - name: Install
         run: npm ci
       - name: Typecheck
@@ -113,13 +113,13 @@ jobs:
         run: npm run build
 
   agent:
-    name: kenny-agent (Rust)
+    name: vesta-agent (Rust)
     needs: changes
     if: ${{ needs.changes.outputs.agent == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.ci == 'true' }}
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: kenny-agent
+        working-directory: vesta-agent
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
@@ -135,7 +135,7 @@ jobs:
         run: cargo build
 
   agent-windows:
-    name: kenny-agent (Windows)
+    name: vesta-agent (Windows)
     needs: changes
     if: ${{ needs.changes.outputs.agent == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.ci == 'true' }}
     runs-on: windows-latest
@@ -148,7 +148,7 @@ jobs:
     timeout-minutes: 30
     defaults:
       run:
-        working-directory: kenny-agent
+        working-directory: vesta-agent
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
@@ -178,16 +178,16 @@ jobs:
           python-version: "3.11"
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
       - name: Build agent
-        working-directory: kenny-agent
+        working-directory: vesta-agent
         run: cargo build
       - name: Install server
-        working-directory: kenny-server
+        working-directory: vesta-server
         run: pip install -e ".[dev]"
       - name: Run real-agent integration test
-        working-directory: kenny-server
+        working-directory: vesta-server
         env:
           VESTA_E2E: "1"
-          VESTA_AGENT_BIN: ${{ github.workspace }}/kenny-agent/target/debug/kenny-agent
+          VESTA_AGENT_BIN: ${{ github.workspace }}/vesta-agent/target/debug/vesta-agent
         run: python -m pytest tests/test_integration_e2e.py tests/test_integration_hybrid_auth.py -q
 
   e2e-windows:
@@ -208,14 +208,14 @@ jobs:
           python-version: "3.11"
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
       - name: Build agent
-        working-directory: kenny-agent
+        working-directory: vesta-agent
         run: cargo build
       - name: Install server
-        working-directory: kenny-server
+        working-directory: vesta-server
         run: pip install -e ".[dev]"
       - name: Run real-agent integration test
-        working-directory: kenny-server
+        working-directory: vesta-server
         env:
           VESTA_E2E: "1"
-          VESTA_AGENT_BIN: ${{ github.workspace }}\kenny-agent\target\debug\kenny-agent.exe
+          VESTA_AGENT_BIN: ${{ github.workspace }}\vesta-agent\target\debug\vesta-agent.exe
         run: python -m pytest tests/test_integration_e2e.py tests/test_integration_hybrid_auth.py -q

@@ -52,8 +52,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from kenny_server import event_categories, hardware_history, security
-from kenny_server.ticketstore import ASSISTANT_ACTOR
+from vesta_server import event_categories, hardware_history, security
+from vesta_server.ticketstore import ASSISTANT_ACTOR
 
 from . import demo_fleet
 from .desktop_image import demo_desktop_png_b64
@@ -712,7 +712,7 @@ async def _selftest() -> None:  # pragma: no cover - manual smoke test
 
     os.environ.setdefault("VESTA_ALERT_INTERVAL_SECS", "0")
     os.environ.setdefault("VESTA_WEBFILTER_REFRESH_SECS", "0")
-    from kenny_server.main import build_app
+    from vesta_server.main import build_app
 
     with tempfile.TemporaryDirectory() as tmp:
         db_path = str(Path(tmp) / "demo.sqlite")

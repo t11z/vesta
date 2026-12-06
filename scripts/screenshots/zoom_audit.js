@@ -3,7 +3,7 @@
   // every kind and for <select>; an <input> with no type attribute is a text
   // field, so the selector subtracts the types that do not zoom rather than
   // listing the ones that do. Kept character-for-character in step with the
-  // rule in kenny-web/src/styles/global.css.
+  // rule in vesta-web/src/styles/global.css.
   const FLOOR = 16
   const ZOOMABLE =
     "input:not([type='checkbox']):not([type='radio']):not([type='button'])" +
