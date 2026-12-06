@@ -637,7 +637,7 @@ a flat `domains` array — the agent is a dumb, idempotent enforcer and carries 
   detection against the server's intended hash) and `doh_policy` reports the current per-browser
   DNS-over-HTTPS policy state.
 - `webfilter_apply` (`{domains, doh_policy, list_hash}`) is **mutating**: it writes `domains`
-  as a marker-delimited block (`# vesta-webfilter begin`/`end`, one `0.0.0.0 <domain>` line
+  as a marker-delimited block (`# kenny-webfilter begin`/`end`, one `0.0.0.0 <domain>` line
   each) into the OS hosts file via atomic replace, and — when `doh_policy == "disable"` — sets
   registry policies turning DNS-over-HTTPS **off** in Chrome, Edge, and Firefox so DoH cannot
   bypass the hosts block; then flushes the DNS cache. `domains` are normalized lowercase host

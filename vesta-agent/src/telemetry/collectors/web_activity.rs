@@ -583,7 +583,7 @@ pub mod core {
         #[test]
         fn read_chromium_history_applies_lookback() {
             let dir = std::env::temp_dir().join(format!(
-                "vesta-webact-chrome-{}-{}",
+                "kenny-webact-chrome-{}-{}",
                 std::process::id(),
                 line!()
             ));
@@ -630,7 +630,7 @@ pub mod core {
         #[test]
         fn read_firefox_places_applies_lookback() {
             let dir = std::env::temp_dir().join(format!(
-                "vesta-webact-ff-{}-{}",
+                "kenny-webact-ff-{}-{}",
                 std::process::id(),
                 line!()
             ));
@@ -685,7 +685,7 @@ pub mod core {
         #[test]
         fn read_chromium_history_survives_extreme_last_visit_time() {
             let dir = std::env::temp_dir().join(format!(
-                "vesta-webact-overflow-repro-{}-{}",
+                "kenny-webact-overflow-repro-{}-{}",
                 std::process::id(),
                 line!()
             ));
@@ -730,7 +730,7 @@ pub mod core {
 
         #[test]
         fn read_missing_db_is_err_not_panic() {
-            let missing = std::env::temp_dir().join("vesta-webact-does-not-exist.sqlite");
+            let missing = std::env::temp_dir().join("kenny-webact-does-not-exist.sqlite");
             assert!(read_chromium_history(&missing, 0).is_err());
             assert!(read_firefox_places(&missing, 0).is_err());
         }
@@ -753,7 +753,7 @@ pub mod core {
             }
             let mut rng = Rng(0x5CA1AB1E_5CA1AB1E);
             let dir = std::env::temp_dir().join(format!(
-                "vesta-webact-corrupt-fuzz-{}-{}",
+                "kenny-webact-corrupt-fuzz-{}-{}",
                 std::process::id(),
                 line!()
             ));
@@ -1028,7 +1028,7 @@ mod windows_impl {
             .and_then(|s| s.to_str())
             .ok_or_else(|| "invalid db file name".to_string())?;
         let unique = format!(
-            "vesta-webact-{}-{}",
+            "kenny-webact-{}-{}",
             std::process::id(),
             uuid::Uuid::new_v4()
         );

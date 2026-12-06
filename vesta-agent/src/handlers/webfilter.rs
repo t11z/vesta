@@ -29,10 +29,10 @@ pub const HOSTS_FILE_ENV: &str = "VESTA_HOSTS_FILE";
 
 /// Opening marker of kenny's managed block in the hosts file.
 #[cfg_attr(not(windows), allow(dead_code))]
-const BEGIN: &str = "# vesta-webfilter begin (managed by kenny — do not edit inside this block)";
+const BEGIN: &str = "# kenny-webfilter begin (managed by kenny — do not edit inside this block)";
 /// Closing marker of kenny's managed block.
 #[cfg_attr(not(windows), allow(dead_code))]
-const END: &str = "# vesta-webfilter end";
+const END: &str = "# kenny-webfilter end";
 
 /// Hard cap on the block list (contract): above this the agent returns `bad_args` rather
 /// than silently truncating, so a server/agent cap mismatch surfaces.
@@ -766,7 +766,7 @@ mod tests {
 
     #[test]
     fn apply_and_clear_hosts_core_round_trip() {
-        with_hosts_file("vesta-webfilter-hosts.test", |path| {
+        with_hosts_file("kenny-webfilter-hosts.test", |path| {
             std::fs::write(path, "127.0.0.1 localhost\n").unwrap();
             let domains = validate_domains(&sample()).unwrap();
             let n = apply_hosts_only(path, &domains).unwrap();
@@ -793,7 +793,7 @@ mod tests {
         // Regression test: a hosts file pre-marked read-only (a common AV/anti-hijack
         // hardening default) must not make `webfilter_apply`/`clear` fail with
         // "access denied" — see `clear_readonly_if_present`.
-        with_hosts_file("vesta-webfilter-hosts-readonly.test", |path| {
+        with_hosts_file("kenny-webfilter-hosts-readonly.test", |path| {
             std::fs::write(path, "127.0.0.1 localhost\n").unwrap();
             let mut perms = std::fs::metadata(path).unwrap().permissions();
             perms.set_readonly(true);
@@ -868,7 +868,7 @@ mod tests {
             "héllo.exämple.cöm\u{0}",
             "\u{1F600}",
             "\r\n",
-            "# vesta-webfilter begin",
+            "# kenny-webfilter begin",
             "end (managed",
             "",
         ];
