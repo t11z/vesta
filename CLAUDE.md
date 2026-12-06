@@ -28,9 +28,6 @@ the code and the commit message. Records are ~1 page, numbered gap-free `0001..N
 
 ## Repo map
 
-Directories, package names, `KENNY_*` variables and identifiers on managed hosts keep the
-name kenny (ADR-0077); the product, its docs and its UI are vesta.
-
 - `docs/protocol.md` + `docs/fixtures/` — the agent⇄server wire **contract** (single
   source of truth). Frame and tool schemas live here, nowhere else.
 - `kenny-server/` — Python/FastMCP server: MCP endpoint for Claude, agent tunnel,
