@@ -19,7 +19,7 @@ from vesta_server.stewards.store import (
 
 @pytest.fixture
 async def store(tmp_path) -> AsyncIterator[StewardStore]:
-    s = StewardStore(str(tmp_path / "kenny.sqlite"))
+    s = StewardStore(str(tmp_path / "vesta.sqlite"))
     await s.connect()
     yield s
     await s.close()
@@ -49,7 +49,7 @@ async def backdate(store: StewardStore, run_id: str, when: datetime) -> None:
 
 
 async def test_connect_is_idempotent_and_close_is_safe_twice(tmp_path) -> None:
-    s = StewardStore(str(tmp_path / "kenny.sqlite"))
+    s = StewardStore(str(tmp_path / "vesta.sqlite"))
     await s.connect()
     await s.connect()
     await s.close()
@@ -57,7 +57,7 @@ async def test_connect_is_idempotent_and_close_is_safe_twice(tmp_path) -> None:
 
 
 async def test_use_before_connect_says_so(tmp_path) -> None:
-    s = StewardStore(str(tmp_path / "kenny.sqlite"))
+    s = StewardStore(str(tmp_path / "vesta.sqlite"))
     with pytest.raises(RuntimeError, match="not connected"):
         await s.get_mode("triage")
 
@@ -82,7 +82,7 @@ async def test_schema_has_the_documented_columns_and_indexes(store: StewardStore
 
 
 async def test_data_survives_a_reconnect(tmp_path) -> None:
-    path = str(tmp_path / "kenny.sqlite")
+    path = str(tmp_path / "vesta.sqlite")
     a = StewardStore(path)
     await a.connect()
     await a.set_mode("triage", "act", actor="alice")
@@ -472,7 +472,7 @@ async def test_steward_run_is_frozen_and_publishes_every_column(store: StewardSt
 
 
 async def test_the_table_matches_the_dataclass_on_a_fresh_db(tmp_path) -> None:
-    path = str(tmp_path / "kenny.sqlite")
+    path = str(tmp_path / "vesta.sqlite")
     s = StewardStore(path)
     await s.connect()
     await s.close()

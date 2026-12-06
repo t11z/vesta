@@ -18,7 +18,7 @@ export interface ComposerProps {
   onStop: () => void
 }
 
-/** Wires `kenny-enter-send` (src/preferences.ts): off by default, Enter inserts a newline;
+/** Wires `vesta-enter-send` (src/preferences.ts): off by default, Enter inserts a newline;
  * opted in, Enter sends and Shift+Enter is what inserts a newline instead. */
 export default function Composer({
   gateLocked,

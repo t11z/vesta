@@ -39,7 +39,7 @@ from .toolloop import (
 from .ticketstore import TicketStore
 from .tunnel import ToolError
 
-logger = logging.getLogger("kenny.copilot.tickets")
+logger = logging.getLogger("vesta.copilot.tickets")
 
 #: Ceiling on a drafted title. The same 80 the dashboard's own new-ticket form
 #: applies (``vesta-web/src/views/inbox/NewTicketModal.tsx``) — a draft that

@@ -50,11 +50,18 @@ describe('enter-to-send storage', () => {
 
   it('round-trips, and keeps the legacy key format the old dashboard wrote', () => {
     writeEnterToSend(true)
-    expect(localStorage.getItem('kenny-enter-send')).toBe('on')
+    expect(localStorage.getItem('vesta-enter-send')).toBe('on')
     expect(readEnterToSend()).toBe(true)
 
     writeEnterToSend(false)
-    expect(localStorage.getItem('kenny-enter-send')).toBe('off')
+    expect(localStorage.getItem('vesta-enter-send')).toBe('off')
+    expect(readEnterToSend()).toBe(false)
+  })
+
+  it('reads the pre-rename key until the current one is written', () => {
+    localStorage.setItem('kenny-enter-send', 'on')
+    expect(readEnterToSend()).toBe(true)
+    writeEnterToSend(false)
     expect(readEnterToSend()).toBe(false)
   })
 })

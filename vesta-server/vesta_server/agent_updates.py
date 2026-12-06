@@ -45,7 +45,7 @@ from .toolloop import AGENT_UPDATE_STAGED_TOOL, AGENT_UPDATE_STATUS_TOOL, ToolEx
 from .tunnel import AgentTunnel, ToolError
 from .webui.authz import guard, principal_of, visible_ids
 
-logger = logging.getLogger("kenny.agent_updates")
+logger = logging.getLogger("vesta.agent_updates")
 
 __all__ = [
     "AgentUpdateTools",

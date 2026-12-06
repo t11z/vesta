@@ -93,26 +93,26 @@ def cache_path(os_name: str = "windows", arch: str = "x86_64", channel: str = "s
     Binaries sit next to the SQLite store (``<dir of VESTA_DB_PATH>/...``), the
     persisted ``/data`` volume in the container:
 
-    * windows/stable -> ``kenny-agent.exe`` (explicit ``VESTA_AGENT_BINARY_CACHE``
+    * windows/stable -> ``vesta-agent.exe`` (explicit ``VESTA_AGENT_BINARY_CACHE``
       wins, preserving the pre-Linux, pre-channel behavior byte-identically).
-    * windows/dev    -> ``kenny-agent-dev.exe``, next to the stable cache. No
+    * windows/dev    -> ``vesta-agent-dev.exe``, next to the stable cache. No
       ``VESTA_AGENT_BINARY_CACHE``-style manual-placement override in this
       iteration (ADR-0048) — dev has no operator-placed-binary path.
-    * linux          -> ``kenny-agent-linux-<arch>`` (``x86_64`` | ``aarch64``),
+    * linux          -> ``vesta-agent-linux-<arch>`` (``x86_64`` | ``aarch64``),
       with a ``-dev`` suffix for ``channel="dev"``.
     """
 
-    db = os.environ.get("VESTA_DB_PATH", "kenny.sqlite")
+    db = os.environ.get("VESTA_DB_PATH", "vesta.sqlite")
     base_dir = os.path.dirname(os.path.abspath(db)) or "."
     dev_suffix = "-dev" if channel == "dev" else ""
     if os_name == "linux":
-        return os.path.join(base_dir, f"kenny-agent-linux-{arch}{dev_suffix}")
+        return os.path.join(base_dir, f"vesta-agent-linux-{arch}{dev_suffix}")
     if channel == "dev":
-        return os.path.join(base_dir, "kenny-agent-dev.exe")
+        return os.path.join(base_dir, "vesta-agent-dev.exe")
     override = os.environ.get("VESTA_AGENT_BINARY_CACHE", "").strip()
     if override:
         return override
-    return os.path.join(base_dir, "kenny-agent.exe")
+    return os.path.join(base_dir, "vesta-agent.exe")
 
 
 DEFAULT_VERSION = "0.2.0"
@@ -171,7 +171,7 @@ def _manual_hint() -> str:
         "`vesta-agent-<tag>-x86_64-pc-windows-msvc.exe` from "
         f"https://github.com/{repo}/releases/latest and place it on the server "
         "(set `VESTA_AGENT_BINARY` to its path, or mount it at "
-        "`/data/kenny-agent.exe`). Or set `VESTA_GITHUB_TOKEN` so the server "
+        "`/data/vesta-agent.exe`). Or set `VESTA_GITHUB_TOKEN` so the server "
         "fetches it automatically."
     )
 

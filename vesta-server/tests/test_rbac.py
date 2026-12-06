@@ -194,7 +194,7 @@ def _as_other_device(c, sid: str):
 
     The cookie goes in an explicit ``Cookie`` header: the client's jar already
     holds this device's fresh session under the same name, and a cookie merged
-    in next to it would put two ``kenny_op`` values on the request, leaving
+    in next to it would put two ``vesta_op`` values on the request, leaving
     which one the server reads to the client library's ordering.
     """
 

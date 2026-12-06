@@ -419,7 +419,7 @@ describe('the builder — a new steward', () => {
     mockApi()
     apiPostMock.mockResolvedValue({ steward_id: 'custom_drafted', version: 1, mode: 'shadow', voided: 0 })
     sessionStorage.setItem(
-      'kenny.stewardDraft',
+      'vesta.stewardDraft',
       JSON.stringify({
         ...BUILT_DATA,
         id: 'custom_drafted',
@@ -436,7 +436,7 @@ describe('the builder — a new steward', () => {
     expect(screen.getByLabelText('ID')).toHaveValue('custom_drafted')
     expect(screen.getByRole('checkbox', { name: 'winget_list' })).toBeChecked()
     // Taken once: a reload finds nothing.
-    expect(sessionStorage.getItem('kenny.stewardDraft')).toBeNull()
+    expect(sessionStorage.getItem('vesta.stewardDraft')).toBeNull()
     // Nothing is saved until the person presses save.
     expect(apiPostMock).not.toHaveBeenCalled()
 
@@ -452,7 +452,7 @@ describe('the builder — a new steward', () => {
     mockApi()
     apiPostMock.mockResolvedValue({ steward_id: 'custom_eyes', version: 1, mode: 'shadow', voided: 0 })
     sessionStorage.setItem(
-      'kenny.stewardDraft',
+      'vesta.stewardDraft',
       JSON.stringify({
         ...BUILT_DATA,
         id: 'custom_eyes',
@@ -483,32 +483,32 @@ describe('the builder — a new steward', () => {
 
   it('falls back to an empty form when the draft cannot be read', async () => {
     mockApi()
-    sessionStorage.setItem('kenny.stewardDraft', '{not json')
+    sessionStorage.setItem('vesta.stewardDraft', '{not json')
     renderSection('/admin/stewards/new?draft=1', true)
 
     expect(await screen.findByText(/could not be read/)).toBeInTheDocument()
     expect(screen.queryByText(/Draft from Ask vesta — review/)).not.toBeInTheDocument()
     expect(screen.getByLabelText('TITLE')).toHaveValue('')
-    expect(sessionStorage.getItem('kenny.stewardDraft')).toBeNull()
+    expect(sessionStorage.getItem('vesta.stewardDraft')).toBeNull()
   })
 
   it('says so when ?draft=1 finds no draft, and ignores a draft without the flag', async () => {
     mockApi()
-    sessionStorage.setItem('kenny.stewardDraft', JSON.stringify({ ...BUILT_DATA, title: 'Left behind' }))
+    sessionStorage.setItem('vesta.stewardDraft', JSON.stringify({ ...BUILT_DATA, title: 'Left behind' }))
     renderSection('/admin/stewards/new', true)
     await screen.findByRole('form', { name: 'New steward' })
     expect(screen.getByLabelText('TITLE')).toHaveValue('')
-    expect(sessionStorage.getItem('kenny.stewardDraft')).not.toBeNull()
+    expect(sessionStorage.getItem('vesta.stewardDraft')).not.toBeNull()
   })
 
   it('keeps the editor away from an operator, and the draft untouched', async () => {
     mockApi()
-    sessionStorage.setItem('kenny.stewardDraft', JSON.stringify(BUILT_DATA))
+    sessionStorage.setItem('vesta.stewardDraft', JSON.stringify(BUILT_DATA))
     renderSection('/admin/stewards/new?draft=1', false)
 
     expect(await screen.findByText('Creating a steward needs a superuser')).toBeInTheDocument()
     expect(screen.queryByRole('form', { name: 'New steward' })).not.toBeInTheDocument()
-    expect(sessionStorage.getItem('kenny.stewardDraft')).not.toBeNull()
+    expect(sessionStorage.getItem('vesta.stewardDraft')).not.toBeNull()
   })
 })
 

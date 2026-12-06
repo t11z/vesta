@@ -200,7 +200,7 @@ def test_startup_survives_a_missing_discord_dependency(
     assert app.state.discord_service is not None
     assert app.state.discord_service.guild_ids == frozenset({"guild-1"})
 
-    with caplog.at_level("WARNING", logger="kenny.discord"):
+    with caplog.at_level("WARNING", logger="vesta.discord"):
         with TestClient(app) as c:
             task = app.state.discord_task
             assert task is not None

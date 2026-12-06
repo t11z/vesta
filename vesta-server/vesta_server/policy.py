@@ -38,7 +38,7 @@ from typing import Any
 
 from .protocol import PolicyRule
 
-logger = logging.getLogger("kenny.policy")
+logger = logging.getLogger("vesta.policy")
 
 #: Valid values of ``policy.shell.mode`` (ADR-0064), loosest first.
 SHELL_MODES = ("unrestricted", "allowlist", "off")

@@ -45,7 +45,7 @@ from .registry import AgentRegistry
 from .store import UpdateStore, _availability_key
 from .tunnel import AgentTunnel, ToolError
 
-logger = logging.getLogger("kenny.update")
+logger = logging.getLogger("vesta.update")
 
 # Delay after an agent connects before the on-connect campaign hook checks it,
 # so it runs past the handshake/first telemetry settling rather than racing it.
@@ -276,7 +276,7 @@ class UpdateManager:
             if agent_release.resolve_agent_version(cache) != version:
                 continue
             os.makedirs(dest_dir, exist_ok=True)
-            dest = os.path.join(dest_dir, f"kenny-agent-{os_name}-{arch}")
+            dest = os.path.join(dest_dir, f"vesta-agent-{os_name}-{arch}")
             await asyncio.to_thread(shutil.copy2, cache, dest)
             targets.append({"os": os_name, "arch": arch, "path": dest, "sha256": _sha256_file(dest)})
 

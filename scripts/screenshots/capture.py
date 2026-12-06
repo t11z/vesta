@@ -55,7 +55,7 @@ async def _capture_shot(context: Any, base_url: str, shot: shots.Shot, out_dir: 
     # pages in one context, so a prior light shot would otherwise leak into the
     # dark shots that follow — pin it per shot instead of relying on the default.
     await page.add_init_script(
-        f"try {{ localStorage.setItem('kenny-theme', {shot.theme!r}); }} catch (e) {{}}"
+        f"try {{ localStorage.setItem('vesta-theme', {shot.theme!r}); }} catch (e) {{}}"
     )
     try:
         await page.goto(base_url + "/" + shot.hash, wait_until="networkidle", timeout=30000)

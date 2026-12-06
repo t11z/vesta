@@ -70,7 +70,7 @@ from .tunnel import AgentTunnel, ToolError
 from .urls import public_base_url
 from .webui.authz import guard
 
-logger = logging.getLogger("kenny.distribution")
+logger = logging.getLogger("vesta.distribution")
 
 INSTALLER_TTL_S = 3600  # one hour for an operator-shared installer link
 BINARY_TTL_S = 600  # ten minutes for a self-update binary fetch

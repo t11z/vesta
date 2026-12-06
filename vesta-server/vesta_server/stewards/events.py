@@ -65,7 +65,7 @@ from .spec import (
 from .store import StewardRun
 from .windows import declared_hosts, machine_unready, occurrence_end, unready
 
-logger = logging.getLogger("kenny.stewards.events")
+logger = logging.getLogger("vesta.stewards.events")
 
 __all__ = ["EVENT_TRIGGER_PREFIX", "EVENT_KINDS", "EventTrigger", "events_of"]
 

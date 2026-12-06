@@ -72,7 +72,7 @@ __all__ = [
     "ticket_sweep_loop",
 ]
 
-logger = logging.getLogger("kenny.tickets")
+logger = logging.getLogger("vesta.tickets")
 
 # -- lifecycle -----------------------------------------------------------------
 

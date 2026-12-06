@@ -22,7 +22,7 @@ NOW = datetime(2026, 7, 1, 12, 0, tzinfo=timezone.utc)
 
 @pytest.fixture
 async def hw(tmp_path):
-    store = HardwareHistoryStore(str(tmp_path / "kenny.sqlite"))
+    store = HardwareHistoryStore(str(tmp_path / "vesta.sqlite"))
     await store.connect()
     yield store
     await store.close()
@@ -48,7 +48,7 @@ async def test_the_schema_is_a_without_rowid_table_keyed_on_agent_device_metric_
 
 
 async def test_connecting_twice_and_reopening_keeps_the_data(tmp_path) -> None:
-    path = str(tmp_path / "kenny.sqlite")
+    path = str(tmp_path / "vesta.sqlite")
     first = HardwareHistoryStore(path)
     await first.connect()
     await first.connect()  # idempotent
@@ -215,7 +215,7 @@ async def test_removing_a_host_from_inventory_cascades_into_the_history(hw) -> N
 
 
 async def test_the_backup_carries_the_hardware_history(tmp_path) -> None:
-    db = str(tmp_path / "kenny.sqlite")
+    db = str(tmp_path / "vesta.sqlite")
     telemetry = TelemetryStore(db)
     hw = HardwareHistoryStore(db)
     await telemetry.connect()
@@ -245,7 +245,7 @@ async def test_the_backup_carries_the_hardware_history(tmp_path) -> None:
 
 
 async def test_snapshots_for_day_returns_only_that_days_requested_sections(tmp_path) -> None:
-    store = TelemetryStore(str(tmp_path / "kenny.sqlite"))
+    store = TelemetryStore(str(tmp_path / "vesta.sqlite"))
     await store.connect()
     try:
         big = {"disk_smart": {"disks": [{"serial": "S"}]}, "processes": {"list": ["x"] * 50}}

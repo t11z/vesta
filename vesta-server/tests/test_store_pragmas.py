@@ -128,7 +128,7 @@ def test_all_store_classes_are_covered() -> None:
     "store_cls,kwargs", ALL_STORES, ids=[c.__name__ for c, _ in ALL_STORES]
 )
 async def test_store_sets_wal_and_busy_timeout(store_cls, kwargs, tmp_path) -> None:
-    store = store_cls(db_path=str(tmp_path / "kenny.sqlite"), **kwargs)
+    store = store_cls(db_path=str(tmp_path / "vesta.sqlite"), **kwargs)
     await store.connect()
     try:
         async with store._conn.execute("PRAGMA busy_timeout") as cur:
@@ -154,7 +154,7 @@ async def test_insert_waits_out_a_held_write_lock(tmp_path) -> None:
     timeout it blocks until the holder commits, then succeeds.
     """
 
-    db = str(tmp_path / "kenny.sqlite")
+    db = str(tmp_path / "vesta.sqlite")
     writer = TelemetryStore(db_path=db)
     inserter = TelemetryStore(db_path=db)
     await writer.connect()

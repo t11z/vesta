@@ -27,7 +27,7 @@ from ..tools import CAPABILITY_TOOLS, supports_tool
 from ..webfilter import CATEGORY_KEYS, make_window, schedule_state
 from .spec import StewardSpec
 
-logger = logging.getLogger("kenny.stewards.windows")
+logger = logging.getLogger("vesta.stewards.windows")
 
 __all__ = [
     "declared_hosts",

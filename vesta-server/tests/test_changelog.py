@@ -263,7 +263,7 @@ async def test_logs_each_distinct_failure_once(monkeypatch, caplog):
         return httpx.Response(401, json={"message": "Bad credentials"})
 
     await _patched_client(monkeypatch, handle)
-    with caplog.at_level(logging.WARNING, logger="kenny.changelog"):
+    with caplog.at_level(logging.WARNING, logger="vesta.changelog"):
         await changelog.fetch_releases(REPO)
         await changelog.fetch_releases(REPO)
     warnings = [r for r in caplog.records if r.levelno == logging.WARNING]

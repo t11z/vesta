@@ -1329,7 +1329,7 @@ for the full rationale.
   running loop) and **backup retention** (the newest *N* kept per target). The local
   backups directory itself is set in the environment (`VESTA_BACKUP_DIR`, by default a
   `backups/` directory next to the database). *Point your sync tool at that directory,
-  never at `kenny.sqlite` itself.*
+  never at `vesta.sqlite` itself.*
 - **Create backup now** — triggers an out-of-schedule snapshot immediately (`VACUUM INTO`,
   so it never blocks concurrent reads/writes).
 - **Backup list** — every known snapshot, newest first: name, timestamp, size, trigger
@@ -1557,7 +1557,7 @@ not navigate away from wherever you were.
   starts it and the ceiling on that, the budget and timeouts, the parameters and
   preconditions, the full prompt (collapsed, shown as text) and vesta's reason labelled as
   its suggestion. **Open in editor** hands the draft to the stewards builder
-  (`#/admin/stewards/new?draft=1`, the draft in `sessionStorage` under `kenny.stewardDraft`);
+  (`#/admin/stewards/new?draft=1`, the draft in `sessionStorage` under `vesta.stewardDraft`);
   nothing is saved by the card or by vesta, only a superuser saving it in the editor makes
   it a steward, and it starts in shadow. The editor shows the draft's triggers as drafted but
   never carries over its `sensitive_ok`: the consent to read private data is ticked by the

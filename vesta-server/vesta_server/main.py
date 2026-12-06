@@ -55,6 +55,7 @@ from .registry import AgentRegistry
 from .reliability_suppression import SuppressionList
 from .store import (
     AlertStateStore,
+    adopt_legacy_db,
     BackupTargetStore,
     ChatHistoryStore,
     EventClassificationStore,
@@ -113,7 +114,7 @@ async def _webfilter_refresh_loop(
         try:
             await cache.refresh_all()
         except Exception:  # noqa: BLE001 - never let the loop die
-            logging.getLogger("kenny.webfilter").exception("external list refresh failed")
+            logging.getLogger("vesta.webfilter").exception("external list refresh failed")
         # Re-read the cadence each pass so a dashboard change retimes the loop.
         interval = settings.get("VESTA_WEBFILTER_REFRESH_SECS")
         await asyncio.sleep(interval if interval and interval > 0 else interval_s)
@@ -132,7 +133,7 @@ def _env_int(key: str, default: int) -> int:
     try:
         return int(os.environ.get(key, "") or default)
     except ValueError:
-        logging.getLogger("kenny.webfilter").warning(
+        logging.getLogger("vesta.webfilter").warning(
             "%s is not an integer; using %d", key, default
         )
         return default
@@ -142,7 +143,7 @@ def _env_float(key: str, default: float) -> float:
     try:
         return float(os.environ.get(key, "") or default)
     except ValueError:
-        logging.getLogger("kenny.webfilter").warning(
+        logging.getLogger("vesta.webfilter").warning(
             "%s is not a number; using %s", key, default
         )
         return default
@@ -170,7 +171,7 @@ async def webfilter_schedule_pass(
     ``{pushed, failed, skipped}`` for the caller to log.
     """
 
-    log = logging.getLogger("kenny.webfilter")
+    log = logging.getLogger("vesta.webfilter")
     counts = {"pushed": 0, "failed": 0, "skipped": 0}
     for item in await webfilter.schedule_due():
         agent_id = item["agent_id"]
@@ -221,7 +222,7 @@ async def _webfilter_schedule_loop(
         try:
             await webfilter_schedule_pass(webfilter, tunnel, call_log)
         except Exception:  # noqa: BLE001 - never let the loop die
-            logging.getLogger("kenny.webfilter").exception("schedule pass failed")
+            logging.getLogger("vesta.webfilter").exception("schedule pass failed")
         await asyncio.sleep(interval_s)
 
 
@@ -249,7 +250,7 @@ async def _backup_loop(
         try:
             await backup_mgr.create("auto")
         except Exception:  # noqa: BLE001 - never let the loop die
-            logging.getLogger("kenny.backup").exception("periodic backup failed")
+            logging.getLogger("vesta.backup").exception("periodic backup failed")
         await asyncio.sleep(max(int(settings.get("VESTA_BACKUP_INTERVAL_SECS")), 1))
 
 
@@ -270,7 +271,7 @@ async def _presence_touch_loop(presence: PresenceStore, interval_s: float) -> No
         try:
             await presence.touch_run()
         except Exception:  # noqa: BLE001 - never let the loop die
-            logging.getLogger("kenny.presence").exception("presence run touch failed")
+            logging.getLogger("vesta.presence").exception("presence run touch failed")
 
 
 async def _presence_backfill(presence: PresenceStore) -> None:
@@ -279,11 +280,11 @@ async def _presence_backfill(presence: PresenceStore) -> None:
     try:
         added = await presence.backfill_boots_from_snapshots()
         if added:
-            logging.getLogger("kenny.presence").info(
+            logging.getLogger("vesta.presence").info(
                 "recorded %d reboot(s) from stored snapshots", added
             )
     except Exception:  # noqa: BLE001 - best-effort; retried on the next start
-        logging.getLogger("kenny.presence").exception("boot backfill failed")
+        logging.getLogger("vesta.presence").exception("boot backfill failed")
 
 
 def _guild_ids(raw: Any) -> frozenset[str]:
@@ -413,7 +414,7 @@ async def _discord_loop(service: DiscordService) -> None:
     tickets and its dashboard keep running either way.
     """
 
-    log = logging.getLogger("kenny.discord")
+    log = logging.getLogger("vesta.discord")
     try:
         await service.gateway.start()
     except GatewayUnavailable as exc:
@@ -483,7 +484,7 @@ class AfterInsertHooks:
             try:
                 hook(agent_id, snapshot)
             except Exception:  # noqa: BLE001 - the next hook still runs
-                logging.getLogger("kenny.tunnel").exception(
+                logging.getLogger("vesta.tunnel").exception(
                     "after-insert hook %r failed for %s", hook, agent_id
                 )
 
@@ -496,7 +497,11 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
     :class:`~vesta_server.ai.AiAccess`, built for the key in force.
     """
 
-    db_path = db_path or os.environ.get("VESTA_DB_PATH", "kenny.sqlite")
+    db_path = db_path or os.environ.get("VESTA_DB_PATH", "vesta.sqlite")
+    if adopt_legacy_db(db_path):
+        logging.getLogger("vesta.store").warning(
+            "renamed the pre-rename database kenny.sqlite to %s", db_path
+        )
 
     # Runtime settings: the operator's DB overrides resolve over env then coded
     # defaults. Consumers below are handed ``settings`` so live knobs (alerting,
@@ -796,7 +801,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
     try:
         ticket_client = client_factory()
     except Exception as exc:  # noqa: BLE001 - e.g. no ANTHROPIC_API_KEY
-        logging.getLogger("kenny.tickets").info(
+        logging.getLogger("vesta.tickets").info(
             "the ticket assistant is disabled: no usable Anthropic client (%s)", exc
         )
     # Stewards (ADR-0071): their modes and run history, and the
@@ -938,7 +943,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
     discord_token = str(settings.get("VESTA_DISCORD_BOT_TOKEN") or "").strip()
     discord_service: DiscordService | None = None
     if discord_token and ticket_assistant is None:
-        logging.getLogger("kenny.discord").warning(
+        logging.getLogger("vesta.discord").warning(
             "Discord surface disabled: no usable Anthropic client"
         )
     discord_gateway: DiscordPyGateway | None = None
@@ -1009,7 +1014,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         # once running, so the swap can only happen here, at the very start).
         applied = apply_pending_restore(db_path)
         if applied:
-            logging.getLogger("kenny.backup").info("restored from backup: %s", applied)
+            logging.getLogger("vesta.backup").info("restored from backup: %s", applied)
         await settings_store.connect()
         # Load operator overrides and re-apply live apply-hooks (e.g. log level)
         # before anything else reads config.
@@ -1181,7 +1186,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         if discord_service is not None and bool(settings.get("VESTA_DISCORD_ENABLED")):
             discord_task = asyncio.create_task(_discord_loop(discord_service))
         else:
-            logging.getLogger("kenny.discord").info(
+            logging.getLogger("vesta.discord").info(
                 "Discord surface not started (enabled=%s, token=%s)",
                 bool(settings.get("VESTA_DISCORD_ENABLED")),
                 "set" if discord_token else "unset",
@@ -1208,7 +1213,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         # included. A silent skip is what let a server run for weeks handing out
         # a months-old agent with the dashboard showing only the stale version
         # and no reason for it.
-        release_log = logging.getLogger("kenny.release")
+        release_log = logging.getLogger("vesta.release")
         try:
             if os.environ.get("VESTA_AGENT_BINARY", "").strip():
                 result = agent_release.FetchResult(
@@ -1244,7 +1249,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
             try:
                 await presence.stop_run()
             except Exception:  # noqa: BLE001 - never block shutdown on the record
-                logging.getLogger("kenny.presence").exception("closing the presence run failed")
+                logging.getLogger("vesta.presence").exception("closing the presence run failed")
             logging.getLogger().removeHandler(log_handler)
             drain_task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
@@ -1523,7 +1528,7 @@ def run() -> None:
     import uvicorn
 
     configure_logging()
-    log_env_notices(logging.getLogger("kenny.config"))
+    log_env_notices(logging.getLogger("vesta.config"))
     host = os.environ.get("VESTA_HOST", "127.0.0.1")
     port = int(os.environ.get("VESTA_PORT", "8000"))
     # Trust X-Forwarded-For from the reverse proxy so per-client logic (e.g. the

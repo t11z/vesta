@@ -323,7 +323,7 @@ async def test_set_mode_for_triage_writes_its_settings(world: World) -> None:
 
     # Every change is on the event log with who made it.
     logs = [
-        e for e in await world.event_store.query(kind="log") if e.get("target") == "kenny.stewards"
+        e for e in await world.event_store.query(kind="log") if e.get("target") == "vesta.stewards"
     ]
     assert [(e["fields"]["mode"], e["fields"]["actor"]) for e in reversed(logs)] == [
         ("act", "admin"),

@@ -48,7 +48,7 @@ class FakeRegistry:
 
 @pytest.fixture
 async def stores(tmp_path):
-    db = str(tmp_path / "kenny.sqlite")
+    db = str(tmp_path / "vesta.sqlite")
     store, events, state, hw = (
         TelemetryStore(db),
         EventStore(db),
@@ -701,7 +701,7 @@ def test_the_trends_api_survives_an_unreadable_history(tmp_path, monkeypatch, ca
             at = now - timedelta(days=5 - i)
             c.portal.call(partial(app.state.store.insert, "example-pc", at.isoformat(), snap))
         monkeypatch.setattr(app.state.hw_history, "series", _broken)
-        with caplog.at_level("WARNING", logger="kenny.webui"):
+        with caplog.at_level("WARNING", logger="vesta.webui"):
             resp = c.get("/api/agent/example-pc/trends", headers=_bearer(app))
     assert resp.status_code == 200
     body = resp.json()
@@ -719,7 +719,7 @@ async def test_the_digest_survives_an_unreadable_history(stores, monkeypatch, ca
     assert "hardware at risk:" in healthy
 
     monkeypatch.setattr(hw, "series", _broken)
-    with caplog.at_level("WARNING", logger="kenny.digest"):
+    with caplog.at_level("WARNING", logger="vesta.digest"):
         body = (await build_digest(store, events, FakeRegistry(), now=NOW, hw_history=hw)).body
     assert "hardware at risk" not in body
     assert body.splitlines()[0] == healthy.splitlines()[0]  # the rest is intact

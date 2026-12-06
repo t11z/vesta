@@ -177,7 +177,7 @@ async def test_logout_releases_the_active_agent_slot(tmp_path) -> None:
     app = build_app(db_path=str(tmp_path / "logout.sqlite"))
     with TestClient(app) as c:
         c.post("/setup", data={"username": "op", "password": "correct-horse-battery"})
-        sid = c.cookies.get("kenny_op")
+        sid = c.cookies.get("vesta_op")
         assert sid, "setup should have signed the browser in"
 
         app.state.registry._active_by_key[f"s:{sid}"] = "example-pc"

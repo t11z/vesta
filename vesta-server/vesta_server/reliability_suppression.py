@@ -36,7 +36,7 @@ from .store import ReliabilitySuppressionStore
 
 __all__ = ["HIT_FLUSH_INTERVAL_S", "SuppressionList", "rule_id", "validate_source_or_agent"]
 
-logger = logging.getLogger("kenny.suppression")
+logger = logging.getLogger("vesta.suppression")
 
 #: The shortest interval between two writes of matches to the store. ``mark``
 #: runs inside every telemetry read; the mirror is updated at once and the store

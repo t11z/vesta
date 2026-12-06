@@ -831,7 +831,7 @@ def test_empty_content_on_mention_warns_exactly_once(caplog):
 
     mentioning_empty = _fake_message(guild_id="g1", content="", mention_ids=["bot1"])
 
-    with caplog.at_level(logging.WARNING, logger="kenny.discord_adapter"):
+    with caplog.at_level(logging.WARNING, logger="vesta.discord_adapter"):
         gateway._handle_message(mentioning_empty)
         gateway._handle_message(mentioning_empty)
         gateway._handle_message(mentioning_empty)

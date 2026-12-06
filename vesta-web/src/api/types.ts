@@ -666,5 +666,5 @@ export interface StewardDraft {
  * the draft here as JSON ({@link StewardDraft}) and navigates to
  * {@link STEWARD_DRAFT_ROUTE}. The editor reads it once and removes it.
  */
-export const STEWARD_DRAFT_STORAGE_KEY = 'kenny.stewardDraft'
+export const STEWARD_DRAFT_STORAGE_KEY = 'vesta.stewardDraft'
 export const STEWARD_DRAFT_ROUTE = '#/admin/stewards/new?draft=1'

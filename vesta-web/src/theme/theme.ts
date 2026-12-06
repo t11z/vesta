@@ -2,7 +2,9 @@ import { safeGetItem, safeSetItem } from './storage'
 
 export type Theme = 'light' | 'dark'
 
-export const THEME_STORAGE_KEY = 'kenny-theme'
+export const THEME_STORAGE_KEY = 'vesta-theme'
+/** The key before the rename (ADR-0077): read when the current one is unset. */
+export const LEGACY_THEME_STORAGE_KEY = 'kenny-theme'
 
 /**
  * Pure migration logic, kept separate from the provider so it is trivially
@@ -22,7 +24,7 @@ export function resolveInitialTheme(stored: string | null): Theme {
 }
 
 export function readStoredTheme(): Theme {
-  return resolveInitialTheme(safeGetItem(THEME_STORAGE_KEY))
+  return resolveInitialTheme(safeGetItem(THEME_STORAGE_KEY) ?? safeGetItem(LEGACY_THEME_STORAGE_KEY))
 }
 
 export function persistTheme(theme: Theme): void {
