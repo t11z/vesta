@@ -44,9 +44,9 @@ describe('AuditTrail', () => {
     expect(container.querySelector('strong')).toBeNull()
   })
 
-  it('parses nothing, not even kenny’s own markdown', () => {
+  it('parses nothing, not even vesta’s own markdown', () => {
     // This is the audit: it shows what is stored. The three surfaces that
-    // must render kenny's prose are named in src/test/markdownSamples.ts and
+    // must render vesta's prose are named in src/test/markdownSamples.ts and
     // this is deliberately not one of them.
     const { container } = render(
       <AuditTrail events={[event({ fields: { text: KENNY_REPLY } })]} />,

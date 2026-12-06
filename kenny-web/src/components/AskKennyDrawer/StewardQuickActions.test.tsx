@@ -89,7 +89,7 @@ describe('AskKennyDrawer — quick actions', () => {
   it('offers nothing on a fleet-wide conversation', async () => {
     serve()
     render(<AskKennyDrawer />)
-    await screen.findByText(/Ask kenny anything about this fleet/)
+    await screen.findByText(/Ask vesta anything about this fleet/)
     expect(apiGetMock).not.toHaveBeenCalledWith(expect.stringContaining('/api/stewards/commands'))
     expect(screen.queryByTestId('steward-quick-actions')).toBeNull()
   })

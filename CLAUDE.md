@@ -1,6 +1,6 @@
-# kenny
+# vesta
 
-kenny is a self-hosted remote-admin, fleet-monitoring and ticketing system for the Windows
+vesta is a self-hosted remote-admin, fleet-monitoring and ticketing system for the Windows
 and Linux machines you administer, operated through Claude (MCP), a web dashboard, and an
 optional Discord bot.
 
@@ -17,7 +17,7 @@ not duplicated here. Start with `docs/adr/0001-use-madr-and-record-decisions.md`
 
 ## When (not) to write an ADR
 
-An ADR is the only kind of record kenny keeps. Write one when the change moves a structural
+An ADR is the only kind of record vesta keeps. Write one when the change moves a structural
 boundary — language/runtime, the wire contract's shape, the network/trust topology, the auth
 model, the storage/observability model, the deployment/distribution shape, the agent/session
 model — and name it in the record's `Boundary moved:` line.

@@ -10,7 +10,7 @@ beforeEach(() => {
 })
 
 /**
- * One preference, two composers. The Ask kenny drawer honoured it; the ticket
+ * One preference, two composers. The Ask vesta drawer honoured it; the ticket
  * composer sent on Enter unconditionally — so the same key did different things
  * two clicks apart, and the ticket side (where the setting is offered, and where
  * replies are longest) was the one that could not be turned off.

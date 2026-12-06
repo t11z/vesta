@@ -5,7 +5,7 @@ import type { TranscriptItem } from '../../chat/types'
 import { KENNY_REPLY } from '../../test/markdownSamples'
 
 describe('Transcript', () => {
-  it("renders kenny's reply as markdown", () => {
+  it("renders vesta's reply as markdown", () => {
     const items: TranscriptItem[] = [{ kind: 'assistant', id: 'a1', text: KENNY_REPLY }]
     const { container } = render(<Transcript items={items} />)
 
@@ -39,7 +39,7 @@ describe('Transcript — reasoning', () => {
     expect(container.querySelector('summary')!.textContent).toContain('thought about this')
   })
 
-  it('says kenny is still at it only for the block still being written', () => {
+  it('says vesta is still at it only for the block still being written', () => {
     const items: TranscriptItem[] = [
       { kind: 'thinking', id: 't1', text: 'still going' },
     ]

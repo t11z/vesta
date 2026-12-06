@@ -1,6 +1,6 @@
 """Co-hosted OAuth 2.1 Authorization Server for the MCP connector (ADR-0037).
 
-kenny is its own OAuth 2.1 Authorization Server *and* Resource Server so a client
+vesta is its own OAuth 2.1 Authorization Server *and* Resource Server so a client
 like Claude Desktop can connect to ``/mcp`` through the standard "add custom
 connector" OAuth handshake instead of a hand-pasted personal access token. This
 module builds the AS-facing routes; the RS-facing token validation lives in
@@ -20,7 +20,7 @@ The flow implemented here is OAuth 2.1 with the MCP profile
   access token + rotating refresh token, both audience-bound to the MCP resource
   URL (RFC 8707). ``/revoke`` is RFC 7009.
 
-Identity stays in-process (ADR-0033): every token binds to an existing kenny
+Identity stays in-process (ADR-0033): every token binds to an existing vesta
 account, and the account's role/host scope is what the resolved principal carries.
 """
 
@@ -44,7 +44,7 @@ from .urls import mcp_resource_url, public_base_url
 
 logger = logging.getLogger("kenny.oauth")
 
-#: Nominal scope advertised/accepted; kenny derives authority from the account,
+#: Nominal scope advertised/accepted; vesta derives authority from the account,
 #: not from OAuth scopes, so this is informational.
 DEFAULT_SCOPE = "kenny:mcp"
 
@@ -129,12 +129,12 @@ def _error_page(message: str, status: int = 400) -> HTMLResponse:
     body = (
         "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\" />"
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />"
-        "<title>kenny — authorization error</title>"
+        "<title>vesta — authorization error</title>"
         "<link rel=\"icon\" href=\"/assets/kenny-favicon.png\" />"
         + _PAGE_STYLE
         + "</head><body><form onsubmit=\"return false\">"
         "<div class=\"brand\"><img src=\"/assets/kenny-mark-64.png\" alt=\"kenny\" "
-        "width=\"40\" height=\"40\" /><div><div class=\"name\">kenny</div>"
+        "width=\"40\" height=\"40\" /><div><div class=\"name\">vesta</div>"
         "<div class=\"sub\">authorization error</div></div></div>"
         f"<p class=\"err\">{message}</p>"
         "<p class=\"muted\">Close this window and try connecting again.</p>"
@@ -147,18 +147,18 @@ def _error_page(message: str, status: int = 400) -> HTMLResponse:
 _CONSENT_HTML = (
     "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\" />"
     "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />"
-    "<title>kenny — authorize</title>"
+    "<title>vesta — authorize</title>"
     "<link rel=\"icon\" href=\"/assets/kenny-favicon.png\" />"
     + _PAGE_STYLE
     + """</head>
 <body>
   <form method="post" action="/authorize/consent">
     <div class="brand">
-      <img src="/assets/kenny-mark-64.png" alt="kenny" width="40" height="40" />
-      <div><div class="name">kenny</div><div class="sub">authorize connection</div></div>
+      <img src="/assets/kenny-mark-64.png" alt="vesta" width="40" height="40" />
+      <div><div class="name">vesta</div><div class="sub">authorize connection</div></div>
     </div>
     <p class="muted" style="margin-top:0">
-      <strong>{client_name}</strong> wants to connect to kenny and act as
+      <strong>{client_name}</strong> wants to connect to vesta and act as
       <strong>{username}</strong> ({role}). It will be able to use the same tools
       you can.
     </p>
@@ -210,7 +210,7 @@ def build_oauth_routes(*, oauth_store, user_store) -> list[Route]:
                 "authorization_servers": [base],
                 "bearer_methods_supported": ["header"],
                 "scopes_supported": [DEFAULT_SCOPE],
-                "resource_name": "kenny MCP",
+                "resource_name": "vesta MCP",
             },
             headers=_metadata_headers(),
         )

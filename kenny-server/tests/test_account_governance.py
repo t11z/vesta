@@ -196,7 +196,7 @@ def test_logon_failures_never_escalates_to_crit() -> None:
         "unmatched_count": 5000,
         "count": 10000,
     }
-    # A failed sign-in is not, by itself, a compromised machine: kenny reports
+    # A failed sign-in is not, by itself, a compromised machine: vesta reports
     # and the parent judges.
     assert evaluate_section("logon_failures", payload)["status"] == "warn"
 
@@ -301,7 +301,7 @@ def test_diff_reports_the_governance_changes_that_matter() -> None:
 
 
 def test_diff_reports_a_local_account_being_linked_to_microsoft() -> None:
-    """Nothing else in kenny would surface this."""
+    """Nothing else in vesta would surface this."""
 
     old = {"accounts": [{"name": "kid", "kind": "local", "enabled": True, "is_admin": False}]}
     new = {"accounts": [{"name": "kid", "kind": "microsoft", "enabled": True, "is_admin": False}]}

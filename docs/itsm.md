@@ -1,12 +1,12 @@
 # Tickets & the Discord bot
 
-kenny has a **Discord bot** you can add to your family's server. A family member mentions
-it, kenny opens a private thread and works the problem right there — diagnosing on that
+vesta has a **Discord bot** you can add to your family's server. A family member mentions
+it, vesta opens a private thread and works the problem right there — diagnosing on that
 person's own PC, running the safe stuff itself, and asking you when something needs your
 say-so. Every thread is also a **ticket**: a record you can read, search and act on from
 the dashboard, whether it came from Discord, from you, or from an alert.
 
-This page is the operator's guide to running that surface: what a ticket is, what kenny
+This page is the operator's guide to running that surface: what a ticket is, what vesta
 may do without asking, how the two enrollment paths work, and the Discord application
 setup you have to do yourself. **Why it is built this way — the trust model, the four
 controls that make handing tool-use to a family member's chat message defensible — is
@@ -15,7 +15,7 @@ covered in the ADRs**, linked throughout; this page is about running it, not jus
 !!! warning "Consent and scope"
     This is for machines **you** administer, in a family setting, with the knowledge and
     consent of the people who use them. A Discord account only ever reaches the PCs *you*
-    assign to the kenny account it is linked to — see
+    assign to the vesta account it is linked to — see
     [Enrollment: linking a Discord account](#enrollment-linking-a-discord-account) below.
 
 ## What a ticket is, and where it comes from
@@ -25,8 +25,8 @@ paraphrase of what happened, and a machine-readable trail of every message, tool
 approval and state change underneath it. Four things can open one:
 
 - **A Discord mention.** Someone `@kenny`s the bot in the support channel (or runs
-  `/help-me`), kenny opens a private thread for it, and the ticket is born already
-  pointed at that person's PC. If more than one PC could be meant, kenny asks first with a
+  `/help-me`), vesta opens a private thread for it, and the ticket is born already
+  pointed at that person's PC. If more than one PC could be meant, vesta asks first with a
   row of buttons and opens nothing until one is clicked — publicly, replying to the
   mention, or privately to the caller alone for `/help-me` — see
   [Which PC a request is about](#which-pc-a-request-is-about).
@@ -45,12 +45,12 @@ approval and state change underneath it. Four things can open one:
   While a ticket for the same subject is still open, a repeat alert is recorded **on that
   ticket** instead of opening a second one, and is readable there — see
   [one open ticket per subject](alerting.md#one-open-ticket-per-subject).
-- **An Ask kenny conversation.** While you are investigating in the drawer, ask kenny to
+- **An Ask vesta conversation.** While you are investigating in the drawer, ask vesta to
   make a ticket out of it and it fills in the same form the Inbox's **New ticket** uses —
   title, description and host already written from what the conversation established. You
   correct it and press **OPEN TICKET**; nothing is filed until you do, and what gets filed
-  is what is in the fields, not what kenny first wrote. The ticket records, separately,
-  which read-only checks had already run in that conversation. Kenny can propose a ticket
+  is what is in the fields, not what vesta first wrote. The ticket records, separately,
+  which read-only checks had already run in that conversation. Vesta can propose a ticket
   and look for one that is already open; it cannot start, block, resolve or reassign one
   — that happens on the ticket itself. See
   [ADR-0063](adr/0063-the-copilot-proposes-a-ticket-it-does-not-open-one.md).
@@ -61,9 +61,9 @@ finding that no rule turned into a ticket is read on
 [Fleet](dashboard.md#the-host-page) and [Today](dashboard.md#today) instead.
 
 The dashboard is not just where you read, note and close a ticket — a ticket has
-its own **chat with kenny**, gated the same way Discord always was, so a ticket opened
+its own **chat with vesta**, gated the same way Discord always was, so a ticket opened
 without a Discord thread at all (or worked by an operator who isn't the requester) is just
-as fully workable as one that came in over `@kenny`. It lives in the Ask kenny drawer,
+as fully workable as one that came in over `@kenny`. It lives in the Ask vesta drawer,
 bound to whichever ticket you have open. See
 [Ticket detail](dashboard.md#ticket-detail),
 [ADR-0050](adr/0050-the-ticket-is-its-own-chat-surface.md) and
@@ -93,7 +93,7 @@ Where it is — one of five states:
 | State | Meaning |
 |---|---|
 | `new` | Just created, nothing has happened yet. |
-| `in_progress` | Being worked — by kenny, by you, or currently blocked on someone (see below). |
+| `in_progress` | Being worked — by vesta, by you, or currently blocked on someone (see below). |
 | `resolved` | The problem is fixed. Still reopenable. |
 | `closed` | Done. **Terminal.** |
 | `cancelled` | Withdrawn, by the requester or an operator. **Terminal.** |
@@ -103,11 +103,11 @@ Who the ball is with, while `in_progress` — a ticket can be **blocked on**:
 | Blocked on | Meaning |
 |---|---|
 | *(none)* | Actively being worked, nobody is waiting on anyone. |
-| `user` | Kenny is waiting on a reply from the person the ticket belongs to. |
+| `user` | Vesta is waiting on a reply from the person the ticket belongs to. |
 | `approval` | A step needs **your** sign-off before it can continue. |
-| `operator` | Kenny has done what it can on its own and is waiting on an operator to pick it up (including once it hits its per-ticket turn limit). |
+| `operator` | Vesta has done what it can on its own and is waiting on an operator to pick it up (including once it hits its per-ticket turn limit). |
 
-**Nobody sets a block by hand.** Kenny blocks a ticket when it asks the requester
+**Nobody sets a block by hand.** Vesta blocks a ticket when it asks the requester
 something or opens an approval gate, and the housekeeping sweep blocks one on `operator`
 when it escalates. What an operator *can* do is clear a block — when the answer reached you
 in the kitchen rather than in Discord, or when you are picking up an escalated ticket. An
@@ -125,7 +125,7 @@ touches a `new` or `in_progress` ticket for `KENNY_TICKET_ABANDON_SECS` (default
 the sweep cancels it and records *why* — the ticket reads "dropped, nobody worked on it"
 rather than looking like somebody withdrew it, and the Discord thread is told in as many
 words. This is the last rung of the same ladder: remind, escalate, give up. Only people
-count — kenny working away on a ticket by itself does not keep it alive — and a ticket
+count — vesta working away on a ticket by itself does not keep it alive — and a ticket
 sitting on an approval gate is never dropped this way, because that wait has its own
 timeout and ending the ticket would deny a live request as a side effect. Set the value to
 `0` to switch it off.
@@ -140,7 +140,7 @@ transcript retention, are set in [Admin → Tickets](dashboard.md#tickets) or in
 environment; a value saved in Admin wins.
 
 An operator can call a ticket `resolved` from `new` or `in_progress` — including one
-blocked on `approval` (a duplicate, or something that fixed itself before kenny got to it).
+blocked on `approval` (a duplicate, or something that fixed itself before vesta got to it).
 Resolving one that is still sitting on a pending approval request denies that request
 rather than leaving it open: the sign-off is no longer meaningful once the ticket itself is
 done. The requester can cancel their own ticket from `new` or `in_progress` at any time
@@ -148,12 +148,12 @@ done. The requester can cancel their own ticket from `new` or `in_progress` at a
 
 <figure markdown>
   ![A ticket's detail view: the paraphrase, and what happened on the ticket.](assets/screenshots/ticket-detail.png)
-  <figcaption>Ticket detail: the summary/resolution, and what happened — findings, what people wrote, what kenny changed, and the moves somebody decided, in order.</figcaption>
+  <figcaption>Ticket detail: the summary/resolution, and what happened — findings, what people wrote, what vesta changed, and the moves somebody decided, in order.</figcaption>
 </figure>
 
-## What kenny may do on its own, and what waits for you
+## What vesta may do on its own, and what waits for you
 
-Every tool kenny can call is one of three tiers — see [Tool reference](tools.md) for the
+Every tool vesta can call is one of three tiers — see [Tool reference](tools.md) for the
 full breakdown. On the **ticket's own chat** — whether it's reached over Discord or from the
 ticket detail view in the dashboard — the rules below apply identically: the same
 `TicketPolicy` gate drives both, it just has two transports now. Whoever is typing on a
@@ -171,7 +171,7 @@ which host it targets — the target PC stays exactly as frozen as it always was
   wait for an operator**, no matter who is asking or what PC it is on.
 
 This is a **property of the ticket's chat**, not of the tools themselves. Talking about a
-ticket in the dashboard happens in the **Ask kenny** drawer, which binds to the ticket you
+ticket in the dashboard happens in the **Ask vesta** drawer, which binds to the ticket you
 have open and says so in its scope chip — that is the surface these rules apply to. The
 same drawer on any other page is the global assistant, tied to no ticket, and it still
 confirms *both* change tiers exactly as it always has. One panel, two contexts, and the
@@ -182,24 +182,24 @@ tier and the gate are kept apart on purpose, and
 [ADR-0050](adr/0050-the-ticket-is-its-own-chat-surface.md) for why the ticket detail view
 qualifies for the same autonomy Discord always had.
 
-When a step needs you, kenny posts an **approval card** — in the operator channel if you
+When a step needs you, vesta posts an **approval card** — in the operator channel if you
 configured one, otherwise in the ticket's own thread — with the exact tool and arguments.
 The [Inbox](dashboard.md#inbox) says which ticket is waiting for one and the header's
 **Inbox badge** counts it from anywhere in the dashboard. Approvals are **persistent**:
 they survive a server restart, and they expire after `KENNY_TICKET_APPROVAL_TTL_SECS`
-(default 24 h) — an expiry counts as a denial, and kenny tells the requester so.
+(default 24 h) — an expiry counts as a denial, and vesta tells the requester so.
 
-In the dashboard a gate is answered in the **Ask kenny** drawer, the one place kenny asks
+In the dashboard a gate is answered in the **Ask vesta** drawer, the one place vesta asks
 for anything, and answering it carries the conversation on from where the gate stopped it
 (see [Ticket detail](dashboard.md#ticket-detail)). Wherever it is answered, the card being
 decided carries the exact tool and its frozen arguments: a confirmation shown without the
 call it confirms is a decision made without its evidence, and that rule is what fixes
 *how* a gate may be presented, not which screen presents it.
 
-## kenny looks first, before you are asked to
+## vesta looks first, before you are asked to
 
 A ticket used to be a question put to you. Most of them did not need your judgement —
-they needed somebody to go and check. So kenny now does that first, unprompted: the
+they needed somebody to go and check. So vesta now does that first, unprompted: the
 moment a ticket is created, it runs **one read-only investigation** on that ticket's PC
 and writes what it found into the ticket, before you ever open it.
 
@@ -226,38 +226,38 @@ files it under: **NO PROBLEM FOUND** (the report names something that is not on 
 says what was missing). On a recurring reliability pattern it may also **suggest a
 suppression rule** — a suggestion only; creating one stays yours.
 
-### Letting kenny close what it checked
+### Letting vesta close what it checked
 
 Off by default. With **Let triage resolve a ticket** (`KENNY_TRIAGE_RESOLVE`, in
-**Admin → AI**) on, kenny may set a ticket to `resolved` itself — but only when all three
+**Admin → AI**) on, vesta may set a ticket to `resolved` itself — but only when all three
 hold:
 
 1. the verdict is one that can close anything (never *actionable* or *inconclusive*),
 2. **a read-only check actually ran and actually succeeded** on that ticket, and
 3. the ticket was opened by an alert, not by a person.
 
-The second is the important one, and it is the server's own check, not kenny's word for
+The second is the important one, and it is the server's own check, not vesta's word for
 it: a conclusion reached by reasoning alone cannot close a ticket, however confident it
-sounds. Only having *looked* can. How sure kenny says it is plays no part — a model's
+sounds. Only having *looked* can. How sure vesta says it is plays no part — a model's
 stated confidence is not a measurement, and it is exactly the thing a plausible-but-wrong
 answer would get right.
 
 ### What you see
 
 <figure markdown>
-  ![A ticket kenny investigated and resolved by itself: the RESOLVED BY KENNY chip, the phantom verdict, the finding, what was checked, and a one-click mute.](assets/screenshots/ticket-triage.png)
-  <figcaption>An alert kenny looked into before anyone was asked to. The verdict, the
+  ![A ticket vesta investigated and resolved by itself: the RESOLVED BY VESTA chip, the phantom verdict, the finding, what was checked, and a one-click mute.](assets/screenshots/ticket-triage.png)
+  <figcaption>An alert vesta looked into before anyone was asked to. The verdict, the
   evidence behind it, and the suppression it proposes — the whole answer without
   scrolling.</figcaption>
 </figure>
 
-The verdict lands on the ticket's timeline as a framed row: the verdict word, kenny's
+The verdict lands on the ticket's timeline as a framed row: the verdict word, vesta's
 one-sentence finding, and **what it checked** — the evidence sits with the verdict rather
 than behind a click, because it is the reason to believe it. A verdict the server declined
 to act on says why, which while the resolve switch is off is the most useful line on the
 page: it tells you what would have happened with it on.
 
-A ticket kenny resolved itself carries a **RESOLVED BY KENNY** chip next to its status, and
+A ticket vesta resolved itself carries a **RESOLVED BY VESTA** chip next to its status, and
 says so in the Inbox's DONE list too — so judging the hit rate is reading one list, not
 opening every ticket. The chip goes away as soon as anyone moves the ticket: it describes
 where the ticket stands now, not where it once did.
@@ -269,7 +269,7 @@ stays a separate decision in the [Reliability section](dashboard.md#reliability)
 
 Nothing is closed outright: `resolved` keeps the full reopen window
 (`KENNY_TICKET_AUTOCLOSE_SECS`, default 2 days), and you or the requester can put it back
-to in-progress at any point in it. The verdict, its evidence and the fact that kenny
+to in-progress at any point in it. The verdict, its evidence and the fact that vesta
 decided are all on the ticket's timeline.
 
 Leave the switch off to keep every verdict as a recommendation — the investigation still
@@ -282,7 +282,7 @@ stays off while the AI master switch there is off, and without an Anthropic API 
 AI gateway (Admin → AI, or `ANTHROPIC_API_KEY` / `ANTHROPIC_BASE_URL`) — there is nothing
 to investigate with.
 
-Triage is kenny's first [steward](dashboard.md#stewards), `triage`:
+Triage is vesta's first [steward](dashboard.md#stewards), `triage`:
 each investigation is one run, bound by the global steward switch and caps in **Admin → AI**
 and recorded with its verdict and token usage in the steward run history
 (`GET /api/stewards/runs?steward_id=triage`). Its host calls are audited as `steward:triage`
@@ -306,11 +306,11 @@ interchangeable:
 - **Operator approval** asks *"should the fleet change this way?"* — the security
   question. Only **you** (operator or superuser) can grant it, and the requester can never
   approve their own ticket's step, however routine it looks.
-- **User consent** asks *"may kenny look at this person's screen, files, or browsing?"* —
+- **User consent** asks *"may vesta look at this person's screen, files, or browsing?"* —
   the privacy question, for `screen_capture`, `remotehelp_start`, `fs_read` and
   `web_activity_query`. Only the **ticket's requester** — the person it actually concerns —
   can grant it. **You cannot grant it on their behalf, even as the operator**: consent for
-  someone else's privacy is not yours to give, and kenny refuses the attempt the same way
+  someone else's privacy is not yours to give, and vesta refuses the attempt the same way
   it refuses a requester approving their own change.
 
 If a single tool call needs both (opening remote help is a `standard_change` *and*
@@ -321,27 +321,27 @@ separate from authorization.
 
 ## Enrollment: linking a Discord account
 
-kenny only ever acts as the **kenny account** a Discord snowflake is mapped to — never
+vesta only ever acts as the **vesta account** a Discord snowflake is mapped to — never
 from a display name, never from a Discord role. **That mapping is what decides whose
 machines a person may ask about**, so it is worth getting right. There are two ways to
 create it, both landing in the same table and both logged:
 
-**A — the person links themselves.** They run `/link` in Discord. Kenny opens a
+**A — the person links themselves.** They run `/link` in Discord. Vesta opens a
 short-lived claim and hands back a code; you confirm it in **Admin → Discord →
-Pending claims**, picking which kenny account it belongs to. The claim expires on its own
+Pending claims**, picking which vesta account it belongs to. The claim expires on its own
 if nobody confirms it.
 
 **B — you link them directly.** In **Admin → Discord → Link manually**, the guild-member
 picker lists everyone in the server (this needs the **Guild Members** intent — see below) and
-lets you bind one straight to a kenny account, no code required.
+lets you bind one straight to a vesta account, no code required.
 
 <figure markdown>
   ![The Admin page.](assets/screenshots/admin.png)
   <figcaption>The Admin page; Admin → Discord holds the bot settings, connection status, pending claims, linked identities, and the guild-member picker.</figcaption>
 </figure>
 
-Either way, the person can check what kenny thinks of them with `/whoami` — their
-kenny account, role, capability profile, and which PCs it can see. That command exists
+Either way, the person can check what vesta thinks of them with `/whoami` — their
+vesta account, role, capability profile, and which PCs it can see. That command exists
 specifically so a mis-mapping is visible to the person it affects, not silent.
 
 An account can be **unlinked** at any time (Admin → Discord → **Unlink** on
@@ -357,7 +357,7 @@ above, on purpose ([ADR-0044](adr/0044-delegated-identity-from-a-chat-platform.m
 
 A ticket is about exactly one machine, and that machine is fixed before the ticket exists
 — nothing said afterwards can move it ([ADR-0044](adr/0044-delegated-identity-from-a-chat-platform.md),
-control 1). So "my PC is slow" has to be resolved to one host up front, and kenny never
+control 1). So "my PC is slow" has to be resolved to one host up front, and vesta never
 infers it from the wording.
 
 Two things decide it, and they are **not** the same question:
@@ -368,7 +368,7 @@ Two things decide it, and they are **not** the same question:
   which for an operator limits nothing and instead names the machines it lives with.
 
 An unqualified request goes to the second list. One host on it → the ticket opens straight
-away. More than one → kenny posts one button per host and opens nothing until the asker
+away. More than one → vesta posts one button per host and opens nothing until the asker
 clicks. A bare mention gets a public card replying to it; `/help-me` gets the same
 buttons back as its own private reply, wherever the command was typed — including inside
 an existing ticket thread, so it never leaks into the public support channel. Only the
@@ -410,7 +410,7 @@ read in the dashboard — and a **machine-readable event trail**: every message,
 attributed. It is never pruned.
 
 The trail is the audit, not the page. Ticket detail reads it two ways: **Analysis**, the
-default, is what happened put into sentences — findings, what people wrote, what kenny
+default, is what happened put into sentences — findings, what people wrote, what vesta
 looked at and changed — and **Audit** is the trail itself, every row with the arguments
 each call ran with. What the analysis view leaves out is machine bookkeeping (the
 `work started` transition, the `waiting for a reply` block, a stall reminder) and the
@@ -420,34 +420,34 @@ for, and a row it does not show is one the server named as bookkeeping — see
 [ADR-0060](adr/0060-the-ticket-shows-findings-the-trail-stays-the-audit.md).
 
 **Whether a `message` row carries the actual wording depends on where it came from.** A
-message you type into the ticket's own chat in the dashboard, and every reply kenny sends —
+message you type into the ticket's own chat in the dashboard, and every reply vesta sends —
 whichever surface(s) it went out on — carries its verbatim text in the trail, so it survives
 a restart and a raw-transcript prune and reads back exactly as written. A message from a
 Discord thread still carries only a short summary, unchanged from before: the reasoning is
 that a dashboard message (or an operator's own note) is curated work you chose to put on the
-record, the same way an unbounded Ask kenny chat history already is, while a family member's
-side of a Discord conversation is not something kenny needs to keep verbatim to operate the
-system — kenny's own words are never a private conversation regardless of which door they
+record, the same way an unbounded Ask vesta chat history already is, while a family member's
+side of a Discord conversation is not something vesta needs to keep verbatim to operate the
+system — vesta's own words are never a private conversation regardless of which door they
 went out, so they are always kept in full. See
 [ADR-0050](adr/0050-the-ticket-is-its-own-chat-surface.md) for the full reasoning, which
 amends [ADR-0046](adr/0046-ticket-as-entity-chat-thread-as-binding.md) on this point. One
 practical consequence: the trail was already never pruned, and it now grows with how much a
 ticket's chat is actually used — there is still no knob to bound that.
 
-**Stored is not the same as shown.** Kenny's replies live in the trail and are read in the
-Audit tab; what the ticket *shows* of a turn is a line kenny writes for it — one or two
+**Stored is not the same as shown.** Vesta's replies live in the trail and are read in the
+Audit tab; what the ticket *shows* of a turn is a line vesta writes for it — one or two
 sentences saying what it found or changed — because the conversation itself is legible on
 the surface it was had on and the ticket is a record, not a second transcript of it
 ([ADR-0061](adr/0061-the-ticket-keeps-a-record-not-a-transcript.md)).
 
-The **raw transcript** — the verbatim back-and-forth kenny needs only to resume a ticket
+The **raw transcript** — the verbatim back-and-forth vesta needs only to resume a ticket
 after a restart — is working state, not the record. It is pruned after
 `KENNY_TICKET_RETENTION_DAYS` (default 30 days) once a ticket is closed. Nothing about the
 ticket, its summary, or its audit trail depends on the transcript still existing; deleting
 it loses nothing you would ever need to read back.
 
 Screenshots, file contents, event-log text and browsing history **never leave the server
-toward Discord** — kenny summarises what it found in plain language and links to the
+toward Discord** — vesta summarises what it found in plain language and links to the
 ticket in the authenticated dashboard for the detail. Discord threads are private (invite
 the requester only) and slash commands answer ephemerally, but the output-redaction rule
 holds regardless of thread privacy. **The same rule applies to the "also post in the
@@ -464,14 +464,14 @@ has.
 
 ## Setting up the Discord application
 
-The bot needs its own Discord application — kenny cannot use Discord's own assistant
-("Clyde" was retired at the end of 2024), and there is no shared kenny bot to add. This
+The bot needs its own Discord application — vesta cannot use Discord's own assistant
+("Clyde" was retired at the end of 2024), and there is no shared vesta bot to add. This
 part is on you, once, in the [Discord Developer Portal](https://discord.com/developers/applications):
 
 ### 1. Create the application and its bot
 
 **Applications → New Application**, name it (this name and its avatar are what the family
-sees — "kenny" and the dog mark keep it recognisable), then open the **Bot** tab and add a
+sees — "vesta" and the dog mark keep it recognisable), then open the **Bot** tab and add a
 bot.
 
 While you are on that tab, turn **Public Bot** off unless you have a reason not to. It only
@@ -485,7 +485,7 @@ once — there is no "reveal" later, so if you lose it you reset it again, and r
 immediately invalidates the previous one.
 
 Put it in `KENNY_DISCORD_BOT_TOKEN`. This one is **environment-only**: it is never written
-to kenny's database and never editable in the Admin UI, so rotating it means changing
+to vesta's database and never editable in the Admin UI, so rotating it means changing
 the environment and restarting. A leaked bot token lets anyone act as your bot in your
 server — treat it like the operator token.
 
@@ -495,11 +495,11 @@ Still on the **Bot** tab, under **Privileged Gateway Intents**:
 
 | Intent | Needed for | If missing |
 |---|---|---|
-| **Message Content** | **Required.** Reading what someone actually wrote. | Mentions arrive with **empty content**. kenny cannot tell what was asked and the bot looks dead. This exact symptom is detected and reported once in the operator channel and in `/api/discord/status`, so it does not read as a silent hang. |
+| **Message Content** | **Required.** Reading what someone actually wrote. | Mentions arrive with **empty content**. vesta cannot tell what was asked and the bot looks dead. This exact symptom is detected and reported once in the operator channel and in `/api/discord/status`, so it does not read as a silent hang. |
 | **Server Members** | The guild-member picker (enrollment path B). | The picker returns an empty list with a warning; enrollment path A (`/link`) still works. |
 | Presence | nothing — leave it off. | — |
 
-kenny asks for no other intent. Under 100 servers these are toggles; above that Discord
+vesta asks for no other intent. Under 100 servers these are toggles; above that Discord
 requires verification, which a household install will never reach.
 
 ### 4. Bot permissions and the invite
@@ -523,7 +523,7 @@ the slash commands never appear.
 | Read Message History | Read the thread it is working in |
 | Embed Links | Approval cards are embeds |
 
-Nothing else. kenny never posts files or images to Discord — screenshots, file contents and
+Nothing else. vesta never posts files or images to Discord — screenshots, file contents and
 event-log text are deliberately kept on the server — so it needs no attachment permission,
 and it never moderates, so it needs no kick, ban or role permission. If you are tempted to
 grant Administrator to "make it work", don't: it will not fix a missing intent, which is the
@@ -536,12 +536,12 @@ Open the generated URL, pick your server, and authorise.
 there too. A bot that can see the server but not the channel behaves exactly like one that
 was never invited.
 
-### 5. Point kenny at the right places
+### 5. Point vesta at the right places
 
 Turn on **User Settings → Advanced → Developer Mode**, then right-click a server or channel
 and **Copy ID** to get the snowflakes for:
 
-- **`KENNY_DISCORD_GUILD_IDS`** — the server(s) kenny may react in. **This is a hard
+- **`KENNY_DISCORD_GUILD_IDS`** — the server(s) vesta may react in. **This is a hard
   allowlist and an empty one denies everywhere**; there is no allow-all mode, on purpose. An
   event from any other guild is dropped before anything else happens, including before the
   author is looked up.
@@ -550,7 +550,7 @@ and **Copy ID** to get the snowflakes for:
   otherwise).
 
 Restrict the operator channel to yourself as good hygiene — but understand what that is and
-is not. Deciding an approval requires the kenny `operator` role either way; channel
+is not. Deciding an approval requires the vesta `operator` role either way; channel
 visibility governs who *sees* the card, not who may act on it. Discord roles are never read
 as authorization ([ADR-0044](adr/0044-delegated-identity-from-a-chat-platform.md)), so this
 is defence in depth, not the control.

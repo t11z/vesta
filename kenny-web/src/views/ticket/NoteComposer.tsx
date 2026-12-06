@@ -14,8 +14,8 @@ export interface NoteComposerProps {
  * `POST /api/tickets/{id}/note` — operator-only, and the ticket's only inline
  * composer.
  *
- * A note is written *onto* a ticket; asking kenny is a conversation *about*
- * one, and that lives in the Ask kenny drawer bound to this ticket
+ * A note is written *onto* a ticket; asking vesta is a conversation *about*
+ * one, and that lives in the Ask vesta drawer bound to this ticket
  * (ADR-0050). Two permanent input boxes under one timeline made the reader
  * choose between them before knowing which they wanted.
  *

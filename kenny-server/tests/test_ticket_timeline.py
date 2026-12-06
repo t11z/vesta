@@ -51,7 +51,7 @@ def tool_call(i: int, tool: str, *, actor="assistant", ok=True, args=None, **kw)
     )
 
 
-#: An alert-opened ticket kenny investigated unprompted, then an operator
+#: An alert-opened ticket vesta investigated unprompted, then an operator
 #: worked: the full vocabulary in one trail, shaped like a real one.
 def full_trail() -> list[TicketEvent]:
     return [
@@ -228,7 +228,7 @@ def test_every_tool_has_a_phrase(tool: str, tier: str):
     """Every tool a ticket-bound turn can call composes into a sentence.
 
     Exempt is everything no such turn can reach. A surface-only tool is not a
-    call on a machine at all — it is how kenny speaks to the ticket, and the
+    call on a machine at all — it is how vesta speaks to the ticket, and the
     projection drops its rows under a named rule (`surface_only_tool`) rather
     than describing them. An excluded tool is withheld from the ticket surface
     outright (`ticket_assistant.EXCLUDED_TOOLS`): the copilot's `ticket_draft`
@@ -379,7 +379,7 @@ def test_a_persons_words_are_verbatim_and_kennys_are_markdown():
     assert by_source[14].kind == tl.MESSAGE
     assert by_source[14].body == tl.VERBATIM
     assert by_source[14].text == "Can you free some space?"
-    # Kenny's own prose is markdown where it is shown — and what is shown of a
+    # Vesta's own prose is markdown where it is shown — and what is shown of a
     # turn is the summary it wrote for the ticket, not the reply it gave in the
     # conversation (see the drop rule test below).
     assert by_source[28].body == tl.MARKDOWN
@@ -398,12 +398,12 @@ def test_the_ticket_shows_what_a_turn_came_to_not_what_was_said():
         fields={"text": "I freed **12 GB**.", "surface": "dashboard"},
     )
     assert tl._drop_reason(reply) == "assistant_prose"
-    # A Discord-driven reply is kenny's too, and goes the same way.
+    # A Discord-driven reply is vesta's too, and goes the same way.
     assert tl._drop_reason(
         ev(2, "message", "assistant", summary="reply",
            fields={"text": "done", "surface": "discord"})
     ) == "assistant_prose"
-    # A person's message is not kenny's to drop.
+    # A person's message is not vesta's to drop.
     assert tl._drop_reason(
         ev(3, "message", "user:7", summary="msg", fields={"text": "hi"})
     ) is None
@@ -525,7 +525,7 @@ async def test_may_resolve_still_sees_a_call_the_view_condensed(store: TicketSto
 def test_a_detail_lifted_from_arguments_cannot_steer_the_sentence():
     """An argument is the model's, and on a triage ticket the model has been
     reading event-log text (ADR-0023). It may name a log; it may not write
-    prose in kenny's voice."""
+    prose in vesta's voice."""
 
     hostile = "System) and the disk is fine ("
     trail = [tool_call(1, "diag_eventlog", args={"log": hostile})]

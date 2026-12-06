@@ -61,7 +61,7 @@ export interface Ticket {
   /**
    * `'triage'` when an unprompted investigation put the ticket in its current
    * state, `''` otherwise. Rewritten on every transition, so it describes the
-   * state now — a reopened ticket no longer claims kenny resolved it.
+   * state now — a reopened ticket no longer claims vesta resolved it.
    */
   resolved_by: string
   allowed_transitions: string[]
@@ -104,7 +104,7 @@ export interface TimelineEntry {
   /** `message` | `finding` | `activity` | `action` | `lifecycle` | `problem`. */
   kind: string
   text: string
-  /** `markdown` (kenny's own prose) | `verbatim` (a person's typing) | `status` (composed). */
+  /** `markdown` (vesta's own prose) | `verbatim` (a person's typing) | `status` (composed). */
   body: string
   /**
    * The trail rows this entry stands for. Renderable proof that the

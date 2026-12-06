@@ -1,6 +1,6 @@
 # The dashboard, view by view
 
-The kenny dashboard is a single-page web app served by the server at `/`. It works in
+The vesta dashboard is a single-page web app served by the server at `/`. It works in
 light and dark themes and is driven by the login session you get at `/login` (multi-user
 accounts, roles, and per-user host scope — see [Accounts & roles](#accounts-roles-the-user-menu)).
 
@@ -9,8 +9,8 @@ If you just want the common workflows, start with the **[User guide](user-guide.
 come back here when you want to know what a particular control does.
 
 !!! info "How to read this page"
-    kenny has **five destinations** — **Today**, **Fleet**, **Inbox**, **Log**, and
-    **Admin** — plus **Ask kenny**, a global overlay drawer you open with ⌘K (Ctrl+K on
+    vesta has **five destinations** — **Today**, **Fleet**, **Inbox**, **Log**, and
+    **Admin** — plus **Ask vesta**, a global overlay drawer you open with ⌘K (Ctrl+K on
     Windows/Linux) from anywhere. Each destination is a URL you can bookmark: `#/today`,
     `#/fleet`, `#/fleet/{host}`, `#/inbox`, `#/log`, `#/admin/{section}`. A signed-in
     account also has its own `#/profile`. Old bookmarks from before the redesign still
@@ -23,20 +23,20 @@ come back here when you want to know what a particular control does.
 
 <figure markdown>
   ![The console header](assets/screenshots/header.png)
-  <figcaption>The header: brand, destination nav, the online count, the Ask kenny trigger, and the theme toggle.</figcaption>
+  <figcaption>The header: brand, destination nav, the online count, the Ask vesta trigger, and the theme toggle.</figcaption>
 </figure>
 
 Every view shares one header:
 
-- **Brand** — the kenny mark and "fleet console" subtitle (top-left).
+- **Brand** — the vesta mark and "fleet console" subtitle (top-left).
 - **Destination nav** — **Today · Fleet · Inbox · Log · Admin**. The active destination is
   highlighted; **Inbox** carries a live count badge for however many items currently need
   you — it mirrors the **NEEDS YOU** group's count. Clicking the nav item always opens
   [the Inbox page](#inbox) itself; the badge is informational, not a filter. **Admin**
   only appears for an operator or superuser (see below).
 - **Online count** — a compact `x/y online` figure for the whole fleet, always visible.
-- **Ask kenny (⌘K)** — a header button (labelled `ASK KENNY ⌘K` on desktop, an icon on
-  mobile) that opens the [Ask kenny overlay](#ask-kenny). The same shortcut works from
+- **Ask vesta (⌘K)** — a header button (labelled `ASK VESTA ⌘K` on desktop, an icon on
+  mobile) that opens the [Ask vesta overlay](#ask-kenny). The same shortcut works from
   anywhere in the dashboard, not just one destination.
 - **Theme toggle** — a header button carrying a moon or sun; it names the theme it switches
   *to*. The choice is saved per account (`PUT /api/me/theme`) and also kept in the browser,
@@ -47,13 +47,13 @@ Every view shares one header:
   rather than a request, so signing out survives a broken session.
 - **Fleet line** — under the account block: the running server version, how many agents
   are enrolled and whether they are all reporting. Clicking it opens
-  **[About kenny](#server-and-agent-versions)**.
+  **[About vesta](#server-and-agent-versions)**.
 
 ---
 
 ## Accounts & roles (the user menu)
 
-kenny is multi-user (ADR-0033). On first run the dashboard shows a one-time **setup**
+vesta is multi-user (ADR-0033). On first run the dashboard shows a one-time **setup**
 page; the first account you create becomes the **superuser**. After that, three roles
 gate what each destination shows:
 
@@ -280,8 +280,8 @@ URL carries (`#/fleet/{host}?section={name}`), so it can be linked to and shared
 what an [Inbox](#inbox) or [Today](#today) row points at:
 
 - **Recommendation** — for a flagged section, while AI recommendations are on, a
-  short **Diagnosis / Action / Urgency** advisory. If the issue looks fixable with kenny's
-  tools, a **Fix via Ask kenny** button opens the [Ask kenny overlay](#ask-kenny) scoped to
+  short **Diagnosis / Action / Urgency** advisory. If the issue looks fixable with vesta's
+  tools, a **Fix via Ask vesta** button opens the [Ask vesta overlay](#ask-kenny) scoped to
   this host with a suggested prompt already in the box — state-changing steps still hit
   the confirm-gate. A recommendation is kept per warning type and replayed for the same
   warning elsewhere, except one that was cut off, declined or empty: that one ends in an
@@ -401,7 +401,7 @@ machine rather than what was requested. See
 |---|---|
 | **NEEDS YOU** | A ticket blocked on an approval or on an operator, or an alert-opened ticket nobody has looked at yet. |
 | **WAITING** | A ticket blocked on a reply — from the requester or from telemetry — that isn't yours to unblock yet. |
-| **WORKING** | Kenny (or an operator) is actively working it. |
+| **WORKING** | Vesta (or an operator) is actively working it. |
 | **NEW** | Just opened by a person, and not started. |
 | **DONE** | Resolved; still visible until it auto-closes. |
 
@@ -424,7 +424,7 @@ set to `never`, or a ticket somebody cancelled — is read where it is derived, 
 
 ### New ticket
 
-**New ticket** opens a modal: pick the target PC, describe what kenny should do, and
+**New ticket** opens a modal: pick the target PC, describe what vesta should do, and
 optionally check **start working immediately** (read-only steps run right away; anything
 state-changing still waits for approval). This lands exactly like a Discord-opened ticket
 except it has no thread attached — see [Tickets & the Discord bot](itsm.md) for what a
@@ -440,14 +440,14 @@ ticket is and its lifecycle.
 </figure>
 
 Reached by clicking a row in the Inbox, or `#/inbox/ticket/{id}` directly — this is the
-landing page every "see the dashboard" link kenny posts into Discord goes to, so it works
+landing page every "see the dashboard" link vesta posts into Discord goes to, so it works
 from a cold load, not just from clicking through the queue. It shows:
 
 - The **metadata** block — number, origin (`discord` / `dashboard` / `alert`), priority
   and category (editable dropdowns, sourced from `GET /api/tickets/vocabulary`),
   requester (shown by username, not a bare id), target PC — fixed when the ticket is
   opened — and the created/updated timestamps.
-- Kenny's running **summary**, and the **resolution** once one is set.
+- Vesta's running **summary**, and the **resolution** once one is set.
 - For a ticket an alert opened: **what fired and whether it still holds**. *Current state*
   is the live verdict of the sections the ticket is about — re-evaluated from the newest
   telemetry snapshot, so it answers the question standing between you and closing the
@@ -457,7 +457,7 @@ from a cold load, not just from clicking through the queue. It shows:
   Clicking either expands it **in place** — nothing here navigates away from the ticket.
   The history is bounded by event retention (~30 days) while tickets are not, so an old
   ticket can show current state with no history left; that is expected, not an error.
-- A **RESOLVED BY KENNY** chip next to the status, when an unprompted
+- A **RESOLVED BY VESTA** chip next to the status, when an unprompted
   [investigation](itsm.md#kenny-looks-first-before-you-are-asked-to) — not a person — put
   the ticket in the state it is in. It is a chip and not a footnote because it changes how
   everything below it should be read. Disagreeing with it needs nothing special: the
@@ -467,9 +467,9 @@ from a cold load, not just from clicking through the queue. It shows:
   one entry that is a finding rather than a line of history, so it gets a frame: the verdict
   itself (**NO PROBLEM FOUND**, **KNOWN AND HARMLESS**, **ALREADY OVER**, **NEEDS ACTION**,
   **UNCLEAR** — coloured by whether it needs you, not by which of the five it is), what
-  kenny concluded in a sentence, and **what it checked to conclude that**. The evidence sits
+  vesta concluded in a sentence, and **what it checked to conclude that**. The evidence sits
   next to the verdict rather than behind a click, because it is the reason to believe it.
-  The card says what was found about the machine and nothing about kenny's own machinery:
+  The card says what was found about the machine and nothing about vesta's own machinery:
   whether the server is configured to close a ticket on a verdict like this one
   ([`KENNY_TRIAGE_RESOLVE`](setup.md)) is answered by the ticket's state in the header, and
   the trail records the rest. Where the verdict proposes muting a recurring event pattern,
@@ -478,7 +478,7 @@ from a cold load, not just from clicking through the queue. It shows:
 - **Steward callback** *(operator+ sees it; a superuser at the dashboard arms it)*, on an
   alert ticket about health sections of its machine: tick **Let a steward fix … when
   &lt;machine&gt; is back**, choose a steward and press **HAND OVER**. The next time the
-  machine sends telemetry, kenny starts a [command run](#command-runs) of that steward on
+  machine sends telemetry, vesta starts a [command run](#command-runs) of that steward on
   it, as you, and then judges it on fresh telemetry: the ticket closes only when its
   sections read healthy. A live callback shows its state, its attempts and its expiry,
   with **WITHDRAW**; an ended one shows how it ended. See
@@ -486,22 +486,22 @@ from a cold load, not just from clicking through the queue. It shows:
 - **What happened**, in two tabs over the same rows.
 
     **ANALYSIS** (the default) is the ticket read as a story, oldest first: findings, what
-    people wrote, what kenny found or changed, and the moves somebody decided. Each line is
-    already a sentence — a person's own words as plain escaped text, and everything kenny
+    people wrote, what vesta found or changed, and the moves somebody decided. Each line is
+    already a sentence — a person's own words as plain escaped text, and everything vesta
     did as plain prose written from the trail: *"I looked at the agent's health, the event
-    log (System, Setup, Application) and disk usage."* A change kenny made without anyone
+    log (System, Setup, Application) and disk usage."* A change vesta made without anyone
     deciding says so — *"I flushed the DNS cache without being asked — that is a routine
     change"* — because that is the one class of thing nobody was consulted about. What
     failed or was refused stays too, since it explains a gap. Lifecycle moves are kept but
     set quietly, as time anchors. A Discord-origin family message still shows only its
     existing one-line summary — no verbatim text is stored for it.
 
-    What kenny *said* is not here. A conversation belongs to the surface it was had on —
-    the [Ask kenny](#ask-kenny) drawer, or the Discord thread — and the ticket keeps the
+    What vesta *said* is not here. A conversation belongs to the surface it was had on —
+    the [Ask vesta](#ask-kenny) drawer, or the Discord thread — and the ticket keeps the
     outcome instead: at the end of a turn that found something out, changed something, or
-    reached a conclusion, kenny writes one or two sentences onto the ticket saying what is
-    now true. That line is rendered through the same markdown renderer Ask kenny uses, and
-    it is the one line on this tab kenny composed rather than the server
+    reached a conclusion, vesta writes one or two sentences onto the ticket saying what is
+    now true. That line is rendered through the same markdown renderer Ask vesta uses, and
+    it is the one line on this tab vesta composed rather than the server
     ([ADR-0061](adr/0061-the-ticket-keeps-a-record-not-a-transcript.md)). The replies
     themselves are still stored, and the AUDIT tab shows them verbatim.
 
@@ -512,10 +512,10 @@ from a cold load, not just from clicking through the queue. It shows:
     is dropped here and nothing is parsed: an audit shows what is stored. Both tabs answer
     to the same ownership check; the analysis tab is a reading, never a permission.
 
-- A **held gate** shows on the ticket as one line — what kenny is waiting to run, on which
-  PC — and a button that opens the [Ask kenny](#ask-kenny) drawer, where the decision is
-  made. Nothing on the ticket page decides it: every exchange with kenny, the gate
-  included, happens in the drawer, so there is one place in the console where kenny asks
+- A **held gate** shows on the ticket as one line — what vesta is waiting to run, on which
+  PC — and a button that opens the [Ask vesta](#ask-kenny) drawer, where the decision is
+  made. Nothing on the ticket page decides it: every exchange with vesta, the gate
+  included, happens in the drawer, so there is one place in the console where vesta asks
   and one place where it is answered. What the decision must not lose is unchanged — the
   card in the drawer shows the exact tool and its frozen arguments, and deciding beside a
   bare title in a list is still refused (ADR-0059).
@@ -538,7 +538,7 @@ from a cold load, not just from clicking through the queue. It shows:
   straight back into the same conversation, rather than leaving the transcript frozen at
   the question.
 - A **note** field, for an operator+, is the page's only composer. A note is something you
-  write *onto* a ticket; asking kenny is a conversation *about* one, and it belongs in the
+  write *onto* a ticket; asking vesta is a conversation *about* one, and it belongs in the
   drawer with every other conversation — which is why there is no second "ask about this
   ticket" button here: ⌘K on a ticket opens the drawer already bound to it. Enter follows
   the same `Enter to send` preference here as everywhere else.
@@ -550,13 +550,13 @@ from a cold load, not just from clicking through the queue. It shows:
   nothing said in the conversation can move it.
 
   The note keeps its operator+ gating; chatting does not — any `user` may talk about their
-  own ticket the same way they always could over Discord. Every turn opens with kenny
+  own ticket the same way they always could over Discord. Every turn opens with vesta
   already briefed on the ticket: its title, state, priority and category, the target
   machine's current health, who it belongs to and who is working it, and a digest of the
-  trail (notes, state moves, consent/approval decisions) — so kenny picks up where the
+  trail (notes, state moves, consent/approval decisions) — so vesta picks up where the
   ticket actually is instead of starting from nothing. Sending streams
   `POST /api/tickets/{id}/chat/stream` through the same SSE event vocabulary the drawer
-  already renders, and the durable record of the turn — your message and kenny's reply —
+  already renders, and the durable record of the turn — your message and vesta's reply —
   lands on the ticket's timeline behind it. A checkbox — **"Also send to the Discord
   thread"** — appears only when the ticket has a bound thread, defaults off, and applies
   the same redaction a Discord-bound reply has always gone through. The composer is
@@ -574,7 +574,7 @@ from a cold load, not just from clicking through the queue. It shows:
 - **Reopen** — while still `resolved`, move it back to `in_progress`.
 - **Cancel ticket** — withdraw it. Available to the ticket's own requester as well as an
   operator+, from `new` or `in_progress`.
-- **Got an answer** / **Pick this up** — clear the block kenny put the ticket under, when
+- **Got an answer** / **Pick this up** — clear the block vesta put the ticket under, when
   the answer reached you some other way or you are taking over an escalated ticket. A
   ticket waiting on an *approval* has no such button: that wait ends with the decision,
   made in the drawer beside the frozen call, or with the gate's own timeout.
@@ -588,10 +588,10 @@ into the ticket's Discord thread (if it has one) and archives it at a terminal s
 
 The **New ticket** modal (opened from [Inbox](#inbox)) includes a host picker, so a ticket
 opened from the dashboard can start with a real target machine — without one, the
-composer's "Ask kenny" side has nothing to run against and stays disabled. See
+composer's "Ask vesta" side has nothing to run against and stays disabled. See
 [`itsm.md`](itsm.md#what-is-recorded-and-what-is-not) for what the composer's messages
 record, and [ADR-0050](adr/0050-the-ticket-is-its-own-chat-surface.md) for why this is a
-second, equally-gated chat surface rather than an extension of Ask kenny.
+second, equally-gated chat surface rather than an extension of Ask vesta.
 
 ---
 
@@ -638,7 +638,7 @@ the dashboard — see [Environment variables](setup.md#environment-variables). B
 settings, a section shows the state they act on: the Discord connection, the backup list,
 the update rollout.
 
-Two settings let kenny act on its own — **Let triage resolve a ticket**
+Two settings let vesta act on its own — **Let triage resolve a ticket**
 (`KENNY_TRIAGE_RESOLVE`) and the global switch for the
 [stewards](#stewards) (`KENNY_STEWARDS_ENABLED`). Switching either on,
 or resetting it, needs a superuser signed in here, not an API token
@@ -716,22 +716,22 @@ the models, and the assistant's limits
   [Setup → AI gateway](setup.md#ai-gateway). The headers are never shown back and not
   included in backups. Behind a gateway that holds the provider key, the key can stay
   empty.
-- **Ask kenny**, **Recommendations**, **Forecast prose**, **Reliability event
+- **Ask vesta**, **Recommendations**, **Forecast prose**, **Reliability event
   classification**, **Ticket assistant**, **Weekly digest summary** — one switch each, all
   on by default. A feature
   runs only with AI on, a key or gateway set *and* its own switch on; while it cannot run, the
-  dashboard does not show it. The Ask kenny button and ⌘K disappear, a section modal has
+  dashboard does not show it. The Ask vesta button and ⌘K disappear, a section modal has
   no recommendation block, the forecast shows its plain computed summary (only AI-written
   prose is marked *AI*), new reliability events stay unclassified, the weekly digest goes out without its
   [In short](alerting.md#weekly-digest) line, and a ticket's chat is
-  left to operators: on a ticket page the Ask kenny button and the pointer to a pending
-  decision disappear (in Discord, kenny says so in the thread). On a ticket, the Ask kenny
-  button follows the ticket assistant's switch, not Ask kenny's.
-- **Chat model** — the Anthropic model id for Ask kenny, the ticket assistant, and triage.
+  left to operators: on a ticket page the Ask vesta button and the pointer to a pending
+  decision disappear (in Discord, vesta says so in the thread). On a ticket, the Ask vesta
+  button follows the ticket assistant's switch, not Ask vesta's.
+- **Chat model** — the Anthropic model id for Ask vesta, the ticket assistant, and triage.
 - **Fast model** — the model id for recommendations, forecast prose and reliability-event
   classification (default `claude-haiku-5-5`).
 - **Discord model** — the model for Discord-driven turns; empty uses the chat model.
-- **Investigate new tickets automatically** (on by default) — kenny runs one read-only
+- **Investigate new tickets automatically** (on by default) — vesta runs one read-only
   check on the PC and writes the finding into the ticket before you open it.
 - **Let triage resolve a ticket** (off by default) — with it on, an alert-opened ticket
   whose investigation reached a closing verdict *and* actually ran a check is set to
@@ -739,18 +739,18 @@ the models, and the assistant's limits
 - **Triage steps per ticket** — how many model round-trips one investigation may take.
 - **Assistant turns per ticket** — the cap on the turns the ticket assistant takes on one
   ticket, on the dashboard and in Discord alike, before it is handed to an operator.
-- **Stewards** (on by default) — the global switch for every steward kenny runs on
+- **Stewards** (on by default) — the global switch for every steward vesta runs on
   its own, triage included; off, none starts.
 - **Steward runs at once** (default 2) and **Steward tokens per day** (default 0, no cap) —
   the global bounds every steward run is checked against before the model is called. A run
   either one refuses is recorded as *skipped*, with the reason.
 
-See [Tickets → kenny looks first](itsm.md#kenny-looks-first-before-you-are-asked-to) for
+See [Tickets → vesta looks first](itsm.md#kenny-looks-first-before-you-are-asked-to) for
 triage.
 
 #### Stewards
 
-A steward is a purpose-bound session kenny starts on its own — triage is the first — with
+A steward is a purpose-bound session vesta starts on its own — triage is the first — with
 its own prompt, trigger, closed tool set and budget
 ([ADR-0071](adr/0071-stewards-purpose-bound-unattended-sessions.md)). Each has a
 **mode**: `off`, `shadow` (the whole run happens; a change is refused and kept as a
@@ -792,7 +792,7 @@ off is `shadow`, on is `act`.
   the background; watch it at `GET /api/stewards/runs/{run_id}`. Previews count
   toward the concurrency and token caps like any run. Nothing a scheduled steward reads back
   — which hosts already ran, a stopped canary, the circuit breaker's streak, the steward's
-  interval — counts a preview, however many there are. Ask kenny offers a preview only
+  interval — counts a preview, however many there are. Ask vesta offers a preview only
   when this route would accept it, apart from the caps.
 - `POST /api/stewards/{steward_id}/runs` with `{"mode": "act", "host_id"?, "effective_hash"}`
   *(superuser, signed in at the dashboard)* — a [command run](#command-runs).
@@ -870,7 +870,7 @@ The **rule-hygiene steward** (`config_hygiene`, in `shadow` until a superuser ch
 runs on the server, not on a host, about once a month: in the first occurrence of its
 `window` at least 28 days after the last one it ran in. It removes reliability
 suppressions and auto-ticket rules that nothing has matched for 90 days, and only those
-whose removal can make kenny louder, never quieter. Which rules those are is the server's
+whose removal can make vesta louder, never quieter. Which rules those are is the server's
 evidence, never the model's: each rule records when the server last applied it, the ids
 of the removable ones are computed when the run starts and frozen on the run (`evidence`),
 and a removal naming any other id is refused at the gate.
@@ -894,7 +894,7 @@ and a removal naming any other id is refused at the gate.
   rule is stamped only when the alert starts; and with the alert loop off and nobody
   reading a host's telemetry, a suppression records no matches at all. Either can make a
   rule that still does something look unused, and removing such a rule can only make
-  kenny louder.
+  vesta louder.
 
 Both conditions are checked again at removal, against the rules as they are then: a rule
 that matched during the run, or whose removal stopped being louder because another rule
@@ -938,14 +938,14 @@ to `shadow`, so a steward removed and shipped again later starts over in `shadow
 #### Built stewards
 
 A superuser can define a steward in the dashboard — from an empty form, as a copy of a
-shipped steward, or from a draft Ask kenny proposed
+shipped steward, or from a draft Ask vesta proposed
 ([ADR-0074](adr/0074-stewards-as-data.md)). A built steward runs through the same runner and
 gate as a shipped one, under every rule above; it only **chooses among and narrows** what the
 server provides, never adds to it.
 
 - **What it may be.** Its id is `custom_` followed by 2 to 33 lowercase letters, digits or
   `_`, so it never collides with a shipped steward. It names tools from the builder catalog
-  only: never `shell_exec`, `powershell_exec` or `agent_update`, Ask kenny's steward tools,
+  only: never `shell_exec`, `powershell_exec` or `agent_update`, Ask vesta's steward tools,
   a ticket tool, a fleet-wide tool (`list_agents`, `fleet_overview`, `select_agent`) or a
   tool only a shipped steward uses (the rule tools of `config_hygiene`); a tool that reads
   private data (a screenshot, a file, web history) only with `sensitive_ok`. Every change
@@ -1142,7 +1142,7 @@ must come from the dashboard's own origin as JSON (see [Stewards](#stewards)).
   the stewards whose `command` trigger is on, that are not `off` and take this target, each
   with `steward_id`, `title`, `summary`, `mode`, `preview_allowed` and `run_allowed`.
 - `POST /api/chat/steward-run-result` *(operator+, JSON from the dashboard itself)* with
-  `{"session_id", "run_id"}` records a finished run in that Ask kenny conversation. The run
+  `{"session_id", "run_id"}` records a finished run in that Ask vesta conversation. The run
   must be finished (`409` otherwise) and started by the caller (`403` otherwise), and the
   conversation must be able to take a message (`409 session_busy` while it waits on a
   confirmation or while a turn is running). The server adds one fixed-template note built
@@ -1165,7 +1165,7 @@ given ahead, for a machine that is rarely there
 ([ADR-0075](adr/0075-ticket-callbacks-a-command-given-ahead.md)):
 
 - Only an **alert ticket about health sections of its own machine** can take one: the
-  alert engine's verdict on those sections is how kenny knows whether it was fixed. A
+  alert engine's verdict on those sections is how vesta knows whether it was fixed. A
   ticket a person wrote cannot.
 - **Arming** checks what a command run checks that does not need the machine present:
   a superuser signed in to the dashboard, the steward in `act` with its `command` trigger
@@ -1179,7 +1179,7 @@ given ahead, for a machine that is rarely there
   use, the daily command limit, stewards switched off), spend nothing and wait for the
   next push. A refusal that waiting cannot lift — the steward left `act`, its effective
   hash moved, its command trigger went off — ends it.
-- **Fixed means healthy, not "the model says so".** After a run kenny collects telemetry
+- **Fixed means healthy, not "the model says so".** After a run vesta collects telemetry
   from the machine and re-evaluates it as alerting does; the ticket is resolved when its
   sections read healthy on telemetry received after the run (if the machine left first,
   its next push decides). Otherwise the attempt failed, and the next push tries again.
@@ -1202,19 +1202,19 @@ given ahead, for a machine that is rarely there
 - `DELETE /api/tickets/{tid}/callback` *(superuser)* — withdraws the live callback; a run
   already started keeps running. `404 none_armed` when there is none.
 
-**From Ask kenny.** The card Ask kenny shows for a proposed run reads
+**From Ask vesta.** The card Ask vesta shows for a proposed run reads
 `GET /api/stewards/{steward_id}/command` and offers **Preview** and **Run now**. Run now is
 enabled only where `run.allowed` is true and sends `{"mode": "act", "host_id"?,
 "effective_hash"}` with the hash that view returned; otherwise it is disabled and shows
 `run.reason`. The copilot's reason for proposing the run is shown quoted, labelled
-"Kenny suggests", and as text only; a run picked from the quick actions shows none. The card lists each change-tier tool the run could use, with the values it may
+"Vesta suggests", and as text only; a run picked from the quick actions shows none. The card lists each change-tier tool the run could use, with the values it may
 take and its authorization (`remaining_today` and expiry, or "needs a standing
 authorization"). A `403` reads as the consent sentence, `409 hash_stale` as "the steward
 changed" (the card reloads what it may do), anything else shows the server's reason. Once
 started, the card follows `GET /api/stewards/runs/{run_id}` every 3 seconds until the run
 finishes (or about 15 minutes), showing status, verdict, the number of actions and
 recommendations, and the bytes freed the run recorded, then records the result in the
-conversation once. On a host page an empty Ask kenny conversation lists the stewards
+conversation once. On a host page an empty Ask vesta conversation lists the stewards
 `GET /api/stewards/commands?host_id=` returns for that machine; choosing one adds the same
 card and starts nothing. The model only ever proposes; a person presses the button.
 
@@ -1228,7 +1228,7 @@ card and starts nothing. The model only ever proposes; a person presses the butt
 *(`#/admin/stewards`, one steward at `#/admin/stewards/{id}` — operator+ reads and may start a
 preview; changing a steward is a superuser's, signed in at the dashboard)*
 
-The view for the stewards kenny runs on its own
+The view for the stewards vesta runs on its own
 ([ADR-0071](adr/0071-stewards-purpose-bound-unattended-sessions.md)); the API it
 reads is described under [AI → Stewards](#stewards). A banner appears
 when the global switch (Admin → AI) is off: no steward starts, whatever its mode says.
@@ -1316,10 +1316,10 @@ the settings and a **No bot token** note in place of the rest.
 
 ### Backup
 
-kenny persists everything — telemetry, chat history, accounts, tokens, settings — in one
+vesta persists everything — telemetry, chat history, accounts, tokens, settings — in one
 SQLite file on the `/data` volume. Syncing that *live* file with an external tool (e.g.
 Syncthing) causes lock contention, because the sync tool watches and hashes a file the
-server is concurrently writing to. This section is kenny's own answer: it produces
+server is concurrently writing to. This section is vesta's own answer: it produces
 finished, static snapshot files that are safe to hand to any external sync/backup tool,
 and gives an operator a way to trigger, inspect, and restore them without touching the
 host filesystem by hand. See [ADR-0039](adr/0039-server-database-backup-and-restore.md)
@@ -1348,13 +1348,13 @@ for the full rationale.
 *(operator+ — one of the two sections an operator's Admin nav shows, alongside
 [Alarm rules](#alarm-rules))*
 
-kenny checks for newer agent releases (GitHub Releases) and a newer server image (GHCR,
+vesta checks for newer agent releases (GitHub Releases) and a newer server image (GHCR,
 read-only) on a schedule and shows both here — see
 [ADR-0040](adr/0040-scheduled-update-detection-and-operator-approved-rollout.md).
 Detection never applies anything by itself; every rollout is an explicit operator action.
 
 - **Server** — the running image ref, the latest known tag, and when a newer one exists: a
-  **digest-pinned** `docker pull …@sha256:… && docker compose up -d` for you to run. kenny
+  **digest-pinned** `docker pull …@sha256:… && docker compose up -d` for you to run. vesta
   cannot replace its own running container, so this stays a shown command rather than an
   automated pull.
 - **Agent rollout** — the latest known agent version and when it was checked, **auto-apply
@@ -1396,7 +1396,7 @@ can be active at the same time, since they target different agents. See
 
 A row below the rollout card sets the **campaign max age** (superuser only): an approved
 campaign auto-expires after this long even if not every agent reached the pinned version
-(default 14 days). How often kenny checks for updates, and which server image it polls, are set in
+(default 14 days). How often vesta checks for updates, and which server image it polls, are set in
 the environment.
 
 ### Web filter
@@ -1477,7 +1477,7 @@ See [Accounts & roles](#accounts-roles-the-user-menu) above.
   personal access tokens — a PAT is a separate credential (how Claude Desktop and other MCP
   clients reach `/mcp`), and revoking it is a deliberate, separate action from the PAT row
   above, not a side effect of ending sessions.
-- **Discord** — a modal showing your own Discord binding(s) (the raw account id only — kenny
+- **Discord** — a modal showing your own Discord binding(s) (the raw account id only — vesta
   never stores a display name) with an **unlink** button. Linking a Discord account is still
   not self-service: run `/link` in Discord and have an operator confirm the claim in
   **Admin → Discord** (see
@@ -1490,16 +1490,16 @@ editable account: Profile, PATs, and 2FA are all hidden for it.
 
 ---
 
-## Ask kenny
+## Ask vesta
 
 <figure markdown>
-  ![The Ask kenny overlay, with a confirm-gate](assets/screenshots/ask-kenny.png)
+  ![The Ask vesta overlay, with a confirm-gate](assets/screenshots/ask-kenny.png)
   <figcaption>Ask kenny: an assistant reply, an auto-run read-only tool, and the confirm-gate pausing a state-changing call until you approve.</figcaption>
 </figure>
 
 The **server-hosted Claude** chat, opened from anywhere with **⌘K** (Ctrl+K), the header
 button, or the mobile nav. No local client needed — ask in plain language and Claude
-picks and runs kenny's tools. It is a global overlay drawer, not a page: opening it does
+picks and runs vesta's tools. It is a global overlay drawer, not a page: opening it does
 not navigate away from wherever you were.
 
 - **Scope chip** — shows whether the chat is scoped to a **host** or the whole **fleet**.
@@ -1518,7 +1518,7 @@ not navigate away from wherever you were.
   overlay never reads as a decision. See
   [Tool reference](tools.md#three-tiers-and-who-enforces-what).
 - **Updating agents** — "update all online agents" is answered from the staged build:
-  kenny reads which PCs are behind it and asks to update each online one, naming the
+  vesta reads which PCs are behind it and asks to update each online one, naming the
   staged version in the confirm-gate card. It never asks you for a download URL or
   checksum; the server supplies both from the staged binary. Each PC is its own confirmed
   call, and the call is refused if the staged version changed after you saw the card. See
@@ -1530,16 +1530,16 @@ not navigate away from wherever you were.
   visibly the tool working rather than a decision still outstanding. The composer stays
   locked while a turn is in flight; **stop** ends the turn, and a call whose result never
   arrived says *no result* rather than claiming one.
-- **Draft ticket card** — ask kenny to make a ticket out of the conversation and it fills
+- **Draft ticket card** — ask vesta to make a ticket out of the conversation and it fills
   in the same fields the Inbox's [New ticket](#inbox) form uses, from what the
   conversation established. Nothing is filed until you press **OPEN TICKET**, and what is
   filed is what is in the fields — edit the title, the description or the PC first if
-  kenny got them wrong, or **DISCARD** it. The opened ticket links straight from the card,
-  and records separately which read-only checks had already run here. Kenny can propose a
+  vesta got them wrong, or **DISCARD** it. The opened ticket links straight from the card,
+  and records separately which read-only checks had already run here. Vesta can propose a
   ticket and look for one already open; it cannot move one — that happens on the
   [ticket itself](#ticket-detail). See
   [ITSM: where a ticket comes from](itsm.md#what-a-ticket-is-and-where-it-comes-from).
-- **Stewards** — kenny can read what the [stewards](#stewards) have done (recent runs, one run's verdict, changes and
+- **Stewards** — vesta can read what the [stewards](#stewards) have done (recent runs, one run's verdict, changes and
   proposals) and can propose a preview run of one. A proposal starts nothing: the chat
   stream carries a `steward_run_proposal` event (`{steward_id, host_id, reason}`), and a run
   exists only when a person starts it through `POST /api/stewards/{steward_id}/runs`.
@@ -1548,23 +1548,23 @@ not navigate away from wherever you were.
   PREVIEW**, and the card then links the new run to the steward's page under
   [Stewards](#stewards-view). These tools are not offered on a
   ticket's own chat.
-  Asked for a new steward, kenny can also **draft** one (`steward_draft_propose`:
+  Asked for a new steward, vesta can also **draft** one (`steward_draft_propose`:
   `{spec, reason}`, the data form of a [built steward](#stewards-view)). The draft is checked
-  by the rules a save applies; one they refuse goes back to kenny as field errors and no
+  by the rules a save applies; one they refuse goes back to vesta as field errors and no
   card appears. An accepted one is a `steward_draft` event (`{draft, reason, tool_classes, sensitive_tools}`, the canonical
   data form; live only, not replayed when a conversation is reopened) and a card showing the
   title, id, the tools by tier (those that read private data labelled so), the constraints, what
   starts it and the ceiling on that, the budget and timeouts, the parameters and
-  preconditions, the full prompt (collapsed, shown as text) and kenny's reason labelled as
+  preconditions, the full prompt (collapsed, shown as text) and vesta's reason labelled as
   its suggestion. **Open in editor** hands the draft to the stewards builder
   (`#/admin/stewards/new?draft=1`, the draft in `sessionStorage` under `kenny.stewardDraft`);
-  nothing is saved by the card or by kenny, only a superuser saving it in the editor makes
+  nothing is saved by the card or by vesta, only a superuser saving it in the editor makes
   it a steward, and it starts in shadow. The editor shows the draft's triggers as drafted but
   never carries over its `sensitive_ok`: the consent to read private data is ticked by the
   superuser there.
 - **Composer** — type and **send**; while a turn streams the button becomes **stop**.
   Suggestion chips ("Why is this PC flagged?", "Free up disk space", "Update all
-  packages") pre-fill the box. A section modal's **Fix via Ask kenny** button opens the
+  packages") pre-fill the box. A section modal's **Fix via Ask vesta** button opens the
   overlay pre-filled with a suggested prompt, already scoped to that host.
 
 On desktop the overlay slides in from the right over a backdrop; on mobile it takes the
@@ -1605,7 +1605,7 @@ repository, `GET /api/changelog` proxies the project's GitHub releases
 at the authenticated floor, so every role reaches them.
 
 The sidebar's **fleet line** carries the running server version —
-`v2.2.0 · 6 agents · all reporting` — and clicking it opens **About kenny**:
+`v2.2.0 · 6 agents · all reporting` — and clicking it opens **About vesta**:
 the **server version**, **protocol version**, **staged agent version**, and a link
 to the repository, plus a live **changelog** filtered from the project's GitHub
 Releases. The version dropdown starts on the release matching the running server
@@ -1644,7 +1644,7 @@ staged binary comes from is set in the environment (see
 ## Old bookmarks & redirects
 
 Every hash route from before the redesign still resolves — old links, browser bookmarks,
-and the "see the dashboard" links kenny has already posted into Discord all keep working:
+and the "see the dashboard" links vesta has already posted into Discord all keep working:
 
 | Old hash | Resolves to |
 |---|---|
@@ -1679,7 +1679,7 @@ and the "see the dashboard" links kenny has already posted into Discord all keep
   `#/inbox/{group}`, `#/inbox/ticket/{id}`, `#/log`, `#/admin/{section}`, `#/admin/stewards/{steward}`, `#/profile`. See
   [Old bookmarks & redirects](#old-bookmarks-redirects) above for what still works from
   before.
-- **Keyboard & motion** — Escape closes modals and the Ask kenny overlay; ⌘K/Ctrl+K opens
+- **Keyboard & motion** — Escape closes modals and the Ask vesta overlay; ⌘K/Ctrl+K opens
   it from anywhere; animations respect `prefers-reduced-motion`.
 
 ---

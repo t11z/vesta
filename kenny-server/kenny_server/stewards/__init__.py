@@ -1,1 +1,1 @@
-"""Stewards: purpose-bound sessions kenny starts on its own (ADR-0071)."""
+"""Stewards: purpose-bound sessions vesta starts on its own (ADR-0071)."""

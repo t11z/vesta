@@ -39,7 +39,7 @@ function renderSection(masterOn: boolean) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <AiSection rows={[row('KENNY_AI_ENABLED', 'AI features', masterOn), row('KENNY_AI_ASK_ENABLED', 'Ask kenny', true)]} />
+      <AiSection rows={[row('KENNY_AI_ENABLED', 'AI features', masterOn), row('KENNY_AI_ASK_ENABLED', 'Ask vesta', true)]} />
     </QueryClientProvider>,
   )
 }
@@ -70,7 +70,7 @@ describe('AiSection — the master switch', () => {
   it('is not listed a second time among the per-feature settings', () => {
     renderSection(true)
     expect(screen.getAllByText(/AI features/i)).toHaveLength(1)
-    expect(screen.getByText('Ask kenny')).toBeInTheDocument()
+    expect(screen.getByText('Ask vesta')).toBeInTheDocument()
   })
 })
 

@@ -3,7 +3,7 @@
 ``discord.py`` is an optional extra on purpose: a source install without it
 still runs, because the gateway reports itself unavailable and the Discord
 surface simply stays off. That degradation is a feature for a source install and
-a trap for the image — the container is kenny's deployment shape (ADR-0010), and
+a trap for the image — the container is vesta's deployment shape (ADR-0010), and
 an operator who configures a bot token there has no pip invocation to add the
 extra at. Shipping the image without it made the surface unreachable however it
 was configured, and the graceful degradation turned that into one log line

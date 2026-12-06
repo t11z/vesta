@@ -50,18 +50,18 @@ interface DirectoryResponse {
  *
  * What happened is shown twice over, and the difference is the point.
  * *Analysis* is the ticket read as a story: findings, what people said, what
- * kenny changed — each already a sentence, composed by the server
+ * vesta changed — each already a sentence, composed by the server
  * (`ticket_timeline.py`). *Audit* is the trail itself, every row with the
  * arguments a call ran with (ADR-0046). Neither is a permission boundary; the
  * server applies the same ownership check to both.
  *
- * Talking to kenny about the ticket happens in the Ask kenny drawer, which
+ * Talking to vesta about the ticket happens in the Ask vesta drawer, which
  * binds to this ticket while the page is open (`chatStore.openForTicket`) and
  * runs under the ticket's own gate (ADR-0050). The only composer here is the
  * note, because a note is a thing you write *onto* a ticket rather than a
  * conversation you have about it.
  *
- * Nothing on this page talks back to kenny — not the gate either. A ticket
+ * Nothing on this page talks back to vesta — not the gate either. A ticket
  * waiting on an approval says so, and the decision is made in the drawer,
  * beside the frozen call and in the conversation the gate interrupted. What
  * ADR-0059 requires of that decision is unchanged and is still met: it is made
@@ -236,7 +236,7 @@ export default function InboxTicket() {
           // reopen button below is the ordinary `resolved -> in_progress`
           // affordance — no special case needed to disagree with it.
           <span className={styles.autoChip} title="Resolved by an unprompted investigation">
-            RESOLVED BY KENNY
+            RESOLVED BY VESTA
           </span>
         )}
       </div>
@@ -324,7 +324,7 @@ export default function InboxTicket() {
         <div className={styles.gateWrap}>
           <div className={styles.waiting}>
             <span>
-              Kenny is waiting on a decision before it can go on: <code>{openApproval.tool}</code>
+              Vesta is waiting on a decision before it can go on: <code>{openApproval.tool}</code>
               {openApproval.agent_id ? ` on ${openApproval.agent_id}` : ''}.
             </span>
             <button
@@ -332,7 +332,7 @@ export default function InboxTicket() {
               className={styles.askButton}
               onClick={() => window.dispatchEvent(new CustomEvent(ASK_KENNY_OPEN_EVENT))}
             >
-              ANSWER IN ASK KENNY
+              ANSWER IN ASK VESTA
             </button>
           </div>
         </div>

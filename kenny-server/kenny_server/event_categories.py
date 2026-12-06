@@ -178,7 +178,7 @@ IMPACT_FALLBACK = "unknown"
 
 
 _SYSTEM_TEXT = (
-    "You are kenny's Windows event-log triage assistant. You are given a list of "
+    "You are vesta's Windows event-log triage assistant. You are given a list of "
     "Windows Event Log error/critical sources (a provider name, an event id, and a "
     "sample message). For EACH one, decide:\n\n"
     "1. \"category\" — exactly one of these fixed categories:\n"

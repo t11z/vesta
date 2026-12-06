@@ -20,7 +20,7 @@ export interface TicketDraftFormProps {
   /**
    * Show the title as its own field. The inbox's form does not: it asks one
    * question and derives a title from the answer. A drafted ticket does,
-   * because kenny wrote a title and the operator is reviewing it.
+   * because vesta wrote a title and the operator is reviewing it.
    */
   showTitle?: boolean
   disabled?: boolean
@@ -28,7 +28,7 @@ export interface TicketDraftFormProps {
 
 /**
  * The fields a new ticket is made of, shared by the inbox's NEW TICKET modal
- * and the draft card in the Ask kenny drawer.
+ * and the draft card in the Ask vesta drawer.
  *
  * Shared rather than copied because the two surfaces must ask the same
  * questions: a ticket drafted out of a conversation and one typed by hand are
@@ -97,12 +97,12 @@ export default function TicketDraftForm({
       )}
 
       <label className={styles.label} htmlFor={`${idPrefix}-description`}>
-        What should kenny do?
+        What should vesta do?
       </label>
       <textarea
         id={`${idPrefix}-description`}
         className={styles.textarea}
-        placeholder="Describe the problem or task — kenny plans the steps and asks before changing anything."
+        placeholder="Describe the problem or task — vesta plans the steps and asks before changing anything."
         value={value.description}
         disabled={disabled}
         onChange={(e) => set({ description: e.target.value })}

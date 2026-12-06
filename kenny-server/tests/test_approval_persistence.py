@@ -56,7 +56,7 @@ async def benches(tmp_path):
 
     made: list[Bench] = []
 
-    async def make(name: str = "kenny", **kw: Any) -> Bench:
+    async def make(name: str = "vesta", **kw: Any) -> Bench:
         bench = Bench(str(tmp_path / f"{name}.sqlite"))
         await bench.open(**kw)
         made.append(bench)

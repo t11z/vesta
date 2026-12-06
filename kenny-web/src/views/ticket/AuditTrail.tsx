@@ -17,9 +17,9 @@ export interface AuditTrailProps {
  * rows read as a story; this is the same rows read as evidence, which is why
  * nothing here is condensed, collapsed or dropped.
  *
- * Nothing is parsed, either. An audit view shows what is stored: kenny's
+ * Nothing is parsed, either. An audit view shows what is stored: vesta's
  * markdown stays as the asterisks it is, and a tool name beginning with `-`
- * is not a bullet. The three surfaces that must render kenny's prose as
+ * is not a bullet. The three surfaces that must render vesta's prose as
  * markdown are named in `src/test/markdownSamples.ts`, and this is not one of
  * them.
  *

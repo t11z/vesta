@@ -17,7 +17,7 @@ const DRAFT = {
 }
 
 describe('TicketDraftCard', () => {
-  it('opens the ticket with the operator’s edits, not the wording kenny proposed', async () => {
+  it('opens the ticket with the operator’s edits, not the wording vesta proposed', async () => {
     const onCreate = vi.fn(() => Promise.resolve())
     render(
       <TicketDraftCard
@@ -31,7 +31,7 @@ describe('TicketDraftCard', () => {
     fireEvent.change(screen.getByLabelText('Title'), {
       target: { value: 'Update service disabled on pc-kid' },
     })
-    fireEvent.change(screen.getByLabelText('What should kenny do?'), {
+    fireEvent.change(screen.getByLabelText('What should vesta do?'), {
       target: { value: 'wuauserv is set to Disabled. Re-enable it and re-run updates.' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'OPEN TICKET' }))

@@ -72,10 +72,10 @@ describe('Shell', () => {
   it('opens the About dialog from the fleet line', async () => {
     mockApi()
     renderShell()
-    const trigger = await screen.findByRole('button', { name: /About kenny/ })
+    const trigger = await screen.findByRole('button', { name: /About vesta/ })
     fireEvent.click(trigger)
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
-    expect(screen.getByText('ABOUT KENNY')).toBeInTheDocument()
+    expect(screen.getByText('ABOUT VESTA')).toBeInTheDocument()
   })
 
   /**
@@ -85,7 +85,7 @@ describe('Shell', () => {
   it('drops the version segment when /api/about fails, and stays clickable', async () => {
     mockApi({ '/api/about': new Error('nope') })
     renderShell()
-    const trigger = await screen.findByRole('button', { name: 'About kenny' })
+    const trigger = await screen.findByRole('button', { name: 'About vesta' })
     await waitFor(() => expect(trigger).toHaveTextContent('2 agents · all reporting'))
     expect(trigger.textContent).not.toContain('undefined')
     expect(trigger.textContent).not.toMatch(/^v/)
@@ -182,56 +182,56 @@ describe('Shell — the account theme', () => {
 })
 
 /**
- * Ask kenny is offered only where it can answer: an operator or above (the chat
+ * Ask vesta is offered only where it can answer: an operator or above (the chat
  * routes floor there) with the feature switched on and a key set (ADR-0066).
  * Anything else would be a button whose every turn answers 503.
  */
-describe('Shell — Ask kenny follows the AI switch', () => {
+describe('Shell — Ask vesta follows the AI switch', () => {
   const ON = { configured: true, source: 'db', features: { ask: true } }
   const OFF = { configured: true, source: 'db', features: { ask: false } }
 
-  it('offers Ask kenny when the feature is on', async () => {
+  it('offers Ask vesta when the feature is on', async () => {
     mockApi({ '/api/ai/status': ON })
     renderShell()
-    expect(await screen.findByRole('button', { name: /ASK KENNY/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /ASK VESTA/ })).toBeInTheDocument()
   })
 
   it('hides the button and the shortcut when the feature is off', async () => {
     mockApi({ '/api/ai/status': OFF })
     renderShell()
     await waitFor(() => expect(apiGetMock).toHaveBeenCalledWith('/api/ai/status'))
-    expect(screen.queryByRole('button', { name: /ASK KENNY/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /ASK VESTA/ })).not.toBeInTheDocument()
     fireEvent.keyDown(window, { key: 'k', metaKey: true })
-    expect(screen.queryByText('ASK KENNY')).not.toBeInTheDocument()
+    expect(screen.queryByText('ASK VESTA')).not.toBeInTheDocument()
   })
 
   it('never offers it to a scoped user, whose every chat call would 403', async () => {
     mockApi({ '/api/me': { ...ME, role: 'user' }, '/api/ai/status': ON })
     renderShell()
     await waitFor(() => expect(apiGetMock).toHaveBeenCalledWith('/api/ai/status'))
-    expect(screen.queryByRole('button', { name: /ASK KENNY/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /ASK VESTA/ })).not.toBeInTheDocument()
   })
 })
 
 /**
  * On a ticket the drawer is that ticket's assistant, never the fleet copilot
  * (AskKennyDrawer), so the button there follows the ticket assistant's switch.
- * Gating it on Ask kenny instead left an open approval unanswerable whenever Ask
- * kenny was off, and offered a dead drawer whenever the assistant was.
+ * Gating it on Ask vesta instead left an open approval unanswerable whenever Ask
+ * vesta was off, and offered a dead drawer whenever the assistant was.
  */
-describe('Shell — on a ticket, Ask kenny follows the ticket assistant', () => {
+describe('Shell — on a ticket, Ask vesta follows the ticket assistant', () => {
   const TICKET = '/inbox/ticket/t-1'
 
   it('offers the drawer when only the ticket assistant is on', async () => {
     mockApi({ '/api/ai/status': { enabled: true, configured: true, source: 'db', features: { ask: false, ticket_assistant: true } } })
     renderShell(TICKET)
-    expect(await screen.findByRole('button', { name: /ASK KENNY/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /ASK VESTA/ })).toBeInTheDocument()
   })
 
-  it('hides it when the ticket assistant is off, whatever Ask kenny says', async () => {
+  it('hides it when the ticket assistant is off, whatever Ask vesta says', async () => {
     mockApi({ '/api/ai/status': { enabled: true, configured: true, source: 'db', features: { ask: true, ticket_assistant: false } } })
     renderShell(TICKET)
     await waitFor(() => expect(apiGetMock).toHaveBeenCalledWith('/api/ai/status'))
-    expect(screen.queryByRole('button', { name: /ASK KENNY/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /ASK VESTA/ })).not.toBeInTheDocument()
   })
 })

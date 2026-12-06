@@ -1,6 +1,6 @@
 """The declarative shape of one steward (ADR-0071).
 
-A steward is a purpose-bound session kenny starts on its own: a prompt, the
+A steward is a purpose-bound session vesta starts on its own: a prompt, the
 tools it is handed, what starts it, and what bounds it. This module says what a
 well-formed steward *is*; it decides nothing about whether one may act. That is
 the gate's job (``stewards.policy``), for the same reason the tier belongs to the

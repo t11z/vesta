@@ -107,7 +107,7 @@ export default function DiscordSection({ rows }: DiscordSectionProps) {
         {status.data.startup_error && <div className={shared.errorBox} style={{ marginTop: 8 }}>{status.data.startup_error}</div>}
         {status.data.missing_message_content && (
           <div className={shared.warnBox} style={{ marginTop: 8 }}>
-            The Message Content privileged intent is disabled — kenny cannot read requests sent as plain mentions.
+            The Message Content privileged intent is disabled — vesta cannot read requests sent as plain mentions.
           </div>
         )}
       </div>
@@ -207,7 +207,7 @@ export default function DiscordSection({ rows }: DiscordSectionProps) {
           onChange={(e) => setManualDiscordId(e.target.value)}
         />
         <select className={shared.input} style={{ width: 160 }} value={manualUserId} onChange={(e) => setManualUserId(e.target.value)}>
-          <option value="">kenny account…</option>
+          <option value="">vesta account…</option>
           {users.data?.users.map((u) => (
             <option key={u.id} value={u.id}>
               {u.username}

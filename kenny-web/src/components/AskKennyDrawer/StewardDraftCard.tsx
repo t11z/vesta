@@ -33,7 +33,7 @@ function startText(trigger: StewardDraft['trigger']): string {
 }
 
 /**
- * A steward kenny drafted, as a card to read and, if it looks right, take to the editor.
+ * A steward vesta drafted, as a card to read and, if it looks right, take to the editor.
  *
  * Nothing is saved when this renders or when its button is pressed (ADR-0074: the
  * model drafts, never saves). **Open in editor** stores the draft in `sessionStorage`
@@ -142,7 +142,7 @@ export default function StewardDraftCard({ draft, reason, toolClasses, sensitive
         <dd>{draft.preconditions.length > 0 ? draft.preconditions.join(', ') : 'none'}</dd>
         {reason && (
           <>
-            <dt>KENNY SUGGESTS</dt>
+            <dt>VESTA SUGGESTS</dt>
             <dd>
               <q className={own.suggested}>{reason}</q>
             </dd>
@@ -154,7 +154,7 @@ export default function StewardDraftCard({ draft, reason, toolClasses, sensitive
         <pre className={draftStyles.promptText}>{draft.prompt}</pre>
       </details>
       <p className={own.note}>
-        Kenny wrote this draft. Read the prompt and the limits above before saving: a saved steward starts in shadow
+        Vesta wrote this draft. Read the prompt and the limits above before saving: a saved steward starts in shadow
         mode, and nothing in the draft runs until a superuser saves it and it is started.
       </p>
       {error && (

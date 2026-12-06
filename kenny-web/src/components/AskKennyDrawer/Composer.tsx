@@ -54,13 +54,13 @@ export default function Composer({
           className={styles.input}
           rows={1}
           placeholder={
-            unavailable ?? (gateLocked ? 'Waiting on the confirmation above…' : 'Ask kenny…')
+            unavailable ?? (gateLocked ? 'Waiting on the confirmation above…' : 'Ask vesta…')
           }
           value={value}
           disabled={locked}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={onKeyDown}
-          aria-label="Message kenny"
+          aria-label="Message vesta"
         />
         {streaming ? (
           <button type="button" className={styles.stop} onClick={onStop}>
@@ -79,7 +79,7 @@ export default function Composer({
         )}
       </div>
       {offerDiscordMirror && !locked && (
-        // Off by default, deliberately: kenny's answer is on the ticket
+        // Off by default, deliberately: vesta's answer is on the ticket
         // either way, and putting it in the family's thread is a separate
         // choice made per answer.
         <label className={styles.mirror}>

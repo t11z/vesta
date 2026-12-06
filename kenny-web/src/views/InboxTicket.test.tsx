@@ -76,7 +76,7 @@ function renderTicket() {
 beforeEach(() => apiGetMock.mockReset())
 
 /**
- * A pending decision is answered in the Ask kenny drawer, which the shell offers
+ * A pending decision is answered in the Ask vesta drawer, which the shell offers
  * on a ticket only while the ticket assistant is on. The pointer to it follows
  * the same switch, so it never points at a drawer that is not there.
  */
@@ -84,7 +84,7 @@ describe('InboxTicket — the pending decision follows the ticket assistant', ()
   it('points to the drawer while the assistant is on', async () => {
     mockApi(true)
     renderTicket()
-    expect(await screen.findByRole('button', { name: 'ANSWER IN ASK KENNY' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'ANSWER IN ASK VESTA' })).toBeInTheDocument()
   })
 
   it('shows nothing of it while the assistant is off', async () => {
@@ -93,7 +93,7 @@ describe('InboxTicket — the pending decision follows the ticket assistant', ()
     await screen.findByText(/Ticket #7/)
     await waitFor(() => expect(apiGetMock).toHaveBeenCalledWith('/api/ai/status'))
     await waitFor(() => expect(apiGetMock).toHaveBeenCalledWith('/api/approvals?ticket_id=t-1'))
-    expect(screen.queryByRole('button', { name: 'ANSWER IN ASK KENNY' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'ANSWER IN ASK VESTA' })).not.toBeInTheDocument()
     expect(screen.queryByText(/waiting on a decision/)).not.toBeInTheDocument()
   })
 })

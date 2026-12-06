@@ -61,7 +61,7 @@ export default function Shell() {
   const online = fleet.data ? fleet.data.agents.filter((a) => a.online).length : null
 
   const role = me.data?.role ?? null
-  // Ask kenny needs an operator (the chat routes floor there) and the feature
+  // Ask vesta needs an operator (the chat routes floor there) and the feature
   // switched on with a key set (ADR-0066); otherwise neither button nor ⌘K.
   // On a ticket the drawer is that ticket's assistant, never the fleet copilot,
   // so there it follows the ticket assistant's switch instead.
@@ -108,10 +108,10 @@ export default function Shell() {
   }, [aboutOpen, canAsk])
 
   /**
-   * "Fix via Ask kenny" on a host's section modal starts a real chat turn through
+   * "Fix via Ask vesta" on a host's section modal starts a real chat turn through
    * the chat store, but the drawer's visible state lives here. Without this the
    * turn would run unseen until the operator happened to open the drawer — the
-   * one case where kenny appears to have done nothing while actually working.
+   * one case where vesta appears to have done nothing while actually working.
    */
   useEffect(() => {
     function onOpenRequest() {
@@ -127,7 +127,7 @@ export default function Shell() {
         <div className={styles.logoRow}>
           <Monogram variant="full" width={30} height={29} color="var(--kc-inv-accent)" animated />
           <div>
-            <div className={styles.wordmark}>KENNY</div>
+            <div className={styles.wordmark}>VESTA</div>
             <div className={styles.tagline}>FLEET CONSOLE</div>
           </div>
         </div>
@@ -184,8 +184,8 @@ export default function Shell() {
             className={styles.versionLine}
             onClick={() => setAboutOpen(true)}
             aria-haspopup="dialog"
-            title="About kenny"
-            aria-label={about.data ? `About kenny — server version ${about.data.server_version}` : 'About kenny'}
+            title="About vesta"
+            aria-label={about.data ? `About vesta — server version ${about.data.server_version}` : 'About vesta'}
           >
             {about.data ? `v${about.data.server_version} · ` : ''}
             {fleetTotal !== null && online !== null
@@ -234,7 +234,7 @@ export default function Shell() {
             {canAsk && (
               <button type="button" onClick={() => setChatOpen((v) => !v)} className={`${styles.askButton} kc-btn`}>
                 <Terminal width={14} height={14} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-                <span className="kc-askword">ASK KENNY</span>
+                <span className="kc-askword">ASK VESTA</span>
                 <span className={styles.askHint}>⌘K</span>
               </button>
             )}
@@ -255,7 +255,7 @@ export default function Shell() {
           <div className={`${styles.chatPanel} kc-chat`}>
             <div className={styles.chatHeader}>
               <Terminal width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} color="var(--kc-inv-accent)" aria-hidden="true" />
-              <span className={styles.chatTitle}>ASK KENNY</span>
+              <span className={styles.chatTitle}>ASK VESTA</span>
               <button type="button" onClick={() => setChatOpen(false)} className={`${styles.chatClose} kc-btn`}>
                 <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
               </button>

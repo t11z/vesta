@@ -1,6 +1,6 @@
 """Runtime settings: a declarative catalog + a DB-over-env-over-default resolver.
 
-kenny was historically configured entirely through ``KENNY_*`` environment
+vesta was historically configured entirely through ``KENNY_*`` environment
 variables read via scattered ``os.environ.get`` calls. This module introduces a
 single, structured layer so the operator can change the runtime-safe knobs from
 the web dashboard without editing the environment and restarting.
@@ -272,7 +272,7 @@ _SPECS: list[SettingSpec] = [
                "authentication and routing: 'Name: Value' entries separated by "
                "';'. Not included in backups — set them again after a restore."),
     _spec("KENNY_AI_ASK_ENABLED", "AI", "bool", "1",
-          "Ask kenny", lifecycle="live",
+          "Ask vesta", lifecycle="live",
           help="The fleet copilot chat (header button and ⌘K)."),
     _spec("KENNY_AI_RECOMMEND_ENABLED", "AI", "bool", "1",
           "Recommendations", lifecycle="live",
@@ -293,11 +293,11 @@ _SPECS: list[SettingSpec] = [
                "crash markers alone."),
     _spec("KENNY_AI_TICKET_ASSISTANT_ENABLED", "AI", "bool", "1",
           "Ticket assistant", lifecycle="live",
-          help="kenny answering in a ticket's chat, on the dashboard and in Discord. "
+          help="vesta answering in a ticket's chat, on the dashboard and in Discord. "
                "Off leaves tickets to operators."),
     _spec("KENNY_CHAT_MODEL", "AI", "str", "claude-sonnet-4-6",
           "Chat model", lifecycle="live",
-          help="Anthropic model id used by Ask kenny, the ticket assistant and "
+          help="Anthropic model id used by Ask vesta, the ticket assistant and "
                "triage."),
     _spec("KENNY_DISCORD_MODEL", "AI", "str", "",
           "Discord model", lifecycle="live",
@@ -309,7 +309,7 @@ _SPECS: list[SettingSpec] = [
                "classification. Behind a gateway, the id the gateway expects."),
     _spec("KENNY_TRIAGE_ENABLED", "AI", "bool", "1",
           "Investigate new tickets automatically", lifecycle="live",
-          help="On a new ticket, kenny runs one read-only investigation on the "
+          help="On a new ticket, vesta runs one read-only investigation on the "
                "host and writes what it found into the ticket, before anyone is "
                "asked to look. Off means tickets arrive uninvestigated, as they "
                "did before."),
@@ -329,7 +329,7 @@ _SPECS: list[SettingSpec] = [
     # every run, before any model call.
     _spec("KENNY_STEWARDS_ENABLED", "AI", "bool", "1",
           "Stewards", lifecycle="live",
-          help="Global switch for the stewards kenny runs on its own, triage "
+          help="Global switch for the stewards vesta runs on its own, triage "
                "included. Off means no steward starts, whatever its own mode says; "
                "each steward keeps its mode for when this is on again."),
     _spec("KENNY_STEWARDS_MAX_CONCURRENT", "AI", "int", "2",
@@ -356,9 +356,9 @@ _SPECS: list[SettingSpec] = [
                "preview or command, runs at a time."),
     _spec("KENNY_STEWARDS_SCHEDULE_INTERVAL_SECS", "AI", "int", "300",
           "Scheduled stewards check (s)", lifecycle="live", min=60,
-          help="How often kenny checks whether a scheduled steward is due. The "
+          help="How often vesta checks whether a scheduled steward is due. The "
                "steward's own maintenance window decides whether it runs; this is "
-               "only how finely kenny looks."),
+               "only how finely vesta looks."),
     _spec("KENNY_DISCORD_MAX_TURNS_PER_TICKET", "AI", "int", "40",
           "Assistant turns per ticket", lifecycle="live", min=1,
           help="Hard cap on the turns the ticket assistant takes on one ticket, "
@@ -392,7 +392,7 @@ _SPECS: list[SettingSpec] = [
           "Give up on an untouched ticket after (s)", lifecycle="live", min=0,
           help="A new or in-progress ticket that neither an operator nor its "
                "requester has touched for this long is cancelled by the "
-               "sweeper. Machine activity does not count, so a ticket kenny is "
+               "sweeper. Machine activity does not count, so a ticket vesta is "
                "working on its own still ages out. Never applies to a ticket "
                "waiting on an approval gate — that has its own timeout. "
                "0 disables it."),
@@ -409,7 +409,7 @@ _SPECS: list[SettingSpec] = [
                "token and at least one allowed guild."),
     _spec("KENNY_DISCORD_GUILD_IDS", "Discord", "str", "",
           "Allowed guild IDs", lifecycle="live",
-          help="Comma-separated Discord server (guild) snowflakes kenny reacts "
+          help="Comma-separated Discord server (guild) snowflakes vesta reacts "
                "in, checked on every event. EMPTY MEANS DENY EVERYWHERE — there "
                "is no allow-all mode."),
     _spec("KENNY_DISCORD_SUPPORT_CHANNEL_ID", "Discord", "str", "",

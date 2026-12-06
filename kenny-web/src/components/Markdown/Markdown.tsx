@@ -4,8 +4,8 @@ import remarkGfm from 'remark-gfm'
 import styles from './Markdown.module.css'
 
 /**
- * The one renderer for kenny's own prose, on every surface that shows it: the
- * ticket timeline, the ticket's live stream, and the Ask kenny drawer. They
+ * The one renderer for vesta's own prose, on every surface that shows it: the
+ * ticket timeline, the ticket's live stream, and the Ask vesta drawer. They
  * render the same text, so they render it the same way.
  *
  * What the subset is matters beyond this file: the two conversational system

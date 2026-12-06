@@ -1,9 +1,9 @@
-# kenny
+# vesta
 
 **Self-hosted remote administration _and fleet monitoring_ for Windows and Linux, driven by
 Claude (MCP) and a web dashboard.**
 
-kenny administers a small fleet of Windows and Linux machines from one place: pushed telemetry
+vesta administers a small fleet of Windows and Linux machines from one place: pushed telemetry
 with server-side health rules and alerting, capability tools that act on a host, account
 governance, a web filter and screen time, and a ticket queue the people who use those machines
 can open themselves. Operate it through Claude over MCP, through the built-in chat, or by hand
@@ -68,9 +68,9 @@ flowchart LR
 
 ## Contributing
 
-kenny is open source under **[AGPL-3.0-only](https://github.com/nullthrone/kenny/blob/main/LICENSE)**.
-See **[CONTRIBUTING](https://github.com/nullthrone/kenny/blob/main/CONTRIBUTING.md)**,
-the **[Code of Conduct](https://github.com/nullthrone/kenny/blob/main/CODE_OF_CONDUCT.md)**, and the
-**[Security policy](https://github.com/nullthrone/kenny/blob/main/SECURITY.md)** (report
+vesta is open source under **[AGPL-3.0-only](https://github.com/t11z/vesta/blob/main/LICENSE)**.
+See **[CONTRIBUTING](https://github.com/t11z/vesta/blob/main/CONTRIBUTING.md)**,
+the **[Code of Conduct](https://github.com/t11z/vesta/blob/main/CODE_OF_CONDUCT.md)**, and the
+**[Security policy](https://github.com/t11z/vesta/blob/main/SECURITY.md)** (report
 vulnerabilities privately). Questions and ideas go to
-**[Discussions](https://github.com/nullthrone/kenny/discussions)**.
+**[Discussions](https://github.com/t11z/vesta/discussions)**.

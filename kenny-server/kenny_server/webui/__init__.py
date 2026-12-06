@@ -978,8 +978,8 @@ def build_api_routes(
         from ..notify import Notification
 
         note = Notification(
-            title="kenny test notification",
-            body="This is a test message from the kenny dashboard. "
+            title="vesta test notification",
+            body="This is a test message from the vesta dashboard. "
             "If you can read it, this channel works.",
             priority="low",
             tags=["test"],

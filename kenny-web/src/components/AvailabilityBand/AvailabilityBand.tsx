@@ -132,15 +132,15 @@ export default function AvailabilityBand({
           <span className={styles.pctCaption}>online</span>
         </div>
         <ul className={styles.legend} aria-label="Legend">
-          <li title="The host's agent was connected to kenny">
+          <li title="The host's agent was connected to vesta">
             <span className={styles.swatch} style={{ background: availabilityColor('online') }} />
             online
           </li>
-          <li title="kenny was running, the host was not connected">
+          <li title="vesta was running, the host was not connected">
             <span className={styles.swatch} style={{ background: availabilityColor('offline') }} />
             offline
           </li>
-          <li title="kenny itself was down, or the host was not enrolled yet">
+          <li title="vesta itself was down, or the host was not enrolled yet">
             <span className={styles.swatch} style={{ background: availabilityColor('unknown') }} />
             unknown
           </li>

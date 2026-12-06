@@ -1,4 +1,4 @@
-# kenny — Setup & Operations
+# vesta — Setup & Operations
 
 How to host **kenny-server**, configure it, build and distribute **kenny-agent**, and cut releases.
 For day-to-day operator use, see [`user-guide.md`](user-guide.md).
@@ -27,7 +27,7 @@ flowchart TB
 
 - A host with Docker + Docker Compose (server), reachable by the agents over TLS.
 - A DNS name + TLS for production (the bundled Caddy profile can obtain certs automatically).
-- For the AI features (Ask kenny, recommendations, forecast prose, event classification, the ticket assistant, triage): an Anthropic API key — in the environment as `ANTHROPIC_API_KEY`, or set later in Admin → AI — or an [AI gateway](#ai-gateway) that holds one.
+- For the AI features (Ask vesta, recommendations, forecast prose, event classification, the ticket assistant, triage): an Anthropic API key — in the environment as `ANTHROPIC_API_KEY`, or set later in Admin → AI — or an [AI gateway](#ai-gateway) that holds one.
 - To build the agent / cut releases: a GitHub repo with Actions (the workflow targets `windows-latest`).
 
 ## Quick start (Docker Compose)
@@ -44,9 +44,9 @@ The server is now on `http://localhost:8000` (data persists on the `kenny-data` 
 and complete **first-run setup**: the first account you create becomes the **superuser**
 (ADR-0033). From there a superuser manages accounts under **Admin → Users**
 (roles `superuser` / `operator` / `user`, per-user host scope, and personal access tokens).
-Claude Desktop connects to `/mcp` through kenny's built-in **OAuth 2.1** flow
+Claude Desktop connects to `/mcp` through vesta's built-in **OAuth 2.1** flow
 ([ADR-0037](adr/0037-oauth2-authorization-server-for-mcp.md)): add a custom connector with the
-`https://<server>/mcp` URL, sign in with your kenny account, and approve once — no token to paste.
+`https://<server>/mcp` URL, sign in with your vesta account, and approve once — no token to paste.
 Scripts and other MCP clients can still send a per-user access token (`Authorization: Bearer <pat>`)
 instead. The `KENNY_OPERATOR_TOKEN(S)` below stay accepted as a back-compat superuser so existing
 installs upgrade with no manual steps. For TLS in front (port 443, `wss`), enable the Caddy profile:
@@ -80,18 +80,18 @@ interval at startup.
 | `KENNY_OAUTH_REFRESH_TTL_SECS` | server | `2592000` | Lifetime of a rotating OAuth refresh token (default 30 days); reuse of a rotated token revokes the whole grant. |
 | `KENNY_AGENT_TOKENS` | server | dev map | `id=token,id2=token2` — per-agent tokens (the token store is seeded from this). |
 | `ANTHROPIC_API_KEY` | server | — | Enables the AI features. Also settable in Admin → AI, where a saved key wins over this one; a key saved there is not included in backups. The master switch there (`KENNY_AI_ENABLED`, default `1`) turns every AI feature off at once. |
-| `KENNY_CHAT_MODEL` | server | `claude-sonnet-4-6` | Model for Ask kenny, the ticket assistant and triage. Also editable in Admin → AI. |
+| `KENNY_CHAT_MODEL` | server | `claude-sonnet-4-6` | Model for Ask vesta, the ticket assistant and triage. Also editable in Admin → AI. |
 | `KENNY_FAST_MODEL` | server | `claude-haiku-5-5` | Model for recommendations, forecast prose and reliability-event classification. Also editable in Admin → AI. |
 | `ANTHROPIC_BASE_URL` | server | — | Base URL of an [AI gateway](#ai-gateway); empty talks to the Anthropic API directly. Also editable in Admin → AI. |
 | `ANTHROPIC_CUSTOM_HEADERS` | server | — | Headers sent with every model call, for the [AI gateway](#ai-gateway): `Name: Value` entries separated by `;` or newlines. Also settable in Admin → AI; a value saved there is never shown back and not included in backups. |
 | `KENNY_TLS` | server | unset | Set `1` behind TLS so the login cookie gets the `Secure` flag. |
-| `KENNY_FORWARDED_ALLOW_IPS` | server | `127.0.0.1` | Upstream proxy address(es) allowed to set `X-Forwarded-For`, so the login rate-limiter sees the real client IP behind a reverse proxy (not the proxy's). Set to your proxy's address when fronting kenny with the Caddy TLS profile. |
+| `KENNY_FORWARDED_ALLOW_IPS` | server | `127.0.0.1` | Upstream proxy address(es) allowed to set `X-Forwarded-For`, so the login rate-limiter sees the real client IP behind a reverse proxy (not the proxy's). Set to your proxy's address when fronting vesta with the Caddy TLS profile. |
 | `KENNY_PUBLIC_URL` | server | `http://localhost:<port>` | External base URL; used to build installer/update links, the agent `--server` `wss://…/agent/ws`, and the **OAuth** issuer / discovery-metadata / resource URLs. Set it to your public `https://…` origin so Claude Desktop's OAuth flow advertises reachable endpoints. Its origin is also accepted as the dashboard's own for consent writes. |
 | `KENNY_AGENT_BINARY` | server | — | Path to the prebuilt `kenny-agent.exe` the server serves for **Windows** installer download + self-update. Overrides the GitHub auto-fetch when set. |
 | `KENNY_AGENT_BINARY_LINUX` | server | — | Path to the prebuilt **Linux** `x86_64` agent binary (static musl) the server serves for the Linux install script + self-update. Overrides the GitHub auto-fetch when set. |
 | `KENNY_AGENT_BINARY_LINUX_AARCH64` | server | — | As above for **Linux `aarch64`** (Raspberry Pi / ARM NAS). |
 | `KENNY_GITHUB_TOKEN` | server | — | Token for polling a **private** `kenny-server` package on GHCR (ADR-0040). The agent binary and the changelog are read from GitHub anonymously (ADR-0057) and ignore it. |
-| `KENNY_GITHUB_REPO` | server | `nullthrone/kenny` | Repo to fetch the agent binary release from. |
+| `KENNY_GITHUB_REPO` | server | `t11z/vesta` | Repo to fetch the agent binary release from. |
 | `KENNY_AGENT_BINARY_CACHE` | server | `<dir of KENNY_DB_PATH>/kenny-agent.exe` | Where the auto-fetched binary is cached (the `/data` volume in the container). |
 | `KENNY_AGENT_VERSION` | server | `0.2.0` | **Fallback** version label only — the GitHub release tag of the fetched binary leads (ADR-0015). Used when no tag is known (e.g. a manually-placed binary without a `.version` sidecar). |
 | `KENNY_HOST` / `KENNY_PORT` | server | `127.0.0.1` / `8000` | Bind address (container sets `0.0.0.0`). |
@@ -104,7 +104,7 @@ interval at startup.
 | `KENNY_COEXIST_PROCESSES` | agent | anti-cheat set | Comma-separated extra process names to treat as "a protected game is running", extending the built-in anti-cheat list (`EasyAntiCheat.exe`, `BEService*.exe`, …). Add game exes here, e.g. `ARC-Raiders.exe`. Matched case- and `.exe`-insensitively. |
 | `KENNY_COEXIST_POLL_SECS` | agent | `5` | How often the agent checks whether a watched process is running. |
 | `KENNY_COEXIST_TELEMETRY_INTERVAL_SECS` | agent | `3600` | Telemetry push interval while a protected game is running (never shorter than `KENNY_TELEMETRY_INTERVAL_SECS`). |
-| `KENNY_SERVER_VERSION` | server | `0.0.0-dev` | Version string shown on the sidebar's fleet line, in the **About kenny** dialog, and in `/api/about`. |
+| `KENNY_SERVER_VERSION` | server | `0.0.0-dev` | Version string shown on the sidebar's fleet line, in the **About vesta** dialog, and in `/api/about`. |
 | `KENNY_LOG_LEVEL` | server | `INFO` | Root log level. Server logs are also persisted to the event store (ADR-0017). Also editable in Admin → System, where a change applies immediately. |
 
 **Agent authentication & identity** (ADR-0022 mutual Ed25519 auth, ADR-0076 hybrid Ed25519 + ML-DSA-65, token rotation):
@@ -173,7 +173,7 @@ connected, install the optional dependency first: `pip install -e ".[discord]"`.
 |----------|---------|---------|
 | `KENNY_DISCORD_BOT_TOKEN` | — | Bot token of the Discord application. Unset keeps the whole Discord surface off. |
 | `KENNY_DISCORD_ENABLED` | `0` | Connect the bot at startup. Needs the token above and at least one allowed guild. |
-| `KENNY_DISCORD_GUILD_IDS` | — | Comma-separated guild (server) snowflakes kenny reacts in. **Empty means deny everywhere** — there is no allow-all mode. |
+| `KENNY_DISCORD_GUILD_IDS` | — | Comma-separated guild (server) snowflakes vesta reacts in. **Empty means deny everywhere** — there is no allow-all mode. |
 | `KENNY_DISCORD_SUPPORT_CHANNEL_ID` | — | Channel a mention has to be in to open a ticket; empty accepts a mention in any channel of an allowed guild. |
 | `KENNY_DISCORD_OPERATOR_CHANNEL_ID` | — | Where operator approval cards are posted; empty posts them into the ticket's own thread. |
 | `KENNY_DISCORD_PRIVATE_THREADS` | `1` | Open each ticket in a private thread with only the requester invited. |
@@ -189,15 +189,15 @@ connected, install the optional dependency first: `pip install -e ".[discord]"`.
 | `KENNY_TICKET_SWEEP_INTERVAL_SECS` | `300` | Ticket housekeeping loop interval (expires gates, nudges and escalates stalls, auto-closes, drops untouched tickets); `0` disables. Environment-only, read at startup. |
 | `KENNY_TICKET_SWEEP_INITIAL_DELAY` | `30` | Delay before the first sweep after startup. Environment-only. |
 | `KENNY_TICKET_RETENTION_DAYS` | `30` | How long a **closed** ticket keeps its raw working transcript. The ticket, its summary and its audit trail are never pruned. |
-| `KENNY_TRIAGE_ENABLED` | `1` | On a new ticket, run one read-only investigation on its PC and write the finding into the ticket before anyone is asked to look. Needs an Anthropic API key or an [AI gateway](#ai-gateway) (Admin → AI, or `ANTHROPIC_API_KEY` / `ANTHROPIC_BASE_URL`); without either it stays off whatever this says. See [Tickets → kenny looks first](itsm.md#kenny-looks-first-before-you-are-asked-to). |
+| `KENNY_TRIAGE_ENABLED` | `1` | On a new ticket, run one read-only investigation on its PC and write the finding into the ticket before anyone is asked to look. Needs an Anthropic API key or an [AI gateway](#ai-gateway) (Admin → AI, or `ANTHROPIC_API_KEY` / `ANTHROPIC_BASE_URL`); without either it stays off whatever this says. See [Tickets → vesta looks first](itsm.md#kenny-looks-first-before-you-are-asked-to). |
 | `KENNY_TRIAGE_RESOLVE` | `0` | Let an investigation set a ticket to `resolved` itself — only for an alert-opened ticket, only on a closing verdict, and only when a read-only check actually ran and succeeded. Off means every verdict is a recommendation. Switching it on (or resetting it) takes a superuser signed in to the dashboard, not an API token; switching it off takes any superuser. |
 | `KENNY_TRIAGE_MAX_ITERATIONS` | `8` | Model round-trips one investigation may take. Spending them all produces no verdict: the ticket stays open with what was found. |
-| `KENNY_STEWARDS_ENABLED` | `1` | Global switch for the [stewards](dashboard.md#stewards) kenny runs on its own, triage included. Off means no steward starts, whatever its own mode says. Switching it on (or resetting it) takes a superuser signed in to the dashboard, not an API token; switching it off takes any superuser. |
+| `KENNY_STEWARDS_ENABLED` | `1` | Global switch for the [stewards](dashboard.md#stewards) vesta runs on its own, triage included. Off means no steward starts, whatever its own mode says. Switching it on (or resetting it) takes a superuser signed in to the dashboard, not an API token; switching it off takes any superuser. |
 | `KENNY_STEWARDS_MAX_CONCURRENT` | `2` | How many steward runs may be in flight at once (minimum 1). A run over the limit is not started and is recorded as `skipped`. Triage is exempt: every new ticket is still investigated. |
 | `KENNY_STEWARDS_DAILY_TOKENS` | `0` | Tokens (input, output and cached prompt tokens alike) all steward runs together may spend in any 24 hours; `0` means no cap. Once reached, a run is not started and is recorded as `skipped`. |
 | `KENNY_STEWARDS_PREVIEWS_PER_DAY` | `20` | How many [preview runs](dashboard.md#stewards) of one steward may start in any 24 hours, whoever asks (minimum 1). A request over it is refused with `409` and leaves no run behind. One preview of a steward on a machine runs at a time. |
 | `KENNY_STEWARDS_COMMANDS_PER_DAY` | `10` | How many command runs of one steward — a run a superuser signed in to the dashboard starts now, in which the steward may act — may start in any 24 hours (minimum 1). A request over it is refused with `409`. One run of a steward on a machine that a person started, preview or command, runs at a time. |
-| `KENNY_STEWARDS_SCHEDULE_INTERVAL_SECS` | `300` | How often kenny checks whether a scheduled steward (package updates, posture review, rule hygiene) is due (minimum 60). The steward's own maintenance window decides whether it runs; this is only how finely kenny looks. |
+| `KENNY_STEWARDS_SCHEDULE_INTERVAL_SECS` | `300` | How often vesta checks whether a scheduled steward (package updates, posture review, rule hygiene) is due (minimum 60). The steward's own maintenance window decides whether it runs; this is only how finely vesta looks. |
 
 Every key in this table except the bot token and the two `KENNY_TICKET_SWEEP_*` keys
 (environment-only) is also editable in the dashboard's [Admin](dashboard.md#admin) page:
@@ -222,27 +222,27 @@ restart; the dashboard marks a stored change that waits for one as **RESTART PEN
 
 ## AI gateway
 
-kenny can send every model call through an AI gateway you run or subscribe to, instead of
+vesta can send every model call through an AI gateway you run or subscribe to, instead of
 straight to the Anthropic API — for central quotas, inline inspection of prompts and
-answers, and an audit trail outside kenny
+answers, and an audit trail outside vesta
 ([ADR-0068](adr/0068-llm-egress-through-an-operator-configured-gateway.md)). Everything is
 set in Admin → AI (or the environment) and applies to the next call, without a restart.
 
 **What the gateway must do.** Serve the Anthropic Messages API at `<base URL>/v1/messages`
 and pass it through intact: streaming (server-sent events), tool use, extended thinking,
 `output_config` (the effort setting) and `cache_control`. A gateway that rejects the effort
-setting still works: kenny drops it after the first refusal and the fast model thinks at its
-own default. A gateway that only speaks another API format does not work with kenny.
+setting still works: vesta drops it after the first refusal and the fast model thinks at its
+own default. A gateway that only speaks another API format does not work with vesta.
 Configure it to answer an upstream error — including overload during a stream — with the
-error status, not with `200`: kenny retries and reports on the status.
+error status, not with `200`: vesta retries and reports on the status.
 
-**What kenny needs from you.**
+**What vesta needs from you.**
 
 | Setting | What to put there |
 |---|---|
 | **AI gateway URL** (`ANTHROPIC_BASE_URL`) | The gateway's base URL, without `/v1/messages`, e.g. `https://gateway.example` or `https://gateway.example/tenant/kenny`. `https` is required, except to a host on the same machine or container network (`http://localhost:8080`, `http://gateway:8080`). |
-| **AI gateway headers** (`ANTHROPIC_CUSTOM_HEADERS`) | The headers the gateway authenticates and routes by, e.g. `X-Gateway-Key: …; X-Gateway-Route: kenny`. Never shown back and never in a backup — set them again after a restore. |
-| **Anthropic API key** | Empty if the gateway holds the provider key (kenny then sends a placeholder); otherwise the key, which kenny sends to the gateway. The Anthropic SDK decides the header: `X-Api-Key` (SDK 1.x) or `Authorization: Bearer` (SDK 2.x), so a gateway that reads the key must accept both. |
+| **AI gateway headers** (`ANTHROPIC_CUSTOM_HEADERS`) | The headers the gateway authenticates and routes by, e.g. `X-Gateway-Key: …; X-Gateway-Route: vesta`. Never shown back and never in a backup — set them again after a restore. |
+| **Anthropic API key** | Empty if the gateway holds the provider key (vesta then sends a placeholder); otherwise the key, which vesta sends to the gateway. The Anthropic SDK decides the header: `X-Api-Key` (SDK 1.x) or `Authorization: Bearer` (SDK 2.x), so a gateway that reads the key must accept both. |
 | **Chat model** / **Fast model** | The model ids the gateway expects, if it names models its own way. |
 
 Headers the HTTP client owns (`Host`, `Content-Length`, `Connection`, …), `X-Api-Key` and
@@ -255,7 +255,7 @@ gateway's host.
 
 **What the gateway sees.** Everything the model sees: telemetry facts, event-log samples,
 web-activity host names, ticket text and tool output. Choose a gateway you would trust with
-the model provider's role. kenny's approval gates do not depend on the model: a
+the model provider's role. vesta's approval gates do not depend on the model: a
 state-changing tool call still waits for an operator, whatever the gateway returns.
 
 ## Running from source (development)
@@ -328,13 +328,13 @@ the dashboard shows a banner with manual instructions instead. Operator-placed
 
 Best-effort does not mean quiet. Every attempt is recorded, including the one branch that decides not
 to fetch at all (an operator-placed binary taking precedence), and the outcome survives a restart.
-**About kenny** shows it on the *staged agent version* row and Fleet's banner repeats it, so a stale
+**About vesta** shows it on the *staged agent version* row and Fleet's banner repeats it, so a stale
 staged version always comes with the reason it stopped moving.
 
 Two failures are worth recognising by name. A **403** is either GitHub's rate limiter or a refusal;
 the dashboard says which, and for the limiter it names the reset time. Because reads are anonymous
 the limit is 60 requests per hour **per IP**, shared with anything else behind the same address —
-kenny's own draw is a fraction of that. A **404** means the repo is not public: auto-fetch cannot
+vesta's own draw is a fraction of that. A **404** means the repo is not public: auto-fetch cannot
 reach a private release repo at all, and that deployment needs `KENNY_AGENT_BINARY` placed by hand.
 
 ## Installing the agent on Windows
@@ -508,7 +508,7 @@ is wired but off by default:
 
 - **Data**: the SQLite telemetry store lives on the `kenny-data` volume (`/data`). Telemetry
   snapshots auto-prune after ~30 days.
-- **Backups**: kenny has a built-in backup manager ([ADR-0039](adr/0039-server-database-backup-and-restore.md),
+- **Backups**: vesta has a built-in backup manager ([ADR-0039](adr/0039-server-database-backup-and-restore.md),
   dashboard **Admin → Backup** section, superuser only) — do **not** point an external
   sync/backup tool at `kenny.sqlite` directly; syncing the *live* WAL file causes lock
   contention. Instead, on a schedule (`KENNY_BACKUP_INTERVAL_SECS`, default 6 h) or on
@@ -525,9 +525,26 @@ is wired but off by default:
   **Admin → Updates** section to roll a pinned version out to every agent, on both
   Windows and Linux (ADR-0034, ADR-0040).
 
+### Moving an installation from kenny-server to vesta-server
+
+The server image is `ghcr.io/t11z/vesta-server` (ADR-0077). An installation that still runs
+`ghcr.io/nullthrone/kenny-server` keeps working and keeps handing out new agents, but it never
+reports a newer server version, because nothing is published to the old package any more. To
+move it:
+
+1. In `compose.yaml` (or wherever the image is set), change `image:` to
+   `ghcr.io/t11z/vesta-server:<tag>`.
+2. Remove `KENNY_SERVER_IMAGE_REF` and `KENNY_GITHUB_REPO` from the environment if they name the
+   old location (`ghcr.io/nullthrone/kenny-server`, `nullthrone/kenny`); the defaults point at
+   the new one.
+3. `docker compose pull && docker compose up -d`.
+
+Nothing else changes: the `kenny-data` volume, `KENNY_*` variables, enrolled agents and their
+keys carry over as they are. Agents need no step of their own.
+
 ### Scheduled updates (ADR-0040)
 
-kenny checks for newer agent releases (GitHub Releases) and a newer server image (GHCR tags,
+vesta checks for newer agent releases (GitHub Releases) and a newer server image (GHCR tags,
 read-only) on a schedule, and surfaces both from the dashboard's **Admin → Updates** section
 (operator role or higher). Detection never applies anything by itself:
 
@@ -558,7 +575,7 @@ read-only) on a schedule, and surfaces both from the dashboard's **Admin → Upd
 
 - Dependabot (`.github/dependabot.yml`) opens weekly update PRs for pip, cargo, GitHub Actions, and
   the Docker base image.
-- Run `/security-review` to audit kenny's weak points and file deduplicated GitHub issues.
+- Run `/security-review` to audit vesta's weak points and file deduplicated GitHub issues.
 
 ## CI
 

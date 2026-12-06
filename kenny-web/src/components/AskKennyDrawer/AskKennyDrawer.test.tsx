@@ -28,7 +28,7 @@ const { chatStore } = await import('../../chat/chatStore')
 const { default: AskKennyDrawer } = await import('./AskKennyDrawer')
 
 function sendMessage(text: string) {
-  fireEvent.change(screen.getByLabelText('Message kenny'), { target: { value: text } })
+  fireEvent.change(screen.getByLabelText('Message vesta'), { target: { value: text } })
   fireEvent.click(screen.getByLabelText('Send'))
 }
 
@@ -48,7 +48,7 @@ describe('AskKennyDrawer — composer lock', () => {
     render(<AskKennyDrawer />)
     sendMessage('free up disk space')
 
-    const textarea = await screen.findByLabelText<HTMLTextAreaElement>('Message kenny')
+    const textarea = await screen.findByLabelText<HTMLTextAreaElement>('Message vesta')
     await waitFor(() => expect(textarea).toBeDisabled())
     expect(textarea.placeholder).toBe('Waiting on the confirmation above…')
     expect(screen.getByLabelText('Send')).toBeDisabled()
@@ -64,7 +64,7 @@ describe('AskKennyDrawer — composer lock', () => {
     sendMessage('what is using disk space?')
 
     await waitFor(() => expect(document.body.textContent).toContain('fs_disk_usage'))
-    expect(screen.getByLabelText<HTMLTextAreaElement>('Message kenny')).not.toBeDisabled()
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Message vesta')).not.toBeDisabled()
   })
 })
 
@@ -247,10 +247,10 @@ describe('AskKennyDrawer — a ticket is the second context, not a second drawer
     expect(screen.getByText('CANCEL')).toBeInTheDocument()
   })
 
-  it('asks nothing else of kenny while a decision is outstanding', () => {
+  it('asks nothing else of vesta while a decision is outstanding', () => {
     openOnTicket({ gate: GATE })
 
-    const textarea = screen.getByLabelText<HTMLTextAreaElement>('Message kenny')
+    const textarea = screen.getByLabelText<HTMLTextAreaElement>('Message vesta')
     expect(textarea).toBeDisabled()
     expect(textarea.placeholder).toContain('Answer the decision above')
   })
@@ -288,7 +288,7 @@ describe('AskKennyDrawer — a ticket is the second context, not a second drawer
     cleanup()
     chatStore.reset('')
     openOnTicket({ assistantAvailable: false })
-    expect(screen.getByLabelText<HTMLTextAreaElement>('Message kenny').placeholder).toBe(
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Message vesta').placeholder).toBe(
       'The AI assistant is not available on this server.',
     )
   })
@@ -302,7 +302,7 @@ describe('AskKennyDrawer — a ticket is the second context, not a second drawer
     window.location.hash = '#/inbox/ticket/t-99'
     render(<AskKennyDrawer />)
 
-    expect(screen.queryByLabelText('Message kenny')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Message vesta')).not.toBeInTheDocument()
     expect(screen.getByText('opening this ticket…')).toBeInTheDocument()
   })
 })

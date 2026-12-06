@@ -1,19 +1,19 @@
 <div align="center">
 
-<img src="docs/assets/kenny-mark-64.png" alt="kenny" width="72" height="72" />
+<img src="docs/assets/kenny-mark-64.png" alt="vesta" width="72" height="72" />
 
-# 🐕 kenny
+# 🐕 vesta
 
 **Self-hosted remote administration _and fleet monitoring_ for Windows and Linux, driven by Claude (MCP) and a web dashboard.**
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-E8A33D.svg)](LICENSE)
-[![CI](https://github.com/nullthrone/kenny/actions/workflows/ci.yml/badge.svg)](https://github.com/nullthrone/kenny/actions/workflows/ci.yml)
-[![Docs](https://img.shields.io/badge/docs-mkdocs-E8A33D.svg)](https://nullthrone.github.io/kenny/)
-[![Release](https://img.shields.io/github/v/release/nullthrone/kenny?color=E8A33D)](https://github.com/nullthrone/kenny/releases)
+[![CI](https://github.com/t11z/vesta/actions/workflows/ci.yml/badge.svg)](https://github.com/t11z/vesta/actions/workflows/ci.yml)
+[![Docs](https://img.shields.io/badge/docs-mkdocs-E8A33D.svg)](https://t11z.github.io/vesta/)
+[![Release](https://img.shields.io/github/v/release/t11z/vesta?color=E8A33D)](https://github.com/t11z/vesta/releases)
 
 </div>
 
-kenny administers a small fleet of Windows and Linux machines from one place: pushed telemetry
+vesta administers a small fleet of Windows and Linux machines from one place: pushed telemetry
 with server-side health rules and alerting, capability tools that act on a host, account
 governance, a web filter and screen time, and a ticket queue the people who use those machines
 can open themselves. Operate it through Claude over MCP, through the built-in chat, or by hand
@@ -67,7 +67,7 @@ Five destinations: **Today** (a landing page with one verdict sentence and at mo
   items ranked by consequence), **Fleet** (card grid with per-host drill-down to full
   telemetry detail, health trend, changes & forecast, and the last screenshot), **Inbox**
   (approvals, flagged sections, and tickets in one queue), **Log** (filtered stream of tool
-  calls, alerts, and events), and **Admin** (settings, users, updates). **Ask kenny** is a
+  calls, alerts, and events), and **Admin** (settings, users, updates). **Ask vesta** is a
   global overlay (⌘K) with server-hosted Claude chat, saved history, and a confirm-gate on
   state-changing tools. Parental controls include web-activity monitoring, per-host web
   filter, and screen time. Action buttons: refresh, **remote help** (Quick Assist), reinstall,
@@ -76,7 +76,7 @@ Five destinations: **Today** (a landing page with one verdict sentence and at mo
 
 <div align="center">
 
-![The kenny dashboard — Today view](docs/assets/screenshots/today.png)
+![The vesta dashboard — Today view](docs/assets/screenshots/today.png)
 
 _The Today dashboard — see the **[dashboard reference](docs/dashboard.md)** for the full tour._
 
@@ -104,7 +104,7 @@ _The Today dashboard — see the **[dashboard reference](docs/dashboard.md)** fo
 
 ### Family self-service via Discord (simplified ITSM)
 - An optional **Discord bot** (its own application — no shared/hosted bot exists): a family
-  member `@mentions` it and kenny opens a private thread that behaves as a **ticket**,
+  member `@mentions` it and vesta opens a private thread that behaves as a **ticket**,
   diagnosing on that person's own PC and keeping a paraphrased record you read in the new
   **Tickets tab**.
 - **Three tool tiers**, not two: read-only runs, curated `standard_change` steps (flush DNS,
@@ -147,7 +147,7 @@ _The Today dashboard — see the **[dashboard reference](docs/dashboard.md)** fo
 ### Security & auth
 - **Accounts, roles & host scope** (superuser / operator / user); cookie login with the `Secure`
   flag under TLS, optional TOTP 2FA.
-- **OAuth 2.1 for the MCP connector** — kenny is its own authorization server (RFC 9728 / 8414 /
+- **OAuth 2.1 for the MCP connector** — vesta is its own authorization server (RFC 9728 / 8414 /
   7591, PKCE, RFC 8707 audience binding); Claude Desktop connects with sign-in + consent. Per-user
   bearer tokens (PATs) and a legacy shared operator token remain accepted.
 - **Per-agent tokens** in a SQLite token store with a **rotation endpoint**; the agent authenticates
@@ -164,7 +164,7 @@ _The Today dashboard — see the **[dashboard reference](docs/dashboard.md)** fo
 
 ## 📚 Documentation
 
-The full docs site: **<https://nullthrone.github.io/kenny/>** (built from `docs/` with MkDocs Material).
+The full docs site: **<https://t11z.github.io/vesta/>** (built from `docs/` with MkDocs Material).
 
 - **[User guide](docs/user-guide.md)** — operator workflows: dashboard, chat, running tools,
   adding/updating agents (with diagrams).
@@ -209,13 +209,13 @@ Helper commands inside Claude Code: `/new-adr`, `/add-tool`, `/add-collector`,
   add a tool or a telemetry collector.
 - **[Code of Conduct](CODE_OF_CONDUCT.md)** — Contributor Covenant.
 - **[Security policy](SECURITY.md)** — please report vulnerabilities **privately**, never in a
-  public issue (kenny is a remote-admin tool).
-- Questions and ideas: **[GitHub Discussions](https://github.com/nullthrone/kenny/discussions)**.
+  public issue (vesta is a remote-admin tool).
+- Questions and ideas: **[GitHub Discussions](https://github.com/t11z/vesta/discussions)**.
 
 ## 📄 License
 
-kenny is licensed under the **GNU Affero General Public License v3.0** ([AGPL-3.0-only](LICENSE)).
-Because the server is network-facing, the AGPL's §13 means anyone who runs a modified kenny as a
+vesta is licensed under the **GNU Affero General Public License v3.0** ([AGPL-3.0-only](LICENSE)).
+Because the server is network-facing, the AGPL's §13 means anyone who runs a modified vesta as a
 service must offer its source to users.
 
 ## Status

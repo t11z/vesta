@@ -191,7 +191,7 @@ mod windows_impl {
             let hwnd = CreateWindowExW(
                 WINDOW_EX_STYLE::default(),
                 class_name,
-                w!("kenny"),
+                w!("vesta"),
                 WS_OVERLAPPEDWINDOW,
                 CW_USEDEFAULT,
                 CW_USEDEFAULT,
@@ -248,9 +248,9 @@ mod windows_impl {
     /// The notification-area tooltip for a given state.
     fn tip_for(enabled: bool) -> &'static str {
         if enabled {
-            "kenny – Fernsteuerung aktiv"
+            "vesta – Fernsteuerung aktiv"
         } else {
-            "kenny – Fernsteuerung AUS"
+            "vesta – Fernsteuerung AUS"
         }
     }
 
@@ -404,7 +404,7 @@ mod windows_impl {
         // Version header (disabled/greyed, no command id): the agent version is led by
         // the GitHub release tag at build time (see `build.rs`/`crate::BUILD_VERSION`),
         // shown inline so there is no separate "About" window.
-        let version_label = to_wide(&format!("kenny v{}", crate::BUILD_VERSION));
+        let version_label = to_wide(&format!("vesta v{}", crate::BUILD_VERSION));
         let _ = AppendMenuW(
             menu,
             MF_STRING | MF_DISABLED | MF_GRAYED,

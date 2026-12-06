@@ -241,7 +241,7 @@ function TriggersForm({ steward, data }: FormProps) {
             <strong>Run on command</strong>
           </label>
           <p className={shared.help} style={{ marginTop: 8 }}>
-            A superuser can start a run from Ask kenny or here; operators can start previews, which never change anything.
+            A superuser can start a run from Ask vesta or here; operators can start previews, which never change anything.
           </p>
         </fieldset>
       )}

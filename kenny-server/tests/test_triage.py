@@ -5,7 +5,7 @@ looks fine right up until it isn't:
 
 1. **A verdict alone never moves a ticket.** ``may_resolve`` demands a
    read-only tool call that actually ran and actually succeeded. This is the
-   difference between "kenny worked it out" and "kenny looked" — and it is the
+   difference between "vesta worked it out" and "vesta looked" — and it is the
    one thing an incorrect-but-fluent run cannot manufacture, because the trail
    records tool calls, not confidence.
 2. **A triage session cannot reach a tool that would stall it.** Nobody is in
@@ -14,7 +14,7 @@ looks fine right up until it isn't:
    answer. The defence is that those tools are absent from the schemas, not
    that the gate refuses them.
 3. **Text from the monitored PC is not an instruction.** A ticket summary is
-   built from event-log content; it must not be able to talk kenny into
+   built from event-log content; it must not be able to talk vesta into
    resolving anything.
 
 The fake Anthropic client's shape is copied from ``test_ticket_assistant.py``
@@ -451,7 +451,7 @@ async def test_an_investigation_that_looked_first_resolves_the_ticket(world: Wor
 
 
 async def test_a_ticket_kenny_resolved_says_so_on_the_ticket(world: World) -> None:
-    """``resolved_by`` is what makes "what did kenny decide" a query.
+    """``resolved_by`` is what makes "what did vesta decide" a query.
 
     The trail knows it too, but reading it means walking every ticket's history.
     """
@@ -484,7 +484,7 @@ async def test_reopening_a_kenny_resolved_ticket_drops_the_attribution(
 ) -> None:
     """It describes the state the ticket is in *now*, not one it used to be in.
 
-    A reopened ticket that still said "resolved by kenny" would be read as a
+    A reopened ticket that still said "resolved by vesta" would be read as a
     verdict that still stands, when in fact somebody disagreed with it — which
     inverts exactly the signal this column exists to carry.
     """
@@ -563,7 +563,7 @@ async def test_a_malformed_verdict_is_refused_rather_than_coerced(world: World) 
 
 
 async def test_a_suppression_suggestion_is_recorded_but_never_applied(world: World) -> None:
-    """kenny may propose muting a pattern; creating the rule stays an operator's."""
+    """vesta may propose muting a pattern; creating the rule stays an operator's."""
 
     service = world.triage(
         tool_turn("t1", "diag_services", {}),

@@ -19,7 +19,7 @@
   ],
   "packages": {
     ".": {
-      "package-name": "kenny",
+      "package-name": "vesta",
       "changelog-path": "CHANGELOG.md"
     }
   }

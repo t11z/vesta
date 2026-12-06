@@ -16,7 +16,7 @@ import pytest
 
 from kenny_server import agent_release, changelog
 
-REPO = "nullthrone/kenny"
+REPO = "t11z/vesta"
 
 
 def _release(tag: str, *, draft: bool = False, prerelease: bool = False) -> dict:

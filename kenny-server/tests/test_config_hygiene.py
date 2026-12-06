@@ -496,7 +496,7 @@ async def test_the_providers_compute_from_the_server_record(hw: HygieneWorld) ->
     }
 
 
-# -- only a removal that makes kenny at least as loud is proposed ----------------------
+# -- only a removal that makes vesta at least as loud is proposed ----------------------
 
 KID = "kid-pc"
 OTHER = "other-pc"

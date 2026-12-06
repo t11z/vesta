@@ -1,9 +1,9 @@
-# Contributing to kenny
+# Contributing to vesta
 
-Thanks for your interest in kenny! 🐕 This guide covers how to build, test, and propose
+Thanks for your interest in vesta! 🐕 This guide covers how to build, test, and propose
 changes. By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md).
 
-For questions and ideas, use [GitHub Discussions](https://github.com/nullthrone/kenny/discussions).
+For questions and ideas, use [GitHub Discussions](https://github.com/t11z/vesta/discussions).
 For **security issues, do not open a public issue** — see [SECURITY.md](SECURITY.md).
 
 ## Project layout
@@ -87,5 +87,5 @@ Issues and PRs are triaged (partly by an automated assistant) with: `bug`, `feat
 
 ## License
 
-kenny is **AGPL-3.0-only**. Contributions are accepted under the same license; the DCO
+vesta is **AGPL-3.0-only**. Contributions are accepted under the same license; the DCO
 sign-off is how you certify that.

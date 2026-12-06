@@ -84,7 +84,7 @@ def test_fetch_sha256_mismatch_fails(tmp_path, token):
 
 
 # ``test_fetch_no_token_returns_none`` stood here and asserted the opposite of what
-# kenny now does: that without KENNY_GITHUB_TOKEN the network must not be touched at
+# vesta now does: that without KENNY_GITHUB_TOKEN the network must not be touched at
 # all. ADR-0057 reversed that decision, and its replacement is
 # ``test_fetches_without_any_token_configured`` further down.
 
@@ -326,13 +326,13 @@ def _channel_handler():
 
 def test_select_release_stable_ignores_prerelease(token):
     with _factory(_channel_handler())() as client:
-        release = agent_release._select_release(client, "nullthrone/kenny", "stable")
+        release = agent_release._select_release(client, "t11z/vesta", "stable")
     assert release["tag_name"] == "v0.2.4"  # the /releases/latest response, never the dev one
 
 
 def test_select_release_dev_picks_newest_prerelease(token):
     with _factory(_channel_handler())() as client:
-        release = agent_release._select_release(client, "nullthrone/kenny", "dev")
+        release = agent_release._select_release(client, "t11z/vesta", "dev")
     assert release["tag_name"] == "v2.0.5-dev.17"
 
 
@@ -369,7 +369,7 @@ def _select_dev(releases):
         return httpx.Response(200, json=releases)
 
     with _factory(handle)() as client:
-        return agent_release._select_release(client, "nullthrone/kenny", "dev")
+        return agent_release._select_release(client, "t11z/vesta", "dev")
 
 
 def _rel(tag, *, prerelease, draft=False):
@@ -589,7 +589,7 @@ def test_403_rate_limited_names_the_reset_time():
         headers={"x-ratelimit-remaining": "0", "x-ratelimit-reset": "1788000000"},
         body={"message": "API rate limit exceeded"},
     )
-    text = agent_release.describe_http_error(exc, "nullthrone/kenny")
+    text = agent_release.describe_http_error(exc, "t11z/vesta")
     assert "rate limit" in text.lower()
     assert "2026-" in text  # the reset instant, not just "some time later"
     assert "per IP" in text
@@ -603,14 +603,14 @@ def test_403_without_the_rate_limit_header_reads_as_a_refusal():
         headers={"x-ratelimit-remaining": "4999"},
         body={"message": "Resource protected by organization SAML enforcement"},
     )
-    text = agent_release.describe_http_error(exc, "nullthrone/kenny")
+    text = agent_release.describe_http_error(exc, "t11z/vesta")
     assert "rate limit" not in text.lower()
     assert "refused" in text.lower()
     assert "SAML enforcement" in text  # GitHub's own words carry the real cause
 
 
 def test_403_with_no_rate_limit_headers_at_all_falls_back_to_refusal():
-    text = agent_release.describe_http_error(_status_error(403), "nullthrone/kenny")
+    text = agent_release.describe_http_error(_status_error(403), "t11z/vesta")
     assert "refused" in text.lower()
 
 
@@ -622,7 +622,7 @@ def test_429_is_classified_like_403():
 def test_404_points_at_the_manual_path_for_a_private_repo():
     """Anonymously, a private repo is indistinguishable from a missing one."""
 
-    text = agent_release.describe_http_error(_status_error(404), "nullthrone/kenny")
+    text = agent_release.describe_http_error(_status_error(404), "t11z/vesta")
     assert "not public" in text
     assert "KENNY_AGENT_BINARY" in text
 

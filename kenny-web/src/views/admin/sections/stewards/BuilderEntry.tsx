@@ -33,7 +33,7 @@ function WithCatalog({ children }: { children: (catalog: BuilderCatalog) => Reac
   return <>{children(catalog.data)}</>
 }
 
-/** `#/admin/stewards/new` (and `?draft=1`, a draft Ask kenny left): the empty form. Superuser only. */
+/** `#/admin/stewards/new` (and `?draft=1`, a draft Ask vesta left): the empty form. Superuser only. */
 export function NewStewardPage({ canManage }: { canManage: boolean }) {
   const [params] = useSearchParams()
   const navigate = useNavigate()
@@ -85,15 +85,15 @@ export function NewStewardPage({ canManage }: { canManage: boolean }) {
           if (fromDraft) {
             banner = (
               <div className={shared.warnBox} role="status" style={{ marginBottom: 0 }}>
-                Draft from Ask kenny — review before saving. Nothing is saved until you press create.
+                Draft from Ask vesta — review before saving. Nothing is saved until you press create.
               </div>
             )
           } else if (wantsDraft) {
             banner = (
               <div className={shared.warnBox} role="status" style={{ marginBottom: 0 }}>
                 {draft === 'none'
-                  ? 'There is no draft from Ask kenny to open (it may already have been opened). Starting from an empty form.'
-                  : 'The draft from Ask kenny could not be read. Starting from an empty form.'}
+                  ? 'There is no draft from Ask vesta to open (it may already have been opened). Starting from an empty form.'
+                  : 'The draft from Ask vesta could not be read. Starting from an empty form.'}
               </div>
             )
           }

@@ -1,4 +1,4 @@
-# kenny Wire Protocol (v0.24)
+# vesta Wire Protocol (v0.24)
 
 > **Single source of truth.** This document and the JSON files in `docs/fixtures/`
 > define the contract between `kenny-server` (Python) and `kenny-agent` (Rust).
@@ -610,7 +610,7 @@ the connection drops and the agent reconnects on the new version (compare
 `error.code = "unsupported"`.
 
 The `remotehelp_*` tools orchestrate Windows **Quick Assist** as a remote-help
-*concierge*: kenny prepares and brokers a session but does **not** carry the screen or
+*concierge*: vesta prepares and brokers a session but does **not** carry the screen or
 input itself (Quick Assist brings its own Microsoft relay, NAT traversal, and
 encryption). `remotehelp_status` is **read-only** — it reports whether Quick Assist is
 installed (`installed`, `version` from `Get-AppxPackage`), whether the internet is
@@ -648,7 +648,7 @@ a flat `domains` array — the agent is a dumb, idempotent enforcer and carries 
   would blackhole a self-protected name (`localhost`, the configured server host, core
   Microsoft-update infrastructure) so a bad list can never sever the tunnel or OS updates.
   Result: `{ok, applied, doh_policy_applied, list_hash, applied_at}`.
-- `webfilter_clear` (`{}`) is **mutating**: removes only kenny's marker block and the
+- `webfilter_clear` (`{}`) is **mutating**: removes only vesta's marker block and the
   kenny-written DoH policy values, then flushes DNS. Result: `{ok, removed_entries, doh_policy_cleared}`.
 
 On a non-Windows/dev build `apply`/`clear` return `error.code = "unsupported"` and `status`
@@ -687,7 +687,7 @@ never go on the wire in either direction (ADR-0042).
 - `account_set_logon_rights` (`{principal, deny}`) — `deny` is the full desired set, a subset
   of `["network", "remote_interactive"]`. Passing `[]` clears both.
   `SeDenyInteractiveLogonRight` is deliberately **not** exposed: it can lock out
-  the sole console user and kenny has no remote console to recover with. On Windows both
+  the sole console user and vesta has no remote console to recover with. On Windows both
   rights are applied via LSA account rights (this works on Windows Home, where only the
   `secpol.msc` snap-in is missing, not the API). On Linux `remote_interactive` denies SSH
   sign-in through a kenny-owned `sshd_config` drop-in, and `network` is reported as
@@ -731,7 +731,7 @@ The verb vocabulary — capability names, not tool names, so one tool can be par
 | `session_lock` | `account_session_action` with `action: "lock"` |
 | `session_logoff` | `account_session_action` with `action: "logoff"` |
 | `session_warn` | `account_session_action`'s `warn_seconds` — the *warning*, not the action |
-| `reset_password` | advisory only — kenny has no password-reset tool |
+| `reset_password` | advisory only — vesta has no password-reset tool |
 
 Splitting `account_set_logon_rights` and `account_session_action` into two verbs each is
 deliberate: a tool can be **partly** available, and a consumer needs that granularity to
@@ -744,11 +744,11 @@ Reason tokens, and where they come from:
 | `password_in_cloud` | account kind | a Microsoft/Entra password is not on this machine |
 | `kind_unknown` | account kind | the probe could not determine the account kind |
 | `root_account` | Linux account | uid 0 — group membership neither grants nor revokes root |
-| `admin_via_sudoers` | Linux account | admin rights come from `/etc/sudoers.d`, which kenny never writes |
-| `nologin_shell` | Linux account | the account has no login shell, and kenny does not rewrite shells |
+| `admin_via_sudoers` | Linux account | admin rights come from `/etc/sudoers.d`, which vesta never writes |
+| `nologin_shell` | Linux account | the account has no login shell, and vesta does not rewrite shells |
 | `no_network_logon_concept` | Linux host | Linux has no per-account network-logon plane to deny |
 | `no_sshd` | Linux host | no SSH daemon, so there is no remote sign-in to deny |
-| `sshd_no_include` | Linux host | `sshd_config` has no `Include` line, and kenny will not add one |
+| `sshd_no_include` | Linux host | `sshd_config` has no `Include` line, and vesta will not add one |
 | `no_logind` | Linux host | no `systemd-logind`, so sessions cannot be enumerated |
 | `no_graphical_session` | Linux host | headless — a session can be ended but not locked |
 | `no_admin_group` | Linux host | none of `sudo`/`wheel`/`admin` exists |
@@ -1390,7 +1390,7 @@ can tell a stable fan from a stalled or unstable one without the agent keeping s
   agent attempted (`hwmon` on Linux, `lhm_wmi` on Windows) and `errors` the probes that
   failed.
 - Windows reads **only** the WMI namespace of LibreHardwareMonitor or OpenHardwareMonitor
-  when one is running on the host; kenny ships no ring-0 sensor driver (ADR-0035). On most
+  when one is running on the host; vesta ships no ring-0 sensor driver (ADR-0035). On most
   Windows hosts nothing is running, so `fans` is `[]` with `sources_tried: ["lhm_wmi"]` —
   an empty list is the normal case, not a fault.
 
@@ -1488,7 +1488,7 @@ rules and cross-snapshot diffing) is server-side.
   - `deny_logon` — the sign-in restrictions currently in force, a subset of
     `["network", "remote_interactive"]` — LSA account rights on Windows, an sshd
     `DenyUsers` drop-in on Linux (where only `remote_interactive` is settable).
-    `SeDenyInteractiveLogonRight` is not reported because it is not settable through kenny.
+    `SeDenyInteractiveLogonRight` is not reported because it is not settable through vesta.
   - `unsupported` — the per-account capability negation map; the verb and reason vocabulary
     is defined under "Capability negation" in the tool catalog above.
 
@@ -1562,7 +1562,7 @@ rules and cross-snapshot diffing) is server-side.
   lock/unlock) events. **Privacy (ADR-0029):** no usernames, no per-user split, no app
   names, no timestamps finer than the day bucket; each day is clamped to [0, 1440].
   The agent recomputes the window on every push (stateless); the server's daily
-  history provides longer trends. The agent always reports `status: "ok"` — kenny
+  history provides longer trends. The agent always reports `status: "ok"` — vesta
   reports, parents judge.
 
   ```json

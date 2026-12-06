@@ -1206,7 +1206,7 @@ class TicketService:
                 # ``set_state`` rewrites ``resolved_by`` on every transition, so
                 # the value has to be carried across or closing would erase who
                 # resolved the ticket -- a triage resolution would silently stop
-                # reading "resolved by kenny" the moment the sweeper closed it.
+                # reading "resolved by vesta" the moment the sweeper closed it.
                 resolved_by=ticket.resolved_by,
             )
             closed.append(updated)

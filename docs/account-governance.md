@@ -1,11 +1,11 @@
 # Account governance
 
-kenny can manage **who may sign in** to the machines you administer — suspend an account,
+vesta can manage **who may sign in** to the machines you administer — suspend an account,
 take away administrator rights, restrict how it may sign in, create or remove an
 account, and lock or sign out a live session.
 
 The same controls work for **local accounts, Microsoft accounts and Linux accounts
-alike**, on **Windows PCs and Linux machines alike**. That is not an abstraction kenny
+alike**, on **Windows PCs and Linux machines alike**. That is not an abstraction vesta
 maintains: a Microsoft account on a home PC *is* an entry in the machine's own account
 database, with a local profile, and a Linux account is an entry in `/etc/passwd` — at the
 layer these controls operate on, neither operating system draws the distinctions above
@@ -14,7 +14,7 @@ out with the reason** instead of hiding it or offering a button that cannot work
 
 !!! warning "Consent and scope"
     This is for machines **you** administer, in a family setting, with the knowledge and
-    consent of the people who use them. kenny names accounts and can change who signs in;
+    consent of the people who use them. vesta names accounts and can change who signs in;
     it deliberately still does **not** attribute behaviour to a person — screen time and
     web activity stay whole-machine (see [Parental controls](parental-controls.md)).
     See [ADR-0042](adr/0042-account-governance-local-and-microsoft.md) and
@@ -22,7 +22,7 @@ out with the reason** instead of hiding it or offering a button that cannot work
 
 ## Why administrator rights come first
 
-Every other control kenny has is reversible by someone with local administrator rights:
+Every other control vesta has is reversible by someone with local administrator rights:
 the [web filter](parental-controls.md) writes to the hosts file, the kill switch is a
 file on disk, the agent is a service. **Making a child a standard user is what makes the
 rest hold.** If you do one thing on this page, do that one.
@@ -49,12 +49,12 @@ the same badges, the same two switches and the same five buttons.
 Where an action is unavailable for a particular account, the dashboard **shows it
 greyed out with the reason** rather than hiding it, so the limitation is visible instead
 of mysterious. The agent refuses the same set — it reads the very list the panel shows,
-so what kenny advertises and what it enforces cannot drift apart.
+so what vesta advertises and what it enforces cannot drift apart.
 
 ### Deliberately not offered
 
 **Denying interactive (console) sign-in.** It can lock out the only person who can use
-the machine, and kenny has no way to reach it to undo that.
+the machine, and vesta has no way to reach it to undo that.
 
 ### What differs on Linux, and why
 
@@ -63,21 +63,21 @@ Four honest gaps, all visible in the dashboard rather than buried here:
 - **No network sign-in to deny.** Windows separates file-sharing/network sign-in from
   Remote Desktop. Linux has one remote plane and it is SSH, so the first switch is greyed
   out and the second one covers what there is.
-- **Locking needs a desktop.** On a headless server kenny can *end* a session but not
+- **Locking needs a desktop.** On a headless server vesta can *end* a session but not
   lock one, so the lock button is greyed with that reason.
-- **Lockout needs `faillock`.** kenny will set the threshold where the machine's login
+- **Lockout needs `faillock`.** vesta will set the threshold where the machine's login
   configuration already uses `pam_faillock`, and reports the field as unavailable where it
-  does not. kenny **never edits `/etc/pam.d`** — a mistake there locks out every form of
+  does not. vesta **never edits `/etc/pam.d`** — a mistake there locks out every form of
   sign-in at once.
 - **sudoers-granted admins cannot be revoked.** If an account gets administrator rights
-  from a rule in `/etc/sudoers.d` rather than group membership, kenny reports it as an
-  administrator and says it cannot change that. kenny **never edits sudoers** — a syntax
+  from a rule in `/etc/sudoers.d` rather than group membership, vesta reports it as an
+  administrator and says it cannot change that. vesta **never edits sudoers** — a syntax
   error there removes `sudo` from the whole machine. Fix such a grant at the machine.
 
 And one place Linux is *more* capable: creating an account has no asymmetry there, unlike
 a Windows PC where a Microsoft account can only be added at the machine itself.
 
-## What kenny cannot do, and why
+## What vesta cannot do, and why
 
 Microsoft publishes **no administrative interface for personal Microsoft accounts**.
 Microsoft Graph covers work and school identities, not the consumer accounts a family
@@ -89,19 +89,19 @@ So these are out of reach entirely, with no partial version:
 
 - The Microsoft account **password**, two-factor settings, and recovery options.
 - **Everything in Microsoft Family Safety**, including reading how much screen time was
-  used. kenny cannot see it and cannot change it.
+  used. vesta cannot see it and cannot change it.
 - The **Windows Hello PIN**, which is tied to the person and the machine's security chip.
-- **Per-account web filtering** — kenny's filter works through the hosts file, which is
+- **Per-account web filtering** — vesta's filter works through the hosts file, which is
   machine-wide.
 
-!!! note "Family Safety and kenny can collide"
+!!! note "Family Safety and vesta can collide"
     If a child's Microsoft account is part of a Microsoft family group, Windows enforces
-    that group's screen-time rules itself. kenny can neither read nor override them, and
+    that group's screen-time rules itself. vesta can neither read nor override them, and
     the dashboard says so on any Microsoft account.
 
 ## Safety rails
 
-**kenny refuses to lock you out.** The agent will not disable, demote, delete, or
+**vesta refuses to lock you out.** The agent will not disable, demote, delete, or
 restrict the **last enabled administrator** on a machine, and will not delete a built-in
 account — the Windows Administrator and Guest accounts, or `root` on Linux. It also
 refuses any action its own inventory reports as unavailable for that account, so the
@@ -138,11 +138,11 @@ tool on that PC, and the audit entry then names the authorization.
     applied stay applied.
 
     This is the same stance as the web filter, and it is why the **drift signal**
-    matters more than the enforcement: kenny reports when an account appears, gains
+    matters more than the enforcement: vesta reports when an account appears, gains
     administrator rights, is re-enabled, has its restrictions cleared, or is newly
-    linked to a Microsoft account — whether or not the change came from kenny.
+    linked to a Microsoft account — whether or not the change came from vesta.
 
-## What kenny reports
+## What vesta reports
 
 Two telemetry sections feed this page.
 
@@ -169,7 +169,7 @@ Attempts against usernames that do not exist on the machine are counted but neve
     signal `fail2ban` exists for — and it is counted without ever naming the probed
     usernames.
 
-kenny takes the **account name** and the display name the user chose for themselves. It
+vesta takes the **account name** and the display name the user chose for themselves. It
 does **not** put Microsoft account email addresses or Windows security identifiers on
 the wire.
 
@@ -177,9 +177,9 @@ the wire.
 
 If you suspend or restrict the wrong account, undo it from the same panel — the change
 takes effect at the next sign-in attempt. If a machine ends up with no usable
-administrator (kenny will not cause this, but a manual change might), you need physical
+administrator (vesta will not cause this, but a manual change might), you need physical
 access to it and its own recovery options — Windows recovery, or a Linux root shell from
-the boot loader. kenny cannot help from the server.
+the boot loader. vesta cannot help from the server.
 
 ## See also
 

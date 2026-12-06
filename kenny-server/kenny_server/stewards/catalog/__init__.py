@@ -1,4 +1,4 @@
-"""The stewards kenny ships (ADR-0071), and the live catalog every consumer reads.
+"""The stewards vesta ships (ADR-0071), and the live catalog every consumer reads.
 
 Every shipped spec is validated when this module is imported, so a malformed
 spec stops the server from starting instead of surfacing the first time it

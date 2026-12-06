@@ -17,7 +17,7 @@
   font-size: var(--text-sm);
   line-height: var(--leading-body);
   /* What the operator typed, as they typed it: line breaks kept, `*` and `_`
-     left alone. Only kenny's own prose is read as markdown. */
+     left alone. Only vesta's own prose is read as markdown. */
   white-space: pre-wrap;
 }
 
@@ -95,7 +95,7 @@
   text-align: center;
 }
 
-/* Kenny's reasoning: present, closed, and quieter than anything it said. The
+/* Vesta's reasoning: present, closed, and quieter than anything it said. The
    body is pre-wrapped rather than parsed as markdown — reasoning is a draft,
    and half-formed `*`s in it are not emphasis. */
 .thinking {
@@ -142,7 +142,7 @@
   vertical-align: -2px;
 }
 
-/* The server's own note (a finished run), apart from the operator's bubble and kenny's prose. */
+/* The server's own note (a finished run), apart from the operator's bubble and vesta's prose. */
 .systemNote {
   align-self: stretch;
   max-width: 100%;

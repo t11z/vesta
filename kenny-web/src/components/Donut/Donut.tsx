@@ -14,7 +14,7 @@ const CIRCUMFERENCE = 2 * Math.PI * R
 
 /**
  * Hand-written inline SVG donut — no charting library, matching the
- * prototype's stacked-circle approach exactly (Kenny Console.dc.html line
+ * prototype's stacked-circle approach exactly (Vesta Console.dc.html line
  * 144): a background ring, then one `<circle>` per segment with
  * `stroke-dasharray`/`stroke-dashoffset` computed from each segment's
  * share of the total, all rotated -90° so the stack starts at 12 o'clock.

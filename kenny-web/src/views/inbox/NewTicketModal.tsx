@@ -31,7 +31,7 @@ export function deriveTitle(description: string): string {
  * nothing here should drop that.
  *
  * The fields themselves are `TicketDraftForm`, shared with the draft card in
- * the Ask kenny drawer so both ways of opening a ticket ask the same
+ * the Ask vesta drawer so both ways of opening a ticket ask the same
  * questions. The title stays derived here: this form asks one question.
  */
 export default function NewTicketModal({ open, onClose, onCreated }: NewTicketModalProps) {

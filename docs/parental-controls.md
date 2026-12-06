@@ -1,6 +1,6 @@
 # Parental controls
 
-kenny has an **optional** parental-awareness layer for the family PCs you administer. It
+vesta has an **optional** parental-awareness layer for the family PCs you administer. It
 can observe which **domains** a PC has been reaching, match them against a per-host list,
 and — on demand — block a set of known-harmful domains. There are two features:
 
@@ -9,7 +9,7 @@ and — on demand — block a set of known-harmful domains. There are two featur
 
 !!! warning "Consent and scope"
     This is for machines **you** administer, in a family setting, with the knowledge and
-    consent of the people who use them. kenny takes **host names only** — never full URLs,
+    consent of the people who use them. vesta takes **host names only** — never full URLs,
     page titles, form data, or which user visited. Data lives behind the operator token,
     is treated as untrusted in chat context, and is retained like the rest of telemetry
     (~30 days). See [ADR-0024](adr/0024-parental-controls-web-activity-and-webfilter.md).
@@ -143,10 +143,10 @@ was last applied, so a pass over an unchanged fleet costs nothing on the wire. S
 
 The schedule **only ever adds a category to what already blocks**. It is not screen-time
 enforcement: it does not limit how long a PC may be used, does not lock anyone out, and
-carries no concept of a session or a time budget. kenny deliberately has no screen-time
+carries no concept of a session or a time budget. vesta deliberately has no screen-time
 enforcement at all — see [ADR-0029](adr/0029-screen-time-aggregated-session-minutes.md).
 
-The rationale for making this a standing, unattended rule — where kenny had previously
+The rationale for making this a standing, unattended rule — where vesta had previously
 never changed a machine's state without a human present — is recorded in
 [ADR-0055](adr/0055-scheduled-web-filter-enforcement.md); read it there rather than here.
 
@@ -278,12 +278,12 @@ minutes per calendar day** over the last 7 days — and deliberately nothing fin
 payload shape structurally cannot express who was logged in or what ran.
 
 It appears as horizontal per-day bars in the `screen_time` section detail and is summarized
-in the **weekly digest**. No health rule judges it — the section is always `ok`; kenny
+in the **weekly digest**. No health rule judges it — the section is always `ok`; vesta
 reports, parents judge. See [ADR-0029](adr/0029-screen-time-aggregated-session-minutes.md).
 
-## Driving it from Ask kenny
+## Driving it from Ask vesta
 
-The [Ask kenny overlay](dashboard.md#ask-kenny) — scoped to the host when opened from its
+The [Ask vesta overlay](dashboard.md#ask-kenny) — scoped to the host when opened from its
 page — and any MCP client can drive parental controls too. The server-only tools:
 
 | Tool | Args | Changes state? |

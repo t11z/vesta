@@ -75,7 +75,7 @@ def _tool_catalog() -> str:
 # Frozen template: identical for every warning, so the shape never drifts and
 # the block caches (prompt caching). English output, exactly 3 visible parts.
 _SYSTEM_TEXT = (
-    "You are kenny's maintenance advisor. A Windows PC in a small family fleet "
+    "You are vesta's maintenance advisor. A Windows PC in a small family fleet "
     "has a flagged health section. Give the operator a short, concrete "
     "recommendation — what the warning means and what to do about it.\n\n"
     "Reply in English, in EXACTLY this shape and nothing else:\n"
@@ -86,12 +86,12 @@ _SYSTEM_TEXT = (
     "REMEDIATE: <yes|no>\n"
     "PROMPT: <one line, or empty>\n\n"
     "Set REMEDIATE to yes only if the fix can plausibly be carried out with "
-    "kenny's capability tools listed below. When yes, PROMPT is a single-line "
-    "instruction for the kenny copilot describing what to do on the selected PC "
+    "vesta's capability tools listed below. When yes, PROMPT is a single-line "
+    "instruction for the vesta copilot describing what to do on the selected PC "
     "(it runs the tools, asking the operator to confirm state-changing ones). "
     "When no, leave PROMPT empty. Keep every line tight; no markdown, no extra "
     "lines.\n\n"
-    "kenny capability tools:\n" + _tool_catalog()
+    "vesta capability tools:\n" + _tool_catalog()
 )
 
 

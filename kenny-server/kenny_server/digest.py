@@ -216,7 +216,7 @@ async def _collect(
 # -- the note -------------------------------------------------------------
 
 _NOTE_SYSTEM = (
-    "You write the opening line of kenny's weekly digest for the person who "
+    "You write the opening line of vesta's weekly digest for the person who "
     "looks after a small family's computers. Below are this week's facts about "
     "the fleet, one line per host plus fleet-wide counts.\n\n"
     "Write one or two plain sentences, at most 50 words. Lead with the single "
@@ -341,7 +341,7 @@ def _render(fleet: _Fleet, base_url: str, *, markdown: bool, note: str | None = 
         f"{h.get('crit', 0)} crit · {h.get('warn', 0)} warn · {h.get('ok', 0)} ok"
     ]
     if note:
-        # Labelled as kenny's reading, not as a fact: the lines below are those.
+        # Labelled as vesta's reading, not as a fact: the lines below are those.
         lines += ["", f"**In short:** {esc(note)}" if markdown else f"In short: {note}"]
 
     if fleet.attention:
@@ -402,7 +402,7 @@ def _render(fleet: _Fleet, base_url: str, *, markdown: bool, note: str | None = 
         )
 
     if base_url:
-        lines += ["", f"[Open kenny]({page('fleet')})" if markdown else f"Details: {page('fleet')}"]
+        lines += ["", f"[Open vesta]({page('fleet')})" if markdown else f"Details: {page('fleet')}"]
     return "\n".join(lines)
 
 
@@ -430,7 +430,7 @@ async def build_digest(
     note = await _situation_note(fleet, client_factory)
     base = base_url.rstrip("/")
     return Digest(
-        title=f"kenny weekly digest - {now.date().isoformat()}",
+        title=f"vesta weekly digest - {now.date().isoformat()}",
         body=_render(fleet, base, markdown=False, note=note),
         markdown=_render(fleet, base, markdown=True, note=note),
     )

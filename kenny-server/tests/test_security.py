@@ -70,7 +70,7 @@ def test_role_ranking() -> None:
 
 
 def test_totp_uri_shape() -> None:
-    uri = security.totp_uri("ABC234", "alice", issuer="kenny")
-    assert uri.startswith("otpauth://totp/kenny:alice?")
+    uri = security.totp_uri("ABC234", "alice", issuer="vesta")
+    assert uri.startswith("otpauth://totp/vesta:alice?")
     assert "secret=ABC234" in uri
-    assert "issuer=kenny" in uri
+    assert "issuer=vesta" in uri
