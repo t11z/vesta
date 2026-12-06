@@ -10,7 +10,7 @@ vi.mock('../../api/client', () => ({
 
 const { default: AboutModal } = await import('./AboutModal')
 
-const ABOUT = { server_version: '2.2.0', protocol_version: '0.17', repo: 'nullthrone/kenny' }
+const ABOUT = { server_version: '2.2.0', protocol_version: '0.17', repo: 't11z/vesta' }
 const BINARY = { version: '2.1.0', available: true }
 const RELEASES = [
   { version: '2.2.0', tag: 'v2.2.0', name: 'kenny 2.2.0', published_at: '2026-08-20T10:00:00Z', body: 'Newest release.', html_url: null, prerelease: false },
@@ -22,7 +22,7 @@ function mockApi(over: Record<string, unknown> = {}) {
   const routes: Record<string, unknown> = {
     '/api/about': ABOUT,
     '/api/agent-binary': BINARY,
-    '/api/changelog': { repo: 'nullthrone/kenny', ok: true, releases: RELEASES },
+    '/api/changelog': { repo: 't11z/vesta', ok: true, releases: RELEASES },
     '/api/me': { user_id: 'u1', username: 'scoped', role: 'user' },
     ...over,
   }
@@ -66,7 +66,7 @@ describe('AboutModal', () => {
     await waitFor(() => expect(valueOf('server version')).toBe('2.2.0'))
     expect(valueOf('protocol version')).toBe('0.17')
     expect(valueOf('staged agent version')).toBe('2.1.0')
-    expect(screen.getByRole('link', { name: /nullthrone\/kenny/ })).toHaveAttribute('href', 'https://github.com/nullthrone/kenny')
+    expect(screen.getByRole('link', { name: /t11z\/vesta/ })).toHaveAttribute('href', 'https://github.com/t11z/vesta')
   })
 
   /**
@@ -174,16 +174,16 @@ describe('AboutModal', () => {
     // Deliberately unlike the legacy modal, which replaced the whole body with
     // one failure line. The changelog does not depend on /api/about.
     expect(screen.getByText('kenny 2.2.0')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /nullthrone\/kenny/ })).toHaveAttribute('href', 'https://github.com/nullthrone/kenny')
+    expect(screen.getByRole('link', { name: /t11z\/vesta/ })).toHaveAttribute('href', 'https://github.com/t11z/vesta')
   })
 
-  it('falls back to nullthrone/kenny when the server reports no repo', async () => {
+  it('falls back to t11z/vesta when the server reports no repo', async () => {
     mockApi({ '/api/about': { ...ABOUT, repo: null } })
     renderModal()
     await waitFor(() =>
       expect(screen.getByRole('link', { name: /view full changelog/ })).toHaveAttribute(
         'href',
-        'https://github.com/nullthrone/kenny/releases',
+        'https://github.com/t11z/vesta/releases',
       ),
     )
   })
@@ -233,7 +233,7 @@ describe('AboutModal', () => {
   })
 
   it('renders release notes as markdown, not as literal marks', async () => {
-    mockApi({ '/api/changelog': { repo: 'nullthrone/kenny', ok: true, releases: [{ ...RELEASES[0], body: KENNY_REPLY }] } })
+    mockApi({ '/api/changelog': { repo: 't11z/vesta', ok: true, releases: [{ ...RELEASES[0], body: KENNY_REPLY }] } })
     renderModal()
     await waitFor(() => expect(document.body.querySelector('strong')).toBeInTheDocument())
     expect(document.body.querySelectorAll('li').length).toBeGreaterThan(0)
@@ -246,7 +246,7 @@ describe('AboutModal', () => {
    * would make an operator's browser fetch an attacker-chosen URL).
    */
   it('never turns a hostile release body into live markup', async () => {
-    mockApi({ '/api/changelog': { repo: 'nullthrone/kenny', ok: true, releases: [{ ...RELEASES[0], body: HOSTILE }] } })
+    mockApi({ '/api/changelog': { repo: 't11z/vesta', ok: true, releases: [{ ...RELEASES[0], body: HOSTILE }] } })
     renderModal()
     await waitFor(() => expect(screen.getByText('kenny 2.2.0')).toBeInTheDocument())
     expect(document.body.querySelector('script')).toBeNull()
@@ -255,7 +255,7 @@ describe('AboutModal', () => {
   })
 
   it('says so plainly when the repo has published nothing', async () => {
-    mockApi({ '/api/changelog': { repo: 'nullthrone/kenny', ok: true, releases: [] } })
+    mockApi({ '/api/changelog': { repo: 't11z/vesta', ok: true, releases: [] } })
     renderModal()
     await waitFor(() => expect(screen.getByText('No release notes')).toBeInTheDocument())
     expect(screen.queryByLabelText('Filter release notes by version')).not.toBeInTheDocument()
@@ -269,7 +269,7 @@ describe('AboutModal', () => {
   it('distinguishes a failed GitHub read from an empty repo', async () => {
     mockApi({
       '/api/changelog': {
-        repo: 'nullthrone/kenny',
+        repo: 't11z/vesta',
         ok: false,
         error: 'GitHub rejected the credentials (401) — KENNY_GITHUB_TOKEN is invalid or expired.',
         releases: [],
@@ -285,7 +285,7 @@ describe('AboutModal', () => {
   it('labels cached notes as cached when the refresh failed', async () => {
     mockApi({
       '/api/changelog': {
-        repo: 'nullthrone/kenny',
+        repo: 't11z/vesta',
         ok: false,
         error: 'GitHub unreachable: connection refused',
         stale: true,
@@ -304,7 +304,7 @@ describe('AboutModal', () => {
    * or every such deployment would show a permanent failure line.
    */
   it('treats a server that sends no ok as a success', async () => {
-    mockApi({ '/api/changelog': { repo: 'nullthrone/kenny', releases: RELEASES } })
+    mockApi({ '/api/changelog': { repo: 't11z/vesta', releases: RELEASES } })
     renderModal()
     await waitFor(() => expect(screen.getByText('kenny 2.2.0')).toBeInTheDocument())
     expect(screen.queryByText(/Showing cached notes/)).not.toBeInTheDocument()

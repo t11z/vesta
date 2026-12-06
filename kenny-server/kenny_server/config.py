@@ -603,11 +603,11 @@ _SPECS: list[SettingSpec] = [
           help="How long a write waits for a contended SQLite lock before "
                "raising 'database is locked' (ADR-0051). Read once at import "
                "time, so it cannot be changed live from the dashboard."),
-    _spec("KENNY_GITHUB_REPO", ENV_GROUP, "str", "nullthrone/kenny",
+    _spec("KENNY_GITHUB_REPO", ENV_GROUP, "str", "t11z/vesta",
           "Agent GitHub repo", lifecycle="env_only"),
     _spec("KENNY_GITHUB_TOKEN", ENV_GROUP, "secret", "",
           "GHCR token", lifecycle="env_only", sensitive=True,
-          help="Only for polling a private kenny-server package on GHCR (ADR-0040). "
+          help="Only for polling a private vesta-server package on GHCR (ADR-0040). "
                "The agent binary and the changelog are read from GitHub anonymously "
                "(ADR-0057) and ignore this entirely."),
     _spec("KENNY_AGENT_VERSION", ENV_GROUP, "str", "0.2.0",
@@ -633,7 +633,7 @@ _SPECS: list[SettingSpec] = [
     _spec("KENNY_UPDATE_CHECK_INITIAL_DELAY", ENV_GROUP, "float", "30",
           "Initial check delay (s)", lifecycle="env_only", min=0,
           help="Delay before the first update check after startup."),
-    _spec("KENNY_SERVER_IMAGE_REF", ENV_GROUP, "str", "ghcr.io/nullthrone/kenny-server",
+    _spec("KENNY_SERVER_IMAGE_REF", ENV_GROUP, "str", "ghcr.io/t11z/vesta-server",
           "Server image ref (GHCR)", lifecycle="env_only",
           help="GHCR repository polled (read-only, tags + manifest digest) to "
                "detect a newer server image. Never pulled or applied automatically "

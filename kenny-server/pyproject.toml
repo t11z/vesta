@@ -54,10 +54,10 @@ screenshots = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/nullthrone/kenny"
-Repository = "https://github.com/nullthrone/kenny"
-Documentation = "https://nullthrone.github.io/kenny/"
-Issues = "https://github.com/nullthrone/kenny/issues"
+Homepage = "https://github.com/t11z/vesta"
+Repository = "https://github.com/t11z/vesta"
+Documentation = "https://t11z.github.io/vesta/"
+Issues = "https://github.com/t11z/vesta/issues"
 
 [project.scripts]
 kenny-server = "kenny_server.main:run"

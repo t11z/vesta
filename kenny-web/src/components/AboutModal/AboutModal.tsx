@@ -37,7 +37,7 @@ export interface AboutModalProps {
  * Matches the server's own fallback (`agent_release.DEFAULT_REPO`).
  * `kenny-server/tests/test_ownership_defaults.py` fails if the two drift.
  */
-const DEFAULT_REPO = 'nullthrone/kenny'
+const DEFAULT_REPO = 't11z/vesta'
 
 function formatPublished(iso: string | null): string {
   if (!iso) return ''

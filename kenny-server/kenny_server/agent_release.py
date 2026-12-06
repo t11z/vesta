@@ -33,15 +33,21 @@ import httpx
 from .server_release import release_precedence
 
 GITHUB_API = "https://api.github.com"
-DEFAULT_REPO = "nullthrone/kenny"
+DEFAULT_REPO = "t11z/vesta"
 # Release asset naming (shared contract with the agent's release workflow):
-#   windows: kenny-agent-<tag>-x86_64-pc-windows-msvc.exe
-#   linux:   kenny-agent-<tag>-<arch>-unknown-linux-musl  (arch: x86_64 | aarch64)
-ASSET_RE = re.compile(r"^kenny-agent-.*-x86_64-pc-windows-msvc\.exe$")
+#   windows: <prefix>-<tag>-x86_64-pc-windows-msvc.exe
+#   linux:   <prefix>-<tag>-<arch>-unknown-linux-musl  (arch: x86_64 | aarch64)
+# The release workflow publishes every binary under both prefixes until the
+# legacy one is retired (ADR-0077). The server accepts either and prefers the
+# current one, so it reads releases from before and during the transition.
+ASSET_PREFIX = "vesta-agent"
+LEGACY_ASSET_PREFIX = "kenny-agent"
+_PREFIX_RE = rf"(?:{ASSET_PREFIX}|{LEGACY_ASSET_PREFIX})"
+ASSET_RE = re.compile(rf"^{_PREFIX_RE}-.*-x86_64-pc-windows-msvc\.exe$")
 # POSSIBLY DEAD: `_asset_re()` below builds its own linux pattern inline rather
 # than reusing this constant, so nothing in this module reads it — only tests
 # match against it directly.
-LINUX_ASSET_RE = re.compile(r"^kenny-agent-.*-(x86_64|aarch64)-unknown-linux-musl$")
+LINUX_ASSET_RE = re.compile(rf"^{_PREFIX_RE}-.*-(x86_64|aarch64)-unknown-linux-musl$")
 LINUX_ARCHES = ("x86_64", "aarch64")
 # The (os, arch) combinations we actually ship a binary for — the authoritative list
 # behind the dashboard's "Add a PC" arch dropdown (ADR-0036) and its availability
@@ -57,7 +63,7 @@ def _asset_re(os_name: str, arch: str) -> re.Pattern[str]:
     """The release-asset name regex for a given (os, arch)."""
 
     if os_name == "linux":
-        return re.compile(rf"^kenny-agent-.*-{re.escape(arch)}-unknown-linux-musl$")
+        return re.compile(rf"^{_PREFIX_RE}-.*-{re.escape(arch)}-unknown-linux-musl$")
     return ASSET_RE
 
 
@@ -162,7 +168,7 @@ def _manual_hint() -> str:
     repo = github_repo()
     return (
         "No agent binary available. Download "
-        "`kenny-agent-<tag>-x86_64-pc-windows-msvc.exe` from "
+        "`vesta-agent-<tag>-x86_64-pc-windows-msvc.exe` from "
         f"https://github.com/{repo}/releases/latest and place it on the server "
         "(set `KENNY_AGENT_BINARY` to its path, or mount it at "
         "`/data/kenny-agent.exe`). Or set `KENNY_GITHUB_TOKEN` so the server "
@@ -281,9 +287,14 @@ def _match_asset(
     """Return ``(asset, sha256_asset|None)`` for ``asset_re``, or None if absent."""
 
     assets = release.get("assets") or []
+    # The current prefix wins over the legacy one when a release carries both
+    # (ADR-0077); within a prefix the order is by name, as before.
     matched = sorted(
         (a for a in assets if asset_re.match(str(a.get("name", "")))),
-        key=lambda a: str(a.get("name", "")),
+        key=lambda a: (
+            not str(a.get("name", "")).startswith(ASSET_PREFIX + "-"),
+            str(a.get("name", "")),
+        ),
     )
     if not matched:
         return None

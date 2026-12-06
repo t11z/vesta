@@ -1,4 +1,4 @@
-# kenny server stack.
+# vesta server stack.
 #
 #   KENNY_OPERATOR_TOKEN=... docker compose up --build
 #
@@ -12,8 +12,8 @@ services:
     build:
       context: .
       dockerfile: kenny-server/Dockerfile
-    # Canonical image is ghcr.io/nullthrone/kenny-server; forks override with KENNY_OWNER.
-    image: ghcr.io/${KENNY_OWNER:-nullthrone}/kenny-server:dev
+    # Canonical image is ghcr.io/t11z/vesta-server; forks override with KENNY_OWNER.
+    image: ghcr.io/${KENNY_OWNER:-t11z}/vesta-server:dev
     environment:
       # Required: the operator bearer token (MCP + dashboard + chat).
       KENNY_OPERATOR_TOKEN: ${KENNY_OPERATOR_TOKEN:?set KENNY_OPERATOR_TOKEN}
@@ -28,7 +28,7 @@ services:
       # KENNY_AGENT_BINARY overrides the fetch. The token below is needed only to
       # poll a *private* server image on GHCR (ADR-0040), never for the agent.
       KENNY_GITHUB_TOKEN: ${KENNY_GITHUB_TOKEN:-}
-      KENNY_GITHUB_REPO: ${KENNY_GITHUB_REPO:-nullthrone/kenny}
+      KENNY_GITHUB_REPO: ${KENNY_GITHUB_REPO:-t11z/vesta}
     ports:
       - "8000:8000"
     volumes:
