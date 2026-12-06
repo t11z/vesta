@@ -38,7 +38,7 @@ LINUX_BYTES = b"\x7fELF fake kenny-agent linux payload"
 
 @pytest.fixture
 def binary(tmp_path, monkeypatch):
-    p = tmp_path / "kenny-agent.exe"
+    p = tmp_path / "vesta-agent.exe"
     p.write_bytes(BINARY_BYTES)
     monkeypatch.setenv("VESTA_AGENT_BINARY", str(p))
     monkeypatch.setenv("VESTA_PUBLIC_URL", "https://kenny.example.com")

@@ -101,7 +101,7 @@ jobs:
           set -euo pipefail
           image='${{ fromJSON(steps.meta.outputs.json).tags[0] }}'
           echo "Smoke-testing $image"
-          docker run -d --name kenny-smoke -p 8000:8000 "$image"
+          docker run -d --name vesta-smoke -p 8000:8000 "$image"
           ok=0
           for i in $(seq 1 30); do
             # A fresh image has no accounts yet, so GET /login redirects to the
@@ -112,8 +112,8 @@ jobs:
             if [ "$code" = "200" ]; then ok=1; break; fi
             sleep 1
           done
-          docker logs kenny-smoke || true
-          docker rm -f kenny-smoke >/dev/null 2>&1 || true
+          docker logs vesta-smoke || true
+          docker rm -f vesta-smoke >/dev/null 2>&1 || true
           if [ "$ok" != "1" ]; then
             echo "::error::server image did not serve the auth UI (/login -> /setup)"
             exit 1

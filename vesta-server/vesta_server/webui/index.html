@@ -7,7 +7,7 @@
   <link rel="icon" href="/assets/kenny-favicon.png" />
   <!-- Set the theme before first paint so there is no dark→light flash or
        stale-transition freeze (see VISUAL FOUNDATIONS / handoff note). -->
-  <script>try { document.documentElement.setAttribute('data-theme', localStorage.getItem('kenny-theme') || 'dark'); } catch (e) {}</script>
+  <script>try { document.documentElement.setAttribute('data-theme', localStorage.getItem('vesta-theme') || localStorage.getItem('kenny-theme') || 'dark'); } catch (e) {}</script>
   <style>
     /* Hanken Grotesk (UI) + JetBrains Mono (telemetry). Loaded from Google
        Fonts; if offline, the system stacks below take over gracefully. */
@@ -1338,7 +1338,7 @@
     function toggleTheme() {
       const next = currentTheme() === "dark" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);
-      try { localStorage.setItem("kenny-theme", next); } catch (e) {}
+      try { localStorage.setItem("vesta-theme", next); } catch (e) {}
       const item = document.getElementById("theme-menu-item");
       if (item) item.innerHTML = themeMenuItemInner(next);
       // Overview charts read their colours from CSS tokens at build time, so
@@ -1352,10 +1352,10 @@
     // (Enter inserts a newline) so the multi-line composer doesn't send on a
     // stray Enter until an operator opts in.
     function enterToSend() {
-      try { return localStorage.getItem("kenny-enter-send") === "on"; } catch (e) { return false; }
+      try { return (localStorage.getItem("vesta-enter-send") || localStorage.getItem("kenny-enter-send")) === "on"; } catch (e) { return false; }
     }
     function setEnterToSend(on) {
-      try { localStorage.setItem("kenny-enter-send", on ? "on" : "off"); } catch (e) {}
+      try { localStorage.setItem("vesta-enter-send", on ? "on" : "off"); } catch (e) {}
     }
 
     // -- console state -----------------------------------------------------

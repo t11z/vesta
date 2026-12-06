@@ -93,7 +93,7 @@ from .windows import (
     unready,
 )
 
-logger = logging.getLogger("kenny.stewards.scheduler")
+logger = logging.getLogger("vesta.stewards.scheduler")
 
 __all__ = [
     "BENIGN_REFUSALS",

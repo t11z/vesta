@@ -484,7 +484,7 @@ def test_a_verdict_is_presented_exactly_once():
 
 @pytest.fixture
 async def store(tmp_path):
-    s = TicketStore(str(tmp_path / "kenny.sqlite"))
+    s = TicketStore(str(tmp_path / "vesta.sqlite"))
     await s.connect()
     yield s
     await s.close()

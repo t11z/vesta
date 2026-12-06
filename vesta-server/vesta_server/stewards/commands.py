@@ -71,7 +71,7 @@ __all__ = [
     "start_command",
 ]
 
-logger = logging.getLogger("kenny.stewards.commands")
+logger = logging.getLogger("vesta.stewards.commands")
 
 #: The ``trigger`` of a command run is this followed by the username of the
 #: person who started it.

@@ -16,7 +16,7 @@ from typing import Any
 from . import hardware_metrics, trends
 from .store import HardwareHistoryStore, TelemetryStore
 
-logger = logging.getLogger("kenny.hardware_history")
+logger = logging.getLogger("vesta.hardware_history")
 
 #: What the dashboard's device series cover.
 WINDOW_DAYS = 180

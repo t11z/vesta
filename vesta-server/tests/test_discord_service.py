@@ -265,7 +265,7 @@ class World:
 
 @pytest.fixture
 async def world(tmp_path):
-    w = World(str(tmp_path / "kenny.sqlite"))
+    w = World(str(tmp_path / "vesta.sqlite"))
     await w.setup()
     yield w
     await w.close()
@@ -1503,7 +1503,7 @@ async def test_two_queued_gated_calls_both_survive_a_restart(tmp_path) -> None:
     approval looks like.
     """
 
-    db = str(tmp_path / "kenny.sqlite")
+    db = str(tmp_path / "vesta.sqlite")
     first = World(db)
     await first.setup()
     service = first.build(

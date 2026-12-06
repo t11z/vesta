@@ -127,7 +127,7 @@ describe('StewardDraftCard', () => {
     expect(JSON.parse(window.sessionStorage.getItem(STEWARD_DRAFT_STORAGE_KEY) ?? 'null')).toEqual(DRAFT)
     expect(window.location.hash).toBe(STEWARD_DRAFT_ROUTE)
     expect(STEWARD_DRAFT_ROUTE).toBe('#/admin/stewards/new?draft=1')
-    expect(STEWARD_DRAFT_STORAGE_KEY).toBe('kenny.stewardDraft')
+    expect(STEWARD_DRAFT_STORAGE_KEY).toBe('vesta.stewardDraft')
     expect(apiPostMock).not.toHaveBeenCalled()
     expect(apiGetMock).not.toHaveBeenCalled()
   })

@@ -42,7 +42,7 @@ from .notify import Notification
 from .rule_hits import PendingHits, iso
 from .store import TicketRuleStore
 
-logger = logging.getLogger("kenny.ticket_rules")
+logger = logging.getLogger("vesta.ticket_rules")
 
 __all__ = [
     "EVENT_TYPES",

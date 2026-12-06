@@ -116,7 +116,7 @@ __all__ = [
     "run_target_problem",
 ]
 
-logger = logging.getLogger("kenny.stewards.policy")
+logger = logging.getLogger("vesta.stewards.policy")
 
 #: The modes a run can be driven in. ``off`` is a catalog state, never a run.
 _RUN_MODES: frozenset[str] = frozenset({"shadow", "act"})

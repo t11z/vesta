@@ -28,7 +28,7 @@ from collections.abc import Callable, Iterator, Mapping
 from typing import Any
 from urllib.parse import urlsplit
 
-logger = logging.getLogger("kenny.ai")
+logger = logging.getLogger("vesta.ai")
 
 #: Feature name -> the setting that switches it. The dashboard's status payload,
 #: every server gate and the frontend's gating all use these names.

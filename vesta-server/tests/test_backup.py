@@ -127,7 +127,7 @@ async def test_local_destination_roundtrip(tmp_path) -> None:
 
 
 async def test_backup_manager_create_produces_consistent_snapshot(tmp_path) -> None:
-    db_path = str(tmp_path / "kenny.sqlite")
+    db_path = str(tmp_path / "vesta.sqlite")
     telemetry = TelemetryStore(db_path=db_path)
     await telemetry.connect()
     await telemetry.insert("pc-a", "2026-01-01T00:00:00Z", {"cpu": {"load": 1}})
@@ -164,7 +164,7 @@ async def test_backup_manager_create_produces_consistent_snapshot(tmp_path) -> N
 
 
 async def test_backup_manager_list_newest_first_and_prune_retention(tmp_path) -> None:
-    db_path = str(tmp_path / "kenny.sqlite")
+    db_path = str(tmp_path / "vesta.sqlite")
     telemetry = TelemetryStore(db_path=db_path)
     await telemetry.connect()
     await telemetry.close()
@@ -194,7 +194,7 @@ async def test_backup_manager_list_newest_first_and_prune_retention(tmp_path) ->
 
 
 async def test_verify_detects_corruption(tmp_path) -> None:
-    db_path = str(tmp_path / "kenny.sqlite")
+    db_path = str(tmp_path / "vesta.sqlite")
     telemetry = TelemetryStore(db_path=db_path)
     await telemetry.connect()
     await telemetry.close()
@@ -226,7 +226,7 @@ async def test_verify_detects_corruption(tmp_path) -> None:
 
 
 async def test_restore_roundtrip(tmp_path) -> None:
-    db_path = str(tmp_path / "kenny.sqlite")
+    db_path = str(tmp_path / "vesta.sqlite")
 
     telemetry = TelemetryStore(db_path=db_path)
     await telemetry.connect()
@@ -280,12 +280,12 @@ async def test_restore_roundtrip(tmp_path) -> None:
 
 
 async def test_apply_pending_restore_noop_when_no_marker(tmp_path) -> None:
-    db_path = str(tmp_path / "kenny.sqlite")
+    db_path = str(tmp_path / "vesta.sqlite")
     assert apply_pending_restore(db_path) is None
 
 
 async def test_apply_pending_restore_handles_stale_marker(tmp_path) -> None:
-    db_path = str(tmp_path / "kenny.sqlite")
+    db_path = str(tmp_path / "vesta.sqlite")
     Path(db_path).write_text("original", encoding="utf-8")
     marker_path = f"{db_path}.restore-marker"
     Path(marker_path).write_text(f"{db_path}.restore-pending\nsome-name\n", encoding="utf-8")
@@ -301,7 +301,7 @@ async def test_apply_pending_restore_handles_stale_marker(tmp_path) -> None:
 
 
 async def test_backup_target_store_roundtrip(tmp_path) -> None:
-    store = BackupTargetStore(str(tmp_path / "kenny.sqlite"))
+    store = BackupTargetStore(str(tmp_path / "vesta.sqlite"))
     await store.connect()
     try:
         target_id = await store.add(
@@ -342,7 +342,7 @@ async def test_backup_target_store_roundtrip(tmp_path) -> None:
 
 
 async def test_fanout_semantics_local_succeeds_remote_fails(tmp_path, monkeypatch) -> None:
-    db_path = str(tmp_path / "kenny.sqlite")
+    db_path = str(tmp_path / "vesta.sqlite")
     telemetry = TelemetryStore(db_path=db_path)
     await telemetry.connect()
     await telemetry.close()

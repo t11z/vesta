@@ -63,7 +63,7 @@ from .toolloop import (
     UsageMeter,
 )
 
-logger = logging.getLogger("kenny.triage")
+logger = logging.getLogger("vesta.triage")
 
 __all__ = ["AUDIT_ACTOR", "TriageFailed", "TriageService", "may_resolve"]
 

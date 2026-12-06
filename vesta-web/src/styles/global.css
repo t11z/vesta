@@ -28,7 +28,7 @@
  * Dark is the primitive inversion declared under [data-theme='dark'] in that
  * same file — no semantic overrides live here. There is no
  * `prefers-color-scheme` handling: theme is explicit-only (localStorage
- * `kenny-theme`, applied as `data-theme` on <html> by ThemeProvider / the
+ * `vesta-theme`, applied as `data-theme` on <html> by ThemeProvider / the
  * inline boot script in index.html), never OS-derived — see src/theme.
  *
  * Two families of console-specific tokens sit on top:

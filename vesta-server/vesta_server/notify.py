@@ -39,7 +39,7 @@ from urllib.parse import quote
 
 import httpx
 
-logger = logging.getLogger("kenny.notify")
+logger = logging.getLogger("vesta.notify")
 
 _SEND_TIMEOUT_S = 15.0
 

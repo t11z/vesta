@@ -91,7 +91,7 @@ from . import hardware_history, hardware_metrics
 from .store import AlertStateStore, EventStore, HardwareHistoryStore, TelemetryStore
 from .trends import DISK_FULL_ALERT_DAYS, FORECAST_SECTION, disk_forecast
 
-logger = logging.getLogger("kenny.alerting")
+logger = logging.getLogger("vesta.alerting")
 
 # ``posture`` (ADR-0058) ranks with ``ok``: a posture section never escalates
 # and never recovers, so its transitions only ever update state -- which is

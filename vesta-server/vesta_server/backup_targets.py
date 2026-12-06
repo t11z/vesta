@@ -39,7 +39,7 @@ from typing import Any
 import asyncssh
 import httpx
 
-logger = logging.getLogger("kenny.backup.targets")
+logger = logging.getLogger("vesta.backup.targets")
 
 
 class BackupDestination(ABC):

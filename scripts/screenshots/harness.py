@@ -48,7 +48,7 @@ class Dashboard:
     agent_ids: list[str]
 
     def cookies(self) -> list[dict[str, str]]:
-        return [{"name": "kenny_op", "value": self.session_id, "url": self.base_url}]
+        return [{"name": "vesta_op", "value": self.session_id, "url": self.base_url}]
 
 
 def free_port() -> int:
@@ -122,7 +122,7 @@ async def demo_dashboard() -> AsyncIterator[Dashboard]:
     registry online flags) would not survive a "write SQLite, then start" split.
     """
 
-    tmp = tempfile.TemporaryDirectory(prefix="kenny-demo-")
+    tmp = tempfile.TemporaryDirectory(prefix="vesta-demo-")
     db_path = str(Path(tmp.name) / "demo.sqlite")
     configure_env(db_path)
 

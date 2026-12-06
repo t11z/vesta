@@ -15,7 +15,7 @@ import type {
  */
 
 /** Where Ask vesta leaves a draft for the editor (`#/admin/stewards/new?draft=1`). */
-export const DRAFT_STORAGE_KEY = 'kenny.stewardDraft'
+export const DRAFT_STORAGE_KEY = 'vesta.stewardDraft'
 
 export const ID_PREFIX = 'custom_'
 

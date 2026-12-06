@@ -20,7 +20,7 @@ from typing import Any
 
 # Records emitted by the drain itself live under this logger name; skip them so a
 # failing insert can't feed its own error back onto the queue.
-_DRAIN_LOGGER_PREFIX = "kenny.events"
+_DRAIN_LOGGER_PREFIX = "vesta.events"
 
 _configured = False
 
@@ -39,11 +39,11 @@ def configure_logging() -> None:
         {
             "version": 1,
             "disable_existing_loggers": False,
-            "formatters": {"kenny": {"format": _LOG_FORMAT}},
+            "formatters": {"vesta": {"format": _LOG_FORMAT}},
             "handlers": {
                 "console": {
                     "class": "logging.StreamHandler",
-                    "formatter": "kenny",
+                    "formatter": "vesta",
                 }
             },
             "root": {"level": level, "handlers": ["console"]},
@@ -54,7 +54,7 @@ def configure_logging() -> None:
                 # `kenny` keeps no handler of its own and propagates to root: this
                 # avoids double-logging via the root console handler and lets test
                 # fixtures (pytest `caplog`, attached at root) capture kenny records.
-                "kenny": {"level": level},
+                "vesta": {"level": level},
             },
         }
     )
@@ -62,7 +62,7 @@ def configure_logging() -> None:
 
 
 # Loggers whose level tracks VESTA_LOG_LEVEL (see configure_logging).
-_LEVELLED_LOGGERS = ("uvicorn", "uvicorn.access", "uvicorn.error", "kenny")
+_LEVELLED_LOGGERS = ("uvicorn", "uvicorn.access", "uvicorn.error", "vesta")
 
 
 def apply_log_level(level: str) -> None:
@@ -74,7 +74,7 @@ def apply_log_level(level: str) -> None:
 
     name = str(level).strip().upper()
     if name not in logging.getLevelNamesMapping():
-        logging.getLogger("kenny.config").warning("ignoring unknown log level %r", level)
+        logging.getLogger("vesta.config").warning("ignoring unknown log level %r", level)
         return
     logging.getLogger().setLevel(name)
     for logger_name in _LEVELLED_LOGGERS:
@@ -113,7 +113,7 @@ class StoreLogHandler(logging.Handler):
 async def drain_log_queue(queue: asyncio.Queue[dict[str, Any]], event_store: Any) -> None:
     """Persist queued log records into ``event_store`` until cancelled."""
 
-    drain_logger = logging.getLogger("kenny.events.drain")
+    drain_logger = logging.getLogger("vesta.events.drain")
     while True:
         record = await queue.get()
         try:

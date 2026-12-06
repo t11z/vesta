@@ -60,7 +60,7 @@ __all__ = [
     "register",
 ]
 
-logger = logging.getLogger("kenny.stewards.hygiene")
+logger = logging.getLogger("vesta.stewards.hygiene")
 
 #: How long a rule must have done nothing — no match, and no creation — before
 #: the steward may propose removing it. Stated in the steward's prompt, so changing

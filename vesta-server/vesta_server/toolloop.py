@@ -42,7 +42,7 @@ from .tools import (
 )
 from .tunnel import AgentTunnel, ToolError
 
-logger = logging.getLogger("kenny.toolloop")
+logger = logging.getLogger("vesta.toolloop")
 
 #: How many model round-trips one drive may take before it stops and returns
 #: what it has. A ceiling on a runaway loop, not a budget anyone spends

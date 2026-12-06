@@ -73,10 +73,10 @@ DEVICE = {
 TOUCH_QUERY = "(hover: none) and (pointer: coarse)"
 
 # The drawer's visible state lives in Shell; this is the event "Fix via Ask
-# kenny" already uses to raise it (Shell.tsx's `kenny:ask-kenny-open`
+# kenny" already uses to raise it (Shell.tsx's `vesta:ask-vesta-open`
 # listener), so the audit opens it the same way the app does instead of
 # depending on the trigger button's markup.
-OPEN_DRAWER_JS = "() => window.dispatchEvent(new Event('kenny:ask-kenny-open'))"
+OPEN_DRAWER_JS = "() => window.dispatchEvent(new Event('vesta:ask-vesta-open'))"
 
 SETTLE_MS = 700
 FLOOR_PX = 16

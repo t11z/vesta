@@ -20,7 +20,7 @@ export interface NoteComposerProps {
  * choose between them before knowing which they wanted.
  *
  * A textarea, not a single line: a note can be a paragraph, and Enter follows
- * the same `kenny-enter-send` preference every other composer does
+ * the same `vesta-enter-send` preference every other composer does
  * (`src/preferences.ts`) instead of being the one field with its own rule.
  */
 export default function NoteComposer({ ticketId, requesterLabel, onPosted }: NoteComposerProps) {

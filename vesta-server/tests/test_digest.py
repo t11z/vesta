@@ -53,7 +53,7 @@ def _no_ambient_ai(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 async def stores(tmp_path):
-    db = str(tmp_path / "kenny.sqlite")
+    db = str(tmp_path / "vesta.sqlite")
     store = TelemetryStore(db)
     events = EventStore(db)
     state = AlertStateStore(db)

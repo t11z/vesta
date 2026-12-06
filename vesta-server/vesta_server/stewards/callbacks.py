@@ -77,7 +77,7 @@ __all__ = [
     "checkable_sections",
 ]
 
-logger = logging.getLogger("kenny.stewards.callbacks")
+logger = logging.getLogger("vesta.stewards.callbacks")
 
 #: How long an armed callback waits for its machine.
 CALLBACK_TTL = timedelta(days=14)
