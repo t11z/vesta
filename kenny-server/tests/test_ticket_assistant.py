@@ -389,7 +389,7 @@ async def test_only_the_static_prompt_is_cached(world: World) -> None:
 
 
 async def test_the_briefing_replays_notes_but_not_the_conversation(world: World) -> None:
-    """An operator's note reaches kenny; the trail's own copy of the chat does not."""
+    """An operator's note reaches vesta; the trail's own copy of the chat does not."""
 
     ticket = await _open_ticket(world)
     await world.tickets.append_event(
@@ -1049,16 +1049,16 @@ def test_dashboard_agrees_with_the_stored_actor_names() -> None:
     """The actor column and the code that reads it live in two languages.
 
     ``ASSISTANT_ACTOR``/``TRIAGE_ACTOR`` are stored column values; the
-    dashboard decides from them whether a trail row is kenny's prose (rendered
+    dashboard decides from them whether a trail row is vesta's prose (rendered
     as markdown) or somebody else's (rendered verbatim). Nothing in either
     language binds them, so a rename on one side is silent on the other — and
-    the failure is quiet: the row still says KENNY, because ``actorLabel``
-    upper-cases any unknown role, it just stops being treated as kenny's.
+    the failure is quiet: the row still says VESTA, because ``actorLabel``
+    upper-cases any unknown role, it just stops being treated as vesta's.
 
-    That is not hypothetical. The store migrated this column from ``"kenny"``
+    That is not hypothetical. The store migrated this column from ``"vesta"``
     to ``"assistant"`` (``TicketStore._migrate``), and the screenshot seed went
     on writing the old value for long enough that the demo dashboard rendered
-    kenny's replies as a stranger's.
+    vesta's replies as a stranger's.
     """
 
     from pathlib import Path
@@ -1077,7 +1077,7 @@ def test_dashboard_agrees_with_the_stored_actor_names() -> None:
     assert f"actor === '{ASSISTANT_ACTOR}'" in source
     assert f"actor === '{TRIAGE_ACTOR}'" in source
     # The pre-migration value must not be what the dashboard keys off.
-    assert "actor === 'kenny'" not in source
+    assert "actor === 'vesta'" not in source
 
 
 # -- what the ticket keeps of a turn -------------------------------------------
@@ -1113,7 +1113,7 @@ async def test_a_summary_is_recorded_as_kennys_own_line_on_the_ticket(world: Wor
     assert notes[0].actor == "assistant"
     assert notes[0].summary == "Drive C: was full of update leftovers; they are gone."
 
-    # And it is what the ticket *shows* of the turn — kenny's reply is not.
+    # And it is what the ticket *shows* of the turn — vesta's reply is not.
     entries = project(await world.tickets.events(ticket.id))
     shown = [e.text for e in entries if e.kind == "message"]
     assert "Drive C: was full of update leftovers; they are gone." in shown

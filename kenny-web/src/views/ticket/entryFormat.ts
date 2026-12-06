@@ -54,7 +54,7 @@ export interface SuppressionSuggestion {
  *
  * Deliberately not all of them: the trail also records *why* the server did or
  * did not act on a verdict (`not_resolved_because`), which is a fact about
- * kenny's own machinery rather than about the machine the ticket is for. It
+ * vesta's own machinery rather than about the machine the ticket is for. It
  * stays in the trail, where an operator asking that question will find it.
  */
 export interface TriageFinding {

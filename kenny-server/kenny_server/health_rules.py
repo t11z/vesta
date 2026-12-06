@@ -1664,7 +1664,7 @@ def _rule_logon_failures(payload: dict[str, Any], now: datetime) -> "tuple[Statu
     """Warn on a burst of failed sign-ins against a single account.
 
     Deliberately never ``crit``: a failed logon is not, by itself, a compromised
-    machine, and kenny reports rather than judges here (the ADR-0029 stance). The
+    machine, and vesta reports rather than judges here (the ADR-0029 stance). The
     per-account threshold matters more than the total — twenty failures spread over
     five accounts is a household forgetting passwords, twenty against one account is
     someone working at it.

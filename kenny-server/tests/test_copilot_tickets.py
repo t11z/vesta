@@ -421,7 +421,7 @@ def test_a_conversation_becomes_a_ticket_that_records_what_it_checked(tmp_path) 
 
         events = c.get(f"/api/tickets/{created.json()['id']}/events", headers=h).json()
         genesis = next(e for e in events["events"] if e["kind"] == "state")
-        assert genesis["summary"] == "opened from an Ask kenny conversation"
+        assert genesis["summary"] == "opened from an Ask vesta conversation"
         note = next(e for e in events["events"] if e["kind"] == "note")
         # The check the turn actually ran, named by the server -- and the draft
         # call itself is not in it: it looked at no machine.

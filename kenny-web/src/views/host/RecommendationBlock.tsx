@@ -37,7 +37,7 @@ function renderProse(text: string) {
  * `POST /api/recommendation/stream` — fills the section modal's
  * Recommendation block. Also the only place `remediation` (an extra event
  * type the frozen `ChatEvent` union doesn't carry — see `RecommendationEvent`'s
- * doc comment) matters: it's what "FIX VIA ASK KENNY" hands to the chat drawer.
+ * doc comment) matters: it's what "FIX VIA ASK VESTA" hands to the chat drawer.
  */
 export default function RecommendationBlock({ agentId, sectionName, aiEnabled, onRemediate }: RecommendationBlockProps) {
   const askOn = useAiFeature('ask')
@@ -98,7 +98,7 @@ export default function RecommendationBlock({ agentId, sectionName, aiEnabled, o
       </div>
       {remediation?.available && askOn && (
         <button type="button" className={styles.fixButton} onClick={() => onRemediate(remediation.prompt)}>
-          FIX VIA ASK KENNY
+          FIX VIA ASK VESTA
         </button>
       )}
     </div>

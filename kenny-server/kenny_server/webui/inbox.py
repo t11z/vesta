@@ -64,7 +64,7 @@ def _meta(ticket: Ticket) -> str:
     """The row's secondary line: the display ref, then what else is true of it.
 
     ``origin`` lives here because the row's badge is the priority now, and a
-    reader still needs to tell a case kenny opened from one a person did. The
+    reader still needs to tell a case vesta opened from one a person did. The
     display ref (#42) belongs in text and never in ``target``.
     """
 
@@ -75,12 +75,12 @@ def _meta(ticket: Ticket) -> str:
         parts.append("waiting for an answer")
     elif ticket.blocked_on == "operator":
         parts.append("waiting for an operator")
-    # A ticket kenny resolved by itself says so in the row, not only on its own
+    # A ticket vesta resolved by itself says so in the row, not only on its own
     # page: the DONE list is where the hit rate gets read, and that is only
-    # possible if kenny's decisions are distinguishable from a person's without
+    # possible if vesta's decisions are distinguishable from a person's without
     # opening each one.
     if ticket.resolved_by == "triage":
-        parts.append("resolved by kenny")
+        parts.append("resolved by vesta")
     # The second way a ticket reaches a terminal state without anyone deciding
     # it: nobody came back to it. A reader has to be able to tell that from a
     # requester withdrawing, which is the other route to `cancelled`.

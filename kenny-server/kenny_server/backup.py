@@ -1,6 +1,6 @@
 """Server-DB backup/restore engine: consistent snapshots, fan-out, restore staging.
 
-Context (see the backup/restore ADR): kenny persists everything in one WAL-mode
+Context (see the backup/restore ADR): vesta persists everything in one WAL-mode
 SQLite file. Syncing that *live* file (e.g. with Syncthing) causes lock
 contention and can replicate an inconsistent copy. :class:`BackupManager`
 produces a consistent snapshot via ``VACUUM INTO`` into a local "backups"

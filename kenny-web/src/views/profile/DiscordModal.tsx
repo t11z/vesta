@@ -19,7 +19,7 @@ function formatDate(iso: string): string {
 /**
  * Profile → Discord → MANAGE. `GET /api/me/discord` returns the caller's own
  * binding(s) — only the raw Discord account id (the snowflake), never a
- * display name: the only name kenny ever sees lives on the mutable,
+ * display name: the only name vesta ever sees lives on the mutable,
  * unverified `/link` claim, never on the identity itself (ADR-0044), so none
  * is invented here.
  *

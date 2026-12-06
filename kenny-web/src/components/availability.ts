@@ -3,7 +3,7 @@ import type { AvailabilityState } from '../views/host/types'
 /**
  * Availability state → the CSS custom property that colours it, shared by
  * the host page's band and the fleet cards' 7-day strip so the two read as
- * one scale. `unknown` (the kenny server was down, or the host not enrolled
+ * one scale. `unknown` (the vesta server was down, or the host not enrolled
  * yet) is `--border-mid`: a neutral that stays visible on the card surface in
  * both themes without competing with the two states that mean something.
  */

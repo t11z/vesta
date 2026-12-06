@@ -1,7 +1,7 @@
 /**
- * The markdown every kenny dialog surface must render the same way.
+ * The markdown every vesta dialog surface must render the same way.
  *
- * Two surfaces show kenny's prose — the ticket timeline and the Ask kenny
+ * Two surfaces show vesta's prose — the ticket timeline and the Ask vesta
  * drawer, in fleet scope and in a ticket's — and they once disagreed: the
  * drawer parsed markdown while the timeline printed the asterisks. Each
  * surface's test renders THIS text, so a surface that stops rendering
@@ -12,12 +12,12 @@
  * stored, asterisks included.
  *
  * The About dialog's changelog is a fourth consumer of the same renderer. Its
- * text is not kenny's — it is release notes written on GitHub — so it shares
+ * text is not vesta's — it is release notes written on GitHub — so it shares
  * these samples for the renderer's behaviour, and `HOSTILE` matters more there
  * than anywhere: that body is third-party text.
  */
 
-/** A reply in the shape kenny actually writes: lead-in, bold, bullets, a numbered list. */
+/** A reply in the shape vesta actually writes: lead-in, bold, bullets, a numbered list. */
 export const KENNY_REPLY = [
   'Schau, das Ticket besagt: auf pc-02 treten DCOM-Fehler auf.',
   '',
@@ -34,7 +34,7 @@ export const KENNY_REPLY = [
 
 /**
  * Markdown that must NOT become live markup. The server stores and serves
- * kenny's text verbatim, so this is the barrier, not a nicety.
+ * vesta's text verbatim, so this is the barrier, not a nicety.
  */
 export const HOSTILE = [
   '<img src=x onerror="alert(1)">',

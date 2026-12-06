@@ -5,7 +5,7 @@ export interface CrumbInfo {
 
 /**
  * Header crumb + mobile title text, derived from the current path.
- * Mirrors the prototype's `crumbs` lookup (Kenny Console.dc.html line 622)
+ * Mirrors the prototype's `crumbs` lookup (Vesta Console.dc.html line 622)
  * — same copy, keyed by route shape instead of a `view` state string.
  *
  * `fleetTotal` fills in the "N MACHINES" count on the Fleet crumb when

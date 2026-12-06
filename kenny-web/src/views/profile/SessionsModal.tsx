@@ -93,7 +93,7 @@ export default function SessionsModal({ open, onClose }: SessionsModalProps) {
 
         <p className={shared.help}>
           Signs out every other session and revokes OAuth grants. Personal access tokens are not touched — that&rsquo;s how
-          Claude Desktop and other MCP clients reach kenny, so revoke those separately from the MCP token row above.
+          Claude Desktop and other MCP clients reach vesta, so revoke those separately from the MCP token row above.
         </p>
 
         {revokeOthers.isError && (

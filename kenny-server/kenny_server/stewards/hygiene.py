@@ -3,7 +3,7 @@
 The steward proposes — and, in ``act`` under a standing authorization scoped to
 ``server``, performs — the removal of reliability suppressions (ADR-0041) and
 auto-ticket rules (``ticket_rules.py``) that nothing has matched for
-:data:`UNUSED_AFTER_DAYS` days, and whose removal can only make kenny louder.
+:data:`UNUSED_AFTER_DAYS` days, and whose removal can only make vesta louder.
 Which rules those are is never the model's judgement, and this docstring, not
 the steward's prompt, is where the rule is stated:
 
@@ -11,7 +11,7 @@ the steward's prompt, is where the rule is stated:
   the server last applied it, its creation and the start of hit tracking on
   its table counting as a use. A rule is unused only when nothing has matched
   it for :data:`UNUSED_AFTER_DAYS` days and tracking was on for all of them.
-* **Only a removal that makes kenny at least as loud is ever proposed.**
+* **Only a removal that makes vesta at least as loud is ever proposed.**
   "Unused for months" cannot tell a dead rule from one guarding a rare event,
   so a rule qualifies only where removing it cannot hide anything. A
   suppression always qualifies: removing one only lets an event count toward

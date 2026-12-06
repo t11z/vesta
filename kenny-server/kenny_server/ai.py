@@ -70,7 +70,7 @@ _MODELS_WITHOUT_EFFORT: set[str] = set()
 UNUSABLE_STOP_REASONS = frozenset({"max_tokens", "refusal"})
 
 #: Sent as the API key when a gateway is set and no key is: the gateway holds
-#: the provider credentials and authenticates kenny by its own headers. The SDK
+#: the provider credentials and authenticates vesta by its own headers. The SDK
 #: refuses to build a client without some key.
 GATEWAY_PLACEHOLDER_KEY = "kenny-via-gateway"
 

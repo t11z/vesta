@@ -31,7 +31,7 @@ import styles from './AskKennyDrawer.module.css'
  * and there is no conversation history to browse because the ticket's timeline
  * *is* its history.
  *
- * **Every decision kenny needs is made here**, on either surface. The copilot's
+ * **Every decision vesta needs is made here**, on either surface. The copilot's
  * transient gate is a modal (its only exits are CONFIRM & RUN and CANCEL); a
  * ticket's gate is durable, so it sits inline and closing the drawer leaves it
  * open for later or for somebody else. What the two have in common is the part

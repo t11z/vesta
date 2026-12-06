@@ -1,18 +1,18 @@
-# kenny — User Guide
+# vesta — User Guide
 
 This guide is for the **operator**: the person who watches the machines in the fleet and runs
-commands on them through kenny. For installing and hosting the server, see
+commands on them through vesta. For installing and hosting the server, see
 [`setup.md`](setup.md).
 
-## What kenny gives you
+## What vesta gives you
 
 - A **Today page** — the fleet in one sentence, the items that need attention ranked by
   consequence, a health donut, a 30-day trend, and the fleet KPIs.
 - A **Fleet page** — a card per machine, worst-first, and a full **host page** per PC:
   every telemetry section, a health trend, inventory changes + forecasts, and the last
   screenshot.
-- Two ways to act on a PC: talk to **Claude** (which calls kenny's tools), either from a
-  local Claude client over MCP or from **Ask kenny**, a global overlay you open with ⌘K
+- Two ways to act on a PC: talk to **Claude** (which calls vesta's tools), either from a
+  local Claude client over MCP or from **Ask vesta**, a global overlay you open with ⌘K
   anywhere in the dashboard — no local client needed, with a confirm-gate on anything that
   changes state.
 - **Parental controls** (web activity + web filter, screen time) and **push alerts** with a
@@ -92,7 +92,7 @@ own page.
   summary. Click a card to open its **section modal**, rendered as readable tables and
   fields (no raw JSON). When an Anthropic API key is configured, a **Recommendation**
   (Diagnosis / Action / Urgency) streams in at the top, sometimes with a **Fix via Ask
-  kenny** button that opens the [Ask kenny overlay](dashboard.md#ask-kenny), scoped to this
+  vesta** button that opens the [Ask vesta overlay](dashboard.md#ask-kenny), scoped to this
   host, with a fix prompt ready to send. On **Reliability**, a noisy but known-harmless
   Windows event pattern (e.g. a `CryptSvc` quirk repeating hundreds of times a day) can be
   **suppressed** — a click next to the offending row, or the panel's manual form (event id
@@ -115,7 +115,7 @@ own page.
   [Fleet](dashboard.md#fleet) (installer / share link); from an existing PC's own page,
   **reinstall** / **re-share** re-provision that PC (rotating its token).
 
-kenny reports around **30 telemetry sections** — disk & SMART, memory, CPU/thermals, uptime,
+vesta reports around **30 telemetry sections** — disk & SMART, memory, CPU/thermals, uptime,
 network & routing, Wi‑Fi, Defender (+ quarantine), third-party AV, firewall, BitLocker, Windows
 Update & app updates, reboot-pending, OS support/EOL, services, autostart, scheduled tasks,
 peripherals, printers, local accounts, listening ports, backup status, battery, reliability, time
@@ -131,18 +131,18 @@ who it's waiting on, flagged sections included, for fast triage.
 
 ## Running commands on a PC
 
-### Option A — Ask kenny (no local client)
+### Option A — Ask vesta (no local client)
 
 Press **⌘K** (Ctrl+K) anywhere in the dashboard, or use the header button, and ask in plain
 language (“is Defender on for example-pc?”, “free up disk on example-laptop”). Claude picks
-the right kenny tools and runs them. Opening the overlay from a host's own page scopes the
+the right vesta tools and runs them. Opening the overlay from a host's own page scopes the
 conversation to that host automatically; opening it from anywhere else scopes it to the
 whole fleet.
 
 ```mermaid
 sequenceDiagram
   actor Op as Operator
-  participant Chat as Ask kenny overlay
+  participant Chat as Ask vesta overlay
   participant Claude as Claude (server-side)
   participant Agent as kenny-agent
   Op->>Chat: "Update 7-Zip on example-pc"
@@ -164,22 +164,22 @@ sequenceDiagram
 `agent_update` — pauses for your explicit confirmation before it runs, and this gate is not
 dismissible: there is no "decide later" here, so closing the overlay never reads as a
 decision. Every call is recorded in [Log](dashboard.md#log). `powershell_exec` (Windows) and
-`shell_exec` (Linux/macOS) are OS-scoped mirrors of each other — kenny refuses the wrong one
+`shell_exec` (Linux/macOS) are OS-scoped mirrors of each other — vesta refuses the wrong one
 for a given PC's OS before it ever runs.
 
 A **scope chip** in the overlay shows whether the chat is scoped to a host or the whole
 fleet. Conversations are **saved** — **new** starts a fresh one and **history** browses,
 resumes, or deletes past ones. See the [tool reference](tools.md) for the full catalog and
-the [dashboard reference](dashboard.md#ask-kenny) for Ask kenny in detail.
+the [dashboard reference](dashboard.md#ask-kenny) for Ask vesta in detail.
 
 ### Option B — a local Claude client over MCP
 
-kenny is a remote MCP server with a built-in **OAuth 2.1** authorization flow ([ADR-0037](adr/0037-oauth2-authorization-server-for-mcp.md)),
+vesta is a remote MCP server with a built-in **OAuth 2.1** authorization flow ([ADR-0037](adr/0037-oauth2-authorization-server-for-mcp.md)),
 so connecting Claude Desktop takes no token copy-paste:
 
 1. In Claude Desktop, open **Settings → Connectors → Add custom connector**.
 2. Enter the server's MCP URL — `https://<server>/mcp` — and continue.
-3. Claude opens kenny's sign-in page. Log in with your kenny **username and password** (and 2FA
+3. Claude opens vesta's sign-in page. Log in with your vesta **username and password** (and 2FA
    code if you enabled it), the same credentials as the web dashboard.
 4. Approve the one-time **"Allow this connection?"** consent screen. Claude stores the resulting
    token and reconnects automatically from then on.
@@ -216,11 +216,11 @@ the complete catalog with arguments and the state-changing classification.
 ### The local kill switch (endpoint user)
 
 The person sitting at a managed PC can switch remote control **off** at any time from
-the kenny tray icon (notification area) → **Fernsteuerung aktiv**. While off, the agent
+the vesta tray icon (notification area) → **Fernsteuerung aktiv**. While off, the agent
 refuses every state-changing tool above (the ✅ rows) and a forwarded call comes back
 with `error.code = "disabled"`; **telemetry and all read-only tools keep working**, so
 the dashboard stays live. Remote control is **on by default** and the choice persists
-across restarts. The tray icon shows the state at a glance (normal Kenny = on, greyed
+across restarts. The tray icon shows the state at a glance (normal Vesta = on, greyed
 with a red slash = off). To re-enable, open the menu and toggle it back on. See
 [ADR-0011](adr/0011-local-remote-control-kill-switch.md).
 

@@ -48,7 +48,7 @@ function targetsForOs(targets: AgentBinaryTarget[] | undefined, os: Os): AgentBi
  * agent) — it owns its own open/close trigger; this component only needs
  * `open`/`onClose`.
  *
- * Unlike the Ask Kenny confirm gate, this modal is an ordinary, fully
+ * Unlike the Ask Vesta confirm gate, this modal is an ordinary, fully
  * dismissible one (Escape, backdrop click, the ✕) — nothing here runs on a
  * real machine merely by being open.
  */
@@ -240,14 +240,14 @@ export default function Wizard({ open, onClose, onProvisioned }: WizardProps) {
                     </option>
                   ))}
                 </select>
-                <p className={styles.hint}>Only architectures kenny has a binary staged for are listed.</p>
+                <p className={styles.hint}>Only architectures vesta has a binary staged for are listed.</p>
               </>
             )}
 
             {!osAvailable && (
               <p className={styles.unavailable}>
                 No {os === 'windows' ? 'Windows' : 'Linux'} agent binary is staged on the server, so there is nothing
-                to hand this machine yet. Fleet explains why, and offers a retry when kenny can fetch one itself.
+                to hand this machine yet. Fleet explains why, and offers a retry when vesta can fetch one itself.
               </p>
             )}
           </>

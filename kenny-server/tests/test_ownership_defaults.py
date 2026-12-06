@@ -1,4 +1,4 @@
-"""Where kenny publishes and where the server looks must be the same place.
+"""Where vesta publishes and where the server looks must be the same place.
 
 The owner of the canonical repository appears as a literal in six shipped
 surfaces — two Python defaults, the settings catalog, the legacy dashboard, the

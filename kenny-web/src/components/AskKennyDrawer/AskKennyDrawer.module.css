@@ -63,7 +63,7 @@
  * call it confirms is a decision made without its evidence (ADR-0045).
  */
 /* The ticket's own gate, decided here. Sits directly above the composer it
-   locks, so what kenny is waiting for and the field it will not let you use
+   locks, so what vesta is waiting for and the field it will not let you use
    are one glance apart. */
 .ticketGate {
   margin: 0 14px 10px;

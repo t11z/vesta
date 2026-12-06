@@ -21,7 +21,7 @@ export interface TimelineProps {
  * reader either takes on trust or re-derives themselves — both of which are
  * the work this feature exists to remove.
  *
- * What the card does not carry is kenny's own bookkeeping — which verdicts the
+ * What the card does not carry is vesta's own bookkeeping — which verdicts the
  * server is configured to act on, and why it left this ticket open. The reader
  * came for their problem; the ticket's state is already in the header, and the
  * machinery behind it is in the trail.
@@ -77,7 +77,7 @@ function Verdict({ finding, agentId }: { finding: TriageFinding; agentId?: strin
 
 /**
  * What happened on this ticket, read as a story: findings, what people said,
- * and what kenny changed — each already a sentence by the time it gets here.
+ * and what vesta changed — each already a sentence by the time it gets here.
  *
  * The reading is the server's (`kenny_server/ticket_timeline.py`), not this
  * component's: which trail rows condense into one line, which are dropped as

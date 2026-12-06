@@ -20,7 +20,7 @@ export interface StewardQuickActionsProps {
 
 /**
  * The stewards an operator could run on this PC, offered in the empty
- * conversation of a host page. Choosing one adds the same card kenny's
+ * conversation of a host page. Choosing one adds the same card vesta's
  * proposal makes -- with its PREVIEW and RUN NOW buttons -- and nothing more:
  * no run exists until a button on that card is pressed.
  *

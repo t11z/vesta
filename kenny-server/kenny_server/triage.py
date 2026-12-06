@@ -1,4 +1,4 @@
-"""Unprompted triage: kenny investigates a ticket before a person sees it.
+"""Unprompted triage: vesta investigates a ticket before a person sees it.
 
 A ticket used to be a question put to the household's admin. On a real fleet
 that question was mostly noise: of 38 alert-origin tickets in a month, 26 were
@@ -275,7 +275,7 @@ class TriageService:
                 "resolved",
                 actor="system",
                 reason=f"triage: {verdict} — {finding}" if finding else f"triage: {verdict}",
-                # Stamped on the ticket as well as the trail, so "what did kenny
+                # Stamped on the ticket as well as the trail, so "what did vesta
                 # decide, and was it right" is a query over tickets rather than a
                 # read-through of every history. Cleared automatically if anyone
                 # moves the ticket afterwards.

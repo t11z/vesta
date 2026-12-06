@@ -1,6 +1,6 @@
 # Telemetry reference
 
-kenny's picture of a PC's health is built from **telemetry**: the agent runs a set of
+vesta's picture of a PC's health is built from **telemetry**: the agent runs a set of
 collectors, packs their results into a JSON snapshot, and pushes it to the server. This
 page is the reference for what each section reports, how it is judged, and how long it is
 kept. For day-to-day dashboard use see [`user-guide.md`](user-guide.md); for the exact
@@ -20,7 +20,7 @@ wire shape see [`protocol.md`](protocol.md).
   because wear and bearing drift unfold over months, longer than raw snapshots live. The
   [hardware forecasts](alerting.md#forecasts) are fitted on it. See
   [ADR-0070](adr/0070-long-lived-per-device-hardware-history.md).
-- The server evaluates **health rules server-side** ([`health_rules.py`](https://github.com/nullthrone/kenny/blob/main/kenny-server/kenny_server/health_rules.py)).
+- The server evaluates **health rules server-side** ([`health_rules.py`](https://github.com/t11z/vesta/blob/main/kenny-server/kenny_server/health_rules.py)).
   These rules are **authoritative** for fleet aggregation: thresholds can change without
   redeploying agents.
 - Each section also carries an **agent-set status**. Where a section has a server-side
@@ -216,7 +216,7 @@ deliberately coarse: **day buckets only, and nothing finer**. There are no usern
 per-user split, no app names or titles, and no timestamps below the day bucket; the shape
 of the payload *cannot* express them.
 
-!!! note "kenny reports, parents judge"
+!!! note "vesta reports, parents judge"
     No health rule judges screen time — a number of hours is neither `warn` nor `crit`. The
     section always carries `status: "ok"` and surfaces as 7-day bars in the drill-down.
 

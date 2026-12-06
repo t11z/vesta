@@ -10,7 +10,7 @@ workstreams that consume this contract.
 below (`guild_id`, `channel_id`, `thread_id`, `message_id`, `author_id`,
 `user_id`, `interaction_id`) is a Discord **snowflake ID string** -- a stable
 numeric identifier, never a display name. There is deliberately **no
-`username` field anywhere in this protocol**: kenny resolves identity only by
+`username` field anywhere in this protocol**: vesta resolves identity only by
 snowflake, so a mutable Discord display name can never structurally reach an
 authorization decision. The single exception is `GuildMember.display_hint`,
 which exists purely to render a picker in the dashboard -- see its docstring.
@@ -139,7 +139,7 @@ class CommandSpec:
 # Message chunking (pure, testable without any gateway)
 # ---------------------------------------------------------------------------
 
-# Discord's hard per-message limit is 2000 characters; kenny targets a lower
+# Discord's hard per-message limit is 2000 characters; vesta targets a lower
 # threshold so an off-by-a-few-characters miscount never risks the hard limit.
 DISCORD_MESSAGE_HARD_LIMIT = 2000
 CHUNK_TARGET_LIMIT = 1900
@@ -212,7 +212,7 @@ def chunk_message(content: str, limit: int = CHUNK_TARGET_LIMIT) -> list[str]:
 
 @runtime_checkable
 class DiscordGateway(Protocol):
-    """The transport boundary between kenny and Discord.
+    """The transport boundary between vesta and Discord.
 
     Implementations: `DiscordPyGateway` (real, discord.py-backed) and
     `tests/support/fake_discord.FakeDiscordGateway` (in-memory, for tests).
@@ -277,8 +277,8 @@ class DiscordGateway(Protocol):
         Discord roles are **advisory only** in kenny: they may drive routing
         and visibility (who gets pinged, who sees a channel), but must
         **never** enter an authorization decision. Authorization comes solely
-        from kenny's own snowflake -> user mapping, not from Discord's role
-        state (which the guild owner, not kenny, controls).
+        from vesta's own snowflake -> user mapping, not from Discord's role
+        state (which the guild owner, not vesta, controls).
         """
         ...
 
@@ -588,7 +588,7 @@ class DiscordPyGateway:
     An **empty allowlist denies every guild** -- there is no allow-all mode.
 
     Outbound calls (`post_message`, `open_thread`, ...) let discord.py's own
-    HTTP client handle rate-limit buckets and retries; kenny does not
+    HTTP client handle rate-limit buckets and retries; vesta does not
     hand-roll backoff. Event-translation callbacks catch and log rather than
     propagate, so a bad or unexpected payload from Discord logs a warning
     instead of taking down the background connection task.
@@ -693,7 +693,7 @@ class DiscordPyGateway:
 
     def _handle_message(self, message: Any) -> None:
         if getattr(message, "guild", None) is None:
-            return  # kenny operates on guilds only; DMs are out of scope
+            return  # vesta operates on guilds only; DMs are out of scope
         try:
             event = _translate_message(message, bot_user_id=self._bot_user_id)
         except Exception:
@@ -705,7 +705,7 @@ class DiscordPyGateway:
                 "Received a mention with empty message content. This is the signature "
                 "of the privileged 'Message Content' intent not being enabled for this "
                 "bot in the Discord Developer Portal (Bot > Privileged Gateway Intents) "
-                "-- without it, kenny cannot read what it was asked."
+                "-- without it, vesta cannot read what it was asked."
             )
         self._enqueue(event)
 
@@ -1075,8 +1075,8 @@ class DiscordPyGateway:
         Discord roles are **advisory only** in kenny: they may drive routing
         and visibility (who gets pinged, who sees a channel), but must
         **never** enter an authorization decision. Authorization comes solely
-        from kenny's own snowflake -> user mapping, not from Discord's role
-        state (which the guild owner, not kenny, controls).
+        from vesta's own snowflake -> user mapping, not from Discord's role
+        state (which the guild owner, not vesta, controls).
         """
 
         guild = await self._resolve_guild(guild_id)

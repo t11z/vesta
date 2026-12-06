@@ -14,7 +14,7 @@ import type {
  * this only keeps the person from sending what it will plainly refuse.
  */
 
-/** Where Ask kenny leaves a draft for the editor (`#/admin/stewards/new?draft=1`). */
+/** Where Ask vesta leaves a draft for the editor (`#/admin/stewards/new?draft=1`). */
 export const DRAFT_STORAGE_KEY = 'kenny.stewardDraft'
 
 export const ID_PREFIX = 'custom_'
@@ -154,7 +154,7 @@ export function normalizeData(raw: unknown): BuilderData | null {
 export type DraftResult = { data: BuilderData } | { unreadable: true }
 
 /**
- * Take (read, then remove) the draft Ask kenny left in `sessionStorage`. `null` when there is
+ * Take (read, then remove) the draft Ask vesta left in `sessionStorage`. `null` when there is
  * none; `{unreadable: true}` when something is there that is not a steward draft. It is removed
  * either way, so a reload never replays a draft the person already dealt with. The draft's
  * `sensitive_ok` is dropped (always `false`): consent to private data is the superuser's to give.

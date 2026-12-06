@@ -112,7 +112,7 @@ def test_the_catalog_is_a_stable_set_of_steward_specs() -> None:
 
 
 class _World:
-    """Just enough of kenny to build a real triage session."""
+    """Just enough of vesta to build a real triage session."""
 
     def __init__(self, db_path: str) -> None:
         self.db_path = db_path

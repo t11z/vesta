@@ -1,6 +1,6 @@
 /**
  * The complete set of lucide glyphs the console renders: the prototype's
- * (grepped from every `data-lucide="…"` in Kenny Console.dc.html, including
+ * (grepped from every `data-lucide="…"` in Vesta Console.dc.html, including
  * the ones only reachable through data arrays — hostActions, problems,
  * wizard steps, nav, theme toggle), plus `Info`, which titles the About
  * dialog as it did in the legacy dashboard's user menu, and `AlertTriangle`,

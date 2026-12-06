@@ -149,7 +149,7 @@ export default function StewardsSection({ canManage }: StewardsSectionProps) {
     <div>
       {banner}
       <p className={shared.help} style={{ marginBottom: 12 }}>
-        Stewards are tasks kenny runs on its own, each with a closed set of tools. In <strong>shadow</strong> an
+        Stewards are tasks vesta runs on its own, each with a closed set of tools. In <strong>shadow</strong> an
         steward does the whole job but every change is only recorded as a recommendation; in <strong>act</strong>{' '}
         it makes the changes its limits allow.
       </p>

@@ -138,7 +138,7 @@ def staged_binary(
     """The staged binary for ``(os_name, arch, channel)`` with its version and digest, or None.
 
     The one resolution every update path shares — the dashboard's per-agent
-    button, the bundled "update all outdated" route and Ask kenny's
+    button, the bundled "update all outdated" route and Ask vesta's
     ``agent_update_staged`` — so the version a person is shown and the artifact
     an agent downloads cannot come from two different lookups.
     """
@@ -605,7 +605,7 @@ def build_download_routes(
 
         ``name`` is the agent id the host will enroll under. It intentionally
         need not exist yet: there is no separate "create the agent" step in
-        kenny, and share-linking an id that has never enrolled *is* the
+        vesta, and share-linking an id that has never enrolled *is* the
         first-time onboarding flow. Nothing is written for it here either — only
         a nonce, which expires on its own if the link is never opened.
 

@@ -18,7 +18,7 @@ export interface AiStatus {
   configured: boolean
   /** Where the API key comes from; `none` behind a gateway that authenticates itself. */
   source: 'db' | 'env' | 'none'
-  /** The AI gateway's host, or null when kenny talks to the Anthropic API directly. */
+  /** The AI gateway's host, or null when vesta talks to the Anthropic API directly. */
   gateway: string | null
   features: Record<AiFeature, boolean>
 }

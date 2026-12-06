@@ -1,17 +1,17 @@
 name: "🐛 Bug report"
-description: "Something in kenny isn't working as documented."
+description: "Something in vesta isn't working as documented."
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
         Thanks for filing a bug! For **security vulnerabilities, do not use this form** —
-        see [SECURITY.md](https://github.com/nullthrone/kenny/blob/main/SECURITY.md) and report privately.
+        see [SECURITY.md](https://github.com/t11z/vesta/blob/main/SECURITY.md) and report privately.
   - type: dropdown
     id: component
     attributes:
       label: Component
-      description: Which part of kenny is affected?
+      description: Which part of vesta is affected?
       options:
         - kenny-server (Python)
         - kenny-agent (Rust / Windows)

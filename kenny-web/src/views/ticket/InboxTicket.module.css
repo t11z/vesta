@@ -81,7 +81,7 @@
   margin-bottom: 28px;
 }
 
-/* "kenny decided this, not a person" — next to the status chip, because the
+/* "vesta decided this, not a person" — next to the status chip, because the
  * two answer the same question and one qualifies the other. */
 .autoChip {
   font-family: var(--font-display);
@@ -137,7 +137,7 @@
 }
 
 /*
- * Opens the Ask kenny drawer, which the effect above has already bound to
+ * Opens the Ask vesta drawer, which the effect above has already bound to
  * this ticket. Not a composer: a second permanent input under the timeline
  * was half of what made this page read as a machine log.
  */

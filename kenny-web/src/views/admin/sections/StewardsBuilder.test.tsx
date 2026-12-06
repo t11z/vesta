@@ -158,7 +158,7 @@ const INVALID: InvalidSteward = {
   description: 'Used a tool that is gone.',
   builtin: true,
   invalid: true,
-  errors: [{ field: 'tools[0]', error: 'old_tool: kenny has no such tool' }],
+  errors: [{ field: 'tools[0]', error: 'old_tool: vesta has no such tool' }],
   mode: 'off',
   effective_hash: 'dead'.repeat(16),
   latest_run: null,
@@ -415,7 +415,7 @@ describe('the builder — a new steward', () => {
     expect(await screen.findByText('a steward custom_weekly already exists')).toBeInTheDocument()
   })
 
-  it('opens a draft from Ask kenny, removes it from storage, and saves it with source copilot', async () => {
+  it('opens a draft from Ask vesta, removes it from storage, and saves it with source copilot', async () => {
     mockApi()
     apiPostMock.mockResolvedValue({ steward_id: 'custom_drafted', version: 1, mode: 'shadow', voided: 0 })
     sessionStorage.setItem(
@@ -423,7 +423,7 @@ describe('the builder — a new steward', () => {
       JSON.stringify({
         ...BUILT_DATA,
         id: 'custom_drafted',
-        title: 'Drafted by Ask kenny',
+        title: 'Drafted by Ask vesta',
         prompt: 'Read the packages weekly.',
         tools: ['steward_verdict', 'winget_list', 'not-a-tool'],
         mystery: { ignored: true },
@@ -431,8 +431,8 @@ describe('the builder — a new steward', () => {
     )
     renderSection('/admin/stewards/new?draft=1', true)
 
-    expect(await screen.findByText(/Draft from Ask kenny — review before saving/)).toBeInTheDocument()
-    expect(screen.getByLabelText('TITLE')).toHaveValue('Drafted by Ask kenny')
+    expect(await screen.findByText(/Draft from Ask vesta — review before saving/)).toBeInTheDocument()
+    expect(screen.getByLabelText('TITLE')).toHaveValue('Drafted by Ask vesta')
     expect(screen.getByLabelText('ID')).toHaveValue('custom_drafted')
     expect(screen.getByRole('checkbox', { name: 'winget_list' })).toBeChecked()
     // Taken once: a reload finds nothing.
@@ -444,7 +444,7 @@ describe('the builder — a new steward', () => {
     await waitFor(() => expect(apiPostMock).toHaveBeenCalled())
     const body = apiPostMock.mock.calls[0][1] as { spec: BuilderData; source: string }
     expect(body.source).toBe('copilot')
-    expect(body.spec.title).toBe('Drafted by Ask kenny')
+    expect(body.spec.title).toBe('Drafted by Ask vesta')
     expect(body.spec).not.toHaveProperty('mystery')
   })
 
@@ -467,7 +467,7 @@ describe('the builder — a new steward', () => {
     )
     renderSection('/admin/stewards/new?draft=1', true)
 
-    await screen.findByText(/Draft from Ask kenny — review before saving/)
+    await screen.findByText(/Draft from Ask vesta — review before saving/)
     expect(screen.getByRole('checkbox', { name: 'screen_capture' })).toBeChecked()
     const consent = screen.getByRole('checkbox', { name: /I allow this steward to read private data/ })
     expect(consent).not.toBeChecked()
@@ -487,7 +487,7 @@ describe('the builder — a new steward', () => {
     renderSection('/admin/stewards/new?draft=1', true)
 
     expect(await screen.findByText(/could not be read/)).toBeInTheDocument()
-    expect(screen.queryByText(/Draft from Ask kenny — review/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Draft from Ask vesta — review/)).not.toBeInTheDocument()
     expect(screen.getByLabelText('TITLE')).toHaveValue('')
     expect(sessionStorage.getItem('kenny.stewardDraft')).toBeNull()
   })
@@ -675,7 +675,7 @@ describe('the builder — an invalid built steward', () => {
     const row = link.closest('li') as HTMLElement
     expect(within(row).getByText('INVALID')).toBeInTheDocument()
     expect(within(row).getByText(/does not run: 1 problem/)).toBeInTheDocument()
-    expect(within(row).getByText(/old_tool: kenny has no such tool/)).toBeInTheDocument()
+    expect(within(row).getByText(/old_tool: vesta has no such tool/)).toBeInTheDocument()
   })
 
   it('shows its errors prominently and lets a superuser edit it', async () => {
@@ -696,14 +696,14 @@ describe('the builder — an invalid built steward', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('This steward does not run.')
-    expect(alert).toHaveTextContent('old_tool: kenny has no such tool')
+    expect(alert).toHaveTextContent('old_tool: vesta has no such tool')
     expect(screen.getByText('INVALID')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'EDIT' }))
     await screen.findByRole('form', { name: 'Edit custom_broken' })
     // The withdrawn tool stays ticked, with the server's reason, so it can be unticked.
     const tool = screen.getByRole('checkbox', { name: 'old_tool' }).closest('li') as HTMLElement
-    expect(within(tool).getByText(/kenny has no such tool/)).toBeInTheDocument()
+    expect(within(tool).getByText(/vesta has no such tool/)).toBeInTheDocument()
     pick('old_tool')
     fireEvent.click(screen.getByRole('button', { name: 'SAVE NEW VERSION' }))
 
@@ -718,7 +718,7 @@ describe('the builder — an invalid built steward', () => {
     mockApi({ stewards: [INVALID] })
     renderSection('/admin/stewards/custom_broken', false)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('old_tool: kenny has no such tool')
+    expect(await screen.findByRole('alert')).toHaveTextContent('old_tool: vesta has no such tool')
     expect(screen.queryByRole('button', { name: 'EDIT' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'DELETE' })).not.toBeInTheDocument()
   })

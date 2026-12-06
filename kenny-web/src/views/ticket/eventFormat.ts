@@ -10,11 +10,11 @@ export function formatEventTime(at: string): string {
 /**
  * `TicketService`'s actor string, verbatim: `"operator:<uid>"`,
  * `"user:<uid>"`, bare `"operator"`/`"user"` (shared-token/no user row),
- * `"assistant"` (kenny itself), or `"system"`.
+ * `"assistant"` (vesta itself), or `"system"`.
  */
 export function actorLabel(actor: string, directory: DirectoryUser[] | undefined): string {
-  if (actor === 'assistant') return 'KENNY'
-  if (actor === 'triage') return 'KENNY · UNPROMPTED'
+  if (actor === 'assistant') return 'VESTA'
+  if (actor === 'triage') return 'VESTA · UNPROMPTED'
   if (actor === 'system') return 'SYSTEM'
   const [role, idPart] = actor.split(':')
   const id = idPart !== undefined ? Number(idPart) : NaN
@@ -25,7 +25,7 @@ export function actorLabel(actor: string, directory: DirectoryUser[] | undefined
 }
 
 /**
- * Whether an actor is kenny itself. `triage` counts: it is the same assistant
+ * Whether an actor is vesta itself. `triage` counts: it is the same assistant
  * writing the same way — the label carries the one thing that differs, that
  * nobody asked it to look.
  */

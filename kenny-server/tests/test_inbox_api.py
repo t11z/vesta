@@ -305,7 +305,7 @@ def test_a_scoped_user_never_sees_an_alert_origin_ticket(tmp_path) -> None:
 def test_the_done_list_says_which_tickets_kenny_resolved_itself(tmp_path) -> None:
     """The DONE group is where the hit rate gets read.
 
-    That only works if kenny's decisions are distinguishable from a person's
+    That only works if vesta's decisions are distinguishable from a person's
     without opening each ticket — otherwise judging whether to switch on
     `KENNY_TRIAGE_RESOLVE` means reading every timeline, which is the work this
     whole feature exists to remove.
@@ -333,8 +333,8 @@ def test_the_done_list_says_which_tickets_kenny_resolved_itself(tmp_path) -> Non
 
         rows = c.get("/api/inbox?group=done", headers=h).json()["items"]
         by_title = {r["title"]: r["meta"] for r in rows}
-        assert "resolved by kenny" in by_title["phantom disk"]
-        assert "resolved by kenny" not in by_title["printer jam"]
+        assert "resolved by vesta" in by_title["phantom disk"]
+        assert "resolved by vesta" not in by_title["printer jam"]
 
 
 def test_the_done_list_tells_dropped_apart_from_withdrawn(tmp_path) -> None:
@@ -378,7 +378,7 @@ def test_the_done_list_tells_dropped_apart_from_withdrawn(tmp_path) -> None:
 
 def test_a_row_says_where_its_ticket_came_from(tmp_path) -> None:
     """The badge is the priority now, so the row still has to let a reader tell
-    a case kenny opened from one a person did."""
+    a case vesta opened from one a person did."""
 
     app = build_app(db_path=str(tmp_path / "inbox-origin.sqlite"))
     with TestClient(app) as c:

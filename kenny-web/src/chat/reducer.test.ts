@@ -272,7 +272,7 @@ describe('applyChatEvent — steward_run_proposal', () => {
 })
 
 describe('applyChatEvent — system_note', () => {
-  it('is the server’s own row: neither a user bubble nor kenny’s prose, and it opens nothing', () => {
+  it('is the server’s own row: neither a user bubble nor vesta’s prose, and it opens nothing', () => {
     const s = applyChatEvent(
       applyChatEvent(makeInitialState(''), { type: 'text_delta', text: 'Started it.' }),
       { type: 'system_note', kind: 'steward_run_result', run_id: 'r1', text: 'steward: patch\nstatus: completed' },

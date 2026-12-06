@@ -1,6 +1,6 @@
 """``DiscordIdentityStore`` schema, resolution, claims and retention.
 
-This table is the only bridge from a Discord snowflake to a kenny principal, so
+This table is the only bridge from a Discord snowflake to a vesta principal, so
 the tests here are about what must *not* resolve as much as what must: a
 disabled row, a foreign guild, a second snowflake for the same account, a
 replayed claim code, an expired one.
@@ -110,7 +110,7 @@ async def test_disabled_identity_resolves_to_none(tmp_path) -> None:
 
 
 async def test_one_identity_per_user_and_guild(tmp_path) -> None:
-    """Two snowflakes must never both speak as the same kenny account."""
+    """Two snowflakes must never both speak as the same vesta account."""
 
     store = await _store(tmp_path)
     try:

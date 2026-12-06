@@ -753,7 +753,7 @@ def test_stage_missing_tool_results_is_a_noop_when_nothing_is_orphaned() -> None
 #
 # ``chat.heal_session`` drops the trailing assistant message outright and
 # unconditionally clears ``_queue``/``_staged_results`` -- both wrong for the
-# ticket surface (kenny's own words are already durably in the trail per
+# ticket surface (vesta's own words are already durably in the trail per
 # ADR-0050, and a second parked gate in ``_queue`` must survive). This test
 # pins the two apart so nobody "unifies" them later.
 
@@ -764,7 +764,7 @@ def _dangling_transcript() -> list[dict[str, Any]]:
         {
             "role": "assistant",
             "content": [
-                {"type": "text", "text": "kenny's own words"},
+                {"type": "text", "text": "vesta's own words"},
                 {"type": "tool_use", "id": "tu1", "name": "winget_install", "input": {}},
             ],
         },
@@ -780,7 +780,7 @@ def test_stage_missing_tool_results_diverges_from_chat_heal_session() -> None:
     healed_ids = stage_missing_tool_results(healed_session)
     heal_session(dropped_session)
 
-    # stage_missing_tool_results: the assistant message (kenny's own words)
+    # stage_missing_tool_results: the assistant message (vesta's own words)
     # survives, and the orphaned call is answered in place.
     assert healed_ids == ["tu1"]
     assert len(healed_session.messages) == 2
@@ -789,7 +789,7 @@ def test_stage_missing_tool_results_diverges_from_chat_heal_session() -> None:
     assert healed_session._staged_results[0]["tool_use_id"] == "tu1"
 
     # heal_session: the trailing assistant message is dropped wholesale --
-    # kenny's words are gone from the transcript -- and nothing is staged.
+    # vesta's words are gone from the transcript -- and nothing is staged.
     assert len(dropped_session.messages) == 1
     assert dropped_session.messages[-1]["role"] == "user"
     assert dropped_session._staged_results == []
@@ -797,7 +797,7 @@ def test_stage_missing_tool_results_diverges_from_chat_heal_session() -> None:
 
 # -- thinking ---------------------------------------------------------------
 #
-# Reasoning is a third channel: it streams so a surface can show that kenny is
+# Reasoning is a third channel: it streams so a surface can show that vesta is
 # working, and it never reaches the words a reader keeps. Two shapes produce it
 # — a real (signed) thinking block, and a model that narrates inside literal
 # ``<thinking>`` tags in ordinary text — and both have to land on that channel

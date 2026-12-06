@@ -14,7 +14,7 @@ export function hostFromHash(hash: string): string {
 /**
  * The ticket a freshly-opened drawer belongs to, from the same hash. A ticket
  * is `#/inbox/ticket/<id>`; `#/tickets/<id>` is the legacy path the router
- * still redirects from, and links kenny itself writes
+ * still redirects from, and links vesta itself writes
  * (`ticket_assistant.py`) still use it, so both are read here.
  *
  * A ticket target is not a second kind of host scope. The host is the

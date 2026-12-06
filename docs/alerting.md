@@ -1,6 +1,6 @@
 # Alerting, digests & forecasts
 
-kenny evaluates every telemetry snapshot with authoritative server-side health rules and
+vesta evaluates every telemetry snapshot with authoritative server-side health rules and
 surfaces warn/crit on the dashboard — but in a family setting nobody watches a fleet
 dashboard routinely. This page covers the **push channel** that reaches the operator's
 phone when something needs action now, the **daily summary** that collects what can wait,
@@ -330,7 +330,7 @@ line is on the dashboard. Rendered from data already in the stores, it holds:
 
 When `KENNY_PUBLIC_URL` is set, Discord shows every host name as a link to its host page
 (opened at the relevant section), the alert count as a link to the Log, and a closing
-**Open kenny** link to the fleet. ntfy and the generic webhook get the same overview as
+**Open vesta** link to the fleet. ntfy and the generic webhook get the same overview as
 plain text ending in one `Details:` URL. Without `KENNY_PUBLIC_URL` the digest carries no
 links.
 
@@ -354,7 +354,7 @@ HTTP POST each):
 
 A pushed health alert on Discord is **one message that shows its current state**:
 
-- kenny posts with `?wait=true`, keeps the returned message id for 30 days, and on recovery
+- vesta posts with `?wait=true`, keeps the returned message id for 30 days, and on recovery
   edits that message instead of posting another one.
 - A finding that resolves is struck through. Once every finding has resolved, the message
   turns green and says when and after how long.

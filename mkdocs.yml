@@ -1,8 +1,8 @@
-site_name: kenny
+site_name: vesta
 site_description: Self-hosted remote administration and fleet monitoring for Windows and Linux, driven by Claude.
-site_url: https://nullthrone.github.io/kenny/
-repo_url: https://github.com/nullthrone/kenny
-repo_name: nullthrone/kenny
+site_url: https://t11z.github.io/vesta/
+repo_url: https://github.com/t11z/vesta
+repo_name: t11z/vesta
 edit_uri: edit/main/docs/
 docs_dir: docs
 # The ADR template carries placeholder links (xxxx-…); keep it in the repo but out of the site.
@@ -14,7 +14,7 @@ exclude_docs: |
 # built and linked from the index; not_in_nav just silences the strict warning.
 not_in_nav: |
   adr/0*.md
-copyright: Copyright &copy; 2026 t11z and the kenny contributors · AGPL-3.0-only
+copyright: Copyright &copy; 2026 t11z and the vesta contributors · AGPL-3.0-only
 
 theme:
   name: material
@@ -91,4 +91,4 @@ markdown_extensions:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/nullthrone/kenny
+      link: https://github.com/t11z/vesta

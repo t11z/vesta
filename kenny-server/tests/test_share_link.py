@@ -1,6 +1,6 @@
 """``POST /api/agents/share-link``: who may mint one, and what a link is worth.
 
-A share link is the one credential in kenny that leaves the operator's hands.
+A share link is the one credential in vesta that leaves the operator's hands.
 It is handed to a relative who has no account, travels by message, and is opened
 on a machine that has never talked to the server. Four properties make that
 safe, and each one is asserted here against the real app rather than the store:

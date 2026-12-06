@@ -1,6 +1,6 @@
 """The Discord surface: inbound events -> principal -> ticket assistant -> reply.
 
-This module is where an outside chat platform is allowed to drive kenny's
+This module is where an outside chat platform is allowed to drive vesta's
 capability tools, so it is written as a series of narrowing steps that a message
 must survive. In order:
 
@@ -24,7 +24,7 @@ must survive. In order:
    ``normal_change`` — see :meth:`~kenny_server.ticket_assistant.TicketPolicy.gate`
    for the exact order and why consent comes first.
 6. **Output redaction.** A result from a tool in ``REDACTED_OUTPUT`` never goes
-   out over Discord; kenny summarises and links to the ticket in the
+   out over Discord; vesta summarises and links to the ticket in the
    authenticated dashboard.
 
 The tool loop itself — session shape, gating policy, turn-driving, redaction —
@@ -156,14 +156,14 @@ def _picker_fits(hosts: Sequence[str]) -> bool:
 SLASH_COMMANDS: tuple[CommandSpec, ...] = (
     CommandSpec(
         name="link",
-        description="Link your Discord account to a kenny account",
+        description="Link your Discord account to a vesta account",
         options=(
             CommandOption(
                 name="name", description="A display hint for the operator", required=False
             ),
         ),
     ),
-    CommandSpec(name="whoami", description="Show what kenny knows about you"),
+    CommandSpec(name="whoami", description="Show what vesta knows about you"),
     CommandSpec(name="status", description="List your open tickets"),
     CommandSpec(
         name="help-me",
@@ -302,7 +302,7 @@ class DiscordService:
             if channel and count_turn:
                 await self.gateway.post_message(
                     channel_id=channel,
-                    content="kenny's assistant is switched off on this server — "
+                    content="vesta's assistant is switched off on this server — "
                     "an operator will pick this ticket up.",
                 )
             return
@@ -349,13 +349,13 @@ class DiscordService:
     # -- principal ---------------------------------------------------------
 
     async def _principal_for(self, discord_user_id: str, guild_id: str) -> Principal | None:
-        """The kenny principal behind a snowflake, or None.
+        """The vesta principal behind a snowflake, or None.
 
         The only inputs are the snowflake and the guild. The identity row gives a
         ``user_id``; the account row gives the role; ``user_hosts`` gives the
         scope. Nothing that travelled in a message participates, and Discord's
         own roles are never read here — they are advisory (routing and
-        visibility) and a guild admin must not be able to grant kenny rights.
+        visibility) and a guild admin must not be able to grant vesta rights.
         """
 
         if not self.guild_allowed(guild_id):
@@ -395,7 +395,7 @@ class DiscordService:
         may target the fleet, but "my PC is slow" is about one machine, and
         without this it was unanswerable — every bare mention from an unscoped
         account resolved to the whole fleet and could only ever be met with a
-        question, so an operator could never open a ticket by mentioning kenny
+        question, so an operator could never open a ticket by mentioning vesta
         at all.
 
         An explicit ``user_hosts`` assignment is therefore read for every role.
@@ -449,7 +449,7 @@ class DiscordService:
         principal = await self._principal_for(event.author_id, event.guild_id)
         if principal is None:
             # Inert on purpose: no ticket, no reply, no model call. Anything else
-            # would let an unknown guild member learn that kenny is listening.
+            # would let an unknown guild member learn that vesta is listening.
             logger.info("discord: ignoring mention from unmapped user in %s", event.guild_id)
             return
 
@@ -459,14 +459,14 @@ class DiscordService:
 
         if not self._limiter.allow(f"u:{principal.user_id}"):
             await self._reply(event, "You have opened a lot of requests recently — "
-                              "please give kenny a moment before the next one.")
+                              "please give vesta a moment before the next one.")
             return
 
         _, candidates = await self._target_candidates(principal)
         if not candidates:
             await self._reply(
                 event,
-                "No PC is assigned to your kenny account yet, so there is nothing I "
+                "No PC is assigned to your vesta account yet, so there is nothing I "
                 "could look at. Ask an operator to assign one.",
             )
             return
@@ -518,7 +518,7 @@ class DiscordService:
 
         A click is not a message. It carries no prose for the model to be steered
         by, it cannot be typed by a bystander into the channel, and it resolves
-        through a row kenny wrote — so the target is still decided outside the
+        through a row vesta wrote — so the target is still decided outside the
         model loop and frozen before the ticket exists (ADR-0044 control 1). The
         host is *still* never inferred from what anyone wrote; the only thing
         that changed is that saying which one no longer requires knowing a slash
@@ -597,7 +597,7 @@ class DiscordService:
 
         if not self._limiter.allow(f"u:{principal.user_id}"):
             await self.assistant._save_run(session)
-            await self._post(session, "One moment — kenny is catching up with your requests.")
+            await self._post(session, "One moment — vesta is catching up with your requests.")
             return
 
         open_gate = await self.store.get_open_approval(ticket.id)
@@ -616,7 +616,7 @@ class DiscordService:
             return
 
         if ticket.blocked_on == "user":
-            # The common case: this message is the reply kenny was waiting for.
+            # The common case: this message is the reply vesta was waiting for.
             await self.assistant._unblock(ticket.id, actor=self._actor(principal))
             ticket = await self.tickets.get(ticket.id)
         elif ticket.state != "in_progress":
@@ -697,11 +697,11 @@ class DiscordService:
     # -- TicketSurface -------------------------------------------------------
 
     async def deliver_reply(self, ticket: Ticket, session: TicketSession, text: str) -> None:
-        """Post kenny's reply into the ticket's thread, scrubbed on the way out.
+        """Post vesta's reply into the ticket's thread, scrubbed on the way out.
 
         Scrubbed on the way *out*, not on the way into the model's context: the
         model is supposed to read the file, that is what the tool is for. What
-        it may not do is paste the body into a chat kenny does not own. The
+        it may not do is paste the body into a chat vesta does not own. The
         trail (``TicketAssistant.append_message``) stores ``text`` unscrubbed —
         this method's redaction is Discord's own outbound rule, not the
         server's record.
@@ -730,7 +730,7 @@ class DiscordService:
         if approval.kind == "user_consent":
             channel = session.thread_id or session.channel_id
             summary = (
-                f"kenny would like to run `{approval.tool}` on `{approval.agent_id}`. "
+                f"vesta would like to run `{approval.tool}` on `{approval.agent_id}`. "
                 f"This one needs your OK because it touches your privacy.\n`{shown}`"
             )
         else:
@@ -926,7 +926,7 @@ class DiscordService:
             # routinely slower than that, so defer immediately -- the same
             # fix handle_slash already has (see the docstring there). The two
             # custom_id parsers above are pure and synchronous, so deciding
-            # this costs nothing and an interaction that is not kenny's own
+            # this costs nothing and an interaction that is not vesta's own
             # (an unrecognized custom_id) is never touched.
             await self.gateway.defer_interaction(interaction_id=event.interaction_id)
             await self._handle_host_choice(event, choice)
@@ -1109,34 +1109,34 @@ class DiscordService:
         """Enrollment path A: open a claim an operator confirms in the dashboard."""
 
         if not self.guild_allowed(guild_id):
-            return "kenny is not available in this server."
+            return "vesta is not available in this server."
         existing = await self.identities.resolve(discord_user_id, guild_id)
         if existing is not None:
-            return "You are already linked to a kenny account. Use `/whoami`."
+            return "You are already linked to a vesta account. Use `/whoami`."
         claim = await self.identities.open_claim(
             discord_user_id=discord_user_id,
             display_hint=display_hint or discord_user_id,
             guild_id=guild_id,
         )
         return (
-            f"Ask an operator to confirm this code in the kenny dashboard: "
+            f"Ask an operator to confirm this code in the vesta dashboard: "
             f"**{claim.code}**\nIt expires at {claim.expires_at}. Until it is "
-            "confirmed, kenny will not react to you."
+            "confirmed, vesta will not react to you."
         )
 
     async def whoami(self, *, discord_user_id: str, guild_id: str) -> str:
-        """Show the caller exactly what kenny thinks they are — misbindings visible."""
+        """Show the caller exactly what vesta thinks they are — misbindings visible."""
 
         if not self.guild_allowed(guild_id):
-            return "kenny is not available in this server."
+            return "vesta is not available in this server."
         principal = await self._principal_for(discord_user_id, guild_id)
         if principal is None:
-            return "You are not linked to a kenny account. Use `/link` to ask."
+            return "You are not linked to a vesta account. Use `/link` to ask."
         hosts, candidates = await self._target_candidates(principal)
         profile = await self.users.get_capability_profile(principal.user_id or 0)
         allowed = allowed_tools_for(profile=profile, scoped=principal.scoped)
         lines = [
-            f"kenny account: **{principal.username}** (role `{principal.role}`)",
+            f"vesta account: **{principal.username}** (role `{principal.role}`)",
             f"Capability profile: `{profile or 'role default'}` ({len(allowed)} tools)",
             f"PCs: {', '.join(f'`{h}`' for h in hosts) if hosts else 'none assigned'}",
         ]
@@ -1151,7 +1151,7 @@ class DiscordService:
 
         principal = await self._principal_for(discord_user_id, guild_id)
         if principal is None:
-            return "You are not linked to a kenny account."
+            return "You are not linked to a vesta account."
         tickets = await self.store.list(
             requester_user_id=principal.user_id,
             states=("new", "in_progress", "resolved"),
@@ -1186,12 +1186,12 @@ class DiscordService:
 
         principal = await self._principal_for(discord_user_id, guild_id)
         if principal is None:
-            return "You are not linked to a kenny account."
+            return "You are not linked to a vesta account."
         if not self._limiter.allow(f"u:{principal.user_id}"):
             return "You have opened a lot of requests recently — please wait a little."
         may_target, candidates = await self._target_candidates(principal)
         if not may_target:
-            return "No PC is assigned to your kenny account yet."
+            return "No PC is assigned to your vesta account yet."
         if host:
             # Validated against the full set, not the shortlist: naming a host
             # explicitly is how an operator reaches a machine that is not its
@@ -1283,7 +1283,7 @@ class DiscordService:
     ) -> str:
         principal = await self._principal_for(discord_user_id, guild_id)
         if principal is None:
-            return "You are not linked to a kenny account."
+            return "You are not linked to a vesta account."
         found = await self._own_ticket(ticket_ref, principal, thread_id=thread_id)
         if isinstance(found, str):
             return found
@@ -1310,7 +1310,7 @@ class DiscordService:
     ) -> str:
         principal = await self._principal_for(discord_user_id, guild_id)
         if principal is None:
-            return "You are not linked to a kenny account."
+            return "You are not linked to a vesta account."
         found = await self._own_ticket(ticket_ref, principal)
         if isinstance(found, str):
             return found
@@ -1364,9 +1364,9 @@ class DiscordService:
             await self.gateway.post_message(
                 channel_id=self.operator_channel_id,
                 content=(
-                    "kenny received a mention with empty content. Enable the "
+                    "vesta received a mention with empty content. Enable the "
                     "**Message Content** privileged intent for the application, "
-                    "otherwise kenny cannot read requests."
+                    "otherwise vesta cannot read requests."
                 ),
             )
 

@@ -1848,11 +1848,11 @@ def test_chat_stream_envelopes_an_operator_on_someone_elses_ticket(tmp_path) -> 
 
 
 def test_chat_stream_gives_the_model_the_ticket_record(tmp_path) -> None:
-    """End-to-end proof of the reported defect: kenny gets the ticket, not just the text.
+    """End-to-end proof of the reported defect: vesta gets the ticket, not just the text.
 
     An alert-origin ticket has no requester and an empty transcript — before
     the briefing, the first turn's ``messages`` was just the typed word "hi"
-    and kenny had nothing to work from but introduce itself.
+    and vesta had nothing to work from but introduce itself.
     """
 
     async def seed(users: UserStore, _store: TicketStore, svc: TicketService) -> dict:
@@ -2255,7 +2255,7 @@ def test_decide_stream_is_unavailable_without_an_assistant(tmp_path) -> None:
         assert c.portal.call(app.state.ticket_store.get_approval, s["approval_id"]).status == "pending"
 
 
-# -- a ticket drafted out of an Ask kenny conversation -----------------------
+# -- a ticket drafted out of an Ask vesta conversation -----------------------
 
 
 def test_a_drafted_ticket_records_what_the_conversation_already_checked(tmp_path) -> None:
@@ -2299,7 +2299,7 @@ def test_a_drafted_ticket_records_what_the_conversation_already_checked(tmp_path
 
         events = c.get(f"/api/tickets/{tid}/events", headers=h).json()["events"]
         genesis = next(e for e in events if e["kind"] == "state")
-        assert genesis["summary"] == "opened from an Ask kenny conversation"
+        assert genesis["summary"] == "opened from an Ask vesta conversation"
 
         notes = [e for e in events if e["kind"] == "note"]
         assert len(notes) == 1

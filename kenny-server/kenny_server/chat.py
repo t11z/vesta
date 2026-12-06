@@ -1,6 +1,6 @@
 """Server-hosted Claude chat: the dashboard's surface over the tool-use loop.
 
-The operator chats with Claude in the web UI; Claude runs kenny tools on the
+The operator chats with Claude in the web UI; Claude runs vesta tools on the
 fleet. There is no local Claude Desktop — this module owns the *dashboard's*
 half of the Anthropic tool-use loop; the loop itself lives in ``toolloop.py``.
 
@@ -110,7 +110,7 @@ CHAT_EVENT_TYPES: frozenset[str] = LOOP_EVENT_TYPES | {
 
 
 _SYSTEM_PROMPT = (
-    "You are kenny, an assistant embedded in a remote-admin server. You help a "
+    "You are vesta, an assistant embedded in a remote-admin server. You help a "
     "trusted operator inspect and maintain a small fleet of Windows machines "
     '("agents") by calling tools.\n\n'
     "How to work:\n"

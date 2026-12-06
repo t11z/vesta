@@ -3,8 +3,8 @@ import { chatStore } from '../../chat/chatStore'
 export const ASK_KENNY_OPEN_EVENT = 'kenny:ask-kenny-open'
 
 /**
- * Hands a remediation prompt to the Ask Kenny chat drawer — what the section
- * modal's "FIX VIA ASK KENNY" button does with the recommendation stream's
+ * Hands a remediation prompt to the Ask Vesta chat drawer — what the section
+ * modal's "FIX VIA ASK VESTA" button does with the recommendation stream's
  * `remediation.prompt`.
  *
  * `chatStore` (`src/chat/chatStore.ts`) is a module-level singleton, not tied

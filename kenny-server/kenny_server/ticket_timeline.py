@@ -9,7 +9,7 @@ lets an unprompted verdict resolve a ticket only when a read-only call
 
 Neither of those is a reason to *show* the trail as the ticket's history. Read
 as history it buries the three lines that carry meaning — what was found, what
-a person said, what kenny changed without being asked — under rows that exist
+a person said, what vesta changed without being asked — under rows that exist
 to be queried, not read. This module is the projection in between: a pure
 function from trail rows to presented entries. It reads the trail and never
 writes it, so nothing here can weaken what the audit or the resolve gate see.
@@ -21,7 +21,7 @@ testable in the only way that matters: it can be shown to invent nothing and
 lose nothing silently (``tests/test_ticket_timeline.py``).
 
 **The prose is deterministic and strictly factual.** :func:`project` composes
-sentences in kenny's own voice — there is no model in this path and no
+sentences in vesta's own voice — there is no model in this path and no
 token spent — and it says only what the trail records as having happened. It
 never characterises, rates or concludes. That restraint is what makes the
 prose safe to leave unmarked beside a model's own words: a reader cannot be
@@ -42,13 +42,13 @@ from .toolloop import SURFACE_ONLY_TOOLS
 # The presented vocabulary
 # --------------------------------------------------------------------------
 
-#: A person's or kenny's own words, kept verbatim by the trail.
+#: A person's or vesta's own words, kept verbatim by the trail.
 MESSAGE = "message"
 #: A triage verdict — the one entry that is a conclusion rather than a record.
 FINDING = "finding"
-#: What kenny looked at, condensed from the read-only calls it made.
+#: What vesta looked at, condensed from the read-only calls it made.
 ACTIVITY = "activity"
-#: A change kenny carried out, and whether anybody was asked first.
+#: A change vesta carried out, and whether anybody was asked first.
 ACTION = "action"
 #: A move in the ticket's life a person would recognise as a decision.
 LIFECYCLE = "lifecycle"
@@ -57,7 +57,7 @@ PROBLEM = "problem"
 
 PRESENTED_KINDS: tuple[str, ...] = (MESSAGE, FINDING, ACTIVITY, ACTION, LIFECYCLE, PROBLEM)
 
-#: How :attr:`TimelineEntry.text` must be rendered. ``markdown`` is kenny's own
+#: How :attr:`TimelineEntry.text` must be rendered. ``markdown`` is vesta's own
 #: prose, which the conversational prompts ask for and the model writes.
 #: ``verbatim`` is text a person typed — their line breaks are theirs and so
 #: are their ``*`` and ``_``. ``status`` is a line this module composed, which
@@ -237,7 +237,7 @@ def _is_mechanical_block(event: TicketEvent) -> bool:
 DROP_RULES: tuple[tuple[str, Any], ...] = (
     (
         # The mechanical `new -> in_progress` the machinery performs before
-        # kenny can work — on the first turn, on a resume, on an alert-opened
+        # vesta can work — on the first turn, on a resume, on an alert-opened
         # ticket. A person clicking START WORK is a decision and is kept; this
         # is the same move made by nobody, which is why the actor decides and
         # not the reason string.
@@ -253,7 +253,7 @@ DROP_RULES: tuple[tuple[str, Any], ...] = (
     ),
     (
         # The reminder changes nothing (`TicketStore.mark_nudged`): it reports
-        # that kenny poked somebody about a wait the header already shows.
+        # that vesta poked somebody about a wait the header already shows.
         "stall_reminder",
         lambda e: e.kind == "note" and e.summary.startswith("stall reminder sent"),
     ),
@@ -282,17 +282,17 @@ DROP_RULES: tuple[tuple[str, Any], ...] = (
     ),
     (
         # `ticket_triage_verdict` and `ticket_summary` are not calls on a
-        # machine, they are how kenny speaks to the ticket
+        # machine, they are how vesta speaks to the ticket
         # (`toolloop.SURFACE_ONLY_TOOLS`). Their tool_call rows would restate
         # the card or the summary word for word.
         "surface_only_tool",
         lambda e: e.kind == "tool_call" and (e.tool or "") in SURFACE_ONLY_TOOLS,
     ),
     (
-        # Kenny's own reply, in full. It belongs to the conversation it was said
+        # Vesta's own reply, in full. It belongs to the conversation it was said
         # in — the drawer, the Discord thread — and it is in the trail, which
         # the audit tab shows verbatim. What the ticket *shows* of a turn is the
-        # summary kenny wrote for it (`ticket_summary`) plus the deterministic
+        # summary vesta wrote for it (`ticket_summary`) plus the deterministic
         # lines this module composes. The alternative is a ticket that is a
         # second, worse transcript of a conversation held elsewhere.
         "assistant_prose",
@@ -340,7 +340,7 @@ def _observed_phrase(tool: str, details: Sequence[str]) -> str:
 #: this module. It is an argument the model chose, and on a triage ticket the
 #: model has been reading event-log text (ADR-0023) — so it is clamped to a
 #: short, plain token. Anything else is dropped and the phrase stands alone,
-#: because a sentence in kenny's voice must not be steerable by the text kenny
+#: because a sentence in vesta's voice must not be steerable by the text vesta
 #: was looking at. Rendering is unparsed either way; this is about the words.
 _DETAIL_MAX = 32
 _DETAIL_OK = set(
@@ -423,11 +423,11 @@ def _decision_text(event: TicketEvent) -> str:
 
 
 #: A Discord-origin message the trail records only as a one-line summary,
-#: because a family member's own words are not kenny's to keep (ADR-0046).
+#: because a family member's own words are not vesta's to keep (ADR-0046).
 #: Rendering the summary as if it were the message reads as though somebody
 #: literally typed "opening message".
 _UNRECORDED_MESSAGE = (
-    "wrote in the Discord thread — kenny does not keep a family member's own wording"
+    "wrote in the Discord thread — vesta does not keep a family member's own wording"
 )
 
 
@@ -610,8 +610,8 @@ def _single(event: TicketEvent) -> TimelineEntry | None:
         if fields.get("verdict"):
             return made(FINDING, event.summary, STATUS, dict(fields))
         if fields.get("turn_summary"):
-            # The one presented line kenny composed rather than this module.
-            # Rendered as markdown for the same reason a reply is: it is kenny's
+            # The one presented line vesta composed rather than this module.
+            # Rendered as markdown for the same reason a reply is: it is vesta's
             # prose, written to the same light-markdown instruction.
             return made(MESSAGE, event.summary, MARKDOWN)
         return made(MESSAGE, event.summary, VERBATIM)

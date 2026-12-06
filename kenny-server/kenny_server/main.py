@@ -741,7 +741,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
     notifier_provider = NotifierProvider(settings=settings)
     # Agents that fall behind the staged version are announced once, batched,
     # on the same channels as alerts. An offer changes nothing: the update is
-    # the operator's click, or a confirmed Ask kenny call.
+    # the operator's click, or a confirmed Ask vesta call.
     update_offers = UpdateOffers(
         registry=registry, update_store=update_store, notifiers=notifier_provider
     )
@@ -968,8 +968,8 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         discord_gateway=discord_gateway,
     )
 
-    mcp = FastMCP("kenny")
-    # The staged-update tools, one instance for both surfaces: Ask kenny's executor
+    mcp = FastMCP("vesta")
+    # The staged-update tools, one instance for both surfaces: Ask vesta's executor
     # (via build_chat_routes) and the MCP endpoint.
     agent_update_tools = AgentUpdateTools(
         registry=registry,

@@ -1,5 +1,5 @@
 /**
- * kenny console — global CSS.
+ * vesta console — global CSS.
  *
  * Load order matters: main.tsx imports the token files (fonts, colors,
  * typography, spacing, effects, motion, base — in that order, matching the
@@ -33,7 +33,7 @@
  *
  * Two families of console-specific tokens sit on top:
  *
- * --kc-btn-*  The inverted button (Ask kenny, active toggles): an ink fill in
+ * --kc-btn-*  The inverted button (Ask vesta, active toggles): an ink fill in
  *             light, a cream fill in dark. It follows the inversion, so it is
  *             expressed through primitives.
  * --kc-inv-*  The ink panels — sidebar, mobile tab bar, chat header, forecast
@@ -237,7 +237,7 @@ a {
  * Entrances
  *   kc-view         each top-level view's root: fade-up on mount
  *   kc-backdrop     modal/drawer scrim: fade-in
- *   kc-chat         Ask kenny drawer: slides in from the right
+ *   kc-chat         Ask vesta drawer: slides in from the right
  *   kc-modal        modal panel positioned translate(-50%,-50%): fade-up
  *   kc-stagger-row  a list row: fade-up, 50ms later than its previous sibling
  *   kc-stagger      a container: each direct child fades up, staggered the
@@ -428,9 +428,9 @@ a {
  *   kc-todayrow    — Today's per-item row grid
  *   kc-rowaction   — the action label inside a kc-todayrow
  *   kc-kpis        — Today's KPI strip
- *   kc-chat        — Ask Kenny drawer (full-viewport width on mobile)
+ *   kc-chat        — Ask Vesta drawer (full-viewport width on mobile)
  *   kc-online      — header's "N/N ONLINE" indicator (hidden on mobile)
- *   kc-askword     — the "ASK KENNY" text next to the ⌘K hint (hidden,
+ *   kc-askword     — the "ASK VESTA" text next to the ⌘K hint (hidden,
  *                    icon-only, on mobile)
  *   kc-hostactions — Fleet host's action button row (44px min touch target)
  *   kc-modal       — any modal panel (full-width minus 24px on mobile)

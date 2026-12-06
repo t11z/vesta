@@ -60,7 +60,7 @@ describe('StewardDraftCard', () => {
     expect(screen.getByText(/schedule · events: alert:disk/)).toBeTruthy()
     expect(screen.getByText('folders')).toBeTruthy()
     expect(screen.getByText('host_idle')).toBeTruthy()
-    expect(screen.getByText('KENNY SUGGESTS')).toBeTruthy()
+    expect(screen.getByText('VESTA SUGGESTS')).toBeTruthy()
     expect(screen.getByText('You asked for a weekly tidy.')).toBeTruthy()
     expect(screen.getByText(/nothing is saved until a superuser saves it/)).toBeTruthy()
   })
@@ -117,7 +117,7 @@ describe('StewardDraftCard', () => {
     // The markup in the prompt is text, not elements.
     expect(container.querySelector('script')).toBeNull()
     expect(pre?.querySelector('b')).toBeNull()
-    expect(screen.queryByText('KENNY SUGGESTS')).toBeNull()
+    expect(screen.queryByText('VESTA SUGGESTS')).toBeNull()
   })
 
   it('stores the draft, navigates to the editor and posts nothing', () => {

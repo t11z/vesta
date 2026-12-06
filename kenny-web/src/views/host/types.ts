@@ -73,7 +73,7 @@ export function normalizeSections(raw: unknown): HostSection[] {
 
 /* ── Availability (GET /api/agent/{id}/availability?days=N) ──
  *
- * `online` — the host's agent held its tunnel to the kenny server;
+ * `online` — the host's agent held its tunnel to the vesta server;
  * `offline` — the server was running but the host was not connected;
  * `unknown` — the server itself was down, or the host was not enrolled yet.
  * All instants are ISO-8601 UTC. */
