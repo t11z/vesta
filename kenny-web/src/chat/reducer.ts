@@ -101,7 +101,7 @@ export function applyChatEvent(state: ChatSessionState, event: ChatEvent): ChatS
     case 'thinking_delta': {
       // Reasoning, on its own channel. Accumulated exactly like assistant text
       // — whole buffer, re-rendered — and never merged into it: the folded
-      // block a reader can open must contain what kenny reasoned and nothing
+      // block a reader can open must contain what vesta reasoned and nothing
       // it actually said.
       if (state.openThinkingId) {
         const openId = state.openThinkingId
@@ -354,7 +354,7 @@ export function applyChatEvent(state: ChatSessionState, event: ChatEvent): ChatS
 
     /**
      * The server's note about a finished run, replayed from history. Its own
-     * kind of row -- neither the operator's bubble nor kenny's prose -- so the
+     * kind of row -- neither the operator's bubble nor vesta's prose -- so the
      * conversation shows who said it.
      */
     case 'system_note': {

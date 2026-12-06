@@ -565,7 +565,7 @@ async def test_operator_mention_can_target_any_registered_host(world: World) -> 
     """``user_hosts`` only ever has rows for scoped ``user``-role accounts
     (ADR-0033) — an operator's own account never gets one, since it can
     already reach every host from the dashboard. Before the fix, ``dad``
-    (role ``operator``) mentioning kenny always hit the same "no PC assigned"
+    (role ``operator``) mentioning vesta always hit the same "no PC assigned"
     reply as an unassigned family member, even with agents in the fleet.
     """
 
@@ -619,13 +619,13 @@ async def _dad_with_a_fleet(world: World, *, own: list[str] | None = None) -> No
 
 
 async def test_an_operators_own_pc_answers_a_bare_mention(world: World) -> None:
-    """REGRESSION — an operator could never open a ticket by mentioning kenny.
+    """REGRESSION — an operator could never open a ticket by mentioning vesta.
 
     `_hosts_for` hands an unscoped principal the whole fleet, so with more than
     one machine enrolled ``len(hosts) > 1`` held on every single mention and the
     only possible reply was "which one?". Assigning hosts did not help either:
     ``user_hosts`` was read for scoped accounts only. Nothing about the account
-    was broken — kenny just had no way to express *which machine is theirs*.
+    was broken — vesta just had no way to express *which machine is theirs*.
     """
 
     await _dad_with_a_fleet(world, own=["thomas-pc"])
@@ -761,7 +761,7 @@ async def test_an_unmapped_users_host_click_is_deferred_and_answered_with_nothin
 
 async def test_an_unrecognized_custom_id_is_never_deferred(world: World) -> None:
     """The two custom_id parsers decide this before anything is awaited, so an
-    interaction that is not one of kenny's own component clicks is left
+    interaction that is not one of vesta's own component clicks is left
     completely untouched.
     """
 
@@ -934,7 +934,7 @@ async def test_rate_limit_blocks_a_second_ticket(world: World) -> None:
     await service.handle_event(mention("second"))
 
     assert len(await world.tickets_store.list()) == 1
-    assert "give kenny a moment" in world.posted_text
+    assert "give vesta a moment" in world.posted_text
 
 
 # -- the frozen target -------------------------------------------------------

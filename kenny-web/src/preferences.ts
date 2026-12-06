@@ -5,9 +5,9 @@
  * every returning operator's saved preference, so `kenny-enter-send` keeps its
  * name and its `"on"`/`"off"` value format from the previous dashboard.
  *
- * The old dashboard also stored `kenny-copilot` — whether the docked Ask kenny
+ * The old dashboard also stored `kenny-copilot` — whether the docked Ask vesta
  * rail was open. That preference does not survive the redesign, because the
- * thing it described no longer exists: Ask kenny is an overlay drawer summoned
+ * thing it described no longer exists: Ask vesta is an overlay drawer summoned
  * with ⌘K, and an overlay that reopens itself on load would cover the view the
  * operator navigated to. The key is left in place, unread and unwritten, rather
  * than repurposed for a setting it never meant.
@@ -31,7 +31,7 @@ export type ComposerKeyAction = 'send' | 'newline'
 /**
  * The one place that decides whether an Enter press sends.
  *
- * Every composer calls this — the Ask kenny drawer's, in fleet scope and in a
+ * Every composer calls this — the Ask vesta drawer's, in fleet scope and in a
  * ticket's, and the ticket's note field — because they honour a single
  * preference and have twice drifted from it: the same key did different things
  * two clicks apart.

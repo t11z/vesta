@@ -55,7 +55,7 @@ describe('BinaryBanner', () => {
    * The retry used to be gated on a configured token, on the reasoning that
    * without one the button could not do anything. Releases are read anonymously
    * now (ADR-0057), so there is no configuration left that could make it useless
-   * in advance — an operator can always ask kenny to try again.
+   * in advance — an operator can always ask vesta to try again.
    */
   it('offers the retry to an operator with no token configured', async () => {
     mockApi()

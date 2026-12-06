@@ -26,7 +26,7 @@ export function transitionLabel(from: string, to: string): string {
 
 /**
  * The label for clearing a block, which is the operator's half of a
- * conversation the machine started: kenny asked the requester something, or
+ * conversation the machine started: vesta asked the requester something, or
  * the stall sweep handed the ticket to a human. Each label says what the click
  * asserts, because that is what the reader has to be sure of before clicking —
  * "UNBLOCK" named the column, not the claim.

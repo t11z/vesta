@@ -98,7 +98,7 @@ FieldError = dict[str, str]
 BUILT_ID_RE = re.compile(r"^" + BUILT_ID_PREFIX + r"[a-z][a-z0-9_]{1,32}$")
 
 #: Where a built steward came from: an empty form, a clone of a shipped
-#: steward, or a draft Ask kenny proposed. A label for people, never a permission.
+#: steward, or a draft Ask vesta proposed. A label for people, never a permission.
 SOURCE_RE = re.compile(r"^(blank|copilot|clone:[a-z][a-z0-9_]{1,40})$")
 
 #: The bounds of the data form. Shown to the editor by :func:`builder_catalog`.
@@ -212,11 +212,11 @@ def _structural_refusal(tool: str) -> str | None:
     """The refusal that is about what the tool *is*, before its arguments are asked."""
 
     if tool not in TOOL_CLASSES:
-        return "kenny has no such tool"
+        return "vesta has no such tool"
     if tool in NEVER_AUTHORIZED:
         return "a shell or the agent's own update; a built steward never names one"
     if tool in COPILOT_STEWARD_TOOLS or tool in COPILOT_UPDATE_TOOLS:
-        return "a tool of Ask kenny, not of a run"
+        return "a tool of Ask vesta, not of a run"
     if tool in TICKET_SURFACE_TOOLS:
         return "works on a ticket's own surface, which only triage runs on"
     if tool in FLEET_WIDE_TOOLS or tool == "select_agent":

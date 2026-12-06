@@ -318,7 +318,7 @@ def test_custom_id_parse_rejects_malformed_ids_rather_than_misparsing(malformed)
 
 def test_custom_id_parse_allows_colons_inside_the_approval_id():
     # approval_id itself is never expected to contain ':' in practice (it is
-    # kenny's own id, not attacker input) but the parser must not silently
+    # vesta's own id, not attacker input) but the parser must not silently
     # truncate it if it did -- maxsplit=2 keeps everything after the second
     # ':' together.
     custom_id = "kenny-approval:approve:abc:def"
@@ -671,7 +671,7 @@ async def test_register_commands_waits_for_the_client_to_finish_logging_in():
         client._ready.set()
 
     asyncio.create_task(become_ready_shortly())
-    spec = CommandSpec(name="whoami", description="Show what kenny knows about you")
+    spec = CommandSpec(name="whoami", description="Show what vesta knows about you")
     await gateway.register_commands(guild_id="123", commands=[spec])
 
     assert calls == [(999, 123, [_command_spec_to_payload(spec)])]
@@ -693,7 +693,7 @@ async def test_register_commands_gives_up_if_the_client_never_becomes_ready(
 
     await gateway.register_commands(
         guild_id="123",
-        commands=[CommandSpec(name="whoami", description="Show what kenny knows about you")],
+        commands=[CommandSpec(name="whoami", description="Show what vesta knows about you")],
     )  # must return, not hang
 
 
@@ -723,7 +723,7 @@ async def test_register_commands_survives_the_client_not_being_set_up_yet(
 
     await gateway.register_commands(
         guild_id="123",
-        commands=[CommandSpec(name="whoami", description="Show what kenny knows about you")],
+        commands=[CommandSpec(name="whoami", description="Show what vesta knows about you")],
     )  # must return, not raise, even after every attempt fails
 
 
@@ -758,7 +758,7 @@ async def test_register_commands_retries_past_the_not_ready_yet_race(
         client._ready.set()
 
     asyncio.create_task(catch_up_shortly())
-    spec = CommandSpec(name="whoami", description="Show what kenny knows about you")
+    spec = CommandSpec(name="whoami", description="Show what vesta knows about you")
     await gateway.register_commands(guild_id="123", commands=[spec])
 
     assert calls == [(999, 123, [_command_spec_to_payload(spec)])]

@@ -184,7 +184,7 @@ def verify_totp(
     return matched
 
 
-def totp_uri(secret: str, username: str, *, issuer: str = "kenny") -> str:
+def totp_uri(secret: str, username: str, *, issuer: str = "vesta") -> str:
     """``otpauth://`` provisioning URI for authenticator enrollment / QR."""
 
     label = urllib.parse.quote(f"{issuer}:{username}", safe=":")

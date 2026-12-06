@@ -1563,7 +1563,7 @@ async def test_the_daily_summary_lists_what_is_new_and_still_open(stores) -> Non
     assert len(notifier.sent) == 1
     daily = notifier.sent[0]
     assert (daily.kind, daily.event_type, daily.route) == ("digest", "daily", "push")
-    assert daily.title == "kenny daily: 1 new finding(s)"
+    assert daily.title == "vesta daily: 1 new finding(s)"
     assert daily.body.startswith("pc1 · disk: C: 85% full (>80%) (for ")
     assert "pc2" not in daily.body
 

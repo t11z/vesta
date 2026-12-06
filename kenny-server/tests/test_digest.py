@@ -244,7 +244,7 @@ async def test_digest_links_hosts_only_when_the_dashboard_url_is_known(stores) -
     # Markdown: the host name links to its worst section, escaped for Discord.
     assert "[kids\\_pc](https://kenny.example/#/fleet/kids_pc?section=disk): disk" in linked.markdown
     assert "[0 alerts (0 crit)](https://kenny.example/#/log)" in linked.markdown
-    assert linked.markdown.endswith("[Open kenny](https://kenny.example/#/fleet)")
+    assert linked.markdown.endswith("[Open vesta](https://kenny.example/#/fleet)")
     # Plain text: no inline links, one dashboard URL at the end.
     assert "kids_pc: disk" in linked.body
     assert linked.body.endswith("Details: https://kenny.example/#/fleet")
@@ -293,9 +293,9 @@ async def test_digest_reaches_discord_with_host_links(stores, monkeypatch) -> No
     assert await engine.maybe_send_digest(datetime(2026, 7, 6, 8, 30, tzinfo=timezone.utc)) is True
 
     embed = json.loads(captured[-1].content)["embeds"][0]
-    assert embed["title"] == "kenny weekly digest - 2026-07-06"
+    assert embed["title"] == "vesta weekly digest - 2026-07-06"
     assert "[kids-pc](https://kenny.example/#/fleet/kids-pc?section=disk): disk" in embed["description"]
-    assert embed["description"].endswith("[Open kenny](https://kenny.example/#/fleet)")
+    assert embed["description"].endswith("[Open vesta](https://kenny.example/#/fleet)")
 
 
 # -- the note ------------------------------------------------------------------

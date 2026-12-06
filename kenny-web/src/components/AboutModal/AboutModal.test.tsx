@@ -13,8 +13,8 @@ const { default: AboutModal } = await import('./AboutModal')
 const ABOUT = { server_version: '2.2.0', protocol_version: '0.17', repo: 't11z/vesta' }
 const BINARY = { version: '2.1.0', available: true }
 const RELEASES = [
-  { version: '2.2.0', tag: 'v2.2.0', name: 'kenny 2.2.0', published_at: '2026-08-20T10:00:00Z', body: 'Newest release.', html_url: null, prerelease: false },
-  { version: '2.1.0', tag: 'v2.1.0', name: 'kenny 2.1.0', published_at: '2026-08-06T10:00:00Z', body: 'Older release.', html_url: null, prerelease: false },
+  { version: '2.2.0', tag: 'v2.2.0', name: 'vesta 2.2.0', published_at: '2026-08-20T10:00:00Z', body: 'Newest release.', html_url: null, prerelease: false },
+  { version: '2.1.0', tag: 'v2.1.0', name: 'vesta 2.1.0', published_at: '2026-08-06T10:00:00Z', body: 'Older release.', html_url: null, prerelease: false },
 ]
 
 /** Route table per test; a value that is an Error is served as a rejection. */
@@ -155,7 +155,7 @@ describe('AboutModal', () => {
     await waitFor(() => expect(screen.getByText('binary status unavailable')).toBeInTheDocument())
     expect(valueOf('staged agent version')).toBe('unknown')
     await waitFor(() => expect(valueOf('server version')).toBe('2.2.0'))
-    expect(screen.getByText('kenny 2.2.0')).toBeInTheDocument()
+    expect(screen.getByText('vesta 2.2.0')).toBeInTheDocument()
   })
 
   it('still shows the versions when GitHub is unreachable', async () => {
@@ -173,7 +173,7 @@ describe('AboutModal', () => {
     expect(valueOf('server version')).toBe('unknown')
     // Deliberately unlike the legacy modal, which replaced the whole body with
     // one failure line. The changelog does not depend on /api/about.
-    expect(screen.getByText('kenny 2.2.0')).toBeInTheDocument()
+    expect(screen.getByText('vesta 2.2.0')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /t11z\/vesta/ })).toHaveAttribute('href', 'https://github.com/t11z/vesta')
   })
 
@@ -194,8 +194,8 @@ describe('AboutModal', () => {
     const select = await screen.findByLabelText('Filter release notes by version')
     expect(select).toHaveValue('2.2.0')
     expect(screen.getByRole('option', { name: '2.2.0 (running)' })).toBeInTheDocument()
-    expect(screen.getByText('kenny 2.2.0')).toBeInTheDocument()
-    expect(screen.queryByText('kenny 2.1.0')).not.toBeInTheDocument()
+    expect(screen.getByText('vesta 2.2.0')).toBeInTheDocument()
+    expect(screen.queryByText('vesta 2.1.0')).not.toBeInTheDocument()
   })
 
   it('defaults to all versions when no release matches the running server', async () => {
@@ -203,8 +203,8 @@ describe('AboutModal', () => {
     renderModal()
     const select = await screen.findByLabelText('Filter release notes by version')
     expect(select).toHaveValue('')
-    expect(screen.getByText('kenny 2.2.0')).toBeInTheDocument()
-    expect(screen.getByText('kenny 2.1.0')).toBeInTheDocument()
+    expect(screen.getByText('vesta 2.2.0')).toBeInTheDocument()
+    expect(screen.getByText('vesta 2.1.0')).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: /running/ })).not.toBeInTheDocument()
   })
 
@@ -219,8 +219,8 @@ describe('AboutModal', () => {
     const select = await screen.findByLabelText('Filter release notes by version')
     fireEvent.change(select, { target: { value: '' } })
     expect(select).toHaveValue('')
-    expect(screen.getByText('kenny 2.2.0')).toBeInTheDocument()
-    expect(screen.getByText('kenny 2.1.0')).toBeInTheDocument()
+    expect(screen.getByText('vesta 2.2.0')).toBeInTheDocument()
+    expect(screen.getByText('vesta 2.1.0')).toBeInTheDocument()
   })
 
   it('filters to a single release when one is chosen', async () => {
@@ -228,8 +228,8 @@ describe('AboutModal', () => {
     renderModal()
     const select = await screen.findByLabelText('Filter release notes by version')
     fireEvent.change(select, { target: { value: '2.1.0' } })
-    expect(screen.getByText('kenny 2.1.0')).toBeInTheDocument()
-    expect(screen.queryByText('kenny 2.2.0')).not.toBeInTheDocument()
+    expect(screen.getByText('vesta 2.1.0')).toBeInTheDocument()
+    expect(screen.queryByText('vesta 2.2.0')).not.toBeInTheDocument()
   })
 
   it('renders release notes as markdown, not as literal marks', async () => {
@@ -248,7 +248,7 @@ describe('AboutModal', () => {
   it('never turns a hostile release body into live markup', async () => {
     mockApi({ '/api/changelog': { repo: 't11z/vesta', ok: true, releases: [{ ...RELEASES[0], body: HOSTILE }] } })
     renderModal()
-    await waitFor(() => expect(screen.getByText('kenny 2.2.0')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('vesta 2.2.0')).toBeInTheDocument())
     expect(document.body.querySelector('script')).toBeNull()
     expect(document.body.querySelector('img')).toBeNull()
     expect(document.body.querySelector('a[href^="javascript:"]')).toBeNull()
@@ -296,7 +296,7 @@ describe('AboutModal', () => {
     renderModal()
     await waitFor(() => expect(screen.getByText(/Showing cached notes/)).toBeInTheDocument())
     // degrading, not blanking: the notes themselves still render
-    expect(screen.getByText('kenny 2.2.0')).toBeInTheDocument()
+    expect(screen.getByText('vesta 2.2.0')).toBeInTheDocument()
   })
 
   /**
@@ -306,7 +306,7 @@ describe('AboutModal', () => {
   it('treats a server that sends no ok as a success', async () => {
     mockApi({ '/api/changelog': { repo: 't11z/vesta', releases: RELEASES } })
     renderModal()
-    await waitFor(() => expect(screen.getByText('kenny 2.2.0')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('vesta 2.2.0')).toBeInTheDocument())
     expect(screen.queryByText(/Showing cached notes/)).not.toBeInTheDocument()
     expect(screen.queryByText('Release notes unavailable')).not.toBeInTheDocument()
   })

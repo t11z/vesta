@@ -1,6 +1,6 @@
 """The dashboard copilot's two ticket tools, and the evidence a draft leaves.
 
-A conversation in the Ask kenny drawer routinely establishes what a ticket
+A conversation in the Ask vesta drawer routinely establishes what a ticket
 would have to say: the operator runs a few read-only checks against a host and
 arrives at a conclusion. Without this module that conclusion is retyped by hand
 in the inbox, or lost.
@@ -62,7 +62,7 @@ OPEN_STATES: tuple[str, ...] = ("new", "in_progress")
 _FIND_LIMIT = 10
 
 #: Read-only calls that looked at no machine, and so are not a check anybody
-#: did. Bookkeeping, all of it: the surface-only tools are how kenny speaks to a
+#: did. Bookkeeping, all of it: the surface-only tools are how vesta speaks to a
 #: ticket, ``select_agent`` moves a pointer, and this module's own two are the
 #: conversation talking about a ticket rather than about a PC. Listing
 #: `ticket_draft` as something the conversation "already checked" would be the

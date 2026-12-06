@@ -21,9 +21,9 @@ function event(overrides: Partial<TicketEvent>): TicketEvent {
 }
 
 describe('actorLabel', () => {
-  it('tells an unprompted investigation apart from kenny answering you', () => {
-    expect(actorLabel('assistant', undefined)).toBe('KENNY')
-    expect(actorLabel('triage', undefined)).toBe('KENNY · UNPROMPTED')
+  it('tells an unprompted investigation apart from vesta answering you', () => {
+    expect(actorLabel('assistant', undefined)).toBe('VESTA')
+    expect(actorLabel('triage', undefined)).toBe('VESTA · UNPROMPTED')
   })
 })
 

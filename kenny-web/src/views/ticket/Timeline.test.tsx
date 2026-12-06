@@ -31,7 +31,7 @@ function show(ui: ReactElement) {
 }
 
 describe('Timeline', () => {
-  it("renders kenny's reply as markdown", () => {
+  it("renders vesta's reply as markdown", () => {
     const { container } = show(
       <Timeline entries={[entry({ actor: 'assistant', text: KENNY_REPLY })]} />,
     )
@@ -47,7 +47,7 @@ describe('Timeline', () => {
       <Timeline entries={[entry({ actor: 'triage', text: KENNY_REPLY })]} />,
     )
     expect(container.querySelectorAll('ul li')).toHaveLength(2)
-    expect(container.textContent).toContain('KENNY · UNPROMPTED')
+    expect(container.textContent).toContain('VESTA · UNPROMPTED')
   })
 
   it("leaves a person's own message unparsed, but keeps their line breaks", () => {

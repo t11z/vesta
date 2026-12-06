@@ -43,8 +43,8 @@ describe('Markdown', () => {
     expect(container.innerHTML).not.toContain('node=')
   })
 
-  it('opens links safely when kenny writes one anyway', () => {
-    const { container } = render(<Markdown text={'[kenny](https://example.com)'} />)
+  it('opens links safely when vesta writes one anyway', () => {
+    const { container } = render(<Markdown text={'[vesta](https://example.com)'} />)
     const link = container.querySelector('a')
     expect(link?.getAttribute('href')).toBe('https://example.com')
     expect(link?.getAttribute('rel')).toBe('noopener noreferrer')

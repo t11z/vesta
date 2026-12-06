@@ -235,7 +235,7 @@ export interface FleetAgent {
 /**
  * A host's last 7 days as 168 hourly cells, oldest first. A cell is the
  * online fraction of that hour's KNOWN time (0..1); `null` means the whole
- * hour is unknown (the kenny server was down, or the host was not enrolled).
+ * hour is unknown (the vesta server was down, or the host was not enrolled).
  */
 export interface FleetAvailability7d {
   online_pct: number | null
@@ -498,7 +498,7 @@ export type ChatEvent =
    * answer. It is shown folded and it is never stored: no transcript replay
    * emits it, and no ticket timeline or trail row carries it. A surface that
    * ignored this event entirely would still be correct — it would simply show
-   * a pause where kenny was working.
+   * a pause where vesta was working.
    */
   | { type: 'thinking_delta'; text: string }
   /**
@@ -530,13 +530,13 @@ export type ChatEvent =
   /**
    * Recommendation stream only. Carries a ready-made prompt for the fix the
    * recommendation just described; it is what a section modal's "Fix via Ask
-   * kenny" hands to the drawer. The chat and forecast streams never emit it, but
+   * vesta" hands to the drawer. The chat and forecast streams never emit it, but
    * all four streams share one parser and one event vocabulary, so it belongs in
    * the union rather than in a per-caller superset.
    */
   | { type: 'remediation'; available: boolean; prompt: string }
   /**
-   * Kenny proposed a ticket for what this conversation established. NOTHING has
+   * Vesta proposed a ticket for what this conversation established. NOTHING has
    * been created: this is a filled-in form for the operator to correct and
    * submit through the ordinary `POST /api/tickets`, which is the only place a
    * ticket is ever opened from here.
@@ -548,7 +548,7 @@ export type ChatEvent =
    */
   | { type: 'ticket_draft'; title: string; summary: string; agent_id: string }
   /**
-   * Kenny proposed a steward's preview run. NOTHING has started: this
+   * Vesta proposed a steward's preview run. NOTHING has started: this
    * is an offer for the operator to accept through the ordinary
    * `POST /api/stewards/{steward_id}/runs`, which is the only place a
    * run is started from here (ADR-0063: the copilot proposes, a person acts).
@@ -559,7 +559,7 @@ export type ChatEvent =
    */
   | { type: 'steward_run_proposal'; steward_id: string; host_id: string; reason: string }
   /**
-   * Kenny drafted a steward. NOTHING is saved: this is an offer whose card opens
+   * Vesta drafted a steward. NOTHING is saved: this is an offer whose card opens
    * the dashboard's steward editor with `draft` prefilled, and only a superuser's
    * save there makes it a steward (ADR-0074: the model drafts, never saves).
    *
@@ -643,7 +643,7 @@ export interface ThemePreference {
 
 /**
  * A steward in the data form the builder reads and writes (`stewards/builder.py::spec_to_data`).
- * What Ask kenny drafts and the card hands to the editor.
+ * What Ask vesta drafts and the card hands to the editor.
  */
 export interface StewardDraft {
   id: string

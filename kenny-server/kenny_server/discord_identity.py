@@ -1,10 +1,10 @@
-"""SQLite storage for the Discord snowflake -> kenny account mapping (aiosqlite).
+"""SQLite storage for the Discord snowflake -> vesta account mapping (aiosqlite).
 
 This table is the whole basis of the Discord surface's authorization: a Discord
-message is only ever acted on because a row here says which kenny account the
+message is only ever acted on because a row here says which vesta account the
 author *is*. Everything downstream — role, host scope, capability profile — is
 then read from that account, so this module is the single point where an
-external platform identity crosses into kenny's own principal model.
+external platform identity crosses into vesta's own principal model.
 
 Two rules are structural rather than conventional:
 
@@ -118,7 +118,7 @@ def _stamp(now: datetime | str | None) -> str:
 class IdentityConflict(Exception):
     """The account already has an identity in this guild.
 
-    The unique index over ``(user_id, guild_id)`` is what raises this: one kenny
+    The unique index over ``(user_id, guild_id)`` is what raises this: one vesta
     account maps to at most one snowflake per guild, so two Discord users can
     never both speak as the same person.
     """
@@ -128,7 +128,7 @@ class IdentityConflict(Exception):
 
 @dataclass(slots=True)
 class DiscordIdentity:
-    """One snowflake -> kenny account binding."""
+    """One snowflake -> vesta account binding."""
 
     discord_user_id: str
     user_id: int
@@ -280,7 +280,7 @@ class DiscordIdentityStore:
         linked_by: int | None = None,
         now: datetime | str | None = None,
     ) -> DiscordIdentity:
-        """Bind (or rebind) ``discord_user_id`` to a kenny account.
+        """Bind (or rebind) ``discord_user_id`` to a vesta account.
 
         Both enrollment paths end here: the user-initiated claim
         (``linked_via='claim'``) and the operator's pick from the guild member
@@ -330,7 +330,7 @@ class DiscordIdentityStore:
         return (cur.rowcount or 0) > 0
 
     async def unlink_user(self, user_id: int) -> int:
-        """Delete every *active* binding a kenny account holds. Returns the count removed.
+        """Delete every *active* binding a vesta account holds. Returns the count removed.
 
         The self-service counterpart to :meth:`unlink`, which deletes by
         snowflake (an operator's tool) — this deletes by ``user_id`` (the

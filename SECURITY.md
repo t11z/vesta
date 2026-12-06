@@ -1,6 +1,6 @@
 # Security Policy
 
-kenny is a **remote-administration tool**: a server that can run PowerShell or a shell, install
+vesta is a **remote-administration tool**: a server that can run PowerShell or a shell, install
 packages, and read files on enrolled Windows and Linux hosts. Please treat vulnerabilities
 accordingly.
 
@@ -9,7 +9,7 @@ accordingly.
 **Do not open a public issue, PR, or Discussion for a security problem** — that would
 disclose it before a fix exists.
 
-Instead, report privately via **[GitHub Security Advisories](https://github.com/nullthrone/kenny/security/advisories/new)**
+Instead, report privately via **[GitHub Security Advisories](https://github.com/t11z/vesta/security/advisories/new)**
 ("Report a vulnerability"). If you can't use that, contact the maintainer privately via
 **[@t11z](https://github.com/t11z)**.
 
@@ -37,7 +37,7 @@ In scope: authentication/authorization bypass, the agent-side safety guard or ki
 being bypassed, remote code execution beyond the documented tool surface, the agent⇄server
 tunnel or the operator/agent token model, the agent self-update path, and secret handling.
 
-Out of scope: the documented, intended capabilities (kenny *is* a remote-admin tool — an
+Out of scope: the documented, intended capabilities (vesta *is* a remote-admin tool — an
 authorized operator running PowerShell is expected), issues that require an already-trusted
 operator token, and findings against your own misconfiguration (e.g. running `ws://` without
 TLS, which the docs explicitly mark as local-only).

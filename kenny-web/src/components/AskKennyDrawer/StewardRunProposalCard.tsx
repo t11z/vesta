@@ -85,7 +85,7 @@ function describeAuthorization(tool: CommandTool): string {
 }
 
 /**
- * The run kenny proposed (or the operator picked from a quick action), as a card
+ * The run vesta proposed (or the operator picked from a quick action), as a card
  * they accept or put away.
  *
  * Nothing has started when this renders. The card is the only thing that can
@@ -254,7 +254,7 @@ export default function StewardRunProposalCard({
         )}
         {reason && (
           <>
-            <dt>KENNY SUGGESTS</dt>
+            <dt>VESTA SUGGESTS</dt>
             <dd>
               {/* The copilot's own words, escaped by React and set apart as a quotation: they are
                   a suggestion, not a statement by the server about the steward. */}

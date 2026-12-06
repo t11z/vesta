@@ -17,7 +17,7 @@ than in the steward so no steward can forget one:
 3. **The global caps**, concurrent runs (``KENNY_STEWARDS_MAX_CONCURRENT``) and
    tokens over the last 24 hours (``KENNY_STEWARDS_DAILY_TOKENS``), checked
    before the model is called. A run a cap refuses *is* recorded, as
-   ``skipped`` with the reason, because "kenny would have looked but was over
+   ``skipped`` with the reason, because "vesta would have looked but was over
    budget" is something a person needs to be able to see. The concurrency cap
    bounds :meth:`StewardRunner.run_generic` runs only, counted in memory from
    admission to the run's ``finally`` so a run that fails, is cancelled or

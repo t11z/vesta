@@ -9,7 +9,7 @@ answers three things about that, for every surface alike:
 * **Update one or all of them** — :func:`update_agent` / :func:`update_outdated`,
   built on :func:`~kenny_server.distribution.perform_agent_update`, the same
   call the dashboard's per-agent button makes. Each runs only when a person asked
-  for it (a click, or a confirmed Ask kenny call); the agent's own confirm gate and
+  for it (a click, or a confirmed Ask vesta call); the agent's own confirm gate and
   kill switch still apply.
 * **Tell the operator** — :class:`UpdateOffers`, one notification per staged version
   that lists every agent that has fallen behind, batched so a morning of
@@ -284,7 +284,7 @@ class UpdateOffers:
         note = Notification(
             title=f"{len(fresh)} agent(s) behind the staged version {', '.join(staged)}",
             body="\n".join(lines)
-            + "\nUpdate them from the Fleet view, or ask kenny to update the outdated agents.",
+            + "\nUpdate them from the Fleet view, or ask vesta to update the outdated agents.",
             priority="low",
             tags=["arrow_up"],
             kind="change",
@@ -308,7 +308,7 @@ class UpdateOffers:
 class AgentUpdateTools:
     """``agent_update_status`` and ``agent_update_staged``: the staged-update tools.
 
-    Registered on Ask kenny's executor and, through :func:`~kenny_server.tools.register_tools`,
+    Registered on Ask vesta's executor and, through :func:`~kenny_server.tools.register_tools`,
     on the MCP endpoint, so a Claude client gets the same way to update an agent as the
     dashboard does instead of the raw ``agent_update`` it cannot fill in.
 

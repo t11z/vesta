@@ -1,6 +1,6 @@
 """The dashboard copilot's window onto stewards (ADR-0071).
 
-An operator in the Ask kenny drawer asks "what has the patch steward been doing?"
+An operator in the Ask vesta drawer asks "what has the patch steward been doing?"
 or "can you check pc-kid's posture now?". Four tools answer, all ``READ_ONLY``:
 
 * ``steward_run_list`` and ``steward_run_get`` read the run history the dashboard's

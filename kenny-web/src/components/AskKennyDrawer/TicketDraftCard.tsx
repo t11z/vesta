@@ -22,7 +22,7 @@ export interface TicketDraftCardProps {
 }
 
 /**
- * The ticket kenny proposed, as a form the operator finishes.
+ * The ticket vesta proposed, as a form the operator finishes.
  *
  * Nothing has been created when this renders. The card is the only thing that
  * can create anything, and it does it through `POST /api/tickets` like the

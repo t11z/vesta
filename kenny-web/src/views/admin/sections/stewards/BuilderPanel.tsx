@@ -43,7 +43,7 @@ export interface BuilderPanelProps {
   source?: string
   /** The hash the person was shown; a save names it and the server answers 409 when it moved. */
   effectiveHash?: string | null
-  /** Explains how the form was seeded (a copy of X, a draft from Ask kenny). */
+  /** Explains how the form was seeded (a copy of X, a draft from Ask vesta). */
   banner?: ReactNode
   onSaved: (saved: BuilderSaved) => void
   onCancel: () => void
@@ -683,7 +683,7 @@ export default function BuilderPanel({
             </label>
             <label className={styles.check}>
               <input type="checkbox" checked={form.allowCommand} onChange={(e) => patch({ allowCommand: e.target.checked })} />
-              A command (Ask kenny or the dashboard)
+              A command (Ask vesta or the dashboard)
             </label>
           </div>
           <div className={styles.checkGrid} style={{ marginTop: 8 }} role="group" aria-label="Events">

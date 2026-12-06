@@ -124,7 +124,7 @@ class ChatStore {
   sendMessage = async (message: string, mirrorToDiscord = false): Promise<void> => {
     const s = this.state
     // Never overlap turns — and a ticket's durable gate counts, whoever raised
-    // it: kenny is waiting on that answer before it can do anything else.
+    // it: vesta is waiting on that answer before it can do anything else.
     if (s.streaming || s.pendingGate || s.ticket?.gate) return
     this.update((st) => startUserTurn(st, message))
 
@@ -221,7 +221,7 @@ class ChatStore {
    * into it.
    *
    * The POST is the inbox's own — the only route that opens a ticket — and the
-   * values are the form's, never the model's: kenny proposed, the operator is
+   * values are the form's, never the model's: vesta proposed, the operator is
    * filing. `chat_session_id` lets the server note what this conversation had
    * already checked; it derives that itself, so nothing here can claim a check
    * that did not happen.
@@ -360,7 +360,7 @@ class ChatStore {
 
   /**
    * Put a steward run's card into the conversation from a quick action. Client-side
-   * only, like the card kenny's `steward_run_proposal` makes: it starts nothing --
+   * only, like the card vesta's `steward_run_proposal` makes: it starts nothing --
    * the card's buttons are the only thing that can.
    */
   proposeStewardRun = (stewardId: string, hostId: string, reason: string): void => {
@@ -389,7 +389,7 @@ class ChatStore {
       for await (const event of streamChatEvents(url, body, { signal: controller.signal })) {
         this.update((st) => applyChatEvent(st, event))
         // A ticket turn writes to the ticket's trail as it goes: its message,
-        // kenny's reply, every call. Tell the page at the two moments its own
+        // vesta's reply, every call. Tell the page at the two moments its own
         // view is now behind — a gate opening, and the turn ending.
         if (ticketId && (event.type === 'pending' || event.type === 'done')) {
           announceTicketTurn(ticketId)

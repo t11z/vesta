@@ -47,7 +47,7 @@ function Running() {
 export interface TranscriptProps {
   items: TranscriptItem[]
   /** The reasoning block still being written, if any — it is the only one whose
-   * label says kenny is still at it. Absent on a replayed conversation, which
+   * label says vesta is still at it. Absent on a replayed conversation, which
    * carries no reasoning at all. */
   openThinkingId?: string | null
   /** The gate row whose card is being rendered below this transcript. Skipped
@@ -107,7 +107,7 @@ export default function Transcript({
   if (items.length === 0) {
     return (
       <div className={styles.root} ref={scrollRef} data-shot="ask-kenny-transcript">
-        <p className={styles.empty}>Ask kenny anything about this fleet — read-only checks run right away; anything that changes a machine waits for your confirmation.</p>
+        <p className={styles.empty}>Ask vesta anything about this fleet — read-only checks run right away; anything that changes a machine waits for your confirmation.</p>
         {emptyExtra}
       </div>
     )
@@ -138,7 +138,7 @@ export default function Transcript({
               // the next delta lands must not have it snapped shut again.
               <details key={item.id} className={styles.thinking}>
                 <summary className={styles.thinkingSummary}>
-                  {item.id === openThinkingId ? 'Kenny is thinking…' : 'Kenny thought about this'}
+                  {item.id === openThinkingId ? 'Vesta is thinking…' : 'Vesta thought about this'}
                 </summary>
                 <div className={styles.thinkingBody}>{item.text}</div>
               </details>
@@ -256,7 +256,7 @@ export default function Transcript({
 
           case 'note':
             // The server's record of a finished run, replayed from a stored
-            // conversation. Its own row: not the operator's bubble, not kenny's prose.
+            // conversation. Its own row: not the operator's bubble, not vesta's prose.
             return (
               <div key={item.id} className={styles.systemNote} data-testid="system-note">
                 <span className={styles.systemNoteLabel}>SERVER NOTE · STEWARD RUN RESULT</span>

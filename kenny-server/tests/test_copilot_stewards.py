@@ -808,7 +808,7 @@ async def test_many_field_errors_are_capped_for_the_model(tmp_path) -> None:
         with pytest.raises(ToolError) as exc:
             await copilot.draft_propose({"spec": bad, "reason": "r"})
         assert exc.value.message.count("\n") <= 22
-        assert "kenny has no such tool" in exc.value.message
+        assert "vesta has no such tool" in exc.value.message
 
 
 @pytest.mark.asyncio

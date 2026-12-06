@@ -13,7 +13,7 @@ import { useAbout, useChangelog } from './api'
 import styles from './AboutModal.module.css'
 
 /**
- * About kenny — the server's identity box, opened from the sidebar's version
+ * About vesta — the server's identity box, opened from the sidebar's version
  * line (Shell). Restores the dialog the legacy dashboard hung off a header user
  * menu that the current shell does not have; the four rows and the filterable
  * changelog are the same ones it showed.
@@ -25,7 +25,7 @@ import styles from './AboutModal.module.css'
  * Degrading has to stay distinguishable from succeeding, though. This dialog
  * once rendered a failed GitHub read as "no releases published for <repo> yet"
  * and a months-stale staged binary as a bare version number, so the one surface
- * an operator opens to check kenny's identity was also the one that hid a dead
+ * an operator opens to check vesta's identity was also the one that hid a dead
  * token. Every best-effort read here now says which of the two it is.
  */
 export interface AboutModalProps {
@@ -128,7 +128,7 @@ export default function AboutModal({ open, onClose }: AboutModalProps) {
       <div className={styles.header}>
         <Info width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
         <span id="about-modal-title" className={styles.title}>
-          ABOUT KENNY
+          ABOUT VESTA
         </span>
         <button type="button" className={styles.close} onClick={handleClose} aria-label="Close">
           <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
@@ -198,7 +198,7 @@ export default function AboutModal({ open, onClose }: AboutModalProps) {
           {changelog.isSuccess && !changelogOk && releases.length === 0 && (
             <EmptyState
               title="Release notes unavailable"
-              message={changelogError ?? 'kenny could not read the releases from GitHub.'}
+              message={changelogError ?? 'vesta could not read the releases from GitHub.'}
             />
           )}
           {changelog.isSuccess && !changelogOk && releases.length > 0 && (

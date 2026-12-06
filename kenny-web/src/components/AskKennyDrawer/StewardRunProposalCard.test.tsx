@@ -103,12 +103,12 @@ function card(over: Partial<React.ComponentProps<typeof StewardRunProposalCard>>
 }
 
 describe('StewardRunProposalCard — the copilot’s reason is shown as the copilot’s words', () => {
-  it('labels the reason as Kenny’s suggestion, quotes it, and renders it as text rather than markup', async () => {
+  it('labels the reason as Vesta’s suggestion, quotes it, and renders it as text rather than markup', async () => {
     serve()
     const hostile = '<img src=x onerror=alert(1)> <b>run it</b>'
     const { container } = card({ reason: hostile })
     await screen.findByText('Package updates')
-    expect(screen.getByText('KENNY SUGGESTS')).toBeInTheDocument()
+    expect(screen.getByText('VESTA SUGGESTS')).toBeInTheDocument()
     expect(screen.queryByText('WHY')).toBeNull()
     const quoted = container.querySelector('q')!
     expect(quoted.textContent).toBe(hostile)
@@ -121,7 +121,7 @@ describe('StewardRunProposalCard — the copilot’s reason is shown as the copi
     serve()
     card({ reason: '' })
     await screen.findByText('Package updates')
-    expect(screen.queryByText('KENNY SUGGESTS')).toBeNull()
+    expect(screen.queryByText('VESTA SUGGESTS')).toBeNull()
   })
 })
 

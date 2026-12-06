@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>kenny · fleet console</title>
+  <title>vesta · fleet console</title>
   <link rel="icon" href="/assets/kenny-favicon.png" />
   <!-- Set the theme before first paint so there is no dark→light flash or
        stale-transition freeze (see VISUAL FOUNDATIONS / handoff note). -->
@@ -474,7 +474,7 @@
     .kc-tab:hover { background: var(--surface-raised); color: var(--fg); }
     .kc-tab.is-active { background: var(--surface-raised); color: var(--fg); border-color: var(--border-strong); }
     .kc-tab svg { width: 16px; height: 16px; }
-    /* the ticket chat composer's mode toggle (Send to kenny / Add a note)
+    /* the ticket chat composer's mode toggle (Send to vesta / Add a note)
        reuses .kc-tab's look, but as <button>s rather than nav <a>s — reset the
        browser's own button chrome so it doesn't peek through */
     .tk-mode-btn { font: inherit; background: none; cursor: pointer; }
@@ -603,7 +603,7 @@
       transition: border-color var(--dur) var(--ease), color var(--dur) var(--ease); }
     .kc-chip:hover { border-color: var(--accent); color: var(--fg); }
 
-    /* docked "Ask kenny" rail: full-height sticky column whose transcript fills
+    /* docked "Ask vesta" rail: full-height sticky column whose transcript fills
        and scrolls inside the rail, so the agent cards never move as the chat
        grows. Below 1180px (see the tablet media query) it becomes an overlay
        drawer. The .kc-copilot* class names stay as-is on purpose: they name a
@@ -835,9 +835,9 @@
 <body>
   <header class="kc-header">
     <div class="kc-brand">
-      <img class="kc-logo" src="/assets/kenny-mark-64.png" alt="kenny" width="38" height="38" />
+      <img class="kc-logo" src="/assets/kenny-mark-64.png" alt="vesta" width="38" height="38" />
       <div>
-        <div class="kc-brand__name">kenny</div>
+        <div class="kc-brand__name">vesta</div>
         <div class="kc-brand__sub">fleet console</div>
       </div>
     </div>
@@ -1031,7 +1031,7 @@
       }
     }
 
-    // Resolve a kenny account id to its username — the only mandatory,
+    // Resolve a vesta account id to its username — the only mandatory,
     // unique name an account has (no separate display-name column). Falls
     // back to "#" + id for an id not in the directory (a deleted account, or
     // a scoped `user` account that couldn't load the directory at all) and
@@ -1048,13 +1048,13 @@
     // userLabel() and carry the role as a tooltip. "assistant"/"system" (and
     // a bare "operator"/"user" with no id, the legacy shared-token case)
     // produce exactly what the existing naming-consistency mapping already
-    // does — "kenny" for "assistant", the raw string otherwise — this
+    // does — "vesta" for "assistant", the raw string otherwise — this
     // composes with that mapping rather than duplicating or replacing it.
     // Returns {label, title}; callers esc() both before use, same as every
     // other dynamic value in this file.
     function actorLabel(actor) {
       if (actor == null) return { label: "", title: null };
-      if (actor === "assistant") return { label: "kenny", title: null };
+      if (actor === "assistant") return { label: "vesta", title: null };
       const m = /^(operator|user):(\d+)$/.exec(String(actor));
       if (m) {
         const [, role, idStr] = m;
@@ -1230,7 +1230,7 @@
     let aboutReleases = [];
 
     async function openAboutModal() {
-      const titleHtml = `${icon('info', 18)}<span>About kenny</span>`;
+      const titleHtml = `${icon('info', 18)}<span>About vesta</span>`;
       openModal(titleHtml, `<div class="k-airec__wait">loading…</div>`);
       let about, bin, changelog;
       try {
@@ -2448,7 +2448,7 @@
       } else if (e.kind === "message") {
         const f = e.fields || {};
         if (f.text !== undefined && f.text !== null) {
-          // kenny's replies can contain markdown (same renderer the copilot
+          // vesta's replies can contain markdown (same renderer the copilot
           // uses, escape-first by construction); a human's message is plain
           // text, never interpreted as markup.
           body = e.actor === "assistant"
@@ -2476,7 +2476,7 @@
         <span class="k-audit__time">${time}</span>
         ${icon(TICKET_EVENT_ICON[e.kind] || "circle-help", 14)}
         <!-- "assistant" is the stored actor value (ticketstore.ASSISTANT_ACTOR);
-             the person-facing name is always "kenny", never the raw identifier.
+             the person-facing name is always "vesta", never the raw identifier.
              "operator:<id>"/"user:<id>" render as the account's username via
              actorLabel(), with the role as a tooltip. -->
         <span class="kc-timeline__actor"${al.title ? ` title="${esc(al.title)}"` : ""}>${esc(al.label)}</span>
@@ -2561,7 +2561,7 @@
       await renderTicketDetail(id);
     }
     async function addTicketNote(id) {
-      // Shares the composer's textarea with "send to kenny" (#tk-chat-input) —
+      // Shares the composer's textarea with "send to vesta" (#tk-chat-input) —
       // the mode toggle decides which action the Add button drives, not a
       // second input element.
       const el = document.getElementById("tk-chat-input");
@@ -2601,7 +2601,7 @@
         try {
           const res = await api("/api/approvals/" + encodeURIComponent(approvalId), "POST", { approve });
           if (res && res.resumed === false) {
-            notify("recorded — kenny could not continue this ticket automatically", "err");
+            notify("recorded — vesta could not continue this ticket automatically", "err");
           } else {
             notify(approve ? "approved" : "denied");
           }
@@ -2664,7 +2664,7 @@
 
     // ====================================================================
     // TICKET CHAT COMPOSER — replaces the old plain "add a note" box.
-    // "Send to kenny" drives one turn of the ticket assistant over SSE
+    // "Send to vesta" drives one turn of the ticket assistant over SSE
     // (POST /api/tickets/{tid}/chat/stream, same event vocabulary
     // handleChatEvent already renders for the copilot); "Add a note" keeps
     // today's plain note behavior. Own element ids (tk-chat-*) — chatHtml()
@@ -2674,13 +2674,13 @@
     let tkComposerMode = "chat";
     let tkChatAbort = null;
 
-    // Why the composer (or the "send to kenny" half of it) is locked, in the
+    // Why the composer (or the "send to vesta" half of it) is locked, in the
     // priority the checks are meant to be read: an unconfigured assistant
     // first, then the structural reasons (no target, terminal state), then
     // the transient one (a gate is already open). Mirrors the same order the
     // server checks in api_ticket_chat_stream.
     function ticketChatDisabledReason(t) {
-      if (!t.assistant_available) return "Ask kenny is not configured.";
+      if (!t.assistant_available) return "Ask vesta is not configured.";
       if (!t.agent_id) return "This ticket has no target machine.";
       if (t.state === "closed" || t.state === "cancelled") return "This ticket is closed.";
       if (t.blocked_on === "approval" || t.blocked_on === "user") return "Waiting on a decision above.";
@@ -2689,21 +2689,21 @@
     function ticketComposerHtml(t) {
       const canNote = canOperate();
       // A scoped `user` never had note-adding and still doesn't; "send to
-      // kenny" is the only mode they get, so there is nothing to toggle.
+      // vesta" is the only mode they get, so there is nothing to toggle.
       const mode = canNote ? tkComposerMode : "chat";
       const isNote = mode === "note";
       const chatReason = ticketChatDisabledReason(t);
       const disabled = isNote ? false : !!chatReason;
       const modeToggle = canNote ? `<div class="k-row" style="gap:4px;margin-bottom:8px">
           <button type="button" class="kc-tab tk-mode-btn${!isNote ? " is-active" : ""}"
-            onclick="setTicketComposerMode('chat')">${icon('message-square', 13)}Ask kenny</button>
+            onclick="setTicketComposerMode('chat')">${icon('message-square', 13)}Ask vesta</button>
           <button type="button" class="kc-tab tk-mode-btn${isNote ? " is-active" : ""}"
             onclick="setTicketComposerMode('note')">${icon('plus', 13)}Add a note</button>
         </div>` : "";
       const mirror = (!isNote && t.discord_thread) ? `<label class="k-row" style="gap:6px;margin-top:8px">
           <input type="checkbox" id="tk-chat-mirror" ${disabled ? "disabled" : ""}> also post in the Discord thread</label>` : "";
       const reasonText = isNote ? "" : (chatReason || "");
-      const placeholder = isNote ? "operator note" : "Ask kenny about this ticket…";
+      const placeholder = isNote ? "operator note" : "Ask vesta about this ticket…";
       const btnLabel = isNote ? `${icon('plus', 13)}Add` : `${icon('send-horizontal', 13)}Send`;
       const btnOnclick = isNote ? `addTicketNote(${jsArg(t.id)})` : `sendTicketChat(${jsArg(t.id)})`;
       // Rendered in both modes — it's the same textarea/keydown handler
@@ -2712,7 +2712,7 @@
           <input type="checkbox" id="tk-enter-send" onchange="setEnterToSend(this.checked)"
             ${enterToSend() ? "checked" : ""}> Enter to send</label>`;
       return `<div class="k-panel kset__grp" id="tk-composer">
-        <div class="k-detail-grp__lbl">${isNote ? "add a note" : "ask kenny"}</div>
+        <div class="k-detail-grp__lbl">${isNote ? "add a note" : "ask vesta"}</div>
         ${modeToggle}
         <textarea class="k-input" id="tk-chat-input" rows="3" placeholder="${esc(placeholder)}"
           ${disabled ? "disabled" : ""}></textarea>
@@ -2845,9 +2845,9 @@
       if (!body) return document.createElement("div");
       const div = document.createElement("div");
       // Same class as the durable trail's kenny-authored rows (see
-      // ticketEventHtml) and the copilot's own assistant bubble — kenny's
+      // ticketEventHtml) and the copilot's own assistant bubble — vesta's
       // text is markdown, a human's is plain, never interpreted as markup.
-      if (actorLabel === "kenny") {
+      if (actorLabel === "vesta") {
         div.className = "k-bubble k-bubble--assistant";
         div.innerHTML = renderMarkdown(text);
       } else {
@@ -2857,18 +2857,18 @@
       return div;
     }
     function tkTimelineToolRun(label, ok) {
-      const body = tkTimelineRow("kenny", ok ? "check" : "octagon-alert");
+      const body = tkTimelineRow("vesta", ok ? "check" : "octagon-alert");
       if (!body) return;
       const span = document.createElement("span");
       span.className = "k-toolrun" + (ok ? " k-toolrun--auto" : " k-toolrun--err");
       span.textContent = label;
       body.appendChild(span);
     }
-    // ctx.bubble() lazily creates the one in-progress kenny bubble the first
+    // ctx.bubble() lazily creates the one in-progress vesta bubble the first
     // time a text token arrives, same lazy-creation reason newChatCtx() has
     // in the copilot (a tool-only/gate-only turn shouldn't leave a blank row).
     function newTicketChatCtx() {
-      return { _div: null, _raw: "", bubble() { return (this._div ||= tkTimelineBubble("kenny", "")); } };
+      return { _div: null, _raw: "", bubble() { return (this._div ||= tkTimelineBubble("vesta", "")); } };
     }
     function handleTicketChatEvent(ev, ctx, ticketId) {
       if (ev.type === "text_delta") {
@@ -2985,7 +2985,7 @@
         try {
           const res = await api("/api/approvals/" + encodeURIComponent(id), "POST", { approve });
           if (res && res.resumed === false) {
-            notify("recorded — kenny could not continue this ticket automatically", "err");
+            notify("recorded — vesta could not continue this ticket automatically", "err");
           } else {
             notify(approve ? "approved" : "denied");
           }
@@ -3307,20 +3307,20 @@
     // (/api/discord/* on the server); degrades to a "not configured" notice
     // until the Discord identity service is wired in (identities is None).
     // ====================================================================
-    // Both enrollment paths bind a Discord snowflake to a *kenny account*, so
+    // Both enrollment paths bind a Discord snowflake to a *vesta account*, so
     // each needs the operator to say which account — the server rejects either
     // without a user_id, and there is no sane default to guess.
     let discordUsers = [];
     function discordUserOptions(selectId) {
       return `<select id="${selectId}" class="k-input k-input--sm">
-        <option value="">choose kenny user…</option>
+        <option value="">choose vesta user…</option>
         ${discordUsers.map(u => `<option value="${esc(u.id)}">${esc(u.username)} (${esc(u.role)})</option>`).join("")}
       </select>`;
     }
     function pickedUserId(selectId) {
       const el = document.getElementById(selectId);
       const v = el && el.value ? el.value : "";
-      if (!v) { notify("choose a kenny user first", "err"); return null; }
+      if (!v) { notify("choose a vesta user first", "err"); return null; }
       return Number(v);
     }
     async function renderDiscordPanel() {
@@ -3358,7 +3358,7 @@
         return head + `<div class="k-muted">Discord identity linking is not configured on
           this server yet.</div>`;
       }
-      // i.user_id is a *kenny* account id (the account a Discord identity is
+      // i.user_id is a *vesta* account id (the account a Discord identity is
       // linked to, not a Discord snowflake — that's i.discord_user_id, its
       // own column below) — the same id space userLabel() resolves, so this
       // delegates to it rather than keeping its own lookup over discordUsers
@@ -3382,15 +3382,15 @@
       return head + `
         <div class="kacc-sec">
           <div class="kacc-sec__lbl">Linked accounts</div>
-          <table class="kacc-tbl"><thead><tr><th>kenny user</th><th>Discord user</th><th>Linked via</th><th></th></tr></thead>
+          <table class="kacc-tbl"><thead><tr><th>vesta user</th><th>Discord user</th><th>Linked via</th><th></th></tr></thead>
             <tbody>${linkedRows || `<tr><td colspan="4" class="kacc-empty">no linked accounts</td></tr>`}</tbody></table>
         </div>
         <div class="kacc-sec">
           <div class="kacc-sec__lbl">Pending claims</div>
           <div class="k-muted" style="margin-bottom:8px">Someone ran <code>/link</code> in
-            Discord. Pick the kenny account it belongs to — that mapping is what decides which
+            Discord. Pick the vesta account it belongs to — that mapping is what decides which
             machines they may ask about.</div>
-          <table class="kacc-tbl"><thead><tr><th>Code</th><th>Discord user</th><th>kenny user</th><th></th></tr></thead>
+          <table class="kacc-tbl"><thead><tr><th>Code</th><th>Discord user</th><th>vesta user</th><th></th></tr></thead>
             <tbody>${pendingRows || `<tr><td colspan="4" class="kacc-empty">no pending claims</td></tr>`}</tbody></table>
         </div>
         <div class="kacc-sec">
@@ -3428,7 +3428,7 @@
       const b = modalBody();
       if (!b) return;
       b.innerHTML = members.length
-        ? `<table class="kacc-tbl"><thead><tr><th>Member</th><th>Discord ID</th><th>kenny user</th><th></th></tr></thead><tbody>` +
+        ? `<table class="kacc-tbl"><thead><tr><th>Member</th><th>Discord ID</th><th>vesta user</th><th></th></tr></thead><tbody>` +
           members.map((m, n) => `<tr>
               <td>${esc(m.display_hint || "")}</td>
               <td class="k-mono">${esc(m.user_id || "")}</td>
@@ -3914,7 +3914,7 @@
         </div>
         ${serverApply ? `<div class="k-panel" style="margin-top:10px;border-color:var(--warn-dot)">
             ${icon('triangle-alert', 15)}<b>version ${esc(serverApply.tag)} available.</b>
-            kenny cannot replace its own running container — run this on the host:
+            vesta cannot replace its own running container — run this on the host:
             ${serverApply.command
               ? `<div class="k-mono" style="margin-top:6px;word-break:break-all">${esc(serverApply.command)}</div>`
               : `<div class="k-muted" style="margin-top:6px">digest unavailable yet — check again shortly.</div>`}
@@ -4095,7 +4095,7 @@
     async function renderHeaderRight(fleet, agents) {
       // The copilot toggle only applies to the Fleet tab (the rail lives there).
       const copilotBtn = state.tab === "fleet"
-        ? `<button class="kc-icon-btn" id="copilot-btn" onclick="toggleAskRail()" title="toggle Ask kenny panel" aria-label="toggle Ask kenny panel">${icon('sparkles', 16)}</button>`
+        ? `<button class="kc-icon-btn" id="copilot-btn" onclick="toggleAskRail()" title="toggle Ask vesta panel" aria-label="toggle Ask vesta panel">${icon('sparkles', 16)}</button>`
         : "";
       headerRight.innerHTML =
         fleetMetricsHtml(agents) +
@@ -5390,17 +5390,17 @@
     // one entry in this map and nothing else in the client.
     const ACCT_UNSUPPORTED_REASON = {
       password_in_cloud: "the password lives in the Microsoft account, not on this PC",
-      kind_unknown: "kenny could not determine what kind of account this is",
+      kind_unknown: "vesta could not determine what kind of account this is",
       root_account: "this is root — group membership neither grants nor revokes it",
-      admin_via_sudoers: "its administrator rights come from a sudoers rule, which kenny never edits",
-      nologin_shell: "the account has no login shell, and kenny does not rewrite shells",
+      admin_via_sudoers: "its administrator rights come from a sudoers rule, which vesta never edits",
+      nologin_shell: "the account has no login shell, and vesta does not rewrite shells",
       no_network_logon_concept: "this machine has no per-account network sign-in to deny — SSH is covered by the other switch",
       no_sshd: "no SSH server is installed, so there is no remote sign-in to deny",
-      sshd_no_include: "the SSH configuration has no drop-in directory, and kenny will not edit the main file",
+      sshd_no_include: "the SSH configuration has no drop-in directory, and vesta will not edit the main file",
       no_logind: "this machine has no session manager to act through",
       no_graphical_session: "there is no desktop session here to lock",
       no_admin_group: "this machine has no sudo, wheel or admin group",
-      shadow_unreadable: "kenny cannot read the password database on this machine",
+      shadow_unreadable: "vesta cannot read the password database on this machine",
       no_user_notification_channel: "there is no way to warn the signed-in person first",
       pam_faillock_not_enabled: "account lockout is not part of this machine's login configuration",
       no_pwquality: "this machine has no password-quality module to configure",
@@ -5523,7 +5523,7 @@
 
         const family = a.kind === "microsoft" ? `
           <div class="k-muted" style="margin-top:4px">If this account is in a Microsoft
-            family group, Windows enforces that group's screen time itself — kenny can
+            family group, Windows enforces that group's screen time itself — vesta can
             neither read nor change it.</div>` : "";
 
         return `<div class="kwf-row" style="flex-wrap:wrap;gap:6px">
@@ -5545,7 +5545,7 @@
 
       const pol = raw.password_policy || {};
       const polGaps = pol.unsupported || {};
-      // A `null` value and an `unsupported` entry are different claims: "kenny
+      // A `null` value and an `unsupported` entry are different claims: "vesta
       // could not read this" versus "this machine has no such setting". Showing
       // "—" for both would collapse a distinction the contract works to keep.
       const polRow = (label, key, value) => {
@@ -5607,7 +5607,7 @@
         const ok = await confirmModal({
           title: "Remove administrator rights",
           ico: "shield-check",
-          body: "Make '" + name + "' a standard user? This is what makes kenny's other "
+          body: "Make '" + name + "' a standard user? This is what makes vesta's other "
             + "controls hold — an account with administrator rights can undo them.",
           confirmLabel: "Make standard",
         });
@@ -5831,7 +5831,7 @@
       return text.replace(/[ \t]+([1-9][.)])\s+/g, (_, mark) => "\n" + mark + " ");
     }
 
-    // Auto-Remediate: Haiku judged the warning fixable with kenny's tools, so
+    // Auto-Remediate: Haiku judged the warning fixable with vesta's tools, so
     // offer a button that hands the suggested prompt to the copilot.
     function renderRemediate(agentId, prompt) {
       const foot = document.getElementById("airec-foot");
@@ -6003,7 +6003,7 @@
       selectAgent(id);
     }
 
-    // Open Quick Assist on the agent's desktop for a remote-help session. kenny only
+    // Open Quick Assist on the agent's desktop for a remote-help session. vesta only
     // launches the app; the helper shares the code and the person at the PC accepts.
     async function remoteHelp(id) {
       const ok = await confirmModal({
@@ -6146,7 +6146,7 @@
     function chatHtml() {
       return `<div class="k-panel kc-chat kc-copilot">
         <div class="kc-chat__head">
-          <span class="k-row kc-chat__title" style="gap:8px">${icon('message-square', 16)}Ask kenny · server-hosted</span>
+          <span class="k-row kc-chat__title" style="gap:8px">${icon('message-square', 16)}Ask vesta · server-hosted</span>
           <span class="k-row" style="gap:6px">
             <button class="k-btn k-btn--ghost k-btn--sm" onclick="newChat()" title="start a new chat">${icon('plus', 13)}new</button>
             <button class="k-btn k-btn--ghost k-btn--sm" onclick="openHistoryPanel()" title="browse past conversations">${icon('clock', 13)}history</button>
@@ -6155,7 +6155,7 @@
         </div>
         <div class="kc-transcript" id="transcript"></div>
         <div class="kc-composer">
-          <input class="k-input" id="chat-input" placeholder="Ask kenny to inspect or fix a PC…" autocomplete="off" />
+          <input class="k-input" id="chat-input" placeholder="Ask vesta to inspect or fix a PC…" autocomplete="off" />
           <button class="k-btn k-btn--primary" id="chat-send" onclick="sendChat()">${icon('send-horizontal', 15)}send</button>
         </div>
         <div class="kc-suggest">

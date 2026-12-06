@@ -222,7 +222,7 @@ def deterministic_summary(facts: dict[str, Any]) -> str:
 # (Anthropic prompt caching) and the output shape never drifts. Plain prose, a
 # few sentences — never a data table (the old panel's failing).
 _SYSTEM_TEXT = (
-    "You are kenny's fleet forecaster. Given the current state and recent trends "
+    "You are vesta's fleet forecaster. Given the current state and recent trends "
     "for one Windows PC in a small family fleet, write a SHORT, plain-English "
     "forecast of what is likely to need attention on this machine in the near "
     "future.\n\n"

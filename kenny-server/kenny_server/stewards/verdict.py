@@ -184,8 +184,8 @@ class StewardVerdictService:
                 priority="normal",
                 category="steward",
                 summary=summary,
-                # The steward opened it, in this run: "kenny did it" is not an
-                # answer once kenny acts on its own (ADR-0071).
+                # The steward opened it, in this run: "vesta did it" is not an
+                # answer once vesta acts on its own (ADR-0071).
                 actor=f"steward:{spec.id}",
                 reason=f"opened by the {spec.title} steward",
                 dedup_key=key,

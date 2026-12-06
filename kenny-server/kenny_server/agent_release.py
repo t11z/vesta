@@ -8,7 +8,7 @@ cached on the data volume, and an operator-placed ``KENNY_AGENT_BINARY`` always
 wins over that cache (see ``distribution.agent_binary_path``).
 
 The fetch is **unauthenticated** (ADR-0057, amending ADR-0015). Everything read
-here — the release list and its assets — is public, so kenny reads it the way
+here — the release list and its assets — is public, so vesta reads it the way
 the public does. Sending a credential for public data bought private-repo
 support the canonical deployment never used, and charged a single point of
 failure for it: an authorization problem that had nothing to do with the data

@@ -282,7 +282,7 @@ _ANY_SECTION = "|any-section|"
 def removal_is_louder(
     rules: dict[tuple[str, str, str], dict[str, Any]], rule: dict[str, Any]
 ) -> bool:
-    """Whether deleting ``rule`` from ``rules`` can only make kenny open more tickets.
+    """Whether deleting ``rule`` from ``rules`` can only make vesta open more tickets.
 
     An auto-ticket rule nothing has matched for months is either dead or a
     tripwire for a rare event, and its hit record cannot tell which. Removing

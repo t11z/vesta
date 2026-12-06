@@ -1,4 +1,4 @@
-"""Three-tier classification of every kenny tool — the single source of truth.
+"""Three-tier classification of every vesta tool — the single source of truth.
 
 **The governing principle: the tier is a property of the tool; the gate is a
 property of the calling surface.** This module says what a tool *is* (does it
@@ -27,7 +27,7 @@ Unknown tools **fail closed** — :func:`classify` returns ``normal_change`` for
 name it has never heard of, so a tool added to a catalog without being classified
 here is treated as the most consequential thing it could be, not the least.
 
-**Dependency discipline:** stdlib only, and zero imports from other kenny
+**Dependency discipline:** stdlib only, and zero imports from other vesta
 modules (same rule as ``policy.py``). ``tools.py`` and ``chat.py`` are free to
 import this module; if it imported them back, the catalogs could not use it.
 Exhaustiveness against those catalogs is therefore asserted in
@@ -96,7 +96,7 @@ TOOL_CLASSES: dict[str, str] = {
     # -- telemetry / agent lifecycle ---------------------------------------
     "telemetry_collect": READ_ONLY,
     "agent_update": NORMAL_CHANGE,
-    # Ask kenny's way to the same change: the server resolves the staged binary,
+    # Ask vesta's way to the same change: the server resolves the staged binary,
     # the operator confirms the version. Read half and change half (agent_updates.py).
     "agent_update_status": READ_ONLY,
     "agent_update_staged": NORMAL_CHANGE,
@@ -144,7 +144,7 @@ TOOL_CLASSES: dict[str, str] = {
     # finding (ADR-0071). Reversible server state, like the triage verdict.
     "steward_verdict": STANDARD_CHANGE,
     # -- what a ticket-bound turn leaves on the ticket ----------------------
-    # Records, in kenny's own sentence, what the turn found or changed. READ_ONLY
+    # Records, in vesta's own sentence, what the turn found or changed. READ_ONLY
     # and it has to be: it touches no machine and moves no ticket, it only writes
     # the trail row every other call writes anyway. Any change tier would put a
     # confirmation in front of *summarising*, which would park the ticket on a

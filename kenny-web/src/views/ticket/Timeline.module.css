@@ -60,7 +60,7 @@
  *
  * The one timeline row that is a finding rather than a line of history, so it
  * is the one that gets a frame. Everything the reader needs to accept or
- * reject the verdict sits inside it: what kenny concluded, and what it looked
+ * reject the verdict sits inside it: what vesta concluded, and what it looked
  * at to conclude that. */
 
 .verdict {
@@ -167,7 +167,7 @@
 
 /*
  * A message a person typed. Their line breaks are theirs and are kept; their
- * `*` and `_` are theirs too, and are never read as markup — only kenny's own
+ * `*` and `_` are theirs too, and are never read as markup — only vesta's own
  * prose goes through the markdown renderer.
  */
 .verbatim {

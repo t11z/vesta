@@ -14,7 +14,7 @@ beforeAll(() => {
 })
 
 /** Two days: an approx. online day, then an 8 h 26 m outage, a stretch
- * where kenny itself was down, and online again; one reboot in between. */
+ * where vesta itself was down, and online again; one reboot in between. */
 const DATA: AgentAvailability = {
   agent_id: 'pc',
   online: true,

@@ -305,7 +305,7 @@ class OperatorAuthMiddleware:
         """Resolve an OAuth access token to its account principal, or ``None``.
 
         The token must be known, unexpired, unrevoked *and* audience-bound to this
-        server's MCP resource URL (RFC 8707): kenny must only accept tokens issued
+        server's MCP resource URL (RFC 8707): vesta must only accept tokens issued
         specifically for it. The account's role/host scope becomes the principal's,
         so the same RBAC as PATs applies.
         """
@@ -471,7 +471,7 @@ _LOGIN_HTML = (
     """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>kenny — sign in</title>
+<title>vesta — sign in</title>
 <link rel="icon" href="/assets/kenny-favicon.png" />
 """
     + _PAGE_STYLE
@@ -481,7 +481,7 @@ _LOGIN_HTML = (
   <div class="brand">"""
     + _MARK_SVG
     + """
-    <div class="name">KENNY</div><div class="sub">FLEET CONSOLE</div>
+    <div class="name">VESTA</div><div class="sub">FLEET CONSOLE</div>
   </div>
   <form method="post" action="/login">
     <label for="username">Username</label>
@@ -551,7 +551,7 @@ _SETUP_HTML = (
     """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>kenny — first-run setup</title>
+<title>vesta — first-run setup</title>
 <link rel="icon" href="/assets/kenny-favicon.png" />
 """
     + _PAGE_STYLE
@@ -561,7 +561,7 @@ _SETUP_HTML = (
   <div class="brand">"""
     + _MARK_SVG
     + """
-    <div class="name">KENNY</div><div class="sub">CREATE ADMINISTRATOR</div>
+    <div class="name">VESTA</div><div class="sub">CREATE ADMINISTRATOR</div>
   </div>
   <form method="post" action="/setup">
     <p class="muted" style="margin-top:0">

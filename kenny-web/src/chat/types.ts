@@ -88,7 +88,7 @@ export type TranscriptItem =
   | { kind: 'user'; id: string; text: string }
   | { kind: 'assistant'; id: string; text: string }
   /**
-   * Kenny's reasoning, kept apart from its answer and rendered folded. It is a
+   * Vesta's reasoning, kept apart from its answer and rendered folded. It is a
    * live view only: the server stores none of it, so a replayed conversation
    * and a ticket's timeline never show one of these.
    */
@@ -131,7 +131,7 @@ export type TranscriptItem =
       ok?: boolean
     }
   /**
-   * A ticket kenny proposed, as an editable form. Shaped after `gate`: a card
+   * A ticket vesta proposed, as an editable form. Shaped after `gate`: a card
    * that carries a decision and stays in the transcript once it is made, so a
    * reader can see the ticket came out of this conversation.
    *
@@ -151,7 +151,7 @@ export type TranscriptItem =
       ticketNumber?: number
     }
   /**
-   * A steward preview run kenny proposed. Shaped after `draft`: a card
+   * A steward preview run vesta proposed. Shaped after `draft`: a card
    * that carries a decision and stays in the transcript once it is made.
    * `resolution` is the operator's — nothing runs until they press Start preview.
    */
@@ -171,7 +171,7 @@ export type TranscriptItem =
       resultReported?: boolean
     }
   /**
-   * A steward kenny drafted. Shaped after `steward_proposal`: a card that stays
+   * A steward vesta drafted. Shaped after `steward_proposal`: a card that stays
    * in the transcript. Nothing is saved by it; its one button opens the editor.
    */
   | {
@@ -220,7 +220,7 @@ export interface TicketChatTarget {
   agentId: string
   discordThread: boolean
   assistantAvailable: boolean
-  /** The open gate, or null. Non-null locks the composer: kenny is waiting on
+  /** The open gate, or null. Non-null locks the composer: vesta is waiting on
    * this answer and nothing else can be asked of it until it has one. */
   gate: TicketGate | null
 }
@@ -268,7 +268,7 @@ export interface ChatSessionState {
    */
   openToolItemId: string | null
   /** id of the thinking item currently accumulating `thinking_delta`s, if any.
-   * Non-null means kenny is still reasoning — which is what the folded block's
+   * Non-null means vesta is still reasoning — which is what the folded block's
    * own label says, so it is never inferred from `streaming` alone. */
   openThinkingId: string | null
   /** Monotonic counter backing transcript item ids — keeps id generation pure/deterministic. */

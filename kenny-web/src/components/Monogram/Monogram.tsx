@@ -1,8 +1,8 @@
 import styles from './Monogram.module.css'
 
 /**
- * The Kenny "throne" monogram. Path data copied verbatim from the
- * prototype's inline `<svg viewBox="0 0 274 266">` (Kenny Console.dc.html,
+ * The Vesta "throne" monogram. Path data copied verbatim from the
+ * prototype's inline `<svg viewBox="0 0 274 266">` (Vesta Console.dc.html,
  * sidebar at line 77 / logged-out screen at line 544 for the `full`
  * variant, header mobile-bar icon at line 112 for the `mark` variant).
  * Fills with `currentColor` — set `color` on a wrapper or pass `color`.

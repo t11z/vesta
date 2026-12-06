@@ -32,7 +32,7 @@ gateway (:class:`~kenny_server.discord_service.DiscordService`).
 
 **Self-service unbind (``/api/me/discord``).** ADR-0044 keeps *enrollment*
 operator-only — a chat platform's identity assertion carries no proof of
-possession, so kenny will not mint a binding from self-service. Seeing and
+possession, so vesta will not mint a binding from self-service. Seeing and
 *removing* your own binding is different: it only takes privilege away, so it
 needs no operator step. These two routes are floored at plain ``user`` and
 resolve their target from ``principal.user_id`` alone, never from anything
@@ -262,7 +262,7 @@ def _warn_if_unknown_category(category: Any) -> None:
 #: "opened from an alert" and "opened from Discord" already come from; an origin
 #: with no entry keeps the store's own "ticket created".
 _CREATION_REASONS: dict[str, str] = {
-    "copilot": "opened from an Ask kenny conversation",
+    "copilot": "opened from an Ask vesta conversation",
 }
 
 
@@ -536,7 +536,7 @@ def build_ticket_routes(
         return JSONResponse({"events": [e.as_dict() for e in events]})
 
     async def api_ticket_timeline(request: Request) -> JSONResponse:
-        """This ticket's presented timeline: findings, people, and what kenny did.
+        """This ticket's presented timeline: findings, people, and what vesta did.
 
         The projection twin of ``/events``, which stays the raw trail and is
         what the detail view's audit tab reads. Same authorization, because it
@@ -751,7 +751,7 @@ def build_ticket_routes(
         """Clear whatever a ticket is blocked on.
 
         Floor is ``user``: a requester may clear their own ticket's ``user``
-        block (answering kenny's question from the dashboard instead of
+        block (answering vesta's question from the dashboard instead of
         Discord) — ``unblock()``'s own ``_check_unblock`` still refuses an
         ``approval``/``operator`` block to anyone but an operator.
         """
@@ -993,7 +993,7 @@ def build_ticket_routes(
     # -- Discord (self-service: see/remove the caller's own binding) -----------
     #
     # ADR-0044 requires an operator to *create* a Discord binding — a chat
-    # platform's identity assertion carries no proof of possession, so kenny
+    # platform's identity assertion carries no proof of possession, so vesta
     # will not mint one from self-service. That is unchanged here. But
     # unbinding only takes *away* the privilege a binding carries, never
     # grants any, so it needs no operator step: these two routes let a plain
@@ -1038,7 +1038,7 @@ def build_ticket_routes(
                     for r in rows
                 ],
                 "note": (
-                    "kenny only knows the Discord account id (snowflake); "
+                    "vesta only knows the Discord account id (snowflake); "
                     "it never stores a display name"
                 ),
             }
@@ -1213,7 +1213,7 @@ def build_ticket_routes(
         """Enrollment path A: an operator confirms a ``/link`` claim code.
 
         The claim carries the snowflake and the guild; the operator supplies the
-        kenny account it maps to. A code that is unknown, expired or already
+        vesta account it maps to. A code that is unknown, expired or already
         consumed changes nothing and reads as ``404``.
         """
 

@@ -1393,9 +1393,9 @@ def _tool_started_event(
 # -- thinking ---------------------------------------------------------------
 #
 # Reasoning is a third channel, alongside the assistant's words and its tool
-# calls. It is streamed so a surface can show that kenny is working, and it
+# calls. It is streamed so a surface can show that vesta is working, and it
 # enters no record anyone reads: not the trail, not a ticket's timeline, not
-# Discord, not a replayed conversation. What kenny *concluded* is the record;
+# Discord, not a replayed conversation. What vesta *concluded* is the record;
 # how it got there is scaffolding.
 #
 # The one place it does persist is the session's own ``messages`` — a signed

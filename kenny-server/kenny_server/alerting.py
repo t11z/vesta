@@ -1288,7 +1288,7 @@ class AlertEngine:
             lines.append(f"{base}/#/inbox")
         await self._dispatch(
             Notification(
-                title=f"kenny daily: {len(findings)} new finding(s)",
+                title=f"vesta daily: {len(findings)} new finding(s)",
                 body="\n".join(lines),
                 priority="default",
                 tags=["clipboard"],
