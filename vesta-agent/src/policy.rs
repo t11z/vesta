@@ -150,14 +150,16 @@ pub const SHELL_POLICY_FILE_ENV: &str = "VESTA_SHELL_POLICY_FILE";
 
 /// File name of the persisted shell execution mode. Covered by a `self_protection` rule in
 /// the shared catalog: it is guard state, not an ordinary file.
-pub const SHELL_POLICY_FILE: &str = "kenny-agent.shell-policy.json";
+pub fn shell_policy_file_name() -> String {
+    crate::layout::active().file("shell-policy.json")
+}
 
 /// Resolve the persisted shell-policy path: env override, else beside the control file.
 pub(crate) fn shell_policy_path() -> PathBuf {
     if let Some(path) = std::env::var_os(SHELL_POLICY_FILE_ENV) {
         return PathBuf::from(path);
     }
-    crate::control::state_dir().join(SHELL_POLICY_FILE)
+    crate::control::state_dir().join(shell_policy_file_name())
 }
 
 /// The compiled shell execution mode: the mode plus, per shell, its anchored allow rules.
@@ -658,6 +660,15 @@ mod tests {
         sh("pkill -f kenny-agent").unwrap_err();
         sh("rm /usr/local/bin/kenny-agent").unwrap_err();
         sh("rm /var/lib/kenny/kenny-agent.control.json").unwrap_err();
+        // The same protection under the current names (ADR-0077).
+        ps("Stop-Service vesta-agent").unwrap_err();
+        ps("sc.exe delete vesta-agent").unwrap_err();
+        ps("Remove-Item C:\\ProgramData\\vesta\\vesta-agent.control.json").unwrap_err();
+        ps("Remove-Item 'C:\\Program Files\\vesta\\vesta-agent.exe'").unwrap_err();
+        sh("systemctl stop vesta-agent").unwrap_err();
+        sh("pkill -f vesta-agent").unwrap_err();
+        sh("rm /opt/vesta/vesta-agent").unwrap_err();
+        sh("rm /var/lib/vesta/vesta-agent.shell-policy.json").unwrap_err();
     }
 
     #[test]
@@ -786,7 +797,7 @@ mod tests {
     /// Lockstep guard: the self-protection patterns in the embedded catalog must reference
     /// the agent's `SERVICE_NAME` / `CONTROL_FILE` constants, so changing a constant without
     /// updating the catalog fails here rather than silently disabling self-protection. The
-    /// catalog escapes regex metacharacters (e.g. `kenny\-agent`), so we strip backslashes
+    /// catalog escapes regex metacharacters (e.g. `vesta\-agent`), so we strip backslashes
     /// before comparing against the literal constants.
     // -- fleet shell execution mode (ADR-0064) ---------------------------------
 
@@ -1051,20 +1062,28 @@ mod tests {
             .filter(|r| r.applies_to == PolicyTarget::SelfProtection)
             .map(|r| unescape(&r.pattern))
             .collect();
-        assert!(
-            sp.iter().any(|p| p.contains(crate::config::SERVICE_NAME)),
-            "no self_protection pattern references SERVICE_NAME ({})",
-            crate::config::SERVICE_NAME
-        );
-        assert!(
-            sp.iter().any(|p| p.contains(crate::control::CONTROL_FILE)),
-            "no self_protection pattern references CONTROL_FILE ({})",
-            crate::control::CONTROL_FILE
-        );
-        assert!(
-            sp.iter().any(|p| p.contains(SHELL_POLICY_FILE)),
-            "no self_protection pattern references SHELL_POLICY_FILE ({SHELL_POLICY_FILE})"
-        );
+        // The catalog uses `(kenny|vesta)-agent`; expand it into both names before matching.
+        let expanded: Vec<String> = sp
+            .iter()
+            .flat_map(|p| {
+                [
+                    p.replace("(kenny|vesta)", "kenny"),
+                    p.replace("(kenny|vesta)", "vesta"),
+                ]
+            })
+            .collect();
+        for layout in [crate::layout::CURRENT, crate::layout::LEGACY] {
+            for name in [
+                layout.agent(),
+                layout.file("control.json"),
+                layout.file("shell-policy.json"),
+            ] {
+                assert!(
+                    expanded.iter().any(|p| p.contains(&name)),
+                    "no self_protection pattern references {name}"
+                );
+            }
+        }
     }
 
     /// Decode a `policy` frame body from JSON the way the tunnel receives it.

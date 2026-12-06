@@ -7,7 +7,7 @@
 //!
 //! - Linux reads the kernel's hwmon tree (`/sys/class/hwmon`).
 //! - Windows reads only the WMI namespace of LibreHardwareMonitor / OpenHardwareMonitor
-//!   when one of them is running (ADR-0035: no ring-0 driver ships with kenny). Nothing
+//!   when one of them is running (ADR-0035: no ring-0 driver ships with vesta). Nothing
 //!   running is the normal case and yields `fans: []`.
 //!
 //! Row shape and field semantics: `docs/protocol.md` § Telemetry sections (`fans`).

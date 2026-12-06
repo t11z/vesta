@@ -1,8 +1,8 @@
 //! Per-agent Ed25519 key material and the mutual-auth transcript (ADR-0022).
 //!
 //! Each agent owns an Ed25519 keypair whose **private seed never leaves the device**.
-//! The raw 32-byte seed is persisted as `kenny-agent.key` in an update-stable directory
-//! (the same shared `kenny` directory used by the kill-switch control file, NOT next to
+//! The raw 32-byte seed is persisted as `vesta-agent.key` in an update-stable directory
+//! (the same shared `vesta` directory used by the kill-switch control file, NOT next to
 //! the swappable binary, which ADR-0013 self-update replaces). The agent signs the
 //! handshake transcript with this key and verifies the server's signature against a
 //! **pinned** server public key delivered at install time.
@@ -11,7 +11,7 @@
 //! CI. File-permission lockdown of the seed is best-effort and platform-specific: `0o600`
 //! on unix, and on Windows an `icacls` DACL restricting the file to LocalSystem +
 //! Administrators. The Windows lockdown matters because the seed lives in
-//! `%ProgramData%\kenny`, the directory whose DACL the installer widens to
+//! the state directory, the directory whose DACL the installer widens to
 //! Authenticated Users : Modify (inheritable) so a standard user's tray can write the
 //! kill-switch control file (ADR-0011); without an explicit restriction the key file
 //! would inherit that grant and any local user could read or overwrite the agent's
@@ -20,9 +20,9 @@
 //! persisted seed — also repairs a key written by an older agent that lacked it.
 //!
 //! Hybrid signatures (v0.24, ADR-0076): next to the Ed25519 seed the agent keeps an
-//! ML-DSA-65 (FIPS 204) 32-byte seed in `kenny-agent.mldsa65.key`, generated on the first
+//! ML-DSA-65 (FIPS 204) 32-byte seed in `vesta-agent.mldsa65.key`, generated on the first
 //! start of a v0.24 agent (an existing Ed25519 key is never touched), locked down the same
-//! way. The server's ML-DSA-65 public key is pinned in `kenny-agent.server-mldsa65.pub`
+//! way. The server's ML-DSA-65 public key is pinned in `vesta-agent.server-mldsa65.pub`
 //! (or given explicitly with `--server-pq-pubkey`). ML-DSA-65 comes from aws-lc-rs.
 
 use std::path::PathBuf;
@@ -49,15 +49,17 @@ pub const MLDSA65_PUBLIC_KEY_LEN: usize = 1952;
 pub const MLDSA65_SIGNATURE_LEN: usize = 3309;
 const MLDSA65_SEED_LEN: usize = 32;
 
-/// File name of the persisted raw 32-byte agent private seed.
-pub const KEY_FILE: &str = "kenny-agent.key";
+/// File name of the persisted raw 32-byte agent private seed in the active layout.
+pub fn key_file_name() -> String {
+    crate::layout::active().file("key")
+}
 
 /// Environment override for the agent key-file path (tests / flexible deployments).
 pub const KEY_FILE_ENV: &str = "VESTA_AGENT_KEY_FILE";
 
 /// Resolve the agent key-file path.
 ///
-/// Precedence: `VESTA_AGENT_KEY_FILE` override → the shared, update-stable `kenny`
+/// Precedence: `VESTA_AGENT_KEY_FILE` override → the shared, update-stable state
 /// directory (the same one that holds the kill-switch control file). The seed is
 /// deliberately NOT stored next to the executable, which the self-updater swaps out.
 pub fn key_path() -> PathBuf {
@@ -66,8 +68,8 @@ pub fn key_path() -> PathBuf {
     }
     // Reuse the control file's parent directory as the update-stable base dir.
     match crate::control::control_path().parent() {
-        Some(dir) => dir.join(KEY_FILE),
-        None => PathBuf::from(KEY_FILE),
+        Some(dir) => dir.join(key_file_name()),
+        None => PathBuf::from(key_file_name()),
     }
 }
 
@@ -89,7 +91,7 @@ impl AgentKey {
     /// loading an existing seed — so it is idempotently re-asserted on every start,
     /// including the restart following a server-triggered self-update (ADR-0013). That
     /// repairs a seed persisted by an older agent that predated the lockdown, or one that
-    /// inherited the widened `%ProgramData%\kenny` DACL (ADR-0011).
+    /// inherited the widened the state directory DACL (ADR-0011).
     pub fn load_or_generate() -> Result<Self> {
         let path = key_path();
         if path.exists() {
@@ -127,7 +129,7 @@ impl AgentKey {
         write_locked_down(&path, &seed)
             .with_context(|| format!("writing agent key {}", path.display()))?;
         // Strip the inherited Authenticated-Users grant a freshly created file picks up
-        // from `%ProgramData%\kenny` (Windows only; no-op elsewhere).
+        // from the state directory (Windows only; no-op elsewhere).
         #[cfg(windows)]
         lock_down_key_file(&path);
         Ok(Self { signing })
@@ -423,7 +425,7 @@ pub fn random_nonce_b64() -> String {
 
 /// The `icacls` arguments that restrict the key file to LocalSystem + Administrators and
 /// strip inherited ACEs (the Authenticated-Users grant it would pick up from
-/// `%ProgramData%\kenny`, ADR-0011).
+/// the state directory, ADR-0011).
 ///
 /// Pure and platform-neutral so the exact ACL is unit-testable on Linux CI even though the
 /// invocation itself is Windows-only. Well-known SIDs are locale-proof, unlike the
@@ -450,6 +452,19 @@ fn key_lockdown_icacls_args(path: &std::path::Path) -> Vec<std::ffi::OsString> {
 /// Best-effort: a missing `icacls` or a non-zero exit is logged, never fatal — the agent
 /// must still run, and a warning surfaces a lockdown that did not take. Idempotent, so it
 /// is safe to call on every start.
+/// Lock down every key file of the current layout found in `dir` (Windows only). Used by
+/// the host migration, whose copies inherit the directory's broader ACL.
+#[cfg(windows)]
+pub(crate) fn lock_down_key_files_in(dir: &std::path::Path) {
+    let layout = crate::layout::CURRENT;
+    for suffix in ["key", "mldsa65.key"] {
+        let path = dir.join(layout.file(suffix));
+        if path.exists() {
+            lock_down_key_file(&path);
+        }
+    }
+}
+
 #[cfg(windows)]
 fn lock_down_key_file(path: &std::path::Path) {
     use std::os::windows::process::CommandExt;

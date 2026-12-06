@@ -2,12 +2,12 @@
 //!
 //! The agent normally runs as a Windows service in **session 0**, where a tray icon
 //! would be invisible to the logged-in user. This helper is therefore a *separate*
-//! process (`kenny-agent tray`) that runs in the interactive user session — `install`
+//! process (`vesta-agent tray`) that runs in the interactive user session — `install`
 //! auto-starts it at logon. It owns no connection; it only shows a notification-area
 //! icon whose context menu flips the shared control file via [`crate::control`]. The
 //! service (session 0) reads that file before every mutating tool. See ADR-0011.
 //!
-//! Two icon variants make the state legible at a glance: the normal "Kenny" badge when
+//! Two icon variants make the state legible at a glance: the normal "Vesta" badge when
 //! remote control is on, and a greyed/struck-through badge when it is off.
 //!
 //! The menu deliberately has **no "quit"**: the tray is load-bearing (it also hosts the
@@ -46,7 +46,7 @@ fn newest_log_file(dir: &std::path::Path) -> Option<std::path::PathBuf> {
         if !entry
             .file_name()
             .to_string_lossy()
-            .starts_with(crate::LOG_FILE_PREFIX)
+            .starts_with(&crate::log_file_prefix())
         {
             continue;
         }
@@ -61,7 +61,7 @@ fn newest_log_file(dir: &std::path::Path) -> Option<std::path::PathBuf> {
 }
 
 /// Resolve the browsable server console URL from the persisted service config that lives
-/// next to the executable (`kenny-agent.config.json`). The tray runs from the same install
+/// next to the executable (`vesta-agent.config.json`). The tray runs from the same install
 /// directory as the service exe, so the config is a sibling of `current_exe()`.
 ///
 /// Kept platform-neutral (used by the Windows menu, unit-tested on Linux CI).
@@ -71,7 +71,7 @@ fn server_console_url() -> anyhow::Result<String> {
     let dir = exe
         .parent()
         .ok_or_else(|| anyhow::anyhow!("executable has no parent directory"))?;
-    let path = dir.join(crate::service::CONFIG_FILE);
+    let path = dir.join(crate::service::config_file_name());
     let contents = std::fs::read_to_string(&path)?;
     server_console_url_from_config(&contents)
 }
@@ -116,9 +116,9 @@ mod windows_impl {
     };
 
     /// Embedded icon for the "remote control on" state (multi-resolution `.ico`).
-    const ICON_ON: &[u8] = include_bytes!("../assets/kenny-on.ico");
+    const ICON_ON: &[u8] = include_bytes!("../assets/vesta-on.ico");
     /// Embedded icon for the "remote control off" state.
-    const ICON_OFF: &[u8] = include_bytes!("../assets/kenny-off.ico");
+    const ICON_OFF: &[u8] = include_bytes!("../assets/vesta-off.ico");
 
     /// Private window message the shell posts for tray-icon mouse events.
     const WM_TRAY_CALLBACK: u32 = WM_APP + 1;
@@ -126,7 +126,7 @@ mod windows_impl {
     const TRAY_UID: u32 = 1;
     /// Menu command: toggle remote control on/off.
     const ID_TOGGLE: usize = 1001;
-    /// Menu command: open the kenny server console in the default browser.
+    /// Menu command: open the vesta server console in the default browser.
     const ID_OPEN_SERVER: usize = 1002;
     /// Menu command: open the newest local agent log in the default editor.
     const ID_OPEN_LOGS: usize = 1003;
@@ -156,7 +156,7 @@ mod windows_impl {
             // `install` starts the tray immediately *and* registers a logon autostart,
             // so a second copy can race; the first one to create the named mutex wins.
             let _singleton =
-                CreateMutexW(None, false, w!("Local\\kenny-agent-tray")).context("CreateMutexW")?;
+                CreateMutexW(None, false, w!("Local\\vesta-agent-tray")).context("CreateMutexW")?;
             if GetLastError() == ERROR_ALREADY_EXISTS {
                 // Another tray already owns the notification icon in this session.
                 return Ok(());
@@ -174,7 +174,7 @@ mod windows_impl {
             let hinstance = HINSTANCE(hmodule.0);
 
             // Register a window class for the (hidden) message window.
-            let class_name = w!("kenny_tray_window");
+            let class_name = w!("vesta_tray_window");
             let wnd_class = WNDCLASSW {
                 lpfnWndProc: Some(wndproc),
                 hInstance: hinstance,
@@ -362,7 +362,7 @@ mod windows_impl {
         }
     }
 
-    /// Open the kenny server console in the user's default browser.
+    /// Open the vesta server console in the user's default browser.
     ///
     /// Resolves the console URL from the persisted service config (the `server`
     /// WebSocket URL converted to its `https://host` base). A `ShellExecute` "open" on an
@@ -422,7 +422,7 @@ mod windows_impl {
         let _ = AppendMenuW(menu, toggle_flags, ID_TOGGLE, w!("Fernsteuerung aktiv"));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
         // Convenience: open the server console in the browser, then the local agent log so
-        // the person at the PC can see what kenny is doing. There is intentionally no
+        // the person at the PC can see what vesta is doing. There is intentionally no
         // "quit" — see the module docs.
         let _ = AppendMenuW(menu, MF_STRING, ID_OPEN_SERVER, w!("Konsole öffnen"));
         let _ = AppendMenuW(menu, MF_STRING, ID_OPEN_LOGS, w!("Protokoll anzeigen"));
@@ -522,8 +522,8 @@ mod tests {
 
         // A non-log file must be ignored even if it is the newest thing in the dir.
         fs::write(dir.join("unrelated.txt"), b"x").unwrap();
-        let old = dir.join("kenny-agent.log.2026-06-05");
-        let new = dir.join("kenny-agent.log.2026-06-06");
+        let old = dir.join("vesta-agent.log.2026-06-05");
+        let new = dir.join("vesta-agent.log.2026-06-06");
         fs::write(&old, b"old").unwrap();
         fs::write(&new, b"new").unwrap();
 

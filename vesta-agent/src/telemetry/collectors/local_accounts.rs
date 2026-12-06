@@ -104,13 +104,13 @@ pub mod core {
         }
     }
 
-    /// Logon rights kenny can deny, in stable wire order.
+    /// Logon rights vesta can deny, in stable wire order.
     ///
     /// LSA account rights on Windows; on Linux `remote_interactive` is an sshd
     /// `DenyUsers` entry and `network` has no counterpart (ADR-0043).
     ///
     /// `SeDenyInteractiveLogonRight` is deliberately absent: it can lock out the
-    /// sole console user and kenny has no remote console to recover with (ADR-0042).
+    /// sole console user and vesta has no remote console to recover with (ADR-0042).
     pub const DENY_RIGHTS: [&str; 2] = ["network", "remote_interactive"];
 
     /// Governance verbs *this host* cannot perform, as `verb → reason token`.
@@ -415,9 +415,9 @@ pub mod core {
     /// Deliberately shallow: direct `user ALL=…` and `%group ALL=…` lines only. No
     /// alias resolution, no `#include` chasing, no host/runas matching. It exists to
     /// answer one question honestly — *might this account be an administrator by a
-    /// route kenny cannot revoke?* — and a false positive there costs a greyed-out
+    /// route vesta cannot revoke?* — and a false positive there costs a greyed-out
     /// button, while a false negative costs a governance call that reports success
-    /// and changes nothing (ADR-0043). kenny never writes these files.
+    /// and changes nothing (ADR-0043). vesta never writes these files.
     #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     pub fn parse_sudoers(text: &str) -> (Vec<String>, Vec<String>) {
         let (mut users, mut groups) = (Vec::new(), Vec::new());
@@ -592,7 +592,7 @@ pub mod core {
                 Kind::Unknown.unsupported(),
                 vec![("reset_password", "kind_unknown")]
             );
-            // The verbs kenny actually ships are supported for every kind.
+            // The verbs vesta actually ships are supported for every kind.
             for kind in [Kind::Local, Kind::Microsoft, Kind::Entra, Kind::Unknown] {
                 let blocked: Vec<&str> = kind.unsupported().into_iter().map(|(v, _)| v).collect();
                 for verb in ["set_enabled", "set_admin", "set_logon_rights", "delete"] {
@@ -868,7 +868,7 @@ try {
 # policy, never a lost section.
 $denyNetwork = @(); $denyRemote = @(); $systemAccess = @()
 try {
-  $cfg = Join-Path $env:TEMP ('kenny-secpol-' + [guid]::NewGuid().ToString('N') + '.inf')
+  $cfg = Join-Path $env:TEMP ('vesta-secpol-' + [guid]::NewGuid().ToString('N') + '.inf')
   $null = & secedit.exe /export /areas USER_RIGHTS SECURITYPOLICY /cfg $cfg /quiet 2>$null
   if (Test-Path $cfg) {
     $inSystemAccess = $false
@@ -960,7 +960,7 @@ pub mod linux_impl {
     ];
 
     /// Groups whose members hold administrative (root-equivalent) rights, in the
-    /// order kenny prefers when it has to *pick* one to promote into.
+    /// order vesta prefers when it has to *pick* one to promote into.
     ///
     /// Debian/Ubuntu ship `sudo`, RHEL/Fedora/Arch/SUSE ship `wheel`. Choosing the
     /// first that actually exists in `/etc/group` is the deterministic, distro-proof
@@ -971,7 +971,7 @@ pub mod linux_impl {
 
     pub const SSHD_CONFIG: &str = "/etc/ssh/sshd_config";
     pub const SSHD_DROPIN_DIR: &str = "/etc/ssh/sshd_config.d";
-    /// kenny's own sshd drop-in. Owned entirely by kenny: it is rewritten wholesale
+    /// vesta's own sshd drop-in. Owned entirely by vesta: it is rewritten wholesale
     /// on every `account_set_logon_rights` call and contains nothing else, so a
     /// mistake here can never damage an operator's own sshd configuration.
     pub const SSHD_DROPIN: &str = "/etc/ssh/sshd_config.d/50-kenny-deny.conf";
@@ -996,7 +996,7 @@ pub mod linux_impl {
         members
     }
 
-    /// The admin group kenny would promote into on this host, if any exists.
+    /// The admin group vesta would promote into on this host, if any exists.
     pub fn preferred_admin_group(group: &str) -> Option<&'static str> {
         let present: HashSet<&str> = group
             .lines()
@@ -1024,7 +1024,7 @@ pub mod linux_impl {
 
     /// Users named in `DenyUsers` lines of an sshd config fragment.
     ///
-    /// Shared with the `account_set_logon_rights` handler so the state kenny writes
+    /// Shared with the `account_set_logon_rights` handler so the state vesta writes
     /// and the state it reports are parsed by the same code.
     pub fn parse_deny_users(text: &str) -> Vec<String> {
         let mut out = Vec::new();
@@ -1045,9 +1045,9 @@ pub mod linux_impl {
         out
     }
 
-    /// Does `sshd_config` pull in the drop-in directory kenny writes to?
+    /// Does `sshd_config` pull in the drop-in directory vesta writes to?
     ///
-    /// Older distros have no `Include` line, and kenny deliberately **does not add
+    /// Older distros have no `Include` line, and vesta deliberately **does not add
     /// one**: editing the main config to make its own feature work is exactly the
     /// kind of change that leaves an unreachable box behind (ADR-0043).
     fn sshd_includes_dropin_dir(config: &str) -> bool {
@@ -1177,7 +1177,7 @@ pub mod linux_impl {
                     extra_unsupported.push(("set_admin", "root_account"));
                     extra_unsupported.push(("set_enabled", "root_account"));
                 } else if via_sudoers && !in_admin_group {
-                    // kenny can see this grant but will not edit sudoers to remove
+                    // vesta can see this grant but will not edit sudoers to remove
                     // it. Saying so beats reporting success and changing nothing.
                     extra_unsupported.push(("set_admin", "admin_via_sudoers"));
                 }
@@ -1200,7 +1200,7 @@ pub mod linux_impl {
                     },
                     enabled: login_shell && !expired,
                     is_admin: is_root || in_admin_group || via_sudoers,
-                    // Without /etc/shadow kenny cannot tell, and the safe answer is
+                    // Without /etc/shadow vesta cannot tell, and the safe answer is
                     // "a password is required" — claiming otherwise would raise a
                     // blank-password crit on every unprivileged dev build.
                     password_required: facts.map(|f| f.password_required).unwrap_or(true),
@@ -1217,7 +1217,7 @@ pub mod linux_impl {
             .collect()
     }
 
-    /// Is this `/etc/passwd` uid one kenny reports as an account?
+    /// Is this `/etc/passwd` uid one vesta reports as an account?
     ///
     /// The single definition of "an account on this machine" for the Linux arm —
     /// root plus real users, without the two dozen service entries an operator can
@@ -1228,7 +1228,7 @@ pub mod linux_impl {
         uid != 65534 && (uid == 0 || uid >= 1000)
     }
 
-    /// The names of the accounts kenny reports, straight from `/etc/passwd`.
+    /// The names of the accounts vesta reports, straight from `/etc/passwd`.
     pub fn login_account_names(passwd: &str) -> Vec<String> {
         passwd
             .lines()
@@ -1289,7 +1289,7 @@ pub mod linux_impl {
         // There is no portable way to show a message to a signed-in user before
         // acting: `wall` is machine-wide, `write` needs a tty with `mesg y`, and
         // `notify-send` needs the user's own D-Bus session bus. Rather than send a
-        // warning that may vanish, kenny reports that it cannot warn.
+        // warning that may vanish, vesta reports that it cannot warn.
         caps.gap("session_warn", "no_user_notification_channel");
 
         if preferred_admin_group(group).is_none() {
@@ -1337,7 +1337,7 @@ pub mod linux_impl {
     /// Is `pam_faillock` actually referenced by the PAM stack?
     ///
     /// `faillock.conf` existing proves the module is installed, not that anything
-    /// consults it. kenny reads `/etc/pam.d` to find out and **never writes it** — a
+    /// consults it. vesta reads `/etc/pam.d` to find out and **never writes it** — a
     /// mistake in that directory locks out every form of authentication at once.
     fn faillock_in_pam_stack() -> bool {
         let Ok(entries) = std::fs::read_dir("/etc/pam.d") else {
@@ -1458,7 +1458,7 @@ devs:x:1100:deploy
             assert!(root.enabled);
             assert!(root.builtin_admin, "root is the built-in administrator");
             assert!(!root.builtin_guest);
-            // Without /etc/shadow kenny assumes a password rather than raising a
+            // Without /etc/shadow vesta assumes a password rather than raising a
             // blank-password crit on every unprivileged build.
             assert!(root.password_required);
             assert_eq!(root.password_last_set, None);
@@ -1526,7 +1526,7 @@ kid:$6$a$b:20000:0:99999:7::1:
                 deploy
                     .extra_unsupported
                     .contains(&("set_admin", "admin_via_sudoers")),
-                "kenny must not offer to revoke what it will not edit"
+                "vesta must not offer to revoke what it will not edit"
             );
 
             // A group-based sudoers grant reaches the group's members too.
@@ -1544,7 +1544,7 @@ kid:$6$a$b:20000:0:99999:7::1:
 
         #[test]
         fn ssh_denial_round_trips_through_the_dropin() {
-            let denied = parse_deny_users("# kenny\nDenyUsers kid papa\nDenyUsers kid\n");
+            let denied = parse_deny_users("# vesta\nDenyUsers kid papa\nDenyUsers kid\n");
             assert_eq!(denied, vec!["kid".to_string(), "papa".to_string()]);
             // A commented-out or unrelated directive is not a denial.
             assert!(parse_deny_users("#DenyUsers kid\nDenyUsersFoo bar\n").is_empty());
@@ -1567,7 +1567,7 @@ kid:$6$a$b:20000:0:99999:7::1:
             assert_eq!(admin_groups_of(GROUP, "papa"), vec!["sudo"]);
             assert!(admin_groups_of(GROUP, "kid").is_empty());
             // Membership in more than one must be stripped in full, or demotion is
-            // a promise kenny does not keep.
+            // a promise vesta does not keep.
             let both = "sudo:x:27:papa\nwheel:x:998:papa\n";
             assert_eq!(admin_groups_of(both, "papa"), vec!["sudo", "wheel"]);
         }

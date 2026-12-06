@@ -1,4 +1,4 @@
-//! kenny-agent entry point.
+//! vesta-agent entry point.
 //!
 //! Opens one outbound WebSocket to vesta-server, registers, then serves forwarded
 //! tool requests and pushes telemetry snapshots. See ../docs/protocol.md for the
@@ -8,7 +8,7 @@
 //! * (none) / `run`  — foreground tunnel (reconnects forever). Default; the
 //!   historical `--server/--agent-id/--token` invocation maps here unchanged.
 //! * `setup`         — self-elevating bootstrap installer: elevate via UAC, copy the
-//!   binary into %ProgramFiles%\kenny, and run `install` from there (Windows only).
+//!   binary into %ProgramFiles%\vesta, and run `install` from there (Windows only).
 //! * `install`       — register the Windows service (Windows only).
 //! * `uninstall`     — remove the Windows service (Windows only).
 //! * `run-service`   — SCM entry point with graceful stop (Windows only).
@@ -24,7 +24,9 @@ mod fuzz_tests;
 mod handlers;
 mod ipc;
 mod keys;
+mod layout;
 mod log_forward;
+mod migrate;
 mod policy;
 mod protocol;
 mod screencap_ipc;
@@ -58,11 +60,13 @@ pub const BUILD_VERSION: &str = env!("VESTA_BUILD_VERSION");
 /// build) — every other build, including local `cargo build`, gets `stable`.
 pub const BUILD_CHANNEL: &str = env!("VESTA_BUILD_CHANNEL");
 
-/// Base file name of the rolling agent log. `tracing_appender`'s daily rotation
-/// appends a `.YYYY-MM-DD` suffix, so on disk the files are
-/// `kenny-agent.log.2026-06-06` etc. Shared with the tray so its "open logs"
+/// Base file name of the rolling agent log in the active layout. `tracing_appender`'s
+/// daily rotation appends a `.YYYY-MM-DD` suffix, so on disk the files are
+/// `vesta-agent.log.2026-06-06` etc. Shared with the tray so its "open logs"
 /// menu item can locate the newest one.
-pub const LOG_FILE_PREFIX: &str = "kenny-agent.log";
+pub fn log_file_prefix() -> String {
+    layout::active().file("log")
+}
 
 /// Keeps the non-blocking file-appender worker alive for the whole process.
 /// Dropping the [`WorkerGuard`] flushes and stops the writer thread, so it must
@@ -92,12 +96,12 @@ fn main() {
         Some(Command::Run(run)) => run_tunnel(run),
 
         // No subcommand: default to running the tunnel with the top-level flags.
-        // This preserves `kenny-agent --server ... --agent-id ... --token ...`.
+        // This preserves `vesta-agent --server ... --agent-id ... --token ...`.
         None => match cli.run.into_run_args() {
             Ok(run) => run_tunnel(run),
             Err(msg) => {
                 error!("{msg}");
-                eprintln!("error: {msg}\n\nRun `kenny-agent --help` for usage.");
+                eprintln!("error: {msg}\n\nRun `vesta-agent --help` for usage.");
                 std::process::exit(2);
             }
         },
@@ -135,6 +139,14 @@ fn main() {
         Some(Command::Tray) => {
             if let Err(e) = tray::run() {
                 error!(error = %e, "tray failed");
+                std::process::exit(1);
+            }
+        }
+
+        // Hidden host-migration watchdog.
+        Some(Command::MigrateWatch) => {
+            if let Err(e) = migrate::watch() {
+                error!(error = %e, "migrate-watch failed");
                 std::process::exit(1);
             }
         }
@@ -178,7 +190,7 @@ fn init_tracing() {
     // rather than failing to start.
     let file_layer = match log_dir() {
         Some(dir) if std::fs::create_dir_all(&dir).is_ok() => {
-            let appender = tracing_appender::rolling::daily(&dir, LOG_FILE_PREFIX);
+            let appender = tracing_appender::rolling::daily(&dir, log_file_prefix());
             let (writer, guard) = tracing_appender::non_blocking(appender);
             // Stash the guard for the process lifetime.
             let _ = FILE_LOG_GUARD.set(guard);
@@ -201,35 +213,33 @@ fn init_tracing() {
 
 /// Directory for rolling agent log files.
 ///
-/// On Windows: `%PROGRAMDATA%\kenny\logs` (falling back to `C:\ProgramData`).
+/// On Windows: the layout's `%ProgramData%` directory plus `logs`.
 /// Elsewhere: a portable temp-dir location so dev/CI builds work.
 #[cfg(windows)]
 pub fn log_dir() -> Option<std::path::PathBuf> {
-    let base = std::env::var_os("PROGRAMDATA")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from(r"C:\ProgramData"));
-    Some(base.join("kenny").join("logs"))
+    Some(layout::active().log_dir())
 }
 
-/// Log directory on Linux: `/var/log/kenny` when it exists and is writable (the
-/// systemd install creates it), else a portable temp-dir path so dev/CI runs work.
+/// Log directory on Linux: the layout's `/var/log` directory when it exists and is
+/// writable (the systemd install creates it), else a portable temp-dir path so dev/CI
+/// runs work.
 ///
 /// The gate is "dir exists & writable", **not** "am I root": a root `cargo test` in a
-/// sandbox without `/var/log/kenny` must still fall back to `temp_dir()`.
+/// sandbox without that directory must still fall back to `temp_dir()`.
 #[cfg(target_os = "linux")]
 pub fn log_dir() -> Option<std::path::PathBuf> {
-    let fhs = std::path::PathBuf::from("/var/log/kenny");
+    let fhs = layout::active().log_dir();
     if dir_is_writable(&fhs) {
         Some(fhs)
     } else {
-        Some(std::env::temp_dir().join("kenny").join("logs"))
+        Some(std::env::temp_dir().join("vesta").join("logs"))
     }
 }
 
 /// Portable log directory used off Windows and Linux (macOS/BSD/etc).
 #[cfg(all(not(windows), not(target_os = "linux")))]
 pub fn log_dir() -> Option<std::path::PathBuf> {
-    Some(std::env::temp_dir().join("kenny").join("logs"))
+    Some(std::env::temp_dir().join("vesta").join("logs"))
 }
 
 /// Whether `dir` exists and is writable by the current effective user, probed by
@@ -239,7 +249,7 @@ fn dir_is_writable(dir: &std::path::Path) -> bool {
     if !dir.is_dir() {
         return false;
     }
-    let probe = dir.join(format!(".kenny-write-probe-{}", std::process::id()));
+    let probe = dir.join(format!(".vesta-write-probe-{}", std::process::id()));
     match std::fs::File::create(&probe) {
         Ok(_) => {
             let _ = std::fs::remove_file(&probe);
@@ -281,7 +291,7 @@ fn run_tunnel(config: config::Config) {
         server = %config.server,
         protocol = PROTOCOL_VERSION,
         version = BUILD_VERSION,
-        "kenny-agent starting"
+        "vesta-agent starting"
     );
 
     let runtime = match tokio::runtime::Runtime::new() {
@@ -303,10 +313,10 @@ mod tests {
     fn log_dir_falls_back_to_temp_without_fhs_dir() {
         // In CI/sandbox the FHS log dir does not exist, so `log_dir` must fall back to
         // the portable temp path regardless of whether the test runs as root.
-        if !std::path::Path::new("/var/log/kenny").exists() {
+        if !layout::active().log_dir().exists() {
             assert_eq!(
                 log_dir(),
-                Some(std::env::temp_dir().join("kenny").join("logs"))
+                Some(std::env::temp_dir().join("vesta").join("logs"))
             );
         }
     }
@@ -314,7 +324,7 @@ mod tests {
     #[test]
     fn absent_dir_is_never_writable() {
         assert!(!dir_is_writable(std::path::Path::new(
-            "/var/log/kenny-definitely-not-present"
+            "/var/log/vesta-definitely-not-present"
         )));
     }
 }

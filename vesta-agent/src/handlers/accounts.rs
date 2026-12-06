@@ -87,7 +87,7 @@ impl Action {
 ///
 /// 1. **The last enabled administrator is untouchable.** Disabling, demoting,
 ///    deleting or denying logon to the only remaining enabled admin locks every
-///    human out of the PC, and kenny has no console to recover with. This is the
+///    human out of the PC, and vesta has no console to recover with. This is the
 ///    account-governance twin of `webfilter`'s reserved-name rule.
 /// 2. **Built-in accounts are not deletable.** RID 500/501 cannot be removed;
 ///    Windows would refuse anyway, and failing here gives a clear reason instead of
@@ -95,7 +95,7 @@ impl Action {
 ///
 /// 3. **The inventory's own capability map is enforced.** If the account publishes
 ///    this action's verb in its `unsupported` map, the call is refused with the
-///    reason token. That is what keeps the capability set kenny *advertises* and the
+///    reason token. That is what keeps the capability set vesta *advertises* and the
 ///    one it *enforces* from drifting apart — they are the same list, read at call
 ///    time (ADR-0043). It is also how root, a shell-less account, a host without
 ///    `sshd` and a headless server are all protected without a single
@@ -191,23 +191,23 @@ fn unsupported_reason(token: &str) -> &str {
     match token {
         "root_account" => "uid 0 is root, and group membership neither grants nor revokes that",
         "admin_via_sudoers" => {
-            "its administrator rights come from a sudoers rule, which kenny never edits"
+            "its administrator rights come from a sudoers rule, which vesta never edits"
         }
-        "nologin_shell" => "the account has no login shell, and kenny does not rewrite shells",
+        "nologin_shell" => "the account has no login shell, and vesta does not rewrite shells",
         "no_network_logon_concept" => "this OS has no per-account network sign-in to deny",
         "no_sshd" => "there is no SSH daemon, so there is no remote sign-in to deny",
         "sshd_no_include" => {
-            "sshd_config has no Include line for its drop-in directory, and kenny will not add one"
+            "sshd_config has no Include line for its drop-in directory, and vesta will not add one"
         }
         "no_logind" => "there is no session manager to act through",
         "no_graphical_session" => "there is no graphical session to lock",
         "no_admin_group" => "this host has no sudo, wheel or admin group",
         "shadow_unreadable" => {
-            "kenny cannot read /etc/shadow, so it is not running with the \
+            "vesta cannot read /etc/shadow, so it is not running with the \
                                 privileges this needs"
         }
         "password_in_cloud" => "the password lives in the account's cloud identity",
-        "kind_unknown" => "kenny could not determine what kind of account this is",
+        "kind_unknown" => "vesta could not determine what kind of account this is",
         other => other,
     }
 }
@@ -216,7 +216,7 @@ fn unsupported_reason(token: &str) -> &str {
 ///
 /// The set is absolute (it replaces whatever is configured), so `[]` clears both.
 /// `interactive` is rejected by name rather than silently ignored: an operator who
-/// asks for it is trying to do something kenny deliberately will not do, and a quiet
+/// asks for it is trying to do something vesta deliberately will not do, and a quiet
 /// no-op would look like it worked.
 pub fn validate_deny_rights(deny: &[String]) -> Result<Vec<String>, (ErrorCode, String)> {
     let mut out: Vec<String> = Vec::new();
@@ -226,7 +226,7 @@ pub fn validate_deny_rights(deny: &[String]) -> Result<Vec<String>, (ErrorCode, 
             return Err((
                 ErrorCode::BadArgs,
                 "denying interactive logon is not supported: it can lock out the only \
-                 console user and kenny has no remote console to recover with"
+                 console user and vesta has no remote console to recover with"
                     .to_string(),
             ));
         }
@@ -402,7 +402,7 @@ pub async fn set_enabled(args: Value) -> Result<Value, (ErrorCode, String)> {
     }
 }
 
-/// `account_set_admin` — MUTATING. The strongest lever kenny has: without local
+/// `account_set_admin` — MUTATING. The strongest lever vesta has: without local
 /// administrator rights, every other control it applies actually holds.
 pub async fn set_admin(args: Value) -> Result<Value, (ErrorCode, String)> {
     let principal = principal_arg(&args)?;
@@ -417,7 +417,7 @@ pub async fn set_admin(args: Value) -> Result<Value, (ErrorCode, String)> {
     #[cfg(target_os = "linux")]
     {
         // Checked for promotion too: root and a sudoers-granted admin publish
-        // `set_admin` as unsupported, and promoting them would report a change kenny
+        // `set_admin` as unsupported, and promoting them would report a change vesta
         // did not make.
         guard(Action::Demote, &principal, &linux_impl::inventory())?;
         linux_impl::set_admin(&principal, admin)
@@ -621,7 +621,7 @@ pub async fn password_policy_set(args: Value) -> Result<Value, (ErrorCode, Strin
 ///    CI without root, and a thin executor. The interesting half is therefore the
 ///    tested half.
 ///
-/// kenny deliberately never writes `/etc/pam.d` or `/etc/sudoers`: a mistake in
+/// vesta deliberately never writes `/etc/pam.d` or `/etc/sudoers`: a mistake in
 /// either locks out authentication or sudo for the whole machine, and neither is
 /// needed for anything in the tool catalog.
 #[cfg(target_os = "linux")]
@@ -761,16 +761,16 @@ mod linux_impl {
 
     // ---- account_set_logon_rights -------------------------------------------
 
-    /// Render kenny's sshd drop-in for a whole deny list.
+    /// Render vesta's sshd drop-in for a whole deny list.
     ///
-    /// The file is owned entirely by kenny and rewritten wholesale, so it can never
+    /// The file is owned entirely by vesta and rewritten wholesale, so it can never
     /// accumulate state or damage an operator's own configuration. An empty list
     /// still writes a file (with no `DenyUsers` line) rather than deleting it, so the
-    /// "kenny manages this" marker stays visible on the machine.
+    /// "vesta manages this" marker stays visible on the machine.
     pub fn render_ssh_dropin(denied: &[String]) -> String {
         let mut out = String::from(
-            "# Managed by kenny (ADR-0043). Rewritten on every account_set_logon_rights\n\
-             # call; edits here are lost. Remove kenny to remove this file.\n",
+            "# Managed by vesta (ADR-0043). Rewritten on every account_set_logon_rights\n\
+             # call; edits here are lost. Remove vesta to remove this file.\n",
         );
         if !denied.is_empty() {
             out.push_str("DenyUsers ");
@@ -846,7 +846,7 @@ mod linux_impl {
         })?;
 
         // Validate before reloading, and roll back if sshd rejects the result. A
-        // config that is written but not live would let kenny report success for a
+        // config that is written but not live would let vesta report success for a
         // restriction that is not in force; a config that is live and broken would
         // strand a headless machine.
         let restore = |previous: &Option<String>| match previous {
@@ -1161,7 +1161,7 @@ mod linux_impl {
             })
             .collect();
         if !replaced {
-            out.push("# set by kenny".to_string());
+            out.push("# set by vesta".to_string());
             out.push(format!("{setting}{separator}{value}"));
         }
         let mut joined = out.join("\n");
@@ -1281,7 +1281,7 @@ mod linux_impl {
 
             let rendered = render_ssh_dropin(&merged);
             assert!(rendered.contains("DenyUsers guest kid"));
-            assert!(rendered.starts_with("# Managed by kenny"));
+            assert!(rendered.starts_with("# Managed by vesta"));
             // Round-trips through the reader the collector uses.
             assert_eq!(inv::parse_deny_users(&rendered), vec!["guest", "kid"]);
 
@@ -1343,7 +1343,7 @@ mod linux_impl {
 
             // Absent settings are appended, with a marker saying who wrote them.
             let out = upsert_setting("retry = 3\n", "minlen", 12, " = ");
-            assert!(out.contains("# set by kenny"));
+            assert!(out.contains("# set by vesta"));
             assert!(out.contains("minlen = 12"));
 
             // login.defs is whitespace-separated.
@@ -1478,9 +1478,9 @@ mod windows_impl {
             r#"
 $sid = (Get-LocalUser -Name '{name}').SID.Value
 $stamp = [guid]::NewGuid().ToString('N')
-$export = Join-Path $env:TEMP ("kenny-rights-$stamp.inf")
-$apply  = Join-Path $env:TEMP ("kenny-rights-$stamp-apply.inf")
-$db     = Join-Path $env:TEMP ("kenny-rights-$stamp.sdb")
+$export = Join-Path $env:TEMP ("vesta-rights-$stamp.inf")
+$apply  = Join-Path $env:TEMP ("vesta-rights-$stamp-apply.inf")
+$db     = Join-Path $env:TEMP ("vesta-rights-$stamp.sdb")
 $null = & secedit.exe /export /areas USER_RIGHTS /cfg $export /quiet
 $cur = @{{ SeDenyNetworkLogonRight = @(); SeDenyRemoteInteractiveLogonRight = @() }}
 if (Test-Path $export) {{
@@ -1597,7 +1597,7 @@ Remove-Item -LiteralPath $export,$apply,$db -Force -ErrorAction SilentlyContinue
             let body =
                 format!("This PC will be {verb} in {warn_seconds} seconds. Please save your work.");
             for (session_id, _) in &sessions {
-                wts::notify(*session_id, "kenny", &body);
+                wts::notify(*session_id, "vesta", &body);
             }
             // Non-blocking notify plus an async sleep: the message box lives in the
             // user's session while the agent stays responsive to the tunnel.
@@ -1658,7 +1658,7 @@ Remove-Item -LiteralPath $export,$apply,$db -Force -ErrorAction SilentlyContinue
 
     /// Thin `windows-rs` wrappers over the Terminal Services session APIs.
     ///
-    /// These are the only type-agnostic *runtime* levers kenny has: a session knows
+    /// These are the only type-agnostic *runtime* levers vesta has: a session knows
     /// nothing about whether the signed-in identity came from SAM or from Microsoft's
     /// cloud, so lock/log off work identically for both — which is what compensates
     /// for Family Safety having no API at all.

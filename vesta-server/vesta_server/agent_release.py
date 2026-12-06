@@ -1,6 +1,6 @@
 """Best-effort fetch of the prebuilt agent binary from GitHub Releases (ADR-0015).
 
-The server serves a **prebuilt** ``kenny-agent.exe`` (ADR-0012). To avoid the
+The server serves a **prebuilt** ``vesta-agent.exe`` (ADR-0012). To avoid the
 first-agent chicken-and-egg (operator must hand-place the binary into the data
 volume before any installer can be downloaded), the server fetches the latest
 release asset itself. Best-effort, non-fatal, sha256-verified; the result is
@@ -484,7 +484,7 @@ def fetch_latest_agent_binary(
     return FetchResult(
         ok=False,
         source="none",
-        message="fetch failed: no kenny-agent asset in the latest release",
+        message="fetch failed: no agent asset in the latest release",
     )
 
 

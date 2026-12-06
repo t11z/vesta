@@ -6,9 +6,9 @@
 //! `types` is carried and source addresses are not: the distinction the operator
 //! needs is *interactive vs remote*, not *which IP*.
 //!
-//! **Privacy:** this names accounts, which the rest of kenny's parental-controls
+//! **Privacy:** this names accounts, which the rest of vesta's parental-controls
 //! telemetry deliberately does not. That is the line ADR-0042 draws — an
-//! authentication attempt belongs to the identity plane kenny governs, while
+//! authentication attempt belongs to the identity plane vesta governs, while
 //! behaviour (`screen_time`, `web_activity`) stays whole-machine and unattributed.
 //! Attempts against names that are not accounts on this machine collapse into
 //! `unmatched_count`; a mistyped or probed username is not an identity.
@@ -158,7 +158,7 @@ pub mod core {
     ///
     /// `sshd` is the Linux remote sign-in plane, so it maps to `remote` — the same
     /// equivalence `deny_logon`'s `remote_interactive` makes, which keeps one story
-    /// across both features. Everything else kenny recognizes happens at the machine:
+    /// across both features. Everything else vesta recognizes happens at the machine:
     /// a console login, a display manager, or a failed `sudo`/`su` elevation. Windows
     /// logs a 4625 with logon type 2 for a failed UAC elevation too, so counting
     /// `sudo` here is closer to the Windows behaviour, not further from it.
@@ -167,7 +167,7 @@ pub mod core {
     /// network-logon plane, and an absent token means "no failures of that kind",
     /// which is true, rather than a coverage claim (ADR-0043).
     ///
-    /// Returns `None` for a tag kenny does not recognize, so unrelated auth-facility
+    /// Returns `None` for a tag vesta does not recognize, so unrelated auth-facility
     /// chatter (cron, dbus, systemd) is dropped rather than counted as a sign-in.
     // Linux-only parsing, kept in `core` so it is unit-tested everywhere; off
     // Linux the tests are its only consumers. `logon_type_token` above is the

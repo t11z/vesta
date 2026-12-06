@@ -3,7 +3,7 @@
 //! Flow (Windows):
 //! 1. Download `url` to a temp file.
 //! 2. Verify SHA-256 == `sha256` (abort with `exec_failed` on mismatch/error).
-//! 3. Stage it as `kenny-agent.new.exe` next to the running exe.
+//! 3. Stage it as `vesta-agent.new.exe` next to the running exe.
 //! 4. Spawn a detached `finish-update` helper that waits for the service to stop,
 //!    swaps the binary (running exe → `.old`, `.new.exe` → exe), and restarts the
 //!    service.
@@ -11,8 +11,8 @@
 //!    connection drops and the agent reconnects on the new version.
 //!
 //! Flow (Linux, ADR-0031 Phase 4 / ADR-0034):
-//! 1. Download + verify exactly as above, staged as `kenny-agent.new` next to the
-//!    running exe (`/opt/kenny/kenny-agent`).
+//! 1. Download + verify exactly as above, staged as `vesta-agent.new` next to the
+//!    running exe (`/opt/vesta/vesta-agent`).
 //! 2. `chmod 0o755`, then `rename` it over the running binary. This is atomic
 //!    (same dir) and legal on Linux: the live process keeps its open inode.
 //! 3. Return `{ok, staged_version}`, then trigger a **detached** systemd restart
@@ -173,7 +173,7 @@ fn process_snapshot() -> sysinfo::System {
 /// copy, but be defensive). Best-effort: per-process failures are logged, not fatal.
 /// Returns the number of processes signalled.
 #[cfg(any(windows, test))]
-fn terminate_processes_running(target: &std::path::Path) -> usize {
+pub(crate) fn terminate_processes_running(target: &std::path::Path) -> usize {
     let me = sysinfo::get_current_pid().ok();
     let sys = process_snapshot();
     let mut signalled = 0usize;
@@ -237,8 +237,6 @@ mod windows_impl {
     use std::process::Command;
     use tracing::{info, warn};
 
-    use crate::config::SERVICE_NAME;
-
     /// `CREATE_NO_WINDOW` — keep the detached helper headless.
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     /// `DETACHED_PROCESS` — fully detach from the (dying) service process.
@@ -255,7 +253,7 @@ mod windows_impl {
             .parent()
             .ok_or((ErrorCode::ExecFailed, "exe has no parent dir".to_string()))?
             .to_path_buf();
-        let staged = dir.join("kenny-agent.new.exe");
+        let staged = dir.join(crate::layout::active().file("new.exe"));
 
         // Download + verify on a blocking thread (ureq is synchronous; hashing is CPU).
         let url = a.url.clone();
@@ -287,7 +285,7 @@ mod windows_impl {
         Command::new(&helper)
             .arg("finish-update")
             .arg("--service")
-            .arg(SERVICE_NAME)
+            .arg(crate::handlers::services::own_service_name())
             .arg("--new")
             .arg(staged)
             .arg("--target")
@@ -310,7 +308,7 @@ mod windows_impl {
         let dir = target
             .parent()
             .ok_or((ErrorCode::ExecFailed, "exe has no parent dir".to_string()))?;
-        let helper = dir.join("kenny-agent.updater.exe");
+        let helper = dir.join(crate::layout::active().file("updater.exe"));
         std::fs::copy(target, &helper).map_err(|e| {
             (
                 ErrorCode::ExecFailed,
@@ -497,7 +495,7 @@ mod linux_impl {
             .parent()
             .ok_or((ErrorCode::ExecFailed, "exe has no parent dir".to_string()))?
             .to_path_buf();
-        let staged = dir.join("kenny-agent.new");
+        let staged = dir.join(crate::layout::active().file("new"));
 
         // Download + verify on a blocking thread (ureq is synchronous; hashing is CPU).
         let url = a.url.clone();
@@ -540,7 +538,7 @@ mod linux_impl {
 
         let unit = std::fs::read_to_string("/proc/self/cgroup")
             .map(|c| unit_name_from_cgroup(&c))
-            .unwrap_or_else(|_| "kenny-agent.service".to_string());
+            .unwrap_or_else(|_| format!("{}.service", crate::layout::active().agent()));
 
         info!(
             version = %a.version,
@@ -599,14 +597,14 @@ mod linux_impl {
     ///
     /// cgroup v2 lines look like `0::/system.slice/kenny-agent.service`; we take the
     /// last path segment ending in `.service`. Pure function so it is unit-testable.
-    /// Falls back to `kenny-agent.service` when nothing parseable is found.
+    /// Falls back to the active layout's unit when nothing parseable is found.
     pub fn unit_name_from_cgroup(contents: &str) -> String {
         for line in contents.lines() {
             if let Some(seg) = line.rsplit('/').find(|s| s.ends_with(".service")) {
                 return seg.to_string();
             }
         }
-        "kenny-agent.service".to_string()
+        format!("{}.service", crate::layout::active().agent())
     }
 }
 
@@ -661,15 +659,13 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn cgroup_falls_back_when_no_service_segment() {
-        assert_eq!(
-            super::linux_impl::unit_name_from_cgroup(""),
-            "kenny-agent.service"
-        );
+        let fallback = format!("{}.service", crate::layout::active().agent());
+        assert_eq!(super::linux_impl::unit_name_from_cgroup(""), fallback);
         assert_eq!(
             super::linux_impl::unit_name_from_cgroup(
                 "0::/user.slice/user-1000.slice/session-3.scope"
             ),
-            "kenny-agent.service"
+            fallback
         );
     }
 
