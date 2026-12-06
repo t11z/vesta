@@ -51,7 +51,7 @@ def test_installer_returns_zip_with_token(tmp_path, binary):
         zf = zipfile.ZipFile(io.BytesIO(r.content))
         names = set(zf.namelist())
         assert {
-            "kenny-agent.exe",
+            "vesta-agent.exe",
             "setup.bat",
             "kenny-agent.setup.json",
             "README.txt",
@@ -65,7 +65,7 @@ def test_installer_returns_zip_with_token(tmp_path, binary):
         assert isinstance(cfg["telemetry_interval_secs"], int)
         # the launcher just runs the self-elevating setup subcommand; no secret in it
         bat = zf.read("setup.bat").decode()
-        assert 'kenny-agent.exe" setup' in bat
+        assert 'vesta-agent.exe" setup' in bat
         assert cfg["enroll_token"] not in bat
         assert "Server public key" in zf.read("README.txt").decode()
 
@@ -261,7 +261,7 @@ def test_install_sh_content_contract():
     assert "--enroll-token 'tok-abc123'" in script
     assert "--telemetry-interval-secs 900" in script
     # success line points the operator at the service
-    assert "systemctl status kenny-agent" in script
+    assert "systemctl status vesta-agent" in script
 
 
 def test_install_sh_omits_absent_pubkey_and_token():
@@ -697,7 +697,7 @@ def test_cache_served_when_no_explicit_binary(tmp_path, monkeypatch):
         r = c.get("/api/agents/example-pc/installer", headers=_bearer(app))
         assert r.status_code == 200
         zf = zipfile.ZipFile(io.BytesIO(r.content))
-        assert zf.read("kenny-agent.exe") == BINARY_BYTES
+        assert zf.read("vesta-agent.exe") == BINARY_BYTES
 
 
 def test_explicit_binary_wins_over_cache(tmp_path, monkeypatch):
@@ -715,7 +715,7 @@ def test_explicit_binary_wins_over_cache(tmp_path, monkeypatch):
         r = c.get("/api/agents/example-pc/installer", headers=_bearer(app))
         assert r.status_code == 200
         zf = zipfile.ZipFile(io.BytesIO(r.content))
-        assert zf.read("kenny-agent.exe") == BINARY_BYTES
+        assert zf.read("vesta-agent.exe") == BINARY_BYTES
 
 
 # -- the durable record of the last agent-binary refresh -----------------------
@@ -800,3 +800,18 @@ def test_manual_fetch_persists_its_outcome_durably(tmp_path, monkeypatch):
         row = c.portal.call(partial(app.state.update_store.get_availability, "agent"))
         assert row["ok"] == 0
         assert row["message"] == "GitHub API 403 (rate limited)"
+
+
+def test_bundle_sidecar_is_a_name_the_agent_reads() -> None:
+    """Seam: the sidecar name the server writes into the installer bundle must be one the
+    agent's `setup` reads (`SETUP_FILE` or `LEGACY_SETUP_FILE` in vesta-agent/src/setup.rs).
+    """
+    import re
+    from pathlib import Path
+
+    from vesta_server.distribution import SETUP_SIDECAR_NAME
+
+    setup_rs = Path(__file__).resolve().parents[2] / "vesta-agent" / "src" / "setup.rs"
+    names = dict(re.findall(r'pub const (\w*SETUP_FILE): &str = "([^"]+)";', setup_rs.read_text()))
+    assert set(names) == {"SETUP_FILE", "LEGACY_SETUP_FILE"}, names
+    assert SETUP_SIDECAR_NAME in names.values()

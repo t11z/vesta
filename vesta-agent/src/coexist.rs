@@ -1,17 +1,17 @@
 //! Anti-cheat coexistence (ADR-0035).
 //!
-//! kenny does none of the "hard" cheat behaviours — it never reads another process's
+//! vesta does none of the "hard" cheat behaviours — it never reads another process's
 //! memory, injects, hooks, or simulates input. But a kernel anti-cheat (e.g. Easy
-//! Anti-Cheat) flags software *heuristically*, and a few of kenny's legitimate actions
+//! Anti-Cheat) flags software *heuristically*, and a few of vesta's legitimate actions
 //! look cheat-shaped: a full-screen `screen_capture` of a protected game, and the
 //! periodic whole-machine process/port enumeration.
 //!
-//! So while a protected game is running, kenny **voluntarily steps back**: it suspends
+//! So while a protected game is running, vesta **voluntarily steps back**: it suspends
 //! `screen_capture` (reporting the `paused` error code) and relaxes the process/port
 //! telemetry (those sections report a "paused" summary and the push cadence stretches).
 //!
 //! This is legitimacy, never evasion. The back-off is **symmetric and transparent** —
-//! kenny genuinely stops the visible action and reports it; it never hides, renames, or
+//! vesta genuinely stops the visible action and reports it; it never hides, renames, or
 //! disguises itself. Trying to evade a kernel anti-cheat would risk banning the player's
 //! game account, which is exactly what this module exists to avoid.
 //!
@@ -205,7 +205,7 @@ pub fn gate(tool: &str) -> Result<(), (ErrorCode, String)> {
             ErrorCode::Paused,
             format!(
                 "{tool} is paused while a protected game is running ({reason}); \
-                 kenny steps back so it is not mistaken for cheating software"
+                 vesta steps back so it is not mistaken for cheating software"
             ),
         ));
     }
@@ -230,7 +230,7 @@ pub fn poll_once(sys: &mut sysinfo::System) {
     set_state(matched.is_some(), matched);
 }
 
-/// Store the active flag + reason, logging the transition so the operator can see kenny
+/// Store the active flag + reason, logging the transition so the operator can see vesta
 /// stepping back and resuming (transparency, not stealth).
 fn set_state(active: bool, reason: Option<String>) {
     let was = GAME_ACTIVE.swap(active, Ordering::Relaxed);

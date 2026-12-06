@@ -741,6 +741,8 @@ async fn handle_text(text: &str, tx: &mpsc::Sender<Frame>, policy_applied: &Noti
             // scheduler's first push.
             crate::policy::apply(p);
             policy_applied.notify_one();
+            // The server accepted this session: confirms a pending host migration.
+            crate::migrate::session_accepted();
         }
         Frame::Ping => {
             let _ = tx.send(Frame::Pong).await;

@@ -27,10 +27,10 @@ pub const HOSTS_FILE_ENV: &str = "VESTA_HOSTS_FILE";
 // consumers are absent, so silence the resulting dead-code warnings there — the same
 // pattern `network.rs` uses for `ps_single_quote`.
 
-/// Opening marker of kenny's managed block in the hosts file.
+/// Opening marker of vesta's managed block in the hosts file.
 #[cfg_attr(not(windows), allow(dead_code))]
 const BEGIN: &str = "# kenny-webfilter begin (managed by kenny — do not edit inside this block)";
-/// Closing marker of kenny's managed block.
+/// Closing marker of vesta's managed block.
 #[cfg_attr(not(windows), allow(dead_code))]
 const END: &str = "# kenny-webfilter end";
 
@@ -95,7 +95,7 @@ pub async fn apply(_args: Value) -> Result<Value, (ErrorCode, String)> {
     }
 }
 
-/// `webfilter_clear` — MUTATING. Removes kenny's block + kenny-written DoH policy values,
+/// `webfilter_clear` — MUTATING. Removes vesta's block + kenny-written DoH policy values,
 /// flushes DNS. Off Windows: `unsupported`.
 pub async fn clear(_args: Value) -> Result<Value, (ErrorCode, String)> {
     #[cfg(windows)]
@@ -125,7 +125,7 @@ fn hosts_path() -> PathBuf {
     PathBuf::from(r"C:\Windows\System32\drivers\etc\hosts")
 }
 
-/// Render kenny's managed block: BEGIN marker, one `0.0.0.0 <domain>` line each, END.
+/// Render vesta's managed block: BEGIN marker, one `0.0.0.0 <domain>` line each, END.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn render_block(domains: &[String]) -> String {
     let mut s = String::new();
@@ -141,7 +141,7 @@ fn render_block(domains: &[String]) -> String {
     s
 }
 
-/// Splice kenny's block into `existing` hosts-file content.
+/// Splice vesta's block into `existing` hosts-file content.
 ///
 /// Removes any existing BEGIN..END region (inclusive, plus the blank line that separated
 /// it), then — if `block` is `Some` — appends it (separated by a blank line when the file
@@ -164,7 +164,7 @@ fn splice_block(existing: &str, block: Option<&str>) -> String {
     }
 }
 
-/// Remove kenny's BEGIN..END region (inclusive) from `content`, returning the remainder
+/// Remove vesta's BEGIN..END region (inclusive) from `content`, returning the remainder
 /// with trailing blank lines it introduced trimmed to a single trailing newline (or empty).
 #[cfg_attr(not(windows), allow(dead_code))]
 fn strip_block(content: &str) -> String {
@@ -214,7 +214,7 @@ fn normalize_tail(s: &str) -> String {
     }
 }
 
-/// Count the `0.0.0.0 <domain>` entries in kenny's block within `content`, if present.
+/// Count the `0.0.0.0 <domain>` entries in vesta's block within `content`, if present.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn block_entry_count(content: &str) -> Option<usize> {
     let begin = content.find(BEGIN)?;
@@ -367,7 +367,7 @@ fn apply_hosts_only(
     Ok(domains.len())
 }
 
-/// Portable hosts-file clear: remove kenny's block from the file at `path`, returning the
+/// Portable hosts-file clear: remove vesta's block from the file at `path`, returning the
 /// number of entries that were removed.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn clear_hosts_only(path: &std::path::Path) -> Result<usize, (ErrorCode, String)> {
@@ -463,7 +463,7 @@ mod windows_impl {
     use super::*;
     use tokio::process::Command;
 
-    /// Registry policy keys/values kenny sets to disable browser DoH.
+    /// Registry policy keys/values vesta sets to disable browser DoH.
     const CHROME_KEY: &str = r"HKLM\SOFTWARE\Policies\Google\Chrome";
     const EDGE_KEY: &str = r"HKLM\SOFTWARE\Policies\Microsoft\Edge";
     const FIREFOX_KEY: &str = r"HKLM\SOFTWARE\Policies\Mozilla\Firefox\DNSOverHTTPS";
@@ -569,7 +569,7 @@ mod windows_impl {
         reg_add(FIREFOX_KEY, "Locked", "REG_DWORD", "1").await;
     }
 
-    /// Remove only the values kenny wrote. Returns whether any deletion succeeded.
+    /// Remove only the values vesta wrote. Returns whether any deletion succeeded.
     async fn clear_doh_policy() -> bool {
         let mut any = false;
         any |= reg_delete_value(CHROME_KEY, "DnsOverHttpsMode").await;

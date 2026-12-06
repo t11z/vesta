@@ -2,7 +2,7 @@
 //!
 //! A GDI `BitBlt` only sees the desktop of the calling session, and the agent runs
 //! as a LocalSystem service in **session 0** (no visible desktop). The tray helper
-//! (`kenny-agent tray`) runs in the interactive user session, so it is the only
+//! (`vesta-agent tray`) runs in the interactive user session, so it is the only
 //! process that can actually grab the screen. This module wires the two together
 //! over a local **named pipe**: the tray hosts a server that captures on demand and
 //! the service connects as a client to fetch the PNG. See ADR-0018.
@@ -12,7 +12,7 @@
 
 /// Named-pipe path shared by the tray server and the service client.
 #[cfg(windows)]
-const PIPE_NAME: &str = r"\\.\pipe\kenny-agent-screencap";
+const PIPE_NAME: &str = r"\\.\pipe\vesta-agent-screencap";
 
 #[cfg(windows)]
 mod windows_impl {

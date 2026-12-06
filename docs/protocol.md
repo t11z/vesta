@@ -1,14 +1,14 @@
 # vesta Wire Protocol (v0.24)
 
 > **Single source of truth.** This document and the JSON files in `docs/fixtures/`
-> define the contract between `vesta-server` (Python) and `kenny-agent` (Rust).
+> define the contract between `vesta-server` (Python) and `vesta-agent` (Rust).
 > Both sides validate against the same fixtures. **Do not** copy schemas into
 > `CLAUDE.md` — link here instead. Changes to this contract are a synchronization
 > point: bump the version, update fixtures, then update both implementations.
 
 ## Transport
 
-- `kenny-agent` opens an **outbound** WebSocket (WSS in production) to `vesta-server`
+- `vesta-agent` opens an **outbound** WebSocket (WSS in production) to `vesta-server`
   at `/agent/ws`. The agent never listens for inbound connections.
 - All frames are UTF-8 JSON objects, one frame per WebSocket text message.
 - Claude talks to `vesta-server` over MCP (Streamable HTTP). That MCP layer is
@@ -1690,8 +1690,8 @@ agent puts it on the wire in `register.protocol` to select the mutual-auth hands
   "OS-scoped tools" above). The shared deny-rule catalog gained a `posix` `applies_to`
   group with POSIX-destructive rules (`rm -rf /`, `mkfs`, `dd`/`shred`/`wipefs` device
   writes, fork bombs, recursive `chmod`/`chown` on `/`) alongside POSIX
-  self-protection rules (`systemctl stop/disable kenny-agent`, `kill`/`pkill
-  kenny-agent`), mirroring the existing PowerShell/self-protection groups (ADR-0019/0020).
+  self-protection rules (`systemctl stop/disable vesta-agent`, `kill`/`pkill
+  vesta-agent`), mirroring the existing PowerShell/self-protection groups (ADR-0019/0020).
   Breaking change for `powershell_exec`'s off-Windows behavior (dev/CI scripts relying on
   the old `sh` fallback must switch to `shell_exec`); additive new tool otherwise. See
   ADR-0031 (Linux agent support), which flagged this as future work.

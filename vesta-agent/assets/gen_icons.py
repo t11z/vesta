@@ -5,8 +5,8 @@ This is a **developer tool**, not part of the cargo build. It turns the source
 illustration of Kenny (the dog) into the two multi-resolution `.ico` files the tray
 embeds via `include_bytes!`:
 
-* ``kenny-on.ico``  — remote control **on**  (Kenny on a light rounded badge)
-* ``kenny-off.ico`` — remote control **off** (greyed badge + red diagonal slash)
+* ``vesta-on.ico``  — remote control **on**  (Kenny on a light rounded badge)
+* ``vesta-off.ico`` — remote control **off** (greyed badge + red diagonal slash)
 
 The "off" variant is derived automatically from the source, so only one image needs to
 be supplied. Drop the artwork next to this script as ``kenny-source.png`` (square-ish,
@@ -28,8 +28,8 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE / "kenny-source.png"
-ICON_ON = HERE / "kenny-on.ico"
-ICON_OFF = HERE / "kenny-off.ico"
+ICON_ON = HERE / "vesta-on.ico"
+ICON_OFF = HERE / "vesta-off.ico"
 
 # Icon sizes embedded in each .ico (Windows picks the best fit per surface).
 SIZES = [16, 24, 32, 48, 256]

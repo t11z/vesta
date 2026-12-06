@@ -1346,7 +1346,7 @@ fn agent_excluded_paths() -> Vec<PathBuf> {
         v.push(d);
     }
     v.push(crate::control::control_path());
-    v.push(crate::control::state_dir().join(crate::control::CONTROL_FILE));
+    v.push(crate::control::state_dir().join(crate::control::control_file_name()));
     v.push(crate::policy::shell_policy_path());
     v.push(crate::keys::key_path());
     if let Ok(exe) = std::env::current_exe() {
@@ -1354,9 +1354,9 @@ fn agent_excluded_paths() -> Vec<PathBuf> {
     }
     #[cfg(windows)]
     {
-        let program_data =
-            std::env::var_os("ProgramData").unwrap_or_else(|| r"C:\ProgramData".into());
-        v.push(PathBuf::from(program_data).join("kenny"));
+        // Both layouts: mid-migration a host has both state directories (ADR-0077).
+        v.push(crate::layout::CURRENT.state_dir());
+        v.push(crate::layout::LEGACY.state_dir());
     }
     v
 }

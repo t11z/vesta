@@ -35,7 +35,7 @@ flowchart LR
     Store[("Telemetry store<br/>SQLite")]
   end
   Claude["Claude<br/>(local client, optional)"]
-  Agent["kenny-agent<br/>(Windows / Linux host)"]
+  Agent["vesta-agent<br/>(Windows / Linux host)"]
 
   Operator -->|"https + login"| UI
   Operator -->|"chat"| UI
@@ -144,7 +144,7 @@ sequenceDiagram
   actor Op as Operator
   participant Chat as Ask vesta overlay
   participant Claude as Claude (server-side)
-  participant Agent as kenny-agent
+  participant Agent as vesta-agent
   Op->>Chat: "Update 7-Zip on example-pc"
   Chat->>Claude: message + tool catalog
   Claude-->>Chat: read-only tool calls (diag/telemetry)
@@ -240,7 +240,7 @@ sequenceDiagram
   actor Op as Operator
   participant UI as Dashboard
   participant User as Target user (Windows)
-  participant Agent as kenny-agent
+  participant Agent as vesta-agent
   participant Server as vesta-server
   Op->>UI: download installer / share link
   UI-->>Op: ZIP (exe + install.bat + token)
@@ -253,7 +253,7 @@ sequenceDiagram
 ```
 
 The installer registers the agent as an **auto-starting Windows service** (restart-on-failure), so
-it survives reboots. To remove it: `kenny-agent.exe uninstall`.
+it survives reboots. To remove it: `vesta-agent.exe uninstall`.
 
 ## Updating an agent
 
@@ -265,7 +265,7 @@ binary (with rollback on failure), and restarts it.
 sequenceDiagram
   actor Op as Operator
   participant Server as vesta-server
-  participant Agent as kenny-agent (service)
+  participant Agent as vesta-agent (service)
   Op->>Server: update agent
   Server->>Agent: agent_update {version, url, sha256}
   Agent->>Server: download new binary (url)

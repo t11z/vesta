@@ -2,9 +2,9 @@
 //!
 //! The agent runs as a LocalSystem service in **session 0** (no desktop), so it cannot
 //! start a GUI app like Quick Assist where the user can see it. The tray helper
-//! (`kenny-agent tray`) already runs in the interactive session, so — exactly like the
+//! (`vesta-agent tray`) already runs in the interactive session, so — exactly like the
 //! screenshot path (ADR-0018) — the service asks the tray to do it over a local named
-//! pipe (`\\.\pipe\kenny-agent-session-launch`). Unlike the screencap pipe this one is
+//! pipe (`\\.\pipe\vesta-agent-session-launch`). Unlike the screencap pipe this one is
 //! **duplex**: the service writes a launch request and reads back the result.
 //!
 //! **The allow-list is the trust boundary.** The tray launches *only* the apps in
@@ -73,7 +73,7 @@ struct LaunchReply {
 
 /// Named-pipe path shared by the tray server and the service client.
 #[cfg(windows)]
-const PIPE_NAME: &str = r"\\.\pipe\kenny-agent-session-launch";
+const PIPE_NAME: &str = r"\\.\pipe\vesta-agent-session-launch";
 
 #[cfg(windows)]
 mod windows_impl {
@@ -435,7 +435,7 @@ mod windows_impl {
         use std::thread;
 
         /// A separate pipe name so the regression test never collides with a real tray.
-        const TEST_PIPE: &str = r"\\.\pipe\kenny-agent-session-launch-test";
+        const TEST_PIPE: &str = r"\\.\pipe\vesta-agent-session-launch-test";
 
         /// Regression test for the ERROR_PIPE_NOT_CONNECTED (0x800700E9) launch failure.
         ///

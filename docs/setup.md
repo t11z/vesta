@@ -1,6 +1,6 @@
 # vesta — Setup & Operations
 
-How to host **vesta-server**, configure it, build and distribute **kenny-agent**, and cut releases.
+How to host **vesta-server**, configure it, build and distribute **vesta-agent**, and cut releases.
 For day-to-day operator use, see [`user-guide.md`](user-guide.md).
 
 ## Topology
@@ -17,9 +17,9 @@ flowchart TB
     Srv --- Vol
   end
   Op(("Operator<br/>browser / Claude")) -->|https| Proxy
-  PC1["kenny-agent<br/>(Windows PC)"] -->|wss, dials out| Proxy
-  PC2["kenny-agent<br/>(Windows PC)"] -->|wss, dials out| Proxy
-  LX["kenny-agent<br/>(Linux host)"] -->|wss, dials out| Proxy
+  PC1["vesta-agent<br/>(Windows PC)"] -->|wss, dials out| Proxy
+  PC2["vesta-agent<br/>(Windows PC)"] -->|wss, dials out| Proxy
+  LX["vesta-agent<br/>(Linux host)"] -->|wss, dials out| Proxy
   Anthropic["Anthropic API"] -. chat .- Srv
 ```
 
@@ -94,7 +94,7 @@ it is used with this one.
 | `VESTA_TLS` | server | unset | Set `1` behind TLS so the login cookie gets the `Secure` flag. |
 | `VESTA_FORWARDED_ALLOW_IPS` | server | `127.0.0.1` | Upstream proxy address(es) allowed to set `X-Forwarded-For`, so the login rate-limiter sees the real client IP behind a reverse proxy (not the proxy's). Set to your proxy's address when fronting vesta with the Caddy TLS profile. |
 | `VESTA_PUBLIC_URL` | server | `http://localhost:<port>` | External base URL; used to build installer/update links, the agent `--server` `wss://…/agent/ws`, and the **OAuth** issuer / discovery-metadata / resource URLs. Set it to your public `https://…` origin so Claude Desktop's OAuth flow advertises reachable endpoints. Its origin is also accepted as the dashboard's own for consent writes. |
-| `VESTA_AGENT_BINARY` | server | — | Path to the prebuilt `kenny-agent.exe` the server serves for **Windows** installer download + self-update. Overrides the GitHub auto-fetch when set. |
+| `VESTA_AGENT_BINARY` | server | — | Path to the prebuilt `vesta-agent.exe` the server serves for **Windows** installer download + self-update. Overrides the GitHub auto-fetch when set. |
 | `VESTA_AGENT_BINARY_LINUX` | server | — | Path to the prebuilt **Linux** `x86_64` agent binary (static musl) the server serves for the Linux install script + self-update. Overrides the GitHub auto-fetch when set. |
 | `VESTA_AGENT_BINARY_LINUX_AARCH64` | server | — | As above for **Linux `aarch64`** (Raspberry Pi / ARM NAS). |
 | `VESTA_GITHUB_TOKEN` | server | — | Token for polling a **private** `vesta-server` package on GHCR (ADR-0040). The agent binary and the changelog are read from GitHub anonymously (ADR-0057) and ignore it. |
@@ -107,6 +107,8 @@ it is used with this one.
 | `VESTA_HW_HISTORY_RETENTION_DAYS` | server | `730` | How long the compact per-device daily hardware metrics are kept (ADR-0070): disk wear and error counters, GPU link width, fan speed per duty band and hardware-error counts, rolled up from the snapshots once a day. The wear-out, counter and fan-drift forecasts are fitted on them, so a short window hides slow trends. Minimum `30`; a few kilobytes per host per month. Also editable in Admin → System; a decrease prunes on the next alert cycle. |
 | `VESTA_SQLITE_BUSY_TIMEOUT_MS` | server | `20000` | How long a write waits for a contended SQLite lock before raising "database is locked" (ADR-0051). Read once at process start; not editable at runtime. |
 | `VESTA_TELEMETRY_INTERVAL_SECS` | agent / server | `900` | Agent push interval; also pre-filled into generated installers. |
+| `VESTA_HOST_MIGRATION` | agent | on | `off` keeps a host installed before the rename in its `kenny` layout (see [Hosts installed before the rename](#hosts-installed-before-the-rename)). |
+| `VESTA_MIGRATION_DEADLINE_SECS` | agent | `600` | How long the moved `vesta-agent` service has to be accepted by the server before the host migration rolls back. |
 | `VESTA_COEXIST_ENABLED` | agent | `1` | Anti-cheat coexistence (ADR-0035): while a protected game runs, the agent suspends `screen_capture` (returns `paused`) and relaxes process/port telemetry. Set `0` to disable. |
 | `VESTA_COEXIST_PROCESSES` | agent | anti-cheat set | Comma-separated extra process names to treat as "a protected game is running", extending the built-in anti-cheat list (`EasyAntiCheat.exe`, `BEService*.exe`, …). Add game exes here, e.g. `ARC-Raiders.exe`. Matched case- and `.exe`-insensitively. |
 | `VESTA_COEXIST_POLL_SECS` | agent | `5` | How often the agent checks whether a watched process is running. |
@@ -298,7 +300,7 @@ Then the dashboard's **download installer** / **share link** / **update agent** 
 installer bundles `setup.bat` + a `kenny-agent.setup.json` sidecar carrying the per-agent
 `--server`, `--agent-id`, a minted one-time `--enroll-token`, and the pinned `--server-pubkey`. The
 relative double-clicks `setup.bat`; the agent self-elevates and installs itself into
-`%ProgramFiles%\kenny` (see
+`%ProgramFiles%\vesta` (see
 [`adr/0030-agent-self-elevating-bootstrap-installer.md`](adr/0030-agent-self-elevating-bootstrap-installer.md)).
 
 The **Add a PC** wizard's second step asks for the target OS. For a **Linux** target, point
@@ -348,23 +350,23 @@ reach a private release repo at all, and that deployment needs `VESTA_AGENT_BINA
 
 The normal path is the dashboard bundle: **double-click `setup.bat` and approve the Windows
 security prompt**. `setup` reads `kenny-agent.setup.json`, elevates via UAC, copies the binary into
-`%ProgramFiles%\kenny`, and registers the auto-start service — no unzip-and-right-click ritual (see
+`%ProgramFiles%\vesta`, and registers the auto-start service — no unzip-and-right-click ritual (see
 [`adr/0030-agent-self-elevating-bootstrap-installer.md`](adr/0030-agent-self-elevating-bootstrap-installer.md)
 and [`adr/0013-agent-windows-service-and-self-update.md`](adr/0013-agent-windows-service-and-self-update.md)).
 
 The single binary manages its own service. For manual/debugging use:
 
 ```powershell
-kenny-agent.exe setup              # self-elevating install (config from kenny-agent.setup.json,
+vesta-agent.exe setup              # self-elevating install (config from kenny-agent.setup.json,
                                    #   or pass the flags below explicitly)
 
 # equivalent explicit install (run as Administrator):
-kenny-agent.exe install --server wss://kenny.example.com/agent/ws `
+vesta-agent.exe install --server wss://kenny.example.com/agent/ws `
   --agent-id example-pc --server-pubkey <base64> --enroll-token <token> `
-  [--telemetry-interval-secs 900] [--service-name kenny-agent]
+  [--telemetry-interval-secs 900] [--service-name vesta-agent]
 
-kenny-agent.exe uninstall          # remove the service (and the %ProgramFiles%\kenny install dir)
-kenny-agent.exe run                # foreground (default when no subcommand) — for debugging
+vesta-agent.exe uninstall          # remove the service (and the %ProgramFiles%\vesta install dir)
+vesta-agent.exe run                # foreground (default when no subcommand) — for debugging
 ```
 
 `--server-pubkey` pins the server identity and `--enroll-token` is the one-time enrollment secret
@@ -373,12 +375,12 @@ kenny-agent.exe run                # foreground (default when no subcommand) —
 upgraded installs) and pins the server's ML-DSA-65 key on its first hybrid handshake, so the handshake
 signatures are hybrid Ed25519 + ML-DSA-65 (ADR-0076). `--server-pq-pubkey` pins that key explicitly;
 `--require-hybrid-auth` (`VESTA_REQUIRE_HYBRID_AUTH=1`) refuses an Ed25519-only server. `install` writes
-`kenny-agent.config.json` next to the exe and registers an auto-start service with
+`vesta-agent.config.json` next to the exe and registers an auto-start service with
 restart-on-failure recovery. Updates are pushed from the server (no manual reinstall).
 
 ## Installing the agent on Linux
 
-kenny-agent runs on Linux hosts too — headless servers, a NAS, a Raspberry Pi, or a Linux desktop
+vesta-agent runs on Linux hosts too — headless servers, a NAS, a Raspberry Pi, or a Linux desktop
 — reporting into the same fleet through the same server (ADR-0031). The agent is a **static musl
 binary** with no runtime dependencies, installed as a **systemd service**. Distribution follows the
 Docker/K3s convenience-script model (ADR-0034).
@@ -393,14 +395,14 @@ curl -fsSL https://kenny.example.com/d/install/<nonce> | sudo sh
 
 The nonce-gated, single-use script carries the per-agent `--server`, `--agent-id`, a minted
 one-time `--enroll-token`, and the pinned `--server-pubkey`. It detects the CPU architecture
-(`x86_64` / `aarch64`), downloads the matching binary from the server, and runs `kenny-agent
-setup`, which copies the binary into `/opt/kenny`, writes its config to `/etc/kenny`, and enables
+(`x86_64` / `aarch64`), downloads the matching binary from the server, and runs `vesta-agent
+setup`, which copies the binary into `/opt/vesta`, writes its config to `/etc/vesta`, and enables
 an auto-start systemd unit. On first run the agent generates its Ed25519 keypair and enrolls its
 public key. Verify with:
 
 ```bash
-systemctl status kenny-agent          # unit active, ExecStart=/opt/kenny/kenny-agent run-service
-journalctl -u kenny-agent -f          # follow the agent log
+systemctl status vesta-agent          # unit active, ExecStart=/opt/vesta/vesta-agent run-service --service-name vesta-agent
+journalctl -u vesta-agent -f          # follow the agent log
 ```
 
 The single binary manages its own service. For a manual / air-gapped install, download
@@ -413,16 +415,16 @@ sudo ./vesta-agent-*-unknown-linux-musl setup \
   --server wss://kenny.example.com/agent/ws --agent-id study-pi \
   --server-pubkey <base64> --enroll-token <token> [--telemetry-interval-secs 900]
 
-sudo kenny-agent uninstall             # disable + remove the systemd unit
+sudo vesta-agent uninstall             # disable + remove the systemd unit
 ```
 
-Paths on Linux: binary in `/opt/kenny`, config in `/etc/kenny`, state/key in `/var/lib/kenny`,
-logs in `/var/log/kenny`. There is no tray kill-switch or session-0/desktop launch on Linux (those
+Paths on Linux: binary in `/opt/vesta`, config in `/etc/vesta`, state/key in `/var/lib/vesta`,
+logs in `/var/log/vesta`. There is no tray kill-switch or session-0/desktop launch on Linux (those
 are Windows-only, ADR-0031); a headless server needs neither.
 
 **Upgrades are server-triggered, exactly like Windows** — click **update** on the agent in the
 dashboard (or `POST /api/agents/{id}/update`). The agent downloads the new binary, verifies its
-SHA-256, atomically swaps `/opt/kenny/kenny-agent`, and restarts its systemd unit; no manual step
+SHA-256, atomically swaps `/opt/vesta/vesta-agent`, and restarts its systemd unit; no manual step
 on the host (ADR-0034).
 
 ## Releases (GHCR image + agent binaries)
@@ -448,7 +450,7 @@ flowchart LR
   Tag["manual git tag v*"] --> RW
   RW --> Img["server image →<br/>ghcr.io/&lt;owner&gt;/vesta-server:&lt;tag&gt;"]
   RW --> Exe["vesta-agent.exe<br/>(windows-latest)"]
-  RW --> Lnx["kenny-agent musl<br/>(x86_64 + aarch64)"]
+  RW --> Lnx["vesta-agent musl<br/>(x86_64 + aarch64)"]
   Exe --> Sha["+ SHA256"]
   Exe --> Sign["+ Authenticode<br/>(if cert secret set)"]
   Lnx --> LSha["+ SHA256"]
@@ -552,6 +554,32 @@ Keep the volume your compose file already mounts at `/data` (the template now ca
 `vesta-data`; renaming a volume detaches its data). Nothing else has to change: the data volume, enrolled agents and their keys carry over as they are,
 and `KENNY_*` variables are still read (see [Environment variables](#environment-variables)).
 Agents need no step of their own.
+
+### Hosts installed before the rename
+
+An agent installed before the rename runs as the `kenny-agent` service from `%ProgramFiles%\kenny`
+and `%ProgramData%\kenny` (Linux: `kenny-agent.service`, `/opt/kenny`, `/etc/kenny`,
+`/var/lib/kenny`, `/var/log/kenny`). The first time it updates to a release that names the host
+`vesta`, it moves itself (ADR-0077):
+
+1. It copies its key, pins, control file and policies into `%ProgramData%\vesta`
+   (`/var/lib/vesta`, `/etc/vesta`), renaming `kenny-agent.*` files to `vesta-agent.*`, and its
+   binary and connection config into `%ProgramFiles%\vesta` (`/opt/vesta`). The agent keeps its
+   identity: the server sees the same agent with the same key, no re-enrollment.
+2. It registers and starts the `vesta-agent` service, sets `kenny-agent` to manual start
+   (Linux: disables the unit) and moves the tray's logon autostart.
+3. As soon as the server accepts the new service's session, the new service removes the
+   `kenny-agent` service and the old directories.
+4. If the server does not accept the new service within 10 minutes
+   (`VESTA_MIGRATION_DEADLINE_SECS`), a watchdog removes everything the move created, starts
+   `kenny-agent` again and leaves `migration-failed.json` in the old state directory. The agent
+   then keeps running in the old layout and tries again after a day or with the next release.
+
+The move needs nothing from the operator. To keep a host in the old layout, set
+`VESTA_HOST_MIGRATION=off` in the service's environment. An agent installed under a custom service
+name (`--service-name`) is not moved. The hosts-file block of the web filter keeps its
+`# kenny-webfilter` markers and the sshd drop-in its `50-kenny-deny.conf` name: both are found by
+those names on existing hosts.
 
 ### Scheduled updates (ADR-0040)
 

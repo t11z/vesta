@@ -44,6 +44,15 @@ pub fn record_own_service_name(name: &str) {
     let _ = OWN_SERVICE_NAME.set(name.to_string());
 }
 
+/// The service this process runs as: the recorded name, else the active layout's default.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn own_service_name() -> String {
+    OWN_SERVICE_NAME
+        .get()
+        .cloned()
+        .unwrap_or_else(|| crate::layout::active().agent())
+}
+
 /// Maximum name length the contract's pattern admits.
 const MAX_NAME: usize = 256;
 
@@ -207,7 +216,8 @@ fn own_cgroup_unit() -> Option<&'static str> {
 /// Whether `name` designates the agent's own service under any of its names.
 pub fn is_self(name: &str, recorded: Option<&str>, cgroup_unit: Option<&str>) -> bool {
     let n = normalise(name);
-    n == normalise(crate::config::SERVICE_NAME)
+    n == normalise(&crate::layout::CURRENT.agent())
+        || n == normalise(&crate::layout::LEGACY.agent())
         || recorded.is_some_and(|r| n == normalise(r))
         || cgroup_unit.is_some_and(|u| n == normalise(u))
 }
@@ -640,6 +650,9 @@ mod tests {
     #[test]
     fn self_is_refused_under_every_name() {
         for name in [
+            "vesta-agent",
+            "VESTA-AGENT",
+            "vesta-agent.service",
             "kenny-agent",
             "KENNY-AGENT",
             "kenny-agent.service",
@@ -649,6 +662,7 @@ mod tests {
         }
         assert!(!is_self("spooler", None, None));
         assert!(!is_self("kenny-agent-helper", None, None));
+        assert!(!is_self("vesta-agent-helper", None, None));
         // The name the agent was installed under.
         assert!(is_self("KennyCustom", Some("kennycustom"), None));
         assert!(is_self("kennycustom.service", Some("KennyCustom"), None));
