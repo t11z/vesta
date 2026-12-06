@@ -617,16 +617,16 @@ class _SpyPrunable:
 async def test_maybe_prune_resolves_retention_key_fresh_each_pass(stores) -> None:
     notifier = FakeNotifier()
     spy = _SpyPrunable()
-    settings = _FakeSettings({"KENNY_TELEMETRY_RETENTION_DAYS": 30})
+    settings = _FakeSettings({"VESTA_TELEMETRY_RETENTION_DAYS": 30})
     engine = make_engine(
-        stores, notifier, settings=settings, prunables=[(spy, "KENNY_TELEMETRY_RETENTION_DAYS")]
+        stores, notifier, settings=settings, prunables=[(spy, "VESTA_TELEMETRY_RETENTION_DAYS")]
     )
 
     await engine._maybe_prune(NOW)
     assert spy.calls == [30]
 
     # A change between passes must be picked up -- nothing frozen at wiring time.
-    settings._values["KENNY_TELEMETRY_RETENTION_DAYS"] = 14
+    settings._values["VESTA_TELEMETRY_RETENTION_DAYS"] = 14
     await engine._maybe_prune(NOW + timedelta(hours=25))  # past _PRUNE_EVERY
     assert spy.calls == [30, 14]
 
@@ -645,16 +645,16 @@ async def test_maybe_prune_ignores_unkeyed_prunables(stores) -> None:
 async def test_maybe_prune_forces_an_immediate_pass_when_retention_shrinks(stores) -> None:
     notifier = FakeNotifier()
     spy = _SpyPrunable()
-    settings = _FakeSettings({"KENNY_TELEMETRY_RETENTION_DAYS": 30})
+    settings = _FakeSettings({"VESTA_TELEMETRY_RETENTION_DAYS": 30})
     engine = make_engine(
-        stores, notifier, settings=settings, prunables=[(spy, "KENNY_TELEMETRY_RETENTION_DAYS")]
+        stores, notifier, settings=settings, prunables=[(spy, "VESTA_TELEMETRY_RETENTION_DAYS")]
     )
 
     await engine._maybe_prune(NOW)
     assert spy.calls == [30]
 
     # Well within _PRUNE_EVERY (24h): a normal pass would be a no-op here...
-    settings._values["KENNY_TELEMETRY_RETENTION_DAYS"] = 7
+    settings._values["VESTA_TELEMETRY_RETENTION_DAYS"] = 7
     await engine._maybe_prune(NOW + timedelta(minutes=1))
     # ...but the decrease forces one anyway.
     assert spy.calls == [30, 7]
@@ -663,16 +663,16 @@ async def test_maybe_prune_forces_an_immediate_pass_when_retention_shrinks(store
 async def test_maybe_prune_does_not_force_when_retention_grows(stores) -> None:
     notifier = FakeNotifier()
     spy = _SpyPrunable()
-    settings = _FakeSettings({"KENNY_TELEMETRY_RETENTION_DAYS": 7})
+    settings = _FakeSettings({"VESTA_TELEMETRY_RETENTION_DAYS": 7})
     engine = make_engine(
-        stores, notifier, settings=settings, prunables=[(spy, "KENNY_TELEMETRY_RETENTION_DAYS")]
+        stores, notifier, settings=settings, prunables=[(spy, "VESTA_TELEMETRY_RETENTION_DAYS")]
     )
 
     await engine._maybe_prune(NOW)
     assert spy.calls == [7]
 
     # Loosening retention has nothing extra to delete -- must not force a pass.
-    settings._values["KENNY_TELEMETRY_RETENTION_DAYS"] = 30
+    settings._values["VESTA_TELEMETRY_RETENTION_DAYS"] = 30
     await engine._maybe_prune(NOW + timedelta(minutes=1))
     assert spy.calls == [7]
 
@@ -874,7 +874,7 @@ async def test_the_engine_delivers_on_channels_written_to_settings(stores) -> No
     await engine.evaluate_once(NOW)
     assert posted == []  # nothing configured yet
 
-    await settings.set("KENNY_WEBHOOK_URL", "https://hook.example/live")
+    await settings.set("VESTA_WEBHOOK_URL", "https://hook.example/live")
 
     await insert(store, snapshot(50.0), NOW + timedelta(minutes=1))
     await engine.evaluate_once(NOW + timedelta(minutes=2))
@@ -900,7 +900,7 @@ def test_alert_loop_and_dashboard_agree_on_reliability(tmp_path, monkeypatch) ->
     from kenny_server.main import build_app
 
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    monkeypatch.setenv("KENNY_ALERT_INTERVAL_SECS", "0")
+    monkeypatch.setenv("VESTA_ALERT_INTERVAL_SECS", "0")
     app = build_app(db_path=str(tmp_path / "agree.sqlite"))
     now = datetime(2026, 7, 8, 0, 0, tzinfo=timezone.utc)
     by_day = {f"2026-07-0{d}": 100 for d in range(1, 8)}
@@ -1207,7 +1207,7 @@ async def test_suppressing_a_pattern_closes_its_ticket(tmp_path, monkeypatch) ->
     from kenny_server.main import build_app
 
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    monkeypatch.setenv("KENNY_ALERT_INTERVAL_SECS", "0")
+    monkeypatch.setenv("VESTA_ALERT_INTERVAL_SECS", "0")
     app = build_app(db_path=str(tmp_path / "reconcile.sqlite"))
     event_categories.reset_state()
     try:
@@ -1375,7 +1375,7 @@ async def test_a_change_off_the_allowlist_is_only_recorded(stores) -> None:
 async def test_the_change_allowlist_is_read_live(stores) -> None:
     store, _, _ = stores
     notifier = FakeNotifier()
-    settings = _FakeSettings({"KENNY_ALERT_CHANGE_PUSH": "installed_software:changed"})
+    settings = _FakeSettings({"VESTA_ALERT_CHANGE_PUSH": "installed_software:changed"})
     engine = make_engine(stores, notifier, settings=settings)
     await insert(store, autostart_snapshot(["OneDrive"]), NOW - timedelta(minutes=15))
     await engine.evaluate_once(NOW - timedelta(minutes=10))
@@ -1403,7 +1403,7 @@ def test_the_default_change_allowlist_names_what_the_diff_emits() -> None:
     from kenny_server.alerting import DEFAULT_CHANGE_PUSH, parse_change_allowlist
     from kenny_server.diffs import CHANGE_KINDS, SPECS
 
-    spec = next(s for s in config._SPECS if s.key == "KENNY_ALERT_CHANGE_PUSH")
+    spec = next(s for s in config._SPECS if s.key == "VESTA_ALERT_CHANGE_PUSH")
     assert spec.default_raw == DEFAULT_CHANGE_PUSH
     entries = [e.strip() for e in DEFAULT_CHANGE_PUSH.split(",")]
     assert len(parse_change_allowlist(DEFAULT_CHANGE_PUSH)) >= len(entries)

@@ -4,7 +4,7 @@ The server serves a **prebuilt** ``kenny-agent.exe`` (ADR-0012). To avoid the
 first-agent chicken-and-egg (operator must hand-place the binary into the data
 volume before any installer can be downloaded), the server fetches the latest
 release asset itself. Best-effort, non-fatal, sha256-verified; the result is
-cached on the data volume, and an operator-placed ``KENNY_AGENT_BINARY`` always
+cached on the data volume, and an operator-placed ``VESTA_AGENT_BINARY`` always
 wins over that cache (see ``distribution.agent_binary_path``).
 
 The fetch is **unauthenticated** (ADR-0057, amending ADR-0015). Everything read
@@ -13,7 +13,7 @@ the public does. Sending a credential for public data bought private-repo
 support the canonical deployment never used, and charged a single point of
 failure for it: an authorization problem that had nothing to do with the data
 being read once held a whole fleet on a month-old agent. A private release repo
-answers 404 anonymously and needs a hand-placed ``KENNY_AGENT_BINARY`` instead.
+answers 404 anonymously and needs a hand-placed ``VESTA_AGENT_BINARY`` instead.
 
 This module imports nothing from ``distribution`` to keep the dependency one-way.
 """
@@ -70,7 +70,7 @@ def _asset_re(os_name: str, arch: str) -> re.Pattern[str]:
 def github_repo() -> str:
     """``owner/name`` of the repo to fetch the agent binary from."""
 
-    return os.environ.get("KENNY_GITHUB_REPO", "").strip() or DEFAULT_REPO
+    return os.environ.get("VESTA_GITHUB_REPO", "").strip() or DEFAULT_REPO
 
 
 def github_token() -> str | None:
@@ -83,33 +83,33 @@ def github_token() -> str | None:
     variable has always been read.
     """
 
-    tok = os.environ.get("KENNY_GITHUB_TOKEN", "").strip()
+    tok = os.environ.get("VESTA_GITHUB_TOKEN", "").strip()
     return tok or None
 
 
 def cache_path(os_name: str = "windows", arch: str = "x86_64", channel: str = "stable") -> str:
     """Where an auto-fetched binary is cached, per (os, arch, channel).
 
-    Binaries sit next to the SQLite store (``<dir of KENNY_DB_PATH>/...``), the
+    Binaries sit next to the SQLite store (``<dir of VESTA_DB_PATH>/...``), the
     persisted ``/data`` volume in the container:
 
-    * windows/stable -> ``kenny-agent.exe`` (explicit ``KENNY_AGENT_BINARY_CACHE``
+    * windows/stable -> ``kenny-agent.exe`` (explicit ``VESTA_AGENT_BINARY_CACHE``
       wins, preserving the pre-Linux, pre-channel behavior byte-identically).
     * windows/dev    -> ``kenny-agent-dev.exe``, next to the stable cache. No
-      ``KENNY_AGENT_BINARY_CACHE``-style manual-placement override in this
+      ``VESTA_AGENT_BINARY_CACHE``-style manual-placement override in this
       iteration (ADR-0048) — dev has no operator-placed-binary path.
     * linux          -> ``kenny-agent-linux-<arch>`` (``x86_64`` | ``aarch64``),
       with a ``-dev`` suffix for ``channel="dev"``.
     """
 
-    db = os.environ.get("KENNY_DB_PATH", "kenny.sqlite")
+    db = os.environ.get("VESTA_DB_PATH", "kenny.sqlite")
     base_dir = os.path.dirname(os.path.abspath(db)) or "."
     dev_suffix = "-dev" if channel == "dev" else ""
     if os_name == "linux":
         return os.path.join(base_dir, f"kenny-agent-linux-{arch}{dev_suffix}")
     if channel == "dev":
         return os.path.join(base_dir, "kenny-agent-dev.exe")
-    override = os.environ.get("KENNY_AGENT_BINARY_CACHE", "").strip()
+    override = os.environ.get("VESTA_AGENT_BINARY_CACHE", "").strip()
     if override:
         return override
     return os.path.join(base_dir, "kenny-agent.exe")
@@ -145,7 +145,7 @@ def resolve_agent_version(manual_path: str | None = None) -> str:
     """Agent version, **led by the GitHub release tag** (ADR-0015).
 
     The tag of the served binary wins: it is written to a ``.version`` sidecar on
-    fetch (and may be dropped next to a manually-placed binary). ``KENNY_AGENT_VERSION``
+    fetch (and may be dropped next to a manually-placed binary). ``VESTA_AGENT_VERSION``
     is only a fallback when no tag is known, then a built-in default.
     """
 
@@ -153,7 +153,7 @@ def resolve_agent_version(manual_path: str | None = None) -> str:
         tag = _read_sidecar(manual_path)
         if tag:
             return tag
-    return _normalize_version(os.environ.get("KENNY_AGENT_VERSION", "")) or DEFAULT_VERSION
+    return _normalize_version(os.environ.get("VESTA_AGENT_VERSION", "")) or DEFAULT_VERSION
 
 
 def _sha256_file(path: str) -> str:
@@ -170,8 +170,8 @@ def _manual_hint() -> str:
         "No agent binary available. Download "
         "`vesta-agent-<tag>-x86_64-pc-windows-msvc.exe` from "
         f"https://github.com/{repo}/releases/latest and place it on the server "
-        "(set `KENNY_AGENT_BINARY` to its path, or mount it at "
-        "`/data/kenny-agent.exe`). Or set `KENNY_GITHUB_TOKEN` so the server "
+        "(set `VESTA_AGENT_BINARY` to its path, or mount it at "
+        "`/data/kenny-agent.exe`). Or set `VESTA_GITHUB_TOKEN` so the server "
         "fetches it automatically."
     )
 
@@ -276,7 +276,7 @@ def describe_http_error(exc: httpx.HTTPStatusError, repo: str) -> str:
     if code == 404:
         return (
             f"{repo} not found, or not public — releases are read anonymously, so a "
-            "private repo needs a hand-placed KENNY_AGENT_BINARY instead."
+            "private repo needs a hand-placed VESTA_AGENT_BINARY instead."
         )
     return f"GitHub returned HTTP {code} for {repo}"
 
@@ -489,9 +489,9 @@ def fetch_latest_agent_binary(
 
 
 _EXPLICIT_ENV = {
-    ("windows", "x86_64"): "KENNY_AGENT_BINARY",
-    ("linux", "x86_64"): "KENNY_AGENT_BINARY_LINUX",
-    ("linux", "aarch64"): "KENNY_AGENT_BINARY_LINUX_AARCH64",
+    ("windows", "x86_64"): "VESTA_AGENT_BINARY",
+    ("linux", "x86_64"): "VESTA_AGENT_BINARY_LINUX",
+    ("linux", "aarch64"): "VESTA_AGENT_BINARY_LINUX_AARCH64",
 }
 
 
@@ -513,7 +513,7 @@ def binary_status(
 
     version = resolve_agent_version(manual_path)
     if channel == "stable":
-        env_name = _EXPLICIT_ENV.get((os_name, arch), "KENNY_AGENT_BINARY")
+        env_name = _EXPLICIT_ENV.get((os_name, arch), "VESTA_AGENT_BINARY")
         explicit = os.environ.get(env_name, "").strip()
     else:
         explicit = ""

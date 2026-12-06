@@ -18,7 +18,7 @@
  */
 
 /** A reply in the shape vesta actually writes: lead-in, bold, bullets, a numbered list. */
-export const KENNY_REPLY = [
+export const VESTA_REPLY = [
   'Schau, das Ticket besagt: auf pc-02 treten DCOM-Fehler auf.',
   '',
   '**Was ich tun kann:**',

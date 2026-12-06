@@ -33,13 +33,13 @@ logger = logging.getLogger("kenny.ai")
 #: Feature name -> the setting that switches it. The dashboard's status payload,
 #: every server gate and the frontend's gating all use these names.
 FEATURES: dict[str, str] = {
-    "ask": "KENNY_AI_ASK_ENABLED",
-    "recommend": "KENNY_AI_RECOMMEND_ENABLED",
-    "forecast": "KENNY_AI_FORECAST_ENABLED",
-    "classify": "KENNY_AI_CLASSIFY_ENABLED",
-    "ticket_assistant": "KENNY_AI_TICKET_ASSISTANT_ENABLED",
-    "triage": "KENNY_TRIAGE_ENABLED",
-    "digest": "KENNY_AI_DIGEST_ENABLED",
+    "ask": "VESTA_AI_ASK_ENABLED",
+    "recommend": "VESTA_AI_RECOMMEND_ENABLED",
+    "forecast": "VESTA_AI_FORECAST_ENABLED",
+    "classify": "VESTA_AI_CLASSIFY_ENABLED",
+    "ticket_assistant": "VESTA_AI_TICKET_ASSISTANT_ENABLED",
+    "triage": "VESTA_TRIAGE_ENABLED",
+    "digest": "VESTA_AI_DIGEST_ENABLED",
 }
 
 KEY_SETTING = "ANTHROPIC_API_KEY"
@@ -50,8 +50,8 @@ HEADERS_SETTING = "ANTHROPIC_CUSTOM_HEADERS"
 
 #: The model for the short, cheap calls: recommendations, forecast prose and
 #: reliability-event classification. The conversational features use
-#: ``KENNY_CHAT_MODEL``.
-FAST_MODEL_SETTING = "KENNY_FAST_MODEL"
+#: ``VESTA_CHAT_MODEL``.
+FAST_MODEL_SETTING = "VESTA_FAST_MODEL"
 DEFAULT_FAST_MODEL = "claude-haiku-5-5"
 
 #: How hard the fast model thinks. Every fast route asks for a short, templated
@@ -75,7 +75,7 @@ UNUSABLE_STOP_REASONS = frozenset({"max_tokens", "refusal"})
 GATEWAY_PLACEHOLDER_KEY = "kenny-via-gateway"
 
 #: Switches every feature off at once, whatever its own switch says.
-MASTER_SETTING = "KENNY_AI_ENABLED"
+MASTER_SETTING = "VESTA_AI_ENABLED"
 
 
 # RFC 9110 field-name token.

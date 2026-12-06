@@ -72,7 +72,7 @@ async def history_store(tmp_path) -> ChatHistoryStore:
 
 @pytest.fixture(autouse=True)
 def _api_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    for key in ("KENNY_TRIAGE_ENABLED", "KENNY_TRIAGE_RESOLVE", "KENNY_STEWARDS_ENABLED"):
+    for key in ("VESTA_TRIAGE_ENABLED", "VESTA_TRIAGE_RESOLVE", "VESTA_STEWARDS_ENABLED"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-not-a-real-key")
 

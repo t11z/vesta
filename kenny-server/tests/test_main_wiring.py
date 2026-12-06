@@ -44,12 +44,12 @@ NOW = datetime(2026, 8, 1, 12, 0, 0, tzinfo=timezone.utc)
 # Discord keys are read at build/startup time; a leaked value from the ambient
 # environment would silently change what these tests are testing.
 _DISCORD_ENV = (
-    "KENNY_DISCORD_BOT_TOKEN",
-    "KENNY_DISCORD_ENABLED",
-    "KENNY_DISCORD_GUILD_IDS",
-    "KENNY_DISCORD_MODEL",
-    "KENNY_TICKET_SWEEP_INTERVAL_SECS",
-    "KENNY_TICKET_SWEEP_INITIAL_DELAY",
+    "VESTA_DISCORD_BOT_TOKEN",
+    "VESTA_DISCORD_ENABLED",
+    "VESTA_DISCORD_GUILD_IDS",
+    "VESTA_DISCORD_MODEL",
+    "VESTA_TICKET_SWEEP_INTERVAL_SECS",
+    "VESTA_TICKET_SWEEP_INITIAL_DELAY",
 )
 
 
@@ -101,7 +101,7 @@ def test_server_without_discord_serves_fleet_and_tickets(tmp_path) -> None:
 def test_assistant_exists_without_a_discord_token(tmp_path, monkeypatch) -> None:
     """The ticket assistant only needs an API key and a usable Anthropic client.
 
-    Independent of ``KENNY_DISCORD_BOT_TOKEN`` — a self-hoster with an API key
+    Independent of ``VESTA_DISCORD_BOT_TOKEN`` — a self-hoster with an API key
     but no Discord bot still gets a working ticket chat, and the dashboard
     route it powers is registered on every server that has one.
     """
@@ -157,10 +157,10 @@ def test_no_assistant_without_a_usable_anthropic_client(tmp_path) -> None:
 def test_ticket_sweeper_task_is_created_when_the_interval_is_non_zero(
     tmp_path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("KENNY_TICKET_SWEEP_INTERVAL_SECS", "300")
+    monkeypatch.setenv("VESTA_TICKET_SWEEP_INTERVAL_SECS", "300")
     # A long initial delay keeps this short-lived app instance from ever
     # sweeping; the assertion is about the task existing, not about a pass.
-    monkeypatch.setenv("KENNY_TICKET_SWEEP_INITIAL_DELAY", "3600")
+    monkeypatch.setenv("VESTA_TICKET_SWEEP_INITIAL_DELAY", "3600")
     app = build_app(db_path=str(tmp_path / "sweep_on.sqlite"))
     with TestClient(app):
         assert app.state.ticket_task is not None
@@ -171,7 +171,7 @@ def test_ticket_sweeper_task_is_created_when_the_interval_is_non_zero(
 def test_ticket_sweeper_task_is_not_created_when_the_interval_is_zero(
     tmp_path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("KENNY_TICKET_SWEEP_INTERVAL_SECS", "0")
+    monkeypatch.setenv("VESTA_TICKET_SWEEP_INTERVAL_SECS", "0")
     app = build_app(db_path=str(tmp_path / "sweep_off.sqlite"))
     with TestClient(app):
         assert app.state.ticket_task is None
@@ -191,9 +191,9 @@ def test_startup_survives_a_missing_discord_dependency(
     """
 
     monkeypatch.setitem(sys.modules, "discord", None)
-    monkeypatch.setenv("KENNY_DISCORD_BOT_TOKEN", "bot-token")
-    monkeypatch.setenv("KENNY_DISCORD_ENABLED", "1")
-    monkeypatch.setenv("KENNY_DISCORD_GUILD_IDS", "guild-1")
+    monkeypatch.setenv("VESTA_DISCORD_BOT_TOKEN", "bot-token")
+    monkeypatch.setenv("VESTA_DISCORD_ENABLED", "1")
+    monkeypatch.setenv("VESTA_DISCORD_GUILD_IDS", "guild-1")
     app = build_app(
         db_path=str(tmp_path / "discord.sqlite"), client_factory=_FakeAnthropic
     )
@@ -226,8 +226,8 @@ def test_no_discord_task_without_the_enabled_flag(
 ) -> None:
     """A token alone never connects a bot: enabling it is a separate decision."""
 
-    monkeypatch.setenv("KENNY_DISCORD_BOT_TOKEN", "bot-token")
-    monkeypatch.setenv("KENNY_DISCORD_GUILD_IDS", "guild-1")
+    monkeypatch.setenv("VESTA_DISCORD_BOT_TOKEN", "bot-token")
+    monkeypatch.setenv("VESTA_DISCORD_GUILD_IDS", "guild-1")
     app = build_app(
         db_path=str(tmp_path / "discord_off.sqlite"), client_factory=_FakeAnthropic
     )
@@ -609,7 +609,7 @@ def test_triage_is_wired_when_a_key_is_configured(tmp_path, monkeypatch) -> None
 
 def test_triage_can_be_switched_off_while_a_key_is_configured(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-not-a-real-key")
-    monkeypatch.setenv("KENNY_TRIAGE_ENABLED", "0")
+    monkeypatch.setenv("VESTA_TRIAGE_ENABLED", "0")
     app = build_app(db_path=str(tmp_path / "off.sqlite"))
     with TestClient(app):
         assert app.state.tickets._triage is None
@@ -647,8 +647,8 @@ def test_a_created_ticket_reaches_the_steward_runner_when_triage_is_enabled(
     """Joined: TicketService -> the bound hook -> StewardRunner -> TriageService."""
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-not-a-real-key")
-    monkeypatch.delenv("KENNY_TRIAGE_ENABLED", raising=False)
-    monkeypatch.delenv("KENNY_TRIAGE_RESOLVE", raising=False)
+    monkeypatch.delenv("VESTA_TRIAGE_ENABLED", raising=False)
+    monkeypatch.delenv("VESTA_TRIAGE_RESOLVE", raising=False)
     app = build_app(db_path=str(tmp_path / "runner.sqlite"), client_factory=_FakeAnthropic)
     assert app.state.stewards.triage is app.state.triage
     with TestClient(app) as c:
@@ -667,7 +667,7 @@ def test_a_created_ticket_reaches_the_steward_runner_when_triage_is_enabled(
 
 def test_a_created_ticket_starts_no_run_when_triage_is_disabled(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-not-a-real-key")
-    monkeypatch.setenv("KENNY_TRIAGE_ENABLED", "0")
+    monkeypatch.setenv("VESTA_TRIAGE_ENABLED", "0")
     app = build_app(db_path=str(tmp_path / "norunner.sqlite"), client_factory=_FakeAnthropic)
     with TestClient(app) as c:
         calls = _fake_investigation(app)
@@ -726,7 +726,7 @@ def test_boot_warms_the_classifier_from_stored_snapshots(tmp_path, monkeypatch) 
     from kenny_server import event_categories
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
-    monkeypatch.setenv("KENNY_ALERT_INTERVAL_SECS", "0")
+    monkeypatch.setenv("VESTA_ALERT_INTERVAL_SECS", "0")
 
     class _Messages:
         calls = 0

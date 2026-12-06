@@ -139,13 +139,13 @@ async def test_send_is_best_effort_on_transport_error() -> None:
 
 
 def test_load_notifiers_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("KENNY_NTFY_URL", raising=False)
-    monkeypatch.delenv("KENNY_NTFY_TOKEN", raising=False)
-    monkeypatch.delenv("KENNY_WEBHOOK_URL", raising=False)
+    monkeypatch.delenv("VESTA_NTFY_URL", raising=False)
+    monkeypatch.delenv("VESTA_NTFY_TOKEN", raising=False)
+    monkeypatch.delenv("VESTA_WEBHOOK_URL", raising=False)
     assert load_notifiers() == []
 
-    monkeypatch.setenv("KENNY_NTFY_URL", "https://ntfy.example/kenny")
-    monkeypatch.setenv("KENNY_WEBHOOK_URL", "https://hook.example/x")
+    monkeypatch.setenv("VESTA_NTFY_URL", "https://ntfy.example/kenny")
+    monkeypatch.setenv("VESTA_WEBHOOK_URL", "https://hook.example/x")
     notifiers = load_notifiers()
     assert [n.name for n in notifiers] == ["ntfy", "webhook"]
 
@@ -188,8 +188,8 @@ async def _post_target(notifier, captured: list[httpx.Request]) -> str:
 
 
 async def test_a_settings_value_overrides_the_environment() -> None:
-    settings = _settings(env={"KENNY_NTFY_URL": "https://ntfy.example/from-env"})
-    await settings.set("KENNY_NTFY_URL", "https://ntfy.example/from-dashboard")
+    settings = _settings(env={"VESTA_NTFY_URL": "https://ntfy.example/from-env"})
+    await settings.set("VESTA_NTFY_URL", "https://ntfy.example/from-dashboard")
 
     captured: list[httpx.Request] = []
     provider = NotifierProvider(settings=settings, client_factory=_capture_factory(captured))
@@ -204,7 +204,7 @@ async def test_a_settings_value_overrides_the_environment() -> None:
 async def test_the_environment_still_configures_a_channel_with_no_setting() -> None:
     """An existing env-configured deployment keeps working untouched."""
 
-    settings = _settings(env={"KENNY_WEBHOOK_URL": "https://hook.example/from-env"})
+    settings = _settings(env={"VESTA_WEBHOOK_URL": "https://hook.example/from-env"})
     captured: list[httpx.Request] = []
 
     with_settings = NotifierProvider(
@@ -216,7 +216,7 @@ async def test_the_environment_still_configures_a_channel_with_no_setting() -> N
     # And with no settings layer wired at all (direct construction, tests),
     # the environment is read directly -- the pre-ADR-0054 behaviour.
     without_settings = NotifierProvider(
-        env={"KENNY_WEBHOOK_URL": "https://hook.example/from-env"},
+        env={"VESTA_WEBHOOK_URL": "https://hook.example/from-env"},
         client_factory=_capture_factory(captured),
     ).current()
     assert [n.name for n in without_settings] == ["webhook"]
@@ -231,20 +231,20 @@ async def test_a_setting_change_is_visible_to_the_next_resolution() -> None:
     provider = NotifierProvider(settings=settings, client_factory=_capture_factory(captured))
     assert provider.current() == []
 
-    await settings.set("KENNY_WEBHOOK_URL", "https://hook.example/one")
+    await settings.set("VESTA_WEBHOOK_URL", "https://hook.example/one")
     first = provider.current()
     assert [n.name for n in first] == ["webhook"]
     assert await _post_target(first[0], captured) == "https://hook.example/one"
 
-    await settings.set("KENNY_WEBHOOK_URL", "https://hook.example/two")
+    await settings.set("VESTA_WEBHOOK_URL", "https://hook.example/two")
     second = provider.current()
     assert await _post_target(second[0], captured) == "https://hook.example/two"
 
-    await settings.set("KENNY_DISCORD_WEBHOOK_URL", "https://discord.example/hook")
+    await settings.set("VESTA_DISCORD_WEBHOOK_URL", "https://discord.example/hook")
     assert [n.name for n in provider.current()] == ["webhook", "discord"]
 
     # Resetting drops the override and falls back to env/default (here: off).
-    await settings.reset("KENNY_WEBHOOK_URL")
+    await settings.reset("VESTA_WEBHOOK_URL")
     assert [n.name for n in provider.current()] == ["discord"]
 
 
@@ -255,11 +255,11 @@ async def test_clearing_a_channel_does_not_fall_back_to_the_environment() -> Non
     avoid: the operator sees an empty field and still gets pushes.
     """
 
-    settings = _settings(env={"KENNY_NTFY_URL": "https://ntfy.example/from-env"})
+    settings = _settings(env={"VESTA_NTFY_URL": "https://ntfy.example/from-env"})
     provider = NotifierProvider(settings=settings)
     assert [n.name for n in provider.current()] == ["ntfy"]
 
-    await settings.set("KENNY_NTFY_URL", "")
+    await settings.set("VESTA_NTFY_URL", "")
     assert provider.current() == []
 
 
@@ -273,8 +273,8 @@ async def test_all_four_channels_resolve_from_settings() -> None:
 
 async def test_the_ntfy_token_reaches_the_built_channel() -> None:
     settings = _settings()
-    await settings.set("KENNY_NTFY_URL", "https://ntfy.example/topic")
-    await settings.set("KENNY_NTFY_TOKEN", "tk_from_dashboard")
+    await settings.set("VESTA_NTFY_URL", "https://ntfy.example/topic")
+    await settings.set("VESTA_NTFY_TOKEN", "tk_from_dashboard")
     captured: list[httpx.Request] = []
     notifier = NotifierProvider(
         settings=settings, client_factory=_capture_factory(captured)
@@ -288,13 +288,13 @@ async def test_channels_are_rebuilt_only_when_a_value_changes() -> None:
     """Memoised against the resolved values -- this runs on every alert."""
 
     settings = _settings()
-    await settings.set("KENNY_WEBHOOK_URL", "https://hook.example/x")
+    await settings.set("VESTA_WEBHOOK_URL", "https://hook.example/x")
     provider = NotifierProvider(settings=settings)
 
     first = provider.current()
     assert provider.current()[0] is first[0]  # same object, not rebuilt
 
-    await settings.set("KENNY_NTFY_TOKEN", "irrelevant-to-webhook")
+    await settings.set("VESTA_NTFY_TOKEN", "irrelevant-to-webhook")
     rebuilt = provider.current()
     # A change anywhere in the config rebuilds the set; the point is only that
     # an unchanged config does not.
@@ -305,14 +305,14 @@ async def test_channels_are_rebuilt_only_when_a_value_changes() -> None:
 def test_resolve_channels_reads_exactly_the_catalogued_keys() -> None:
     env = {key: f"value-{key}" for key in CHANNEL_KEYS}
     assert resolve_channels(env=env) == ChannelConfig(
-        ntfy_url="value-KENNY_NTFY_URL",
-        ntfy_token="value-KENNY_NTFY_TOKEN",
-        webhook_url="value-KENNY_WEBHOOK_URL",
-        discord_webhook_url="value-KENNY_DISCORD_WEBHOOK_URL",
+        ntfy_url="value-VESTA_NTFY_URL",
+        ntfy_token="value-VESTA_NTFY_TOKEN",
+        webhook_url="value-VESTA_WEBHOOK_URL",
+        discord_webhook_url="value-VESTA_DISCORD_WEBHOOK_URL",
     )
     assert resolve_channels(env={}) == ChannelConfig()
     # Whitespace-only configuration is not configuration.
-    assert resolve_channels(env={"KENNY_NTFY_URL": "  "}) == ChannelConfig()
+    assert resolve_channels(env={"VESTA_NTFY_URL": "  "}) == ChannelConfig()
 
 
 async def test_a_settings_lookup_that_raises_never_kills_the_provider() -> None:
@@ -323,7 +323,7 @@ async def test_a_settings_lookup_that_raises_never_kills_the_provider() -> None:
         def get(self, key: str) -> str:
             if self.explode:
                 raise RuntimeError("settings are on fire")
-            return "https://hook.example/x" if key == "KENNY_WEBHOOK_URL" else ""
+            return "https://hook.example/x" if key == "VESTA_WEBHOOK_URL" else ""
 
     settings = _Exploding()
     # env pinned to {} so the fallback is deterministic, not the test host's.

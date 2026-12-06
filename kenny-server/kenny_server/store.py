@@ -24,7 +24,7 @@ import aiosqlite
 DEFAULT_DB_PATH = "kenny.sqlite"
 RETENTION_DAYS = 30
 # TelemetryStore's own default (ADR-0051), deliberately its own constant and
-# not a reuse of RETENTION_DAYS above: KENNY_TELEMETRY_RETENTION_DAYS's catalog
+# not a reuse of RETENTION_DAYS above: VESTA_TELEMETRY_RETENTION_DAYS's catalog
 # default is asserted against this one specifically, so changing the shared
 # constant EventStore/WebFilterStore still fall back to cannot silently move
 # telemetry retention (or vice versa) without the seam test in test_config.py
@@ -41,7 +41,7 @@ TELEMETRY_RETENTION_DAYS = 30
 # ~90 KB telemetry blobs across ~16 long-lived connections plus several
 # background writers (alert engine, log drain, ticket sweep); under real
 # contention a short timeout raises well before a queued writer gets its turn.
-_BUSY_TIMEOUT_MS = int(os.environ.get("KENNY_SQLITE_BUSY_TIMEOUT_MS", "20000"))
+_BUSY_TIMEOUT_MS = int(os.environ.get("VESTA_SQLITE_BUSY_TIMEOUT_MS", "20000"))
 
 
 async def _configure_connection(db: aiosqlite.Connection) -> None:
@@ -575,7 +575,7 @@ CREATE TABLE IF NOT EXISTS hw_rollup_state (
 """
 
 # Its own constant for the same reason as TELEMETRY_RETENTION_DAYS: the catalog
-# default of KENNY_HW_HISTORY_RETENTION_DAYS is asserted against this one.
+# default of VESTA_HW_HISTORY_RETENTION_DAYS is asserted against this one.
 HW_HISTORY_RETENTION_DAYS = 730
 
 
@@ -749,7 +749,7 @@ class PresenceStore:
     ``presence_meta`` records one-time work (the boot backfill), the same way
     ``shell_allow_meta`` records the shipped-defaults offer.
 
-    Retention follows the telemetry snapshots (``KENNY_TELEMETRY_RETENTION_DAYS``):
+    Retention follows the telemetry snapshots (``VESTA_TELEMETRY_RETENTION_DAYS``):
     before the ledger, availability is reconstructed from snapshot arrival times,
     so the two have to age together.
 
@@ -1853,7 +1853,7 @@ class ShellAllowStore:
 
     The rules that say what ``powershell_exec`` and ``shell_exec`` may run while the
     fleet is in ``allowlist`` mode. The mode itself is a setting
-    (``KENNY_SHELL_POLICY_MODE``); this holds only the rules.
+    (``VESTA_SHELL_POLICY_MODE``); this holds only the rules.
 
     ``agent_id`` is **reserved**: ADR-0064 keeps a per-agent axis open but does not
     build it, so every row written today carries the fleet-wide sentinel ``''`` and
@@ -3077,6 +3077,14 @@ class SettingsStore:
         self._db = await aiosqlite.connect(self.db_path)
         await _configure_connection(self._db)
         await self._db.executescript(_SETTINGS_SCHEMA)
+        # Overrides stored under a pre-rename KENNY_* key move to their VESTA_* key
+        # (ADR-0077). A VESTA_* row that already exists wins; the old row goes either way.
+        await self._db.execute(
+            "INSERT OR IGNORE INTO settings (key, value, updated_at) "
+            "SELECT 'VESTA_' || substr(key, 7), value, updated_at FROM settings "
+            "WHERE key LIKE 'KENNY\\_%' ESCAPE '\\'"
+        )
+        await self._db.execute("DELETE FROM settings WHERE key LIKE 'KENNY\\_%' ESCAPE '\\'")
         await self._db.commit()
 
     async def close(self) -> None:
@@ -3179,7 +3187,7 @@ WEBFILTER_HISTORY_MODES: tuple[str, ...] = ("violations", "full")
 
 # Config defaults for a host that has never been configured (ADR-0024). The
 # default ``history`` is not here: it is the live setting
-# ``KENNY_WEBFILTER_DEFAULT_HISTORY``, passed in by the caller.
+# ``VESTA_WEBFILTER_DEFAULT_HISTORY``, passed in by the caller.
 _WEBFILTER_DEFAULTS: dict[str, Any] = {
     "enforcement": "off",
     "enabled": False,
@@ -3361,7 +3369,7 @@ class WebFilterStore:
         ``enabled`` is "not ``off``", ``block_mode`` is "``protect``" — so a
         stored ``block_mode`` without ``enabled`` reads as ``off`` everywhere.
         ``default_history`` is what a host with no row reports (the live
-        ``KENNY_WEBFILTER_DEFAULT_HISTORY``).
+        ``VESTA_WEBFILTER_DEFAULT_HISTORY``).
         """
 
         async with self._conn.execute(

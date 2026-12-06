@@ -26,7 +26,7 @@ def test_changelog_endpoint_carries_the_failure(tmp_path, monkeypatch):
     async def failing(repo, *, include_prerelease=False):
         return changelog.ChangelogResult(
             ok=False,
-            error="GitHub rejected the credentials (401) — KENNY_GITHUB_TOKEN is invalid",
+            error="GitHub rejected the credentials (401) — VESTA_GITHUB_TOKEN is invalid",
         )
 
     monkeypatch.setattr(changelog, "fetch_releases", failing)
@@ -38,7 +38,7 @@ def test_changelog_endpoint_carries_the_failure(tmp_path, monkeypatch):
         assert r.status_code == 200
         body = r.json()
         assert body["ok"] is False
-        assert "KENNY_GITHUB_TOKEN" in body["error"]
+        assert "VESTA_GITHUB_TOKEN" in body["error"]
         assert body["releases"] == []
 
 

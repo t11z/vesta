@@ -242,11 +242,11 @@ DEFAULT_ABANDON_SECS = 14 * 24 * 3600
 # Settings keys the sweeper re-reads each pass through the injected getter. An
 # unknown key yields None from the getter, which falls back to the defaults
 # above — this module never reads the environment or the settings catalog.
-SWEEP_INTERVAL_SETTING = "KENNY_TICKET_SWEEP_INTERVAL_SECS"
-AUTOCLOSE_SETTING = "KENNY_TICKET_AUTOCLOSE_SECS"
-STALL_NUDGE_SETTING = "KENNY_TICKET_STALL_NUDGE_SECS"
-STALL_GIVEUP_SETTING = "KENNY_TICKET_STALL_GIVEUP_SECS"
-ABANDON_SETTING = "KENNY_TICKET_ABANDON_SECS"
+SWEEP_INTERVAL_SETTING = "VESTA_TICKET_SWEEP_INTERVAL_SECS"
+AUTOCLOSE_SETTING = "VESTA_TICKET_AUTOCLOSE_SECS"
+STALL_NUDGE_SETTING = "VESTA_TICKET_STALL_NUDGE_SECS"
+STALL_GIVEUP_SETTING = "VESTA_TICKET_STALL_GIVEUP_SECS"
+ABANDON_SETTING = "VESTA_TICKET_ABANDON_SECS"
 
 # -- redaction -----------------------------------------------------------------
 

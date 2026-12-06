@@ -18,6 +18,7 @@ mod coexist;
 mod config;
 mod control;
 mod dispatch;
+mod env_compat;
 #[cfg(test)]
 mod fuzz_tests;
 mod handlers;
@@ -38,7 +39,7 @@ mod util;
 use std::sync::OnceLock;
 
 use clap::Parser;
-use tracing::{error, info};
+use tracing::{error, info, warn};
 use tracing_appender::non_blocking::WorkerGuard;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
@@ -50,12 +51,12 @@ pub use protocol::PROTOCOL_VERSION;
 
 /// Agent version, **led by the GitHub release tag** at build time (see `build.rs`);
 /// falls back to the Cargo package version for dev/CI builds.
-pub const BUILD_VERSION: &str = env!("KENNY_BUILD_VERSION");
+pub const BUILD_VERSION: &str = env!("VESTA_BUILD_VERSION");
 
 /// Release channel this binary was built from (`stable`/`dev`, see `build.rs` and
-/// ADR-0048). `stable` unless CI set `KENNY_AGENT_CHANNEL=dev` (the `release-dev.yml`
+/// ADR-0048). `stable` unless CI set `VESTA_AGENT_CHANNEL=dev` (the `release-dev.yml`
 /// build) — every other build, including local `cargo build`, gets `stable`.
-pub const BUILD_CHANNEL: &str = env!("KENNY_BUILD_CHANNEL");
+pub const BUILD_CHANNEL: &str = env!("VESTA_BUILD_CHANNEL");
 
 /// Base file name of the rolling agent log. `tracing_appender`'s daily rotation
 /// appends a `.YYYY-MM-DD` suffix, so on disk the files are
@@ -69,7 +70,12 @@ pub const LOG_FILE_PREFIX: &str = "kenny-agent.log";
 static FILE_LOG_GUARD: OnceLock<WorkerGuard> = OnceLock::new();
 
 fn main() {
+    // Before clap or any module reads the environment (ADR-0077).
+    let env_notices = env_compat::adopt_legacy_env();
     init_tracing();
+    for notice in env_notices {
+        warn!("{notice}");
+    }
     // Before any TLS: the WSS tunnel negotiates X25519MLKEM768 through this provider.
     tunnel::install_crypto_provider();
 
@@ -163,7 +169,7 @@ fn main() {
 /// * the [`ForwardLayer`] that ships records to the server.
 ///
 /// The env filter (`RUST_LOG`, default `info`) governs all layers; the forward
-/// layer additionally honors `KENNY_LOG_FORWARD_LEVEL`.
+/// layer additionally honors `VESTA_LOG_FORWARD_LEVEL`.
 fn init_tracing() {
     let env_filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
     let stderr_layer = tracing_subscriber::fmt::layer().with_writer(std::io::stderr);

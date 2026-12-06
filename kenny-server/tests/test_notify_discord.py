@@ -215,19 +215,19 @@ async def test_discord_send_is_best_effort_on_transport_error() -> None:
 
 
 def test_load_notifiers_picks_up_discord_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("KENNY_NTFY_URL", raising=False)
-    monkeypatch.delenv("KENNY_NTFY_TOKEN", raising=False)
-    monkeypatch.delenv("KENNY_WEBHOOK_URL", raising=False)
-    monkeypatch.delenv("KENNY_DISCORD_WEBHOOK_URL", raising=False)
+    monkeypatch.delenv("VESTA_NTFY_URL", raising=False)
+    monkeypatch.delenv("VESTA_NTFY_TOKEN", raising=False)
+    monkeypatch.delenv("VESTA_WEBHOOK_URL", raising=False)
+    monkeypatch.delenv("VESTA_DISCORD_WEBHOOK_URL", raising=False)
     assert load_notifiers() == []
 
-    monkeypatch.setenv("KENNY_DISCORD_WEBHOOK_URL", "https://discord.example/webhook")
+    monkeypatch.setenv("VESTA_DISCORD_WEBHOOK_URL", "https://discord.example/webhook")
     notifiers = load_notifiers()
     assert [n.name for n in notifiers] == ["discord"]
 
 
 def test_load_notifiers_omits_discord_when_unset(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("KENNY_DISCORD_WEBHOOK_URL", raising=False)
-    monkeypatch.setenv("KENNY_NTFY_URL", "https://ntfy.example/kenny")
+    monkeypatch.delenv("VESTA_DISCORD_WEBHOOK_URL", raising=False)
+    monkeypatch.setenv("VESTA_NTFY_URL", "https://ntfy.example/kenny")
     notifiers = load_notifiers()
     assert "discord" not in [n.name for n in notifiers]

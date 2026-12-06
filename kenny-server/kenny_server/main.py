@@ -9,7 +9,7 @@ Mounts:
 ``build_app`` wires shared singletons (registry, store, tunnel, call log) and
 chains the MCP app's lifespan with the telemetry store's connect/prune lifecycle.
 ``run`` is the ``kenny-server`` script entrypoint. Host/port come from env
-(``KENNY_HOST`` / ``KENNY_PORT``); the SQLite path from ``KENNY_DB_PATH``.
+(``VESTA_HOST`` / ``VESTA_PORT``); the SQLite path from ``VESTA_DB_PATH``.
 """
 
 from __future__ import annotations
@@ -45,6 +45,7 @@ from .discord_service import SLASH_COMMANDS, DiscordService
 from .agent_updates import AgentUpdateTools, UpdateOffers, build_update_routes
 from .distribution import ShareLinks, build_download_routes
 from .keystore import KeyStore
+from .env_compat import log_notices as log_env_notices
 from .logging_config import StoreLogHandler, configure_logging, drain_log_queue
 from .notify import Notification, NotifierProvider
 from .oauth import build_oauth_routes
@@ -114,15 +115,15 @@ async def _webfilter_refresh_loop(
         except Exception:  # noqa: BLE001 - never let the loop die
             logging.getLogger("kenny.webfilter").exception("external list refresh failed")
         # Re-read the cadence each pass so a dashboard change retimes the loop.
-        interval = settings.get("KENNY_WEBFILTER_REFRESH_SECS")
+        interval = settings.get("VESTA_WEBFILTER_REFRESH_SECS")
         await asyncio.sleep(interval if interval and interval > 0 else interval_s)
 
 
 # Cadence of the schedule loop below. Read from the environment rather than the
 # settings catalog because the catalog is not this feature's to extend; `0`
 # disables the loop entirely, matching the other loops' restart-lifecycle gate.
-_SCHEDULE_INTERVAL_ENV = "KENNY_WEBFILTER_SCHEDULE_SECS"
-_SCHEDULE_DELAY_ENV = "KENNY_WEBFILTER_SCHEDULE_INITIAL_DELAY"
+_SCHEDULE_INTERVAL_ENV = "VESTA_WEBFILTER_SCHEDULE_SECS"
+_SCHEDULE_DELAY_ENV = "VESTA_WEBFILTER_SCHEDULE_INITIAL_DELAY"
 _SCHEDULE_INTERVAL_DEFAULT = 60
 _SCHEDULE_DELAY_DEFAULT = 15.0
 
@@ -224,7 +225,7 @@ async def _webfilter_schedule_loop(
         await asyncio.sleep(interval_s)
 
 
-# How often a paused backup loop (KENNY_BACKUP_INTERVAL_SECS=0) looks again
+# How often a paused backup loop (VESTA_BACKUP_INTERVAL_SECS=0) looks again
 # whether the operator has switched it back on.
 _BACKUP_PAUSED_POLL_SECS = 60.0
 
@@ -241,7 +242,7 @@ async def _backup_loop(
 
     await asyncio.sleep(initial_delay_s)
     while True:
-        interval = int(settings.get("KENNY_BACKUP_INTERVAL_SECS"))
+        interval = int(settings.get("VESTA_BACKUP_INTERVAL_SECS"))
         if interval <= 0:
             await asyncio.sleep(_BACKUP_PAUSED_POLL_SECS)
             continue
@@ -249,7 +250,7 @@ async def _backup_loop(
             await backup_mgr.create("auto")
         except Exception:  # noqa: BLE001 - never let the loop die
             logging.getLogger("kenny.backup").exception("periodic backup failed")
-        await asyncio.sleep(max(int(settings.get("KENNY_BACKUP_INTERVAL_SECS")), 1))
+        await asyncio.sleep(max(int(settings.get("VESTA_BACKUP_INTERVAL_SECS")), 1))
 
 
 #: How often the presence record's run heartbeat is written. A crash misattributes
@@ -261,7 +262,7 @@ async def _presence_touch_loop(presence: PresenceStore, interval_s: float) -> No
     """Keep this run's ``last_alive_at`` fresh (availability, see availability.py).
 
     Its own loop rather than a step of the alert loop: alerting can be switched
-    off (``KENNY_ALERT_INTERVAL_SECS=0``), and the run record must not stop with it.
+    off (``VESTA_ALERT_INTERVAL_SECS=0``), and the run record must not stop with it.
     """
 
     while True:
@@ -286,7 +287,7 @@ async def _presence_backfill(presence: PresenceStore) -> None:
 
 
 def _guild_ids(raw: Any) -> frozenset[str]:
-    """Parse ``KENNY_DISCORD_GUILD_IDS`` into an allowlist (empty = deny all)."""
+    """Parse ``VESTA_DISCORD_GUILD_IDS`` into an allowlist (empty = deny all)."""
 
     return frozenset(part.strip() for part in str(raw or "").split(",") if part.strip())
 
@@ -325,12 +326,12 @@ def _bind_triage(
         triage.max_iterations = int(value)
 
     apply()
-    settings.on_change("KENNY_TRIAGE_ENABLED", apply)
+    settings.on_change("VESTA_TRIAGE_ENABLED", apply)
     settings.on_change("ANTHROPIC_API_KEY", apply)
     settings.on_change("ANTHROPIC_BASE_URL", apply)
-    settings.on_change("KENNY_AI_ENABLED", apply)
-    settings.on_change("KENNY_TRIAGE_RESOLVE", set_resolve)
-    settings.on_change("KENNY_TRIAGE_MAX_ITERATIONS", set_iterations)
+    settings.on_change("VESTA_AI_ENABLED", apply)
+    settings.on_change("VESTA_TRIAGE_RESOLVE", set_resolve)
+    settings.on_change("VESTA_TRIAGE_MAX_ITERATIONS", set_iterations)
 
 
 def _bind_live_settings(
@@ -356,21 +357,21 @@ def _bind_live_settings(
         if ticket_assistant is not None:
             ticket_assistant.approval_ttl_secs = int(value)
 
-    settings.on_change("KENNY_TICKET_APPROVAL_TTL_SECS", ttl)
+    settings.on_change("VESTA_TICKET_APPROVAL_TTL_SECS", ttl)
     for key, attr in (
-        ("KENNY_TICKET_AUTOCLOSE_SECS", "autoclose_secs"),
-        ("KENNY_TICKET_STALL_NUDGE_SECS", "stall_nudge_secs"),
-        ("KENNY_TICKET_STALL_GIVEUP_SECS", "stall_giveup_secs"),
-        ("KENNY_TICKET_ABANDON_SECS", "abandon_secs"),
+        ("VESTA_TICKET_AUTOCLOSE_SECS", "autoclose_secs"),
+        ("VESTA_TICKET_STALL_NUDGE_SECS", "stall_nudge_secs"),
+        ("VESTA_TICKET_STALL_GIVEUP_SECS", "stall_giveup_secs"),
+        ("VESTA_TICKET_ABANDON_SECS", "abandon_secs"),
     ):
         settings.on_change(key, partial(_set_int, ticket_service, attr))
     settings.on_change(
-        "KENNY_TICKET_RETENTION_DAYS", partial(_set_int, ticket_store, "run_retention_days")
+        "VESTA_TICKET_RETENTION_DAYS", partial(_set_int, ticket_store, "run_retention_days")
     )
     if ticket_assistant is not None:
-        settings.on_change("KENNY_CHAT_MODEL", lambda v: setattr(ticket_assistant, "model", str(v)))
+        settings.on_change("VESTA_CHAT_MODEL", lambda v: setattr(ticket_assistant, "model", str(v)))
         settings.on_change(
-            "KENNY_DISCORD_MAX_TURNS_PER_TICKET",
+            "VESTA_DISCORD_MAX_TURNS_PER_TICKET",
             lambda v: setattr(ticket_assistant, "max_turns_per_ticket", int(v)),
         )
     if discord_service is not None:
@@ -380,25 +381,25 @@ def _bind_live_settings(
             if discord_gateway is not None:
                 discord_gateway.guild_allowlist = allowlist
 
-        settings.on_change("KENNY_DISCORD_GUILD_IDS", guilds)
+        settings.on_change("VESTA_DISCORD_GUILD_IDS", guilds)
         settings.on_change(
-            "KENNY_DISCORD_SUPPORT_CHANNEL_ID",
+            "VESTA_DISCORD_SUPPORT_CHANNEL_ID",
             lambda v: setattr(discord_service, "support_channel_id", str(v) or None),
         )
         settings.on_change(
-            "KENNY_DISCORD_OPERATOR_CHANNEL_ID",
+            "VESTA_DISCORD_OPERATOR_CHANNEL_ID",
             lambda v: setattr(discord_service, "operator_channel_id", str(v) or None),
         )
         settings.on_change(
-            "KENNY_DISCORD_PRIVATE_THREADS",
+            "VESTA_DISCORD_PRIVATE_THREADS",
             lambda v: setattr(discord_service, "private_threads", bool(v)),
         )
         settings.on_change(
-            "KENNY_DISCORD_RATE_LIMIT_PER_USER_HOUR",
+            "VESTA_DISCORD_RATE_LIMIT_PER_USER_HOUR",
             lambda v: setattr(discord_service, "rate_limit_per_hour", int(v)),
         )
         settings.on_change(
-            "KENNY_DISCORD_MODEL",
+            "VESTA_DISCORD_MODEL",
             lambda v: setattr(discord_service, "model_override", str(v or "").strip() or None),
         )
 
@@ -495,7 +496,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
     :class:`~kenny_server.ai.AiAccess`, built for the key in force.
     """
 
-    db_path = db_path or os.environ.get("KENNY_DB_PATH", "kenny.sqlite")
+    db_path = db_path or os.environ.get("VESTA_DB_PATH", "kenny.sqlite")
 
     # Runtime settings: the operator's DB overrides resolve over env then coded
     # defaults. Consumers below are handed ``settings`` so live knobs (alerting,
@@ -553,7 +554,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
     policy_store = PolicyStore(db_path)
     policy_engine = PolicyEngine()
     # The fleet shell execution mode (ADR-0064). The mode itself is the setting
-    # ``KENNY_SHELL_POLICY_MODE``; this store holds only its allow rules.
+    # ``VESTA_SHELL_POLICY_MODE``; this store holds only its allow rules.
     shell_allow_store = ShellAllowStore(db_path)
     # What a new database starts with and what "reset to defaults" restores.
     shell_allow_defaults = load_shell_allow_defaults()
@@ -574,8 +575,8 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
     backup_mgr = BackupManager(
         db_path,
         backup_target_store,
-        backup_dir=settings.get("KENNY_BACKUP_DIR") or None,
-        retention=lambda: int(settings.get("KENNY_BACKUP_RETENTION")),
+        backup_dir=settings.get("VESTA_BACKUP_DIR") or None,
+        retention=lambda: int(settings.get("VESTA_BACKUP_RETENTION")),
     )
     tunnel = AgentTunnel(
         registry,
@@ -624,11 +625,11 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
     ticket_store = TicketStore(db_path)
     ticket_service = TicketService(
         ticket_store,
-        approval_ttl_secs=int(settings.get("KENNY_TICKET_APPROVAL_TTL_SECS")),
-        autoclose_secs=int(settings.get("KENNY_TICKET_AUTOCLOSE_SECS")),
-        stall_nudge_secs=int(settings.get("KENNY_TICKET_STALL_NUDGE_SECS")),
-        stall_giveup_secs=int(settings.get("KENNY_TICKET_STALL_GIVEUP_SECS")),
-        abandon_secs=int(settings.get("KENNY_TICKET_ABANDON_SECS")),
+        approval_ttl_secs=int(settings.get("VESTA_TICKET_APPROVAL_TTL_SECS")),
+        autoclose_secs=int(settings.get("VESTA_TICKET_AUTOCLOSE_SECS")),
+        stall_nudge_secs=int(settings.get("VESTA_TICKET_STALL_NUDGE_SECS")),
+        stall_giveup_secs=int(settings.get("VESTA_TICKET_STALL_GIVEUP_SECS")),
+        abandon_secs=int(settings.get("VESTA_TICKET_ABANDON_SECS")),
     )
     discord_identities = DiscordIdentityStore(db_path)
 
@@ -766,15 +767,15 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         # retention setting (ADR-0051) is pruned with that key's live value;
         # the rest keep pruning on their own hardcoded default.
         prunables=[
-            (store, "KENNY_TELEMETRY_RETENTION_DAYS"),
+            (store, "VESTA_TELEMETRY_RETENTION_DAYS"),
             # Same key as the snapshots: before the presence record begins,
             # availability is rebuilt from snapshot arrival times.
-            (presence, "KENNY_TELEMETRY_RETENTION_DAYS"),
+            (presence, "VESTA_TELEMETRY_RETENTION_DAYS"),
             # Its own, much longer window (ADR-0070).
-            (hw_history, "KENNY_HW_HISTORY_RETENTION_DAYS"),
+            (hw_history, "VESTA_HW_HISTORY_RETENTION_DAYS"),
             (event_store, None),
             (webfilter_store, None),
-            (ticket_store, "KENNY_TICKET_RETENTION_DAYS"),
+            (ticket_store, "VESTA_TICKET_RETENTION_DAYS"),
             (discord_identities, None),
             # The channel messages a recovery edits in place (ADR-0067).
             (alert_state, None),
@@ -837,7 +838,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
     steward_runner.configure(
         executor=steward_executor,
         client_factory=client_factory,
-        model=lambda: str(settings.get("KENNY_CHAT_MODEL")),
+        model=lambda: str(settings.get("VESTA_CHAT_MODEL")),
     )
 
     async def _steward_params(steward_id: str) -> dict[str, Any]:
@@ -901,9 +902,9 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
             executor=ticket_executor,
             client=ticket_client,
             client_provider=client_factory,
-            model=str(settings.get("KENNY_CHAT_MODEL")),
-            max_turns_per_ticket=int(settings.get("KENNY_DISCORD_MAX_TURNS_PER_TICKET")),
-            approval_ttl_secs=int(settings.get("KENNY_TICKET_APPROVAL_TTL_SECS")),
+            model=str(settings.get("VESTA_CHAT_MODEL")),
+            max_turns_per_ticket=int(settings.get("VESTA_DISCORD_MAX_TURNS_PER_TICKET")),
+            approval_ttl_secs=int(settings.get("VESTA_TICKET_APPROVAL_TTL_SECS")),
         )
         # The assistant's own tool — how a turn leaves a record on the ticket —
         # registered through the same seam triage uses below, so the executor
@@ -917,8 +918,8 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         triage = TriageService(
             tickets=ticket_service,
             assistant=ticket_assistant,
-            max_iterations=int(settings.get("KENNY_TRIAGE_MAX_ITERATIONS")),
-            resolve_enabled=bool(settings.get("KENNY_TRIAGE_RESOLVE")),
+            max_iterations=int(settings.get("VESTA_TRIAGE_MAX_ITERATIONS")),
+            resolve_enabled=bool(settings.get("VESTA_TRIAGE_RESOLVE")),
         )
         triage.register(ticket_executor)
         steward_runner.triage = triage
@@ -926,15 +927,15 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
 
     # Discord bot surface (optional). The service is constructed only when a bot
     # token exists — an env-only secret, so its presence is already known here —
-    # and started only when KENNY_DISCORD_ENABLED is set, which is re-read in the
+    # and started only when VESTA_DISCORD_ENABLED is set, which is re-read in the
     # lifespan after the operator's DB overrides load. Constructing
     # ``DiscordPyGateway`` imports nothing: discord.py is imported lazily inside
     # ``start()``, so a server without the optional dependency builds normally.
     # It shares the assistant above rather than owning its own model client —
-    # ``KENNY_DISCORD_MODEL``, when set, only overrides which model a
+    # ``VESTA_DISCORD_MODEL``, when set, only overrides which model a
     # Discord-driven turn uses (threaded through as a per-call
     # ``model_override``, never mutating the shared assistant's own model).
-    discord_token = str(settings.get("KENNY_DISCORD_BOT_TOKEN") or "").strip()
+    discord_token = str(settings.get("VESTA_DISCORD_BOT_TOKEN") or "").strip()
     discord_service: DiscordService | None = None
     if discord_token and ticket_assistant is None:
         logging.getLogger("kenny.discord").warning(
@@ -942,7 +943,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         )
     discord_gateway: DiscordPyGateway | None = None
     if discord_token and ticket_assistant is not None:
-        guild_allowlist = _guild_ids(settings.get("KENNY_DISCORD_GUILD_IDS"))
+        guild_allowlist = _guild_ids(settings.get("VESTA_DISCORD_GUILD_IDS"))
         discord_gateway = DiscordPyGateway(token=discord_token, guild_allowlist=guild_allowlist)
         discord_service = DiscordService(
             gateway=discord_gateway,
@@ -952,11 +953,11 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
             executor=ticket_assistant.executor,
             assistant=ticket_assistant,
             guild_ids=guild_allowlist,
-            support_channel_id=str(settings.get("KENNY_DISCORD_SUPPORT_CHANNEL_ID")) or None,
-            operator_channel_id=str(settings.get("KENNY_DISCORD_OPERATOR_CHANNEL_ID")) or None,
-            private_threads=bool(settings.get("KENNY_DISCORD_PRIVATE_THREADS")),
-            rate_limit_per_hour=int(settings.get("KENNY_DISCORD_RATE_LIMIT_PER_USER_HOUR")),
-            model_override=str(settings.get("KENNY_DISCORD_MODEL") or "").strip() or None,
+            support_channel_id=str(settings.get("VESTA_DISCORD_SUPPORT_CHANNEL_ID")) or None,
+            operator_channel_id=str(settings.get("VESTA_DISCORD_OPERATOR_CHANNEL_ID")) or None,
+            private_threads=bool(settings.get("VESTA_DISCORD_PRIVATE_THREADS")),
+            rate_limit_per_hour=int(settings.get("VESTA_DISCORD_RATE_LIMIT_PER_USER_HOUR")),
+            model_override=str(settings.get("VESTA_DISCORD_MODEL") or "").strip() or None,
             assistant_enabled=partial(ai_access.enabled, "ticket_assistant"),
         )
     _bind_live_settings(
@@ -1030,7 +1031,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         await shell_allow_store.seed_defaults(
             shell_allow_defaults,
             seed=shell_allow_store.created
-            or settings.get("KENNY_SHELL_POLICY_MODE") != "allowlist",
+            or settings.get("VESTA_SHELL_POLICY_MODE") != "allowlist",
         )
         await webfilter_store.connect()
         await suppression_store.connect()
@@ -1058,7 +1059,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         # by ``settings.load()`` itself), before the
         # boot-time prune below, so a dashboard override applies from this
         # boot's first sweep instead of only from the next periodic pass.
-        store.retention_days = int(settings.get("KENNY_TELEMETRY_RETENTION_DAYS"))
+        store.retention_days = int(settings.get("VESTA_TELEMETRY_RETENTION_DAYS"))
         presence.retention_days = store.retention_days
         # Open this process's run before the first agent can connect; it closes
         # whatever a crashed predecessor left open (see PresenceStore.start_run).
@@ -1103,19 +1104,19 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         await oauth_store.prune_expired()
         # Periodically refresh the external adult/bypass lists (ADR-0024). The
         # initial fetch is delayed so short-lived test app instances never reach
-        # out; set KENNY_WEBFILTER_REFRESH_SECS=0 to disable entirely. The
+        # out; set VESTA_WEBFILTER_REFRESH_SECS=0 to disable entirely. The
         # enable/disable gate is decided here at startup (a "restart" decision);
         # the cadence itself is re-read live inside the loop.
-        refresh_secs = int(settings.get("KENNY_WEBFILTER_REFRESH_SECS"))
+        refresh_secs = int(settings.get("VESTA_WEBFILTER_REFRESH_SECS"))
         webfilter_task: asyncio.Task | None = None
         if refresh_secs > 0:
-            initial_delay = float(settings.get("KENNY_WEBFILTER_INITIAL_REFRESH_DELAY"))
+            initial_delay = float(settings.get("VESTA_WEBFILTER_INITIAL_REFRESH_DELAY"))
             webfilter_task = asyncio.create_task(
                 _webfilter_refresh_loop(webfilter_cache, settings, refresh_secs, initial_delay)
             )
         # Web-filter schedule loop (ADR-0055). Only hosts that have an enabled
         # window are ever touched, so on a fleet with no schedule this is a
-        # no-op query per pass. KENNY_WEBFILTER_SCHEDULE_SECS=0 disables it
+        # no-op query per pass. VESTA_WEBFILTER_SCHEDULE_SECS=0 disables it
         # entirely (a "restart" decision, like the loops around it); the initial
         # delay keeps short-lived test app instances from pushing anything.
         schedule_secs = _env_int(_SCHEDULE_INTERVAL_ENV, _SCHEDULE_INTERVAL_DEFAULT)
@@ -1128,18 +1129,18 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
                 )
             )
         # Alert evaluation loop (ADR-0027). The initial delay keeps short-lived
-        # test app instances silent; KENNY_ALERT_INTERVAL_SECS=0 disables.
-        alert_secs = int(settings.get("KENNY_ALERT_INTERVAL_SECS"))
+        # test app instances silent; VESTA_ALERT_INTERVAL_SECS=0 disables.
+        alert_secs = int(settings.get("VESTA_ALERT_INTERVAL_SECS"))
         alert_task: asyncio.Task | None = None
         if alert_secs > 0:
-            alert_delay = float(settings.get("KENNY_ALERT_INITIAL_DELAY"))
+            alert_delay = float(settings.get("VESTA_ALERT_INITIAL_DELAY"))
             alert_task = asyncio.create_task(alert_engine.run(alert_secs, alert_delay))
         # Scheduled stewards (ADR-0071). Nothing runs unless a steward
         # has a window, hosts and a mode other than off; the cadence is live.
         steward_schedule_task: asyncio.Task | None = asyncio.create_task(
             steward_scheduler.run(
                 lambda: int(settings.get(STEWARD_SCHEDULE_SETTING)),
-                initial_delay_s=float(settings.get("KENNY_ALERT_INITIAL_DELAY")),
+                initial_delay_s=float(settings.get("VESTA_ALERT_INITIAL_DELAY")),
             )
         )
         # Ticket callbacks end on their own clock even for a machine that never
@@ -1147,29 +1148,29 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         callback_task: asyncio.Task | None = asyncio.create_task(ticket_callbacks.run(3600.0))
         # Periodic DB backup loop (see backup.py). Always started: the cadence,
         # including 0 = paused, is re-read inside the loop.
-        backup_delay = float(settings.get("KENNY_BACKUP_INITIAL_DELAY"))
+        backup_delay = float(settings.get("VESTA_BACKUP_INITIAL_DELAY"))
         backup_task: asyncio.Task | None = asyncio.create_task(
             _backup_loop(backup_mgr, settings, backup_delay)
         )
-        # Scheduled update-detection loop (ADR-0040). KENNY_UPDATE_CHECK_INTERVAL_SECS=0
+        # Scheduled update-detection loop (ADR-0040). VESTA_UPDATE_CHECK_INTERVAL_SECS=0
         # disables entirely (a "restart" decision, like the loops above); the
         # cadence itself is re-read live inside the loop. Detection only records
         # what's available — it never rolls anything out on its own.
-        update_check_secs = int(settings.get("KENNY_UPDATE_CHECK_INTERVAL_SECS"))
+        update_check_secs = int(settings.get("VESTA_UPDATE_CHECK_INTERVAL_SECS"))
         update_check_task: asyncio.Task | None = None
         if update_check_secs > 0:
-            update_check_delay = float(settings.get("KENNY_UPDATE_CHECK_INITIAL_DELAY"))
+            update_check_delay = float(settings.get("VESTA_UPDATE_CHECK_INITIAL_DELAY"))
             update_check_task = asyncio.create_task(
                 update_check_loop(update_mgr, settings, update_check_secs, update_check_delay)
             )
         # Ticket housekeeping loop: expires overdue approval/consent gates and
-        # auto-closes resolved tickets. KENNY_TICKET_SWEEP_INTERVAL_SECS=0
+        # auto-closes resolved tickets. VESTA_TICKET_SWEEP_INTERVAL_SECS=0
         # disables entirely (a "restart" decision, like the loops above); the
         # cadence itself is re-read live inside the loop.
-        sweep_secs = int(settings.get("KENNY_TICKET_SWEEP_INTERVAL_SECS"))
+        sweep_secs = int(settings.get("VESTA_TICKET_SWEEP_INTERVAL_SECS"))
         ticket_task: asyncio.Task | None = None
         if sweep_secs > 0:
-            sweep_delay = float(settings.get("KENNY_TICKET_SWEEP_INITIAL_DELAY"))
+            sweep_delay = float(settings.get("VESTA_TICKET_SWEEP_INITIAL_DELAY"))
             ticket_task = asyncio.create_task(
                 ticket_sweep_loop(ticket_service, settings.get, sweep_secs, sweep_delay)
             )
@@ -1177,12 +1178,12 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         # token and enabled the surface; anything else is a one-line info and no
         # task at all. Failures inside the task never reach the server.
         discord_task: asyncio.Task | None = None
-        if discord_service is not None and bool(settings.get("KENNY_DISCORD_ENABLED")):
+        if discord_service is not None and bool(settings.get("VESTA_DISCORD_ENABLED")):
             discord_task = asyncio.create_task(_discord_loop(discord_service))
         else:
             logging.getLogger("kenny.discord").info(
                 "Discord surface not started (enabled=%s, token=%s)",
-                bool(settings.get("KENNY_DISCORD_ENABLED")),
+                bool(settings.get("VESTA_DISCORD_ENABLED")),
                 "set" if discord_token else "unset",
             )
         presence_task = asyncio.create_task(
@@ -1209,12 +1210,12 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         # and no reason for it.
         release_log = logging.getLogger("kenny.release")
         try:
-            if os.environ.get("KENNY_AGENT_BINARY", "").strip():
+            if os.environ.get("VESTA_AGENT_BINARY", "").strip():
                 result = agent_release.FetchResult(
                     ok=True,
                     source="manual",
                     message=(
-                        "GitHub fetch skipped: operator-placed KENNY_AGENT_BINARY "
+                        "GitHub fetch skipped: operator-placed VESTA_AGENT_BINARY "
                         "takes precedence"
                     ),
                 )
@@ -1424,7 +1425,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
     inbox_routes = build_inbox_routes(ticket_store=ticket_store)
 
     # `operator_token` is the canonical single token (cookie value, tests);
-    # `operator_tokens` is the full accepted set (supports KENNY_OPERATOR_TOKENS).
+    # `operator_tokens` is the full accepted set (supports VESTA_OPERATOR_TOKENS).
     operator_token = load_operator_token()
     operator_tokens = load_operator_tokens()
 
@@ -1522,12 +1523,13 @@ def run() -> None:
     import uvicorn
 
     configure_logging()
-    host = os.environ.get("KENNY_HOST", "127.0.0.1")
-    port = int(os.environ.get("KENNY_PORT", "8000"))
+    log_env_notices(logging.getLogger("kenny.config"))
+    host = os.environ.get("VESTA_HOST", "127.0.0.1")
+    port = int(os.environ.get("VESTA_PORT", "8000"))
     # Trust X-Forwarded-For from the reverse proxy so per-client logic (e.g. the
     # login rate-limiter) sees the real client IP, not the proxy's. Restrict which
-    # upstreams may set it via KENNY_FORWARDED_ALLOW_IPS (default: loopback only).
-    forwarded_allow_ips = os.environ.get("KENNY_FORWARDED_ALLOW_IPS", "127.0.0.1")
+    # upstreams may set it via VESTA_FORWARDED_ALLOW_IPS (default: loopback only).
+    forwarded_allow_ips = os.environ.get("VESTA_FORWARDED_ALLOW_IPS", "127.0.0.1")
     # ``log_config=None`` so our dictConfig owns formatting (not uvicorn's default).
     uvicorn.run(
         build_app(),

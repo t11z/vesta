@@ -77,12 +77,12 @@ _LOCATION_BEARING = (
 def test_python_defaults_agree_on_the_canonical_repo() -> None:
     owner, name = _canonical_repo()
     assert agent_release.DEFAULT_REPO == f"{owner}/{name}"
-    assert config.CATALOG["KENNY_GITHUB_REPO"].default_raw == agent_release.DEFAULT_REPO
+    assert config.CATALOG["VESTA_GITHUB_REPO"].default_raw == agent_release.DEFAULT_REPO
 
 
 def test_server_image_ref_defaults_agree() -> None:
     assert (
-        config.CATALOG["KENNY_SERVER_IMAGE_REF"].default_raw == server_release.DEFAULT_IMAGE_REF
+        config.CATALOG["VESTA_SERVER_IMAGE_REF"].default_raw == server_release.DEFAULT_IMAGE_REF
     )
 
 
@@ -110,11 +110,11 @@ def test_compose_and_env_example_track_the_same_owner() -> None:
     owner, name = _canonical_repo()
     image = _image_name()
     compose = (_ROOT / "compose.yaml").read_text()
-    assert f"ghcr.io/${{KENNY_OWNER:-{owner}}}/{image}" in compose
-    assert f"KENNY_GITHUB_REPO:-{owner}/{name}" in compose
+    assert f"ghcr.io/${{VESTA_OWNER:-{owner}}}/{image}" in compose
+    assert f"VESTA_GITHUB_REPO:-{owner}/{name}" in compose
     env_example = (_ROOT / ".env.example").read_text()
-    assert f"KENNY_GITHUB_REPO={owner}/{name}" in env_example
-    assert f"KENNY_OWNER={owner}" in env_example
+    assert f"VESTA_GITHUB_REPO={owner}/{name}" in env_example
+    assert f"VESTA_OWNER={owner}" in env_example
 
 
 def test_the_dashboards_fall_back_to_the_same_repo_as_the_server() -> None:

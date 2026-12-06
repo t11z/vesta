@@ -4,7 +4,7 @@ What these tests pin down, each of which is a seam between two halves that
 must agree:
 
 * **Triage's mode is its settings.** ``mode_of("triage")`` is derived from
-  ``KENNY_TRIAGE_ENABLED``/``KENNY_TRIAGE_RESOLVE`` and the AI availability
+  ``VESTA_TRIAGE_ENABLED``/``VESTA_TRIAGE_RESOLVE`` and the AI availability
   behind them, and ``set_mode("triage", …)`` writes those settings — so the
   dashboard's settings page and the stewards API can never disagree.
 * **The bounds come before the model.** The global switch, a steward-caused
@@ -201,7 +201,7 @@ class World:
             model="fake-model",
         )
         if resolve_enabled is None:
-            resolve_enabled = bool(self.settings.get("KENNY_TRIAGE_RESOLVE"))
+            resolve_enabled = bool(self.settings.get("VESTA_TRIAGE_RESOLVE"))
         self.triage = TriageService(
             tickets=self.tickets, assistant=assistant, resolve_enabled=resolve_enabled
         )
@@ -274,16 +274,16 @@ def test_run_entries_are_redacted() -> None:
     ("env", "expected"),
     [
         ({}, "shadow"),  # the defaults: enabled, resolve off
-        ({"KENNY_TRIAGE_RESOLVE": "1"}, "act"),
-        ({"KENNY_TRIAGE_ENABLED": "0"}, "off"),
-        ({"KENNY_TRIAGE_ENABLED": "0", "KENNY_TRIAGE_RESOLVE": "1"}, "off"),
-        ({"KENNY_TRIAGE_ENABLED": "1", "KENNY_TRIAGE_RESOLVE": "0"}, "shadow"),
-        ({"KENNY_TRIAGE_ENABLED": "1", "KENNY_TRIAGE_RESOLVE": "1"}, "act"),
+        ({"VESTA_TRIAGE_RESOLVE": "1"}, "act"),
+        ({"VESTA_TRIAGE_ENABLED": "0"}, "off"),
+        ({"VESTA_TRIAGE_ENABLED": "0", "VESTA_TRIAGE_RESOLVE": "1"}, "off"),
+        ({"VESTA_TRIAGE_ENABLED": "1", "VESTA_TRIAGE_RESOLVE": "0"}, "shadow"),
+        ({"VESTA_TRIAGE_ENABLED": "1", "VESTA_TRIAGE_RESOLVE": "1"}, "act"),
         # AI unavailable: no key and no gateway, or the master switch off.
         ({"ANTHROPIC_API_KEY": ""}, "off"),
-        ({"ANTHROPIC_API_KEY": "", "KENNY_TRIAGE_RESOLVE": "1"}, "off"),
+        ({"ANTHROPIC_API_KEY": "", "VESTA_TRIAGE_RESOLVE": "1"}, "off"),
         ({"ANTHROPIC_API_KEY": "", "ANTHROPIC_BASE_URL": "http://gateway:8080"}, "shadow"),
-        ({"KENNY_AI_ENABLED": "0", "KENNY_TRIAGE_RESOLVE": "1"}, "off"),
+        ({"VESTA_AI_ENABLED": "0", "VESTA_TRIAGE_RESOLVE": "1"}, "off"),
     ],
 )
 async def test_triage_mode_is_derived_from_its_settings(
@@ -298,24 +298,24 @@ async def test_triage_mode_is_derived_from_its_settings(
 async def test_set_mode_for_triage_writes_its_settings(world: World) -> None:
     runner = world.runner()
     order: list[str] = []
-    world.settings.on_change("KENNY_TRIAGE_RESOLVE", lambda _v: order.append("resolve"))
-    world.settings.on_change("KENNY_TRIAGE_ENABLED", lambda _v: order.append("enabled"))
+    world.settings.on_change("VESTA_TRIAGE_RESOLVE", lambda _v: order.append("resolve"))
+    world.settings.on_change("VESTA_TRIAGE_ENABLED", lambda _v: order.append("enabled"))
 
     assert await runner.set_mode(
         "triage", "act", actor="admin", effective_hash=await runner.live_hash("triage")
     ) == "act"
-    assert world.settings.get("KENNY_TRIAGE_ENABLED") is True
-    assert world.settings.get("KENNY_TRIAGE_RESOLVE") is True
+    assert world.settings.get("VESTA_TRIAGE_ENABLED") is True
+    assert world.settings.get("VESTA_TRIAGE_RESOLVE") is True
     # Resolve first, so a ticket created between the writes is never run in
     # the mode being left.
     assert order == ["resolve", "enabled"]
     # Persisted through the settings store the dashboard writes to.
-    assert (await world.settings_store.all())["KENNY_TRIAGE_RESOLVE"] == "1"
+    assert (await world.settings_store.all())["VESTA_TRIAGE_RESOLVE"] == "1"
 
     assert await runner.set_mode("triage", "shadow", actor="admin") == "shadow"
-    assert world.settings.get("KENNY_TRIAGE_RESOLVE") is False
+    assert world.settings.get("VESTA_TRIAGE_RESOLVE") is False
     assert await runner.set_mode("triage", "off", actor="admin") == "off"
-    assert world.settings.get("KENNY_TRIAGE_ENABLED") is False
+    assert world.settings.get("VESTA_TRIAGE_ENABLED") is False
     assert await runner.mode_of("triage") == "off"
     assert await runner.set_mode("triage", "shadow", actor="admin") == "shadow"
     # No steward_settings row: the settings are triage's only source of truth.
@@ -346,7 +346,7 @@ async def test_set_mode_for_a_store_backed_steward(world: World) -> None:
     ) as cur:
         assert (await cur.fetchone())["updated_by"] == "admin"
     # Writing a store-backed steward touches no triage setting.
-    assert world.settings.get("KENNY_TRIAGE_RESOLVE") is False
+    assert world.settings.get("VESTA_TRIAGE_RESOLVE") is False
 
 
 async def test_set_mode_refuses_an_unknown_steward_or_mode(world: World) -> None:
@@ -359,7 +359,7 @@ async def test_set_mode_refuses_an_unknown_steward_or_mode(world: World) -> None
     )
     with pytest.raises(ValueError):
         await runner.set_mode("triage", "ACT", actor="admin")
-    assert world.settings.get("KENNY_TRIAGE_RESOLVE") is False
+    assert world.settings.get("VESTA_TRIAGE_RESOLVE") is False
 
 
 # -- triage on a new ticket ----------------------------------------------------
@@ -396,7 +396,7 @@ async def test_a_new_ticket_records_a_completed_triage_run(world: World) -> None
 
 
 async def test_an_act_triage_run_resolves_through_the_unchanged_gate(tmp_path) -> None:
-    w = await _world_with(tmp_path, {"KENNY_TRIAGE_RESOLVE": "1"})
+    w = await _world_with(tmp_path, {"VESTA_TRIAGE_RESOLVE": "1"})
     try:
         runner = w.runner(_tool("t1", "diag_services", {}), _verdict(), _text("done"))
         ticket = await w.alert_ticket()
@@ -547,7 +547,7 @@ async def test_the_global_switch_off_starts_nothing(tmp_path) -> None:
 
 
 async def test_triage_off_starts_nothing(tmp_path) -> None:
-    w = await _world_with(tmp_path, {"KENNY_TRIAGE_ENABLED": "0"})
+    w = await _world_with(tmp_path, {"VESTA_TRIAGE_ENABLED": "0"})
     try:
         runner = w.runner(_verdict(), _text("done"))
         await runner.on_ticket_created(await w.alert_ticket())
@@ -964,7 +964,7 @@ async def test_the_global_switch_reaches_a_run_in_flight(world: World) -> None:
 
 
 async def test_setting_triage_off_reaches_its_verdict_in_flight(tmp_path) -> None:
-    w = await _world_with(tmp_path, {"KENNY_TRIAGE_RESOLVE": "1"})
+    w = await _world_with(tmp_path, {"VESTA_TRIAGE_RESOLVE": "1"})
     try:
         runner = w.runner(_tool("t1", "diag_services", {}), _verdict(), _text("done"))
 
@@ -980,13 +980,13 @@ async def test_setting_triage_off_reaches_its_verdict_in_flight(tmp_path) -> Non
         after = await w.ticket_store.get(ticket.id)
         assert after is not None and after.state != "resolved"
         # Off clears resolve too, so turning triage on again starts in shadow.
-        assert w.settings.get("KENNY_TRIAGE_RESOLVE") is False
+        assert w.settings.get("VESTA_TRIAGE_RESOLVE") is False
     finally:
         await w.close()
 
 
 async def test_the_global_switch_reaches_a_triage_verdict_in_flight(tmp_path) -> None:
-    w = await _world_with(tmp_path, {"KENNY_TRIAGE_RESOLVE": "1"})
+    w = await _world_with(tmp_path, {"VESTA_TRIAGE_RESOLVE": "1"})
     try:
         runner = w.runner(_tool("t1", "diag_services", {}), _verdict(), _text("done"))
 
@@ -1236,7 +1236,7 @@ async def test_the_daily_preview_limit_is_per_steward_over_24_hours(tmp_path) ->
 
 async def test_a_preview_is_refused_without_ai(tmp_path) -> None:
     spec = _patcher()
-    w = await _world_with(tmp_path, {"KENNY_AI_ENABLED": "0"})
+    w = await _world_with(tmp_path, {"VESTA_AI_ENABLED": "0"})
     try:
         runner = _preview_runner(w, spec)
         refused = await runner.preview_refusal(spec, HOST)

@@ -36,7 +36,7 @@ def _no_ambient_key(monkeypatch: pytest.MonkeyPatch) -> None:
         *ai.FEATURES.values(),
     ):
         monkeypatch.delenv(key, raising=False)
-    monkeypatch.setenv("KENNY_DISCORD_BOT_TOKEN", "bot-token")
+    monkeypatch.setenv("VESTA_DISCORD_BOT_TOKEN", "bot-token")
 
 
 def _bearer(app: Any) -> dict[str, str]:
@@ -91,25 +91,25 @@ def test_each_switch_turns_its_feature_off_and_only_that_one(tmp_path, monkeypat
         h = _bearer(app)
         assert c.get("/api/ai/status", headers=h).json()["source"] == "env"
 
-        _put(c, app, "KENNY_AI_ASK_ENABLED", False)
+        _put(c, app, "VESTA_AI_ASK_ENABLED", False)
         assert c.post("/api/chat/stream", headers=h, json={"message": "hi"}).status_code == 503
         features = c.get("/api/ai/status", headers=h).json()["features"]
         assert features["ask"] is False and features["recommend"] is True
 
-        _put(c, app, "KENNY_AI_RECOMMEND_ENABLED", False)
+        _put(c, app, "VESTA_AI_RECOMMEND_ENABLED", False)
         assert c.get("/api/agent/example-pc", headers=h).json()["ai_enabled"] is False
         r = c.post(
             "/api/recommendation/stream", headers=h, json={"agent_id": "pc", "section": "disk"}
         )
         assert r.status_code == 503
 
-        _put(c, app, "KENNY_AI_TICKET_ASSISTANT_ENABLED", False)
+        _put(c, app, "VESTA_AI_TICKET_ASSISTANT_ENABLED", False)
         created = c.post("/api/tickets", json={"title": "printer"}, headers=h).json()
         ticket = c.get(f"/api/tickets/{created['id']}", headers=h).json()
         assert ticket["assistant_available"] is False
         assert app.state.discord_service.assistant_enabled() is False
 
-        _put(c, app, "KENNY_AI_TICKET_ASSISTANT_ENABLED", True)
+        _put(c, app, "VESTA_AI_TICKET_ASSISTANT_ENABLED", True)
         assert app.state.discord_service.assistant_enabled() is True
 
 
@@ -120,7 +120,7 @@ def test_the_master_switch_turns_everything_off_and_back_to_each_switch(
     app = build_app(db_path=str(tmp_path / "master.sqlite"), client_factory=_FakeAnthropic)
     with TestClient(app) as c:
         h = _bearer(app)
-        _put(c, app, "KENNY_AI_FORECAST_ENABLED", False)
+        _put(c, app, "VESTA_AI_FORECAST_ENABLED", False)
 
         _put(c, app, ai.MASTER_SETTING, False)
         status = c.get("/api/ai/status", headers=h).json()
@@ -172,14 +172,14 @@ def test_a_backup_never_holds_the_key(tmp_path) -> None:
     app = build_app(db_path=str(tmp_path / "live.sqlite"), client_factory=_FakeAnthropic)
     with TestClient(app) as c:
         _put(c, app, "ANTHROPIC_API_KEY", "sk-secret")
-        _put(c, app, "KENNY_NTFY_TOKEN", "ntfy-token")
+        _put(c, app, "VESTA_NTFY_TOKEN", "ntfy-token")
         result = c.portal.call(app.state.backup_mgr.create, "manual")
         copy = Path(app.state.backup_mgr.backup_dir) / result["name"]
 
         with sqlite3.connect(copy) as conn:
             stored = dict(conn.execute("SELECT key, value FROM settings"))
         assert "ANTHROPIC_API_KEY" not in stored
-        assert stored["KENNY_NTFY_TOKEN"] == "ntfy-token"
+        assert stored["VESTA_NTFY_TOKEN"] == "ntfy-token"
         assert b"sk-secret" not in copy.read_bytes()
 
         # The live server keeps it.

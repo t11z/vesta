@@ -158,7 +158,7 @@ async def test_prune_drops_rows_past_the_retention_and_keeps_the_state(hw) -> No
 async def test_the_default_retention_is_two_years_and_matches_the_setting() -> None:
     assert HW_HISTORY_RETENTION_DAYS == 730
     assert HardwareHistoryStore().retention_days == 730
-    spec = config.CATALOG["KENNY_HW_HISTORY_RETENTION_DAYS"]
+    spec = config.CATALOG["VESTA_HW_HISTORY_RETENTION_DAYS"]
     assert spec.lifecycle == "live"
     assert spec.min == 30
     assert spec.parse(spec.default_raw) == HW_HISTORY_RETENTION_DAYS

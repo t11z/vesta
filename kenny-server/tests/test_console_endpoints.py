@@ -270,7 +270,7 @@ def test_single_key_write_response_carries_editable_too(tmp_path) -> None:
     app = _app(tmp_path)
     with TestClient(app) as c:
         r = c.put(
-            "/api/settings/KENNY_ALERT_COOLDOWN_SECS", headers=_bearer(app), json={"value": 120}
+            "/api/settings/VESTA_ALERT_COOLDOWN_SECS", headers=_bearer(app), json={"value": 120}
         )
         assert r.status_code == 200
         assert r.json()["editable"] is True
@@ -293,7 +293,7 @@ def test_alert_channels_are_editable_rows_and_stay_redacted(
     app = _app(tmp_path)
     with TestClient(app) as c:
         h = _bearer(app)
-        secret_key = "KENNY_WEBHOOK_URL"
+        secret_key = "VESTA_WEBHOOK_URL"
         secret = "https://hook.example/2f9c-never-echo-me"
 
         rows = {

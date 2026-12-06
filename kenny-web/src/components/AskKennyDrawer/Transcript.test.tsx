@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { render } from '@testing-library/react'
 import Transcript from './Transcript'
 import type { TranscriptItem } from '../../chat/types'
-import { KENNY_REPLY } from '../../test/markdownSamples'
+import { VESTA_REPLY } from '../../test/markdownSamples'
 
 describe('Transcript', () => {
   it("renders vesta's reply as markdown", () => {
-    const items: TranscriptItem[] = [{ kind: 'assistant', id: 'a1', text: KENNY_REPLY }]
+    const items: TranscriptItem[] = [{ kind: 'assistant', id: 'a1', text: VESTA_REPLY }]
     const { container } = render(<Transcript items={items} />)
 
     expect(container.querySelectorAll('ul li')).toHaveLength(2)
@@ -16,7 +16,7 @@ describe('Transcript', () => {
   })
 
   it('leaves what the operator typed exactly as they typed it', () => {
-    const items: TranscriptItem[] = [{ kind: 'user', id: 'u1', text: KENNY_REPLY }]
+    const items: TranscriptItem[] = [{ kind: 'user', id: 'u1', text: VESTA_REPLY }]
     const { container } = render(<Transcript items={items} />)
 
     expect(container.querySelector('li')).toBeNull()

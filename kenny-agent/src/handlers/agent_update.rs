@@ -806,7 +806,7 @@ mod tests {
     }
 
     /// Env var that turns `wait_test_sleeper_child` into a long-lived child process.
-    const SLEEPER_ENV: &str = "KENNY_WAIT_TEST_SLEEPER";
+    const SLEEPER_ENV: &str = "VESTA_WAIT_TEST_SLEEPER";
     const SLEEPER_TEST: &str = "handlers::agent_update::tests::wait_test_sleeper_child";
 
     /// Child half of `wait_times_out_while_another_process_runs_target`: sleeps only when

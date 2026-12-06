@@ -679,7 +679,7 @@ def test_main_wires_the_history_store_into_the_engine_and_the_prune_sweep(tmp_pa
     app = build_app(db_path=str(tmp_path / "wiring.sqlite"))
     assert isinstance(app.state.hw_history, HardwareHistoryStore)
     keys = {id(s): key for s, key in app.state.alert_engine._prunables}
-    assert keys[id(app.state.hw_history)] == "KENNY_HW_HISTORY_RETENTION_DAYS"
+    assert keys[id(app.state.hw_history)] == "VESTA_HW_HISTORY_RETENTION_DAYS"
     assert app.state.alert_engine._hw_history is app.state.hw_history
     # the history has its own window, not the snapshots'
     assert keys[id(app.state.hw_history)] != keys[id(app.state.store)]

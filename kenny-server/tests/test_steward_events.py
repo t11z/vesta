@@ -400,7 +400,7 @@ async def test_a_steward_in_off_mode_is_not_started(rig: Rig) -> None:
 
 async def test_the_global_switch_stops_events(rig: Rig) -> None:
     await rig.enable("evented", "alert:health:disk")
-    rig.runner.settings = Settings(None, env={"KENNY_STEWARDS_ENABLED": "0"})
+    rig.runner.settings = Settings(None, env={"VESTA_STEWARDS_ENABLED": "0"})
     await rig.fire(_note())
     assert rig.runner.calls == []
 

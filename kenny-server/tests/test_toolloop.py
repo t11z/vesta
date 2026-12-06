@@ -926,7 +926,7 @@ async def test_a_thinking_block_is_replayed_to_the_model_verbatim(store: Telemet
 
 
 class _RejectsThinking:
-    """A model old enough to refuse the parameter — ``KENNY_CHAT_MODEL`` is a
+    """A model old enough to refuse the parameter — ``VESTA_CHAT_MODEL`` is a
     live setting, so this is a configuration an operator can really produce."""
 
     def __init__(self, scripted: list[_Response], *, message: str, status: int = 400) -> None:

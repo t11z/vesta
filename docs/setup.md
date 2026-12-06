@@ -34,8 +34,8 @@ flowchart TB
 
 ```bash
 # from the repo root
-KENNY_OPERATOR_TOKEN="$(openssl rand -hex 24)" \
-KENNY_AGENT_TOKENS="example-pc=$(openssl rand -hex 16),example-laptop=$(openssl rand -hex 16)" \
+VESTA_OPERATOR_TOKEN="$(openssl rand -hex 24)" \
+VESTA_AGENT_TOKENS="example-pc=$(openssl rand -hex 16),example-laptop=$(openssl rand -hex 16)" \
 ANTHROPIC_API_KEY="sk-ant-..." \
 docker compose up --build -d
 ```
@@ -48,16 +48,16 @@ Claude Desktop connects to `/mcp` through vesta's built-in **OAuth 2.1** flow
 ([ADR-0037](adr/0037-oauth2-authorization-server-for-mcp.md)): add a custom connector with the
 `https://<server>/mcp` URL, sign in with your vesta account, and approve once — no token to paste.
 Scripts and other MCP clients can still send a per-user access token (`Authorization: Bearer <pat>`)
-instead. The `KENNY_OPERATOR_TOKEN(S)` below stay accepted as a back-compat superuser so existing
+instead. The `VESTA_OPERATOR_TOKEN(S)` below stay accepted as a back-compat superuser so existing
 installs upgrade with no manual steps. For TLS in front (port 443, `wss`), enable the Caddy profile:
 
 ```bash
-KENNY_DOMAIN=kenny.example.com KENNY_OPERATOR_TOKEN=... docker compose --profile tls up -d
+VESTA_DOMAIN=kenny.example.com VESTA_OPERATOR_TOKEN=... docker compose --profile tls up -d
 ```
 
-Behind a reverse proxy, set `KENNY_FORWARDED_ALLOW_IPS` to the proxy's address so the
+Behind a reverse proxy, set `VESTA_FORWARDED_ALLOW_IPS` to the proxy's address so the
 login rate-limiter throttles by the real client IP rather than the proxy's (otherwise all
-clients share one bucket). The bundled TLS profile sets this for you. Set `KENNY_PUBLIC_URL`
+clients share one bucket). The bundled TLS profile sets this for you. Set `VESTA_PUBLIC_URL`
 to the address people open the dashboard at, too: a consent write (a steward's mode,
 parameters, triggers, standing authorizations, a command run) is refused unless the
 browser's `Origin` is the request's own scheme and host or that URL's.
@@ -71,94 +71,101 @@ appears in the dashboard, and a stored dashboard value for it is dropped with a 
 startup. A background loop whose interval is environment-only (`0` disables it) reads that
 interval at startup.
 
+Every variable is named `VESTA_*`. Until release 3.0.0 the server and the agent also read the
+`KENNY_*` spelling of each one when the `VESTA_*` name is unset, and log a warning naming the
+variable to set instead; when both are set, `VESTA_*` wins (ADR-0077). Dashboard values saved
+under a `KENNY_*` key move to the `VESTA_*` key on startup. `compose.yaml` interpolates the
+`VESTA_*` names, so an `.env` file written for an older template needs its names changed when
+it is used with this one.
+
 | Variable | Used by | Default | Purpose |
 |----------|---------|---------|---------|
-| `KENNY_OPERATOR_TOKEN` | server | *insecure dev fallback* | Legacy shared bearer token; still accepted as a **back-compat superuser** for MCP + `/api` after the upgrade to accounts (ADR-0033). Deprecated in favour of per-user access tokens. |
-| `KENNY_OPERATOR_TOKENS` | server | — | Optional comma-separated set of additional accepted shared tokens (each a back-compat superuser). |
-| `KENNY_SESSION_TTL_SECS` | server | `604800` | Browser login session lifetime in seconds (default 7 days). |
-| `KENNY_OAUTH_ACCESS_TTL_SECS` | server | `3600` | Lifetime of an OAuth access token issued to a connected MCP client (default 1 hour). |
-| `KENNY_OAUTH_REFRESH_TTL_SECS` | server | `2592000` | Lifetime of a rotating OAuth refresh token (default 30 days); reuse of a rotated token revokes the whole grant. |
-| `KENNY_AGENT_TOKENS` | server | dev map | `id=token,id2=token2` — per-agent tokens (the token store is seeded from this). |
-| `ANTHROPIC_API_KEY` | server | — | Enables the AI features. Also settable in Admin → AI, where a saved key wins over this one; a key saved there is not included in backups. The master switch there (`KENNY_AI_ENABLED`, default `1`) turns every AI feature off at once. |
-| `KENNY_CHAT_MODEL` | server | `claude-sonnet-4-6` | Model for Ask vesta, the ticket assistant and triage. Also editable in Admin → AI. |
-| `KENNY_FAST_MODEL` | server | `claude-haiku-5-5` | Model for recommendations, forecast prose and reliability-event classification. Also editable in Admin → AI. |
+| `VESTA_OPERATOR_TOKEN` | server | *insecure dev fallback* | Legacy shared bearer token; still accepted as a **back-compat superuser** for MCP + `/api` after the upgrade to accounts (ADR-0033). Deprecated in favour of per-user access tokens. |
+| `VESTA_OPERATOR_TOKENS` | server | — | Optional comma-separated set of additional accepted shared tokens (each a back-compat superuser). |
+| `VESTA_SESSION_TTL_SECS` | server | `604800` | Browser login session lifetime in seconds (default 7 days). |
+| `VESTA_OAUTH_ACCESS_TTL_SECS` | server | `3600` | Lifetime of an OAuth access token issued to a connected MCP client (default 1 hour). |
+| `VESTA_OAUTH_REFRESH_TTL_SECS` | server | `2592000` | Lifetime of a rotating OAuth refresh token (default 30 days); reuse of a rotated token revokes the whole grant. |
+| `VESTA_AGENT_TOKENS` | server | dev map | `id=token,id2=token2` — per-agent tokens (the token store is seeded from this). |
+| `ANTHROPIC_API_KEY` | server | — | Enables the AI features. Also settable in Admin → AI, where a saved key wins over this one; a key saved there is not included in backups. The master switch there (`VESTA_AI_ENABLED`, default `1`) turns every AI feature off at once. |
+| `VESTA_CHAT_MODEL` | server | `claude-sonnet-4-6` | Model for Ask vesta, the ticket assistant and triage. Also editable in Admin → AI. |
+| `VESTA_FAST_MODEL` | server | `claude-haiku-5-5` | Model for recommendations, forecast prose and reliability-event classification. Also editable in Admin → AI. |
 | `ANTHROPIC_BASE_URL` | server | — | Base URL of an [AI gateway](#ai-gateway); empty talks to the Anthropic API directly. Also editable in Admin → AI. |
 | `ANTHROPIC_CUSTOM_HEADERS` | server | — | Headers sent with every model call, for the [AI gateway](#ai-gateway): `Name: Value` entries separated by `;` or newlines. Also settable in Admin → AI; a value saved there is never shown back and not included in backups. |
-| `KENNY_TLS` | server | unset | Set `1` behind TLS so the login cookie gets the `Secure` flag. |
-| `KENNY_FORWARDED_ALLOW_IPS` | server | `127.0.0.1` | Upstream proxy address(es) allowed to set `X-Forwarded-For`, so the login rate-limiter sees the real client IP behind a reverse proxy (not the proxy's). Set to your proxy's address when fronting vesta with the Caddy TLS profile. |
-| `KENNY_PUBLIC_URL` | server | `http://localhost:<port>` | External base URL; used to build installer/update links, the agent `--server` `wss://…/agent/ws`, and the **OAuth** issuer / discovery-metadata / resource URLs. Set it to your public `https://…` origin so Claude Desktop's OAuth flow advertises reachable endpoints. Its origin is also accepted as the dashboard's own for consent writes. |
-| `KENNY_AGENT_BINARY` | server | — | Path to the prebuilt `kenny-agent.exe` the server serves for **Windows** installer download + self-update. Overrides the GitHub auto-fetch when set. |
-| `KENNY_AGENT_BINARY_LINUX` | server | — | Path to the prebuilt **Linux** `x86_64` agent binary (static musl) the server serves for the Linux install script + self-update. Overrides the GitHub auto-fetch when set. |
-| `KENNY_AGENT_BINARY_LINUX_AARCH64` | server | — | As above for **Linux `aarch64`** (Raspberry Pi / ARM NAS). |
-| `KENNY_GITHUB_TOKEN` | server | — | Token for polling a **private** `kenny-server` package on GHCR (ADR-0040). The agent binary and the changelog are read from GitHub anonymously (ADR-0057) and ignore it. |
-| `KENNY_GITHUB_REPO` | server | `t11z/vesta` | Repo to fetch the agent binary release from. |
-| `KENNY_AGENT_BINARY_CACHE` | server | `<dir of KENNY_DB_PATH>/kenny-agent.exe` | Where the auto-fetched binary is cached (the `/data` volume in the container). |
-| `KENNY_AGENT_VERSION` | server | `0.2.0` | **Fallback** version label only — the GitHub release tag of the fetched binary leads (ADR-0015). Used when no tag is known (e.g. a manually-placed binary without a `.version` sidecar). |
-| `KENNY_HOST` / `KENNY_PORT` | server | `127.0.0.1` / `8000` | Bind address (container sets `0.0.0.0`). |
-| `KENNY_DB_PATH` | server | `kenny.sqlite` | SQLite store (snapshots, events, tokens, keys, chat, web filter — one file). Container: `/data/kenny.sqlite`. |
-| `KENNY_TELEMETRY_RETENTION_DAYS` | server | `30` | How long raw telemetry snapshots are kept (ADR-0051). Also editable in Admin → System. Snapshots dominate this database's size (~90 KB/row); lowering this is the main lever on disk usage. A decrease prunes on the next alert cycle (~60s); `DELETE` frees space for reuse but does not shrink the file — restore from a backup or `VACUUM` offline to reclaim disk. |
-| `KENNY_HW_HISTORY_RETENTION_DAYS` | server | `730` | How long the compact per-device daily hardware metrics are kept (ADR-0070): disk wear and error counters, GPU link width, fan speed per duty band and hardware-error counts, rolled up from the snapshots once a day. The wear-out, counter and fan-drift forecasts are fitted on them, so a short window hides slow trends. Minimum `30`; a few kilobytes per host per month. Also editable in Admin → System; a decrease prunes on the next alert cycle. |
-| `KENNY_SQLITE_BUSY_TIMEOUT_MS` | server | `20000` | How long a write waits for a contended SQLite lock before raising "database is locked" (ADR-0051). Read once at process start; not editable at runtime. |
-| `KENNY_TELEMETRY_INTERVAL_SECS` | agent / server | `900` | Agent push interval; also pre-filled into generated installers. |
-| `KENNY_COEXIST_ENABLED` | agent | `1` | Anti-cheat coexistence (ADR-0035): while a protected game runs, the agent suspends `screen_capture` (returns `paused`) and relaxes process/port telemetry. Set `0` to disable. |
-| `KENNY_COEXIST_PROCESSES` | agent | anti-cheat set | Comma-separated extra process names to treat as "a protected game is running", extending the built-in anti-cheat list (`EasyAntiCheat.exe`, `BEService*.exe`, …). Add game exes here, e.g. `ARC-Raiders.exe`. Matched case- and `.exe`-insensitively. |
-| `KENNY_COEXIST_POLL_SECS` | agent | `5` | How often the agent checks whether a watched process is running. |
-| `KENNY_COEXIST_TELEMETRY_INTERVAL_SECS` | agent | `3600` | Telemetry push interval while a protected game is running (never shorter than `KENNY_TELEMETRY_INTERVAL_SECS`). |
-| `KENNY_SERVER_VERSION` | server | `0.0.0-dev` | Version string shown on the sidebar's fleet line, in the **About vesta** dialog, and in `/api/about`. |
-| `KENNY_LOG_LEVEL` | server | `INFO` | Root log level. Server logs are also persisted to the event store (ADR-0017). Also editable in Admin → System, where a change applies immediately. |
+| `VESTA_TLS` | server | unset | Set `1` behind TLS so the login cookie gets the `Secure` flag. |
+| `VESTA_FORWARDED_ALLOW_IPS` | server | `127.0.0.1` | Upstream proxy address(es) allowed to set `X-Forwarded-For`, so the login rate-limiter sees the real client IP behind a reverse proxy (not the proxy's). Set to your proxy's address when fronting vesta with the Caddy TLS profile. |
+| `VESTA_PUBLIC_URL` | server | `http://localhost:<port>` | External base URL; used to build installer/update links, the agent `--server` `wss://…/agent/ws`, and the **OAuth** issuer / discovery-metadata / resource URLs. Set it to your public `https://…` origin so Claude Desktop's OAuth flow advertises reachable endpoints. Its origin is also accepted as the dashboard's own for consent writes. |
+| `VESTA_AGENT_BINARY` | server | — | Path to the prebuilt `kenny-agent.exe` the server serves for **Windows** installer download + self-update. Overrides the GitHub auto-fetch when set. |
+| `VESTA_AGENT_BINARY_LINUX` | server | — | Path to the prebuilt **Linux** `x86_64` agent binary (static musl) the server serves for the Linux install script + self-update. Overrides the GitHub auto-fetch when set. |
+| `VESTA_AGENT_BINARY_LINUX_AARCH64` | server | — | As above for **Linux `aarch64`** (Raspberry Pi / ARM NAS). |
+| `VESTA_GITHUB_TOKEN` | server | — | Token for polling a **private** `kenny-server` package on GHCR (ADR-0040). The agent binary and the changelog are read from GitHub anonymously (ADR-0057) and ignore it. |
+| `VESTA_GITHUB_REPO` | server | `t11z/vesta` | Repo to fetch the agent binary release from. |
+| `VESTA_AGENT_BINARY_CACHE` | server | `<dir of VESTA_DB_PATH>/kenny-agent.exe` | Where the auto-fetched binary is cached (the `/data` volume in the container). |
+| `VESTA_AGENT_VERSION` | server | `0.2.0` | **Fallback** version label only — the GitHub release tag of the fetched binary leads (ADR-0015). Used when no tag is known (e.g. a manually-placed binary without a `.version` sidecar). |
+| `VESTA_HOST` / `VESTA_PORT` | server | `127.0.0.1` / `8000` | Bind address (container sets `0.0.0.0`). |
+| `VESTA_DB_PATH` | server | `kenny.sqlite` | SQLite store (snapshots, events, tokens, keys, chat, web filter — one file). Container: `/data/kenny.sqlite`. |
+| `VESTA_TELEMETRY_RETENTION_DAYS` | server | `30` | How long raw telemetry snapshots are kept (ADR-0051). Also editable in Admin → System. Snapshots dominate this database's size (~90 KB/row); lowering this is the main lever on disk usage. A decrease prunes on the next alert cycle (~60s); `DELETE` frees space for reuse but does not shrink the file — restore from a backup or `VACUUM` offline to reclaim disk. |
+| `VESTA_HW_HISTORY_RETENTION_DAYS` | server | `730` | How long the compact per-device daily hardware metrics are kept (ADR-0070): disk wear and error counters, GPU link width, fan speed per duty band and hardware-error counts, rolled up from the snapshots once a day. The wear-out, counter and fan-drift forecasts are fitted on them, so a short window hides slow trends. Minimum `30`; a few kilobytes per host per month. Also editable in Admin → System; a decrease prunes on the next alert cycle. |
+| `VESTA_SQLITE_BUSY_TIMEOUT_MS` | server | `20000` | How long a write waits for a contended SQLite lock before raising "database is locked" (ADR-0051). Read once at process start; not editable at runtime. |
+| `VESTA_TELEMETRY_INTERVAL_SECS` | agent / server | `900` | Agent push interval; also pre-filled into generated installers. |
+| `VESTA_COEXIST_ENABLED` | agent | `1` | Anti-cheat coexistence (ADR-0035): while a protected game runs, the agent suspends `screen_capture` (returns `paused`) and relaxes process/port telemetry. Set `0` to disable. |
+| `VESTA_COEXIST_PROCESSES` | agent | anti-cheat set | Comma-separated extra process names to treat as "a protected game is running", extending the built-in anti-cheat list (`EasyAntiCheat.exe`, `BEService*.exe`, …). Add game exes here, e.g. `ARC-Raiders.exe`. Matched case- and `.exe`-insensitively. |
+| `VESTA_COEXIST_POLL_SECS` | agent | `5` | How often the agent checks whether a watched process is running. |
+| `VESTA_COEXIST_TELEMETRY_INTERVAL_SECS` | agent | `3600` | Telemetry push interval while a protected game is running (never shorter than `VESTA_TELEMETRY_INTERVAL_SECS`). |
+| `VESTA_SERVER_VERSION` | server | `0.0.0-dev` | Version string shown on the sidebar's fleet line, in the **About vesta** dialog, and in `/api/about`. |
+| `VESTA_LOG_LEVEL` | server | `INFO` | Root log level. Server logs are also persisted to the event store (ADR-0017). Also editable in Admin → System, where a change applies immediately. |
 
 **Agent authentication & identity** (ADR-0022 mutual Ed25519 auth, ADR-0076 hybrid Ed25519 + ML-DSA-65, token rotation):
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `KENNY_SERVER_PRIVATE_KEY` | *generated + logged* | Base64 32-byte Ed25519 seed — the server identity agents pin. If unset the server generates one at startup and logs the public key to pin in installers; set it (or `KENNY_SERVER_PRIVATE_KEY_FILE`) to keep identity stable across restarts. |
-| `KENNY_SERVER_PQ_PRIVATE_KEY` | *generated* | Base64 32-byte ML-DSA-65 seed — the post-quantum half of the server identity (ADR-0076). If unset (and `KENNY_SERVER_PQ_PRIVATE_KEY_FILE` too) the server generates one on first start and stores it in the database; agents pin its public key on their first hybrid handshake. Set it next to `KENNY_SERVER_PRIVATE_KEY` when that one is managed outside the database. |
-| `KENNY_REQUIRE_HYBRID_AGENT_AUTH` | `0` | Accept only the hybrid Ed25519 + ML-DSA-65 agent handshake: refuses agents older than protocol 0.24 and the legacy token path. Turn on once every agent runs 0.24. The agent's counterpart is `KENNY_REQUIRE_HYBRID_AUTH=1` (`--require-hybrid-auth`). |
-| `KENNY_TOKEN_GRACE_SECS` | `604800` | Grace window (7 d) during which a rotated agent token still works; `0` = instant invalidation. |
-| `KENNY_KEY_GRACE_SECS` | `604800` | Grace window for a rotated agent public key. |
-| `KENNY_ALLOW_TOKEN_AUTH` | `1` | Accept the legacy bearer-token agent handshake during migration (disable once all agents are enrolled). |
-| `KENNY_MAX_FRAME_BYTES` | `8388608` | Absolute inbound frame ceiling (8 MiB). |
-| `KENNY_MAX_TELEMETRY_BYTES` | `262144` | Per-push byte cap (256 KiB). |
-| `KENNY_MAX_TELEMETRY_SECTIONS` | `128` | Max sections per snapshot. |
+| `VESTA_SERVER_PRIVATE_KEY` | *generated + logged* | Base64 32-byte Ed25519 seed — the server identity agents pin. If unset the server generates one at startup and logs the public key to pin in installers; set it (or `VESTA_SERVER_PRIVATE_KEY_FILE`) to keep identity stable across restarts. |
+| `VESTA_SERVER_PQ_PRIVATE_KEY` | *generated* | Base64 32-byte ML-DSA-65 seed — the post-quantum half of the server identity (ADR-0076). If unset (and `VESTA_SERVER_PQ_PRIVATE_KEY_FILE` too) the server generates one on first start and stores it in the database; agents pin its public key on their first hybrid handshake. Set it next to `VESTA_SERVER_PRIVATE_KEY` when that one is managed outside the database. |
+| `VESTA_REQUIRE_HYBRID_AGENT_AUTH` | `0` | Accept only the hybrid Ed25519 + ML-DSA-65 agent handshake: refuses agents older than protocol 0.24 and the legacy token path. Turn on once every agent runs 0.24. The agent's counterpart is `VESTA_REQUIRE_HYBRID_AUTH=1` (`--require-hybrid-auth`). |
+| `VESTA_TOKEN_GRACE_SECS` | `604800` | Grace window (7 d) during which a rotated agent token still works; `0` = instant invalidation. |
+| `VESTA_KEY_GRACE_SECS` | `604800` | Grace window for a rotated agent public key. |
+| `VESTA_ALLOW_TOKEN_AUTH` | `1` | Accept the legacy bearer-token agent handshake during migration (disable once all agents are enrolled). |
+| `VESTA_MAX_FRAME_BYTES` | `8388608` | Absolute inbound frame ceiling (8 MiB). |
+| `VESTA_MAX_TELEMETRY_BYTES` | `262144` | Per-push byte cap (256 KiB). |
+| `VESTA_MAX_TELEMETRY_SECTIONS` | `128` | Max sections per snapshot. |
 
 **Alerting, digest & notifications** (see **[Alerting & digests](alerting.md)**). Every
-key here except `KENNY_ALERT_INTERVAL_SECS` is also editable in Admin → Alerts &
+key here except `VESTA_ALERT_INTERVAL_SECS` is also editable in Admin → Alerts &
 notifications:
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `KENNY_ALERT_INTERVAL_SECS` | `60` | Alert-evaluation loop interval; `0` disables alerting. Environment-only, read at startup. |
-| `KENNY_ALERT_COOLDOWN_SECS` | `3600` | Per-scope flap-suppression cooldown for `warn` transitions. |
-| `KENNY_ALERT_OFFLINE_AFTER_SECS` | `2700` | Mark an agent offline after this long without a push (≈ three missed 15-min pushes). Offline pauses health evaluation and notifies no one. |
-| `KENNY_ALERT_MISSING_AFTER_DAYS` | `7` | Report a host with no telemetry for this many days as missing (daily summary + ticket). |
-| `KENNY_ALERT_DAILY_HOUR` | `8` | Hour (UTC) of the daily summary of warnings, missing hosts and disk forecasts. |
-| `KENNY_ALERT_CHANGE_PUSH` | `local_accounts,autostart:added,scheduled_tasks:added,browser_extensions:added` | Inventory changes (`section` or `section:kind`) that push; the rest are only recorded. |
-| `KENNY_DIGEST_ENABLED` | `1` | Weekly digest on/off. |
-| `KENNY_DIGEST_DAY` / `KENNY_DIGEST_HOUR` | `mon` / `8` | When to send the weekly digest. |
-| `KENNY_NTFY_URL` / `KENNY_NTFY_TOKEN` | — | ntfy topic URL (+ optional bearer) for push alerts. |
-| `KENNY_WEBHOOK_URL` | — | Generic JSON webhook for alerts. |
+| `VESTA_ALERT_INTERVAL_SECS` | `60` | Alert-evaluation loop interval; `0` disables alerting. Environment-only, read at startup. |
+| `VESTA_ALERT_COOLDOWN_SECS` | `3600` | Per-scope flap-suppression cooldown for `warn` transitions. |
+| `VESTA_ALERT_OFFLINE_AFTER_SECS` | `2700` | Mark an agent offline after this long without a push (≈ three missed 15-min pushes). Offline pauses health evaluation and notifies no one. |
+| `VESTA_ALERT_MISSING_AFTER_DAYS` | `7` | Report a host with no telemetry for this many days as missing (daily summary + ticket). |
+| `VESTA_ALERT_DAILY_HOUR` | `8` | Hour (UTC) of the daily summary of warnings, missing hosts and disk forecasts. |
+| `VESTA_ALERT_CHANGE_PUSH` | `local_accounts,autostart:added,scheduled_tasks:added,browser_extensions:added` | Inventory changes (`section` or `section:kind`) that push; the rest are only recorded. |
+| `VESTA_DIGEST_ENABLED` | `1` | Weekly digest on/off. |
+| `VESTA_DIGEST_DAY` / `VESTA_DIGEST_HOUR` | `mon` / `8` | When to send the weekly digest. |
+| `VESTA_NTFY_URL` / `VESTA_NTFY_TOKEN` | — | ntfy topic URL (+ optional bearer) for push alerts. |
+| `VESTA_WEBHOOK_URL` | — | Generic JSON webhook for alerts. |
 
 **Database backups** (see the **[Backup section](dashboard.md#backup)**,
 [ADR-0039](adr/0039-server-database-backup-and-restore.md)):
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `KENNY_BACKUP_INTERVAL_SECS` | `21600` (6 h) | Scheduled-backup loop interval; `0` pauses automatic backups. Also editable in Admin → Backup; re-read live, so a change there retimes, pauses or resumes the running loop. |
-| `KENNY_BACKUP_INITIAL_DELAY` | `30` | Delay before the first scheduled backup after startup. Environment-only. |
-| `KENNY_BACKUP_RETENTION` | `7` | Snapshots kept per target before older ones are pruned. Also editable in Admin → Backup. |
-| `KENNY_BACKUP_DIR` | `<dir of KENNY_DB_PATH>/backups` | Where local snapshots are written — the directory to point an external sync tool at. Environment-only. |
+| `VESTA_BACKUP_INTERVAL_SECS` | `21600` (6 h) | Scheduled-backup loop interval; `0` pauses automatic backups. Also editable in Admin → Backup; re-read live, so a change there retimes, pauses or resumes the running loop. |
+| `VESTA_BACKUP_INITIAL_DELAY` | `30` | Delay before the first scheduled backup after startup. Environment-only. |
+| `VESTA_BACKUP_RETENTION` | `7` | Snapshots kept per target before older ones are pruned. Also editable in Admin → Backup. |
+| `VESTA_BACKUP_DIR` | `<dir of VESTA_DB_PATH>/backups` | Where local snapshots are written — the directory to point an external sync tool at. Environment-only. |
 
 **Parental controls / web filter** (see **[Parental controls](parental-controls.md)**):
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `KENNY_WEBFILTER_REFRESH_SECS` | `86400` | External list refresh interval; `0` disables. Environment-only, read at startup. |
-| `KENNY_WEBFILTER_ADULT_URL` | StevenBlack list | Source URL for the porn-only hosts list. Also editable in Admin → Web filter. |
-| `KENNY_WEBFILTER_BYPASS_URL` | hagezi list | Source URL for the DoH/VPN/proxy bypass list. Also editable in Admin → Web filter. |
-| `KENNY_WEBFILTER_GAMBLING_URL` | hagezi list | Source URL for the gambling list. Also editable in Admin → Web filter. |
-| `KENNY_WEBFILTER_PIRACY_URL` | blocklistproject list | Source URL for the piracy/torrent list. Also editable in Admin → Web filter. |
-| `KENNY_WEBFILTER_MAX_BLOCK_DOMAINS` | `5000` | Cap on external domains of the capped categories pushed to an agent (hard cap 10 000). Also editable in Admin → Web filter. |
-| `KENNY_WEBFILTER_DEFAULT_HISTORY` | `violations` | History a PC starts with when first heard from: `violations` keeps only matches against its list, `full` keeps every observed domain. Changing it affects new PCs only. Also editable in Admin → Web filter. |
+| `VESTA_WEBFILTER_REFRESH_SECS` | `86400` | External list refresh interval; `0` disables. Environment-only, read at startup. |
+| `VESTA_WEBFILTER_ADULT_URL` | StevenBlack list | Source URL for the porn-only hosts list. Also editable in Admin → Web filter. |
+| `VESTA_WEBFILTER_BYPASS_URL` | hagezi list | Source URL for the DoH/VPN/proxy bypass list. Also editable in Admin → Web filter. |
+| `VESTA_WEBFILTER_GAMBLING_URL` | hagezi list | Source URL for the gambling list. Also editable in Admin → Web filter. |
+| `VESTA_WEBFILTER_PIRACY_URL` | blocklistproject list | Source URL for the piracy/torrent list. Also editable in Admin → Web filter. |
+| `VESTA_WEBFILTER_MAX_BLOCK_DOMAINS` | `5000` | Cap on external domains of the capped categories pushed to an agent (hard cap 10 000). Also editable in Admin → Web filter. |
+| `VESTA_WEBFILTER_DEFAULT_HISTORY` | `violations` | History a PC starts with when first heard from: `violations` keeps only matches against its list, `full` keeps every observed domain. Changing it affects new PCs only. Also editable in Admin → Web filter. |
 
 A changed source URL applies on the next list refresh.
 
@@ -171,51 +178,51 @@ connected, install the optional dependency first: `pip install -e ".[discord]"`.
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `KENNY_DISCORD_BOT_TOKEN` | — | Bot token of the Discord application. Unset keeps the whole Discord surface off. |
-| `KENNY_DISCORD_ENABLED` | `0` | Connect the bot at startup. Needs the token above and at least one allowed guild. |
-| `KENNY_DISCORD_GUILD_IDS` | — | Comma-separated guild (server) snowflakes vesta reacts in. **Empty means deny everywhere** — there is no allow-all mode. |
-| `KENNY_DISCORD_SUPPORT_CHANNEL_ID` | — | Channel a mention has to be in to open a ticket; empty accepts a mention in any channel of an allowed guild. |
-| `KENNY_DISCORD_OPERATOR_CHANNEL_ID` | — | Where operator approval cards are posted; empty posts them into the ticket's own thread. |
-| `KENNY_DISCORD_PRIVATE_THREADS` | `1` | Open each ticket in a private thread with only the requester invited. |
-| `KENNY_DISCORD_MODEL` | — | Anthropic model id for the Discord surface; empty falls back to `KENNY_CHAT_MODEL`. |
-| `KENNY_DISCORD_MAX_TURNS_PER_TICKET` | `40` | Autonomous turn cap per ticket before it is handed to an operator. Ticket-wide (any turn on the ticket, from Discord or the dashboard's ticket chat), except an operator+-driven turn from either surface never counts against it. |
-| `KENNY_DISCORD_RATE_LIMIT_PER_USER_HOUR` | `20` | Per-account throttle on opening/driving tickets, ticket-wide across both surfaces; `0` = unlimited. An operator+-driven turn, from either surface, is exempt. |
-| `KENNY_DISCORD_WEBHOOK_URL` | — | Discord incoming-webhook URL for the alert push channel — independent of the bot. Also editable in Admin → Alerts & notifications; see [Alerting & digests](alerting.md#notification-channels). |
-| `KENNY_TICKET_APPROVAL_TTL_SECS` | `86400` | How long a held approval/consent waits for a decision before the sweeper expires it (an expiry counts as a denial); `0` never expires. |
-| `KENNY_TICKET_AUTOCLOSE_SECS` | `172800` | Reopen window: a `resolved` ticket untouched this long is auto-closed; `0` disables. |
-| `KENNY_TICKET_STALL_NUDGE_SECS` | `172800` | A ticket blocked on a reply (from the requester or an operator) this long gets one reminder; `0` disables reminders. |
-| `KENNY_TICKET_STALL_GIVEUP_SECS` | `604800` | A ticket still waiting on the requester after this long is re-blocked on an operator instead; `0` disables escalation. |
-| `KENNY_TICKET_ABANDON_SECS` | `1209600` | A `new`/`in_progress` ticket neither an operator nor its requester has touched this long is cancelled, recorded as dropped rather than withdrawn. Machine activity does not count; a ticket on an approval gate is never dropped this way. `0` disables. See [Tickets → the lifecycle](itsm.md#the-lifecycle-in-plain-language). |
-| `KENNY_TICKET_SWEEP_INTERVAL_SECS` | `300` | Ticket housekeeping loop interval (expires gates, nudges and escalates stalls, auto-closes, drops untouched tickets); `0` disables. Environment-only, read at startup. |
-| `KENNY_TICKET_SWEEP_INITIAL_DELAY` | `30` | Delay before the first sweep after startup. Environment-only. |
-| `KENNY_TICKET_RETENTION_DAYS` | `30` | How long a **closed** ticket keeps its raw working transcript. The ticket, its summary and its audit trail are never pruned. |
-| `KENNY_TRIAGE_ENABLED` | `1` | On a new ticket, run one read-only investigation on its PC and write the finding into the ticket before anyone is asked to look. Needs an Anthropic API key or an [AI gateway](#ai-gateway) (Admin → AI, or `ANTHROPIC_API_KEY` / `ANTHROPIC_BASE_URL`); without either it stays off whatever this says. See [Tickets → vesta looks first](itsm.md#kenny-looks-first-before-you-are-asked-to). |
-| `KENNY_TRIAGE_RESOLVE` | `0` | Let an investigation set a ticket to `resolved` itself — only for an alert-opened ticket, only on a closing verdict, and only when a read-only check actually ran and succeeded. Off means every verdict is a recommendation. Switching it on (or resetting it) takes a superuser signed in to the dashboard, not an API token; switching it off takes any superuser. |
-| `KENNY_TRIAGE_MAX_ITERATIONS` | `8` | Model round-trips one investigation may take. Spending them all produces no verdict: the ticket stays open with what was found. |
-| `KENNY_STEWARDS_ENABLED` | `1` | Global switch for the [stewards](dashboard.md#stewards) vesta runs on its own, triage included. Off means no steward starts, whatever its own mode says. Switching it on (or resetting it) takes a superuser signed in to the dashboard, not an API token; switching it off takes any superuser. |
-| `KENNY_STEWARDS_MAX_CONCURRENT` | `2` | How many steward runs may be in flight at once (minimum 1). A run over the limit is not started and is recorded as `skipped`. Triage is exempt: every new ticket is still investigated. |
-| `KENNY_STEWARDS_DAILY_TOKENS` | `0` | Tokens (input, output and cached prompt tokens alike) all steward runs together may spend in any 24 hours; `0` means no cap. Once reached, a run is not started and is recorded as `skipped`. |
-| `KENNY_STEWARDS_PREVIEWS_PER_DAY` | `20` | How many [preview runs](dashboard.md#stewards) of one steward may start in any 24 hours, whoever asks (minimum 1). A request over it is refused with `409` and leaves no run behind. One preview of a steward on a machine runs at a time. |
-| `KENNY_STEWARDS_COMMANDS_PER_DAY` | `10` | How many command runs of one steward — a run a superuser signed in to the dashboard starts now, in which the steward may act — may start in any 24 hours (minimum 1). A request over it is refused with `409`. One run of a steward on a machine that a person started, preview or command, runs at a time. |
-| `KENNY_STEWARDS_SCHEDULE_INTERVAL_SECS` | `300` | How often vesta checks whether a scheduled steward (package updates, posture review, rule hygiene) is due (minimum 60). The steward's own maintenance window decides whether it runs; this is only how finely vesta looks. |
+| `VESTA_DISCORD_BOT_TOKEN` | — | Bot token of the Discord application. Unset keeps the whole Discord surface off. |
+| `VESTA_DISCORD_ENABLED` | `0` | Connect the bot at startup. Needs the token above and at least one allowed guild. |
+| `VESTA_DISCORD_GUILD_IDS` | — | Comma-separated guild (server) snowflakes vesta reacts in. **Empty means deny everywhere** — there is no allow-all mode. |
+| `VESTA_DISCORD_SUPPORT_CHANNEL_ID` | — | Channel a mention has to be in to open a ticket; empty accepts a mention in any channel of an allowed guild. |
+| `VESTA_DISCORD_OPERATOR_CHANNEL_ID` | — | Where operator approval cards are posted; empty posts them into the ticket's own thread. |
+| `VESTA_DISCORD_PRIVATE_THREADS` | `1` | Open each ticket in a private thread with only the requester invited. |
+| `VESTA_DISCORD_MODEL` | — | Anthropic model id for the Discord surface; empty falls back to `VESTA_CHAT_MODEL`. |
+| `VESTA_DISCORD_MAX_TURNS_PER_TICKET` | `40` | Autonomous turn cap per ticket before it is handed to an operator. Ticket-wide (any turn on the ticket, from Discord or the dashboard's ticket chat), except an operator+-driven turn from either surface never counts against it. |
+| `VESTA_DISCORD_RATE_LIMIT_PER_USER_HOUR` | `20` | Per-account throttle on opening/driving tickets, ticket-wide across both surfaces; `0` = unlimited. An operator+-driven turn, from either surface, is exempt. |
+| `VESTA_DISCORD_WEBHOOK_URL` | — | Discord incoming-webhook URL for the alert push channel — independent of the bot. Also editable in Admin → Alerts & notifications; see [Alerting & digests](alerting.md#notification-channels). |
+| `VESTA_TICKET_APPROVAL_TTL_SECS` | `86400` | How long a held approval/consent waits for a decision before the sweeper expires it (an expiry counts as a denial); `0` never expires. |
+| `VESTA_TICKET_AUTOCLOSE_SECS` | `172800` | Reopen window: a `resolved` ticket untouched this long is auto-closed; `0` disables. |
+| `VESTA_TICKET_STALL_NUDGE_SECS` | `172800` | A ticket blocked on a reply (from the requester or an operator) this long gets one reminder; `0` disables reminders. |
+| `VESTA_TICKET_STALL_GIVEUP_SECS` | `604800` | A ticket still waiting on the requester after this long is re-blocked on an operator instead; `0` disables escalation. |
+| `VESTA_TICKET_ABANDON_SECS` | `1209600` | A `new`/`in_progress` ticket neither an operator nor its requester has touched this long is cancelled, recorded as dropped rather than withdrawn. Machine activity does not count; a ticket on an approval gate is never dropped this way. `0` disables. See [Tickets → the lifecycle](itsm.md#the-lifecycle-in-plain-language). |
+| `VESTA_TICKET_SWEEP_INTERVAL_SECS` | `300` | Ticket housekeeping loop interval (expires gates, nudges and escalates stalls, auto-closes, drops untouched tickets); `0` disables. Environment-only, read at startup. |
+| `VESTA_TICKET_SWEEP_INITIAL_DELAY` | `30` | Delay before the first sweep after startup. Environment-only. |
+| `VESTA_TICKET_RETENTION_DAYS` | `30` | How long a **closed** ticket keeps its raw working transcript. The ticket, its summary and its audit trail are never pruned. |
+| `VESTA_TRIAGE_ENABLED` | `1` | On a new ticket, run one read-only investigation on its PC and write the finding into the ticket before anyone is asked to look. Needs an Anthropic API key or an [AI gateway](#ai-gateway) (Admin → AI, or `ANTHROPIC_API_KEY` / `ANTHROPIC_BASE_URL`); without either it stays off whatever this says. See [Tickets → vesta looks first](itsm.md#kenny-looks-first-before-you-are-asked-to). |
+| `VESTA_TRIAGE_RESOLVE` | `0` | Let an investigation set a ticket to `resolved` itself — only for an alert-opened ticket, only on a closing verdict, and only when a read-only check actually ran and succeeded. Off means every verdict is a recommendation. Switching it on (or resetting it) takes a superuser signed in to the dashboard, not an API token; switching it off takes any superuser. |
+| `VESTA_TRIAGE_MAX_ITERATIONS` | `8` | Model round-trips one investigation may take. Spending them all produces no verdict: the ticket stays open with what was found. |
+| `VESTA_STEWARDS_ENABLED` | `1` | Global switch for the [stewards](dashboard.md#stewards) vesta runs on its own, triage included. Off means no steward starts, whatever its own mode says. Switching it on (or resetting it) takes a superuser signed in to the dashboard, not an API token; switching it off takes any superuser. |
+| `VESTA_STEWARDS_MAX_CONCURRENT` | `2` | How many steward runs may be in flight at once (minimum 1). A run over the limit is not started and is recorded as `skipped`. Triage is exempt: every new ticket is still investigated. |
+| `VESTA_STEWARDS_DAILY_TOKENS` | `0` | Tokens (input, output and cached prompt tokens alike) all steward runs together may spend in any 24 hours; `0` means no cap. Once reached, a run is not started and is recorded as `skipped`. |
+| `VESTA_STEWARDS_PREVIEWS_PER_DAY` | `20` | How many [preview runs](dashboard.md#stewards) of one steward may start in any 24 hours, whoever asks (minimum 1). A request over it is refused with `409` and leaves no run behind. One preview of a steward on a machine runs at a time. |
+| `VESTA_STEWARDS_COMMANDS_PER_DAY` | `10` | How many command runs of one steward — a run a superuser signed in to the dashboard starts now, in which the steward may act — may start in any 24 hours (minimum 1). A request over it is refused with `409`. One run of a steward on a machine that a person started, preview or command, runs at a time. |
+| `VESTA_STEWARDS_SCHEDULE_INTERVAL_SECS` | `300` | How often vesta checks whether a scheduled steward (package updates, posture review, rule hygiene) is due (minimum 60). The steward's own maintenance window decides whether it runs; this is only how finely vesta looks. |
 
-Every key in this table except the bot token and the two `KENNY_TICKET_SWEEP_*` keys
+Every key in this table except the bot token and the two `VESTA_TICKET_SWEEP_*` keys
 (environment-only) is also editable in the dashboard's [Admin](dashboard.md#admin) page:
 
-- **Admin → Discord** — `KENNY_DISCORD_ENABLED`, `KENNY_DISCORD_GUILD_IDS`, the support and
-  operator channel IDs, `KENNY_DISCORD_PRIVATE_THREADS`, and
-  `KENNY_DISCORD_RATE_LIMIT_PER_USER_HOUR`.
-- **Admin → AI** — `KENNY_DISCORD_MODEL`, `KENNY_DISCORD_MAX_TURNS_PER_TICKET` (shown as
-  *Assistant turns per ticket*), the three `KENNY_TRIAGE_*` keys, and the five
-  `KENNY_STEWARDS_*` keys.
+- **Admin → Discord** — `VESTA_DISCORD_ENABLED`, `VESTA_DISCORD_GUILD_IDS`, the support and
+  operator channel IDs, `VESTA_DISCORD_PRIVATE_THREADS`, and
+  `VESTA_DISCORD_RATE_LIMIT_PER_USER_HOUR`.
+- **Admin → AI** — `VESTA_DISCORD_MODEL`, `VESTA_DISCORD_MAX_TURNS_PER_TICKET` (shown as
+  *Assistant turns per ticket*), the three `VESTA_TRIAGE_*` keys, and the five
+  `VESTA_STEWARDS_*` keys.
 - **Admin → Tickets** — the approval TTL, auto-close, stall, and abandon lifetimes, and
-  `KENNY_TICKET_RETENTION_DAYS`.
-- **Admin → Alerts & notifications** — `KENNY_DISCORD_WEBHOOK_URL`.
+  `VESTA_TICKET_RETENTION_DAYS`.
+- **Admin → Alerts & notifications** — `VESTA_DISCORD_WEBHOOK_URL`.
 
-A change applies immediately, except `KENNY_DISCORD_ENABLED`, which applies on the next
+A change applies immediately, except `VESTA_DISCORD_ENABLED`, which applies on the next
 restart; the dashboard marks a stored change that waits for one as **RESTART PENDING**.
 
-> **Security:** if `KENNY_OPERATOR_TOKEN` is unset the server uses a loud, insecure dev token. Always
+> **Security:** if `VESTA_OPERATOR_TOKEN` is unset the server uses a loud, insecure dev token. Always
 > set real tokens and serve over `wss`/`https` for anything non-local. See
 > [`adr/0008-operator-authentication.md`](adr/0008-operator-authentication.md) and
 > [`adr/0014-auth-hardening.md`](adr/0014-auth-hardening.md).
@@ -263,7 +270,7 @@ state-changing tool call still waits for an operator, whatever the gateway retur
 ```bash
 # server
 cd kenny-server && pip install -e ".[dev]"
-KENNY_OPERATOR_TOKEN=dev KENNY_HOST=127.0.0.1 KENNY_PORT=8000 kenny-server
+VESTA_OPERATOR_TOKEN=dev VESTA_HOST=127.0.0.1 VESTA_PORT=8000 kenny-server
 
 # agent (foreground; Linux builds via cfg fallbacks)
 cd kenny-agent && cargo run -- --server ws://127.0.0.1:8000/agent/ws \
@@ -282,9 +289,9 @@ public URL:
 ```yaml
 # compose.yaml (server service) — excerpt
 environment:
-  KENNY_PUBLIC_URL: https://kenny.example.com
-  KENNY_AGENT_BINARY: /data/kenny-agent.exe   # mount/copy the release artifact here
-  KENNY_AGENT_VERSION: "0.2.0"
+  VESTA_PUBLIC_URL: https://kenny.example.com
+  VESTA_AGENT_BINARY: /data/kenny-agent.exe   # mount/copy the release artifact here
+  VESTA_AGENT_VERSION: "0.2.0"
 ```
 
 Then the dashboard's **download installer** / **share link** / **update agent** buttons work. The
@@ -302,8 +309,8 @@ install command instead of a ZIP (see
 
 ```yaml
 environment:
-  KENNY_AGENT_BINARY_LINUX: /data/kenny-agent-linux-x86_64          # static musl x86_64
-  KENNY_AGENT_BINARY_LINUX_AARCH64: /data/kenny-agent-linux-aarch64 # optional, Raspberry Pi / ARM NAS
+  VESTA_AGENT_BINARY_LINUX: /data/kenny-agent-linux-x86_64          # static musl x86_64
+  VESTA_AGENT_BINARY_LINUX_AARCH64: /data/kenny-agent-linux-aarch64 # optional, Raspberry Pi / ARM NAS
 ```
 
 ### Auto-fetch from GitHub (no manual binary placement)
@@ -314,7 +321,7 @@ configured (ADR-0015). No credential is involved — releases are read anonymous
 
 ```yaml
 environment:
-  KENNY_GITHUB_REPO: t11z/vesta               # default
+  VESTA_GITHUB_REPO: t11z/vesta               # default
 ```
 
 On startup (and via the dashboard's **retry GitHub fetch** button) the server downloads the latest
@@ -323,7 +330,7 @@ release's agent binaries — `vesta-agent-<tag>-x86_64-pc-windows-msvc.exe` and 
 are read too) — verifies each against its published `.sha256`, and caches
 them on the `/data` volume. The fetch is **best-effort** and per-asset — if the repo is unreachable
 the dashboard shows a banner with manual instructions instead. Operator-placed
-`KENNY_AGENT_BINARY` / `KENNY_AGENT_BINARY_LINUX` always win over the fetched cache. The dashboard's
+`VESTA_AGENT_BINARY` / `VESTA_AGENT_BINARY_LINUX` always win over the fetched cache. The dashboard's
 **Add a PC** wizard lets you onboard the very first machine without a pre-existing agent.
 
 Best-effort does not mean quiet. Every attempt is recorded, including the one branch that decides not
@@ -335,7 +342,7 @@ Two failures are worth recognising by name. A **403** is either GitHub's rate li
 the dashboard says which, and for the limiter it names the reset time. Because reads are anonymous
 the limit is 60 requests per hour **per IP**, shared with anything else behind the same address —
 vesta's own draw is a fraction of that. A **404** means the repo is not public: auto-fetch cannot
-reach a private release repo at all, and that deployment needs `KENNY_AGENT_BINARY` placed by hand.
+reach a private release repo at all, and that deployment needs `VESTA_AGENT_BINARY` placed by hand.
 
 ## Installing the agent on Windows
 
@@ -365,7 +372,7 @@ kenny-agent.exe run                # foreground (default when no subcommand) —
 0.24 the agent also keeps an ML-DSA-65 key next to its Ed25519 key (generated on first start, also on
 upgraded installs) and pins the server's ML-DSA-65 key on its first hybrid handshake, so the handshake
 signatures are hybrid Ed25519 + ML-DSA-65 (ADR-0076). `--server-pq-pubkey` pins that key explicitly;
-`--require-hybrid-auth` (`KENNY_REQUIRE_HYBRID_AUTH=1`) refuses an Ed25519-only server. `install` writes
+`--require-hybrid-auth` (`VESTA_REQUIRE_HYBRID_AUTH=1`) refuses an Ed25519-only server. `install` writes
 `kenny-agent.config.json` next to the exe and registers an auto-start service with
 restart-on-failure recovery. Updates are pushed from the server (no manual reinstall).
 
@@ -456,8 +463,8 @@ flowchart LR
   attached to the Release. The x86_64 build is e2e-gated before publish.
 - Every agent binary is attached a second time under the legacy `kenny-agent-` prefix, with its
   own `.sha256`, so servers that predate the rename keep fetching agents (ADR-0077).
-- Pull the release binaries to the host and point `KENNY_AGENT_BINARY` (Windows) and
-  `KENNY_AGENT_BINARY_LINUX` / `KENNY_AGENT_BINARY_LINUX_AARCH64` (Linux) at them to enable GUI
+- Pull the release binaries to the host and point `VESTA_AGENT_BINARY` (Windows) and
+  `VESTA_AGENT_BINARY_LINUX` / `VESTA_AGENT_BINARY_LINUX_AARCH64` (Linux) at them to enable GUI
   downloads/updates against that version — only needed for a private repo, since the server
   auto-fetches all of them from a public one on its own.
 
@@ -482,7 +489,7 @@ To run one PC on dev while the rest of the fleet stays stable: set that agent's 
 to `dev` in the dashboard (or `POST /api/agents/{id}`), then approve a dev-channel update campaign
 the same way as a stable one. Only agents whose desired channel matches the campaign's channel are
 eligible — a dev campaign never touches an agent an operator hasn't opted in. A locally built agent
-can also self-identify as dev from the start via `KENNY_AGENT_CHANNEL=dev cargo build --release`
+can also self-identify as dev from the start via `VESTA_AGENT_CHANNEL=dev cargo build --release`
 (stamped into `register.meta.channel` and the `os_support` telemetry section).
 
 ### Code signing (Authenticode)
@@ -511,8 +518,8 @@ is wired but off by default:
 - **Backups**: vesta has a built-in backup manager ([ADR-0039](adr/0039-server-database-backup-and-restore.md),
   dashboard **Admin → Backup** section, superuser only) — do **not** point an external
   sync/backup tool at `kenny.sqlite` directly; syncing the *live* WAL file causes lock
-  contention. Instead, on a schedule (`KENNY_BACKUP_INTERVAL_SECS`, default 6 h) or on
-  demand, it writes a consistent `VACUUM INTO` snapshot to `<KENNY_DB_PATH dir>/backups/` —
+  contention. Instead, on a schedule (`VESTA_BACKUP_INTERVAL_SECS`, default 6 h) or on
+  demand, it writes a consistent `VACUUM INTO` snapshot to `<VESTA_DB_PATH dir>/backups/` —
   this directory holds only finished, static files and is what you should point
   Syncthing/rsync/whatever at. Optionally fan snapshots out to a remote **HTTP/SCP-SFTP/FTP(S)**
   target too, configured from the same section. Restore stages a chosen backup and restarts
@@ -534,13 +541,14 @@ move it:
 
 1. In `compose.yaml` (or wherever the image is set), change `image:` to
    `ghcr.io/t11z/vesta-server:<tag>`.
-2. Remove `KENNY_SERVER_IMAGE_REF` and `KENNY_GITHUB_REPO` from the environment if they name the
-   old location (`ghcr.io/nullthrone/kenny-server`, `nullthrone/kenny`); the defaults point at
+2. Remove `KENNY_SERVER_IMAGE_REF`/`VESTA_SERVER_IMAGE_REF` and `KENNY_GITHUB_REPO`/`VESTA_GITHUB_REPO`
+   from the environment if they name the old location (`ghcr.io/nullthrone/kenny-server`, `nullthrone/kenny`); the defaults point at
    the new one.
 3. `docker compose pull && docker compose up -d`.
 
-Nothing else changes: the `kenny-data` volume, `KENNY_*` variables, enrolled agents and their
-keys carry over as they are. Agents need no step of their own.
+Nothing else has to change: the data volume, enrolled agents and their keys carry over as they are,
+and `KENNY_*` variables are still read (see [Environment variables](#environment-variables)).
+Agents need no step of their own.
 
 ### Scheduled updates (ADR-0040)
 
@@ -565,11 +573,11 @@ read-only) on a schedule, and surfaces both from the dashboard's **Admin → Upd
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `KENNY_UPDATE_CHECK_INTERVAL_SECS` | `86400` (24 h) | Scheduled update-check loop interval; `0` disables. Environment-only, read at startup. |
-| `KENNY_UPDATE_CHECK_INITIAL_DELAY` | `30` | Delay before the first check after startup. Environment-only. |
-| `KENNY_SERVER_IMAGE_REF` | `ghcr.io/t11z/vesta-server` | GHCR image polled for a newer server tag. Environment-only. |
-| `KENNY_AGENT_ROLLOUT_ON_CONNECT` | `0` | Auto-apply an active, approved campaign to agents as they connect. Off by default — a campaign must still be approved first either way. Also switched in Admin → Updates (**auto-apply on connect** in the agent rollout card). |
-| `KENNY_UPDATE_CAMPAIGN_MAX_AGE_SECS` | `1209600` (14 d) | A campaign auto-expires after this long even if not every agent was reached. Also editable in Admin → Updates. |
+| `VESTA_UPDATE_CHECK_INTERVAL_SECS` | `86400` (24 h) | Scheduled update-check loop interval; `0` disables. Environment-only, read at startup. |
+| `VESTA_UPDATE_CHECK_INITIAL_DELAY` | `30` | Delay before the first check after startup. Environment-only. |
+| `VESTA_SERVER_IMAGE_REF` | `ghcr.io/t11z/vesta-server` | GHCR image polled for a newer server tag. Environment-only. |
+| `VESTA_AGENT_ROLLOUT_ON_CONNECT` | `0` | Auto-apply an active, approved campaign to agents as they connect. Off by default — a campaign must still be approved first either way. Also switched in Admin → Updates (**auto-apply on connect** in the agent rollout card). |
+| `VESTA_UPDATE_CAMPAIGN_MAX_AGE_SECS` | `1209600` (14 d) | A campaign auto-expires after this long even if not every agent was reached. Also editable in Admin → Updates. |
 
 ## Dependencies & security automation
 

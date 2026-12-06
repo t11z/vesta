@@ -186,8 +186,8 @@ jobs:
       - name: Run real-agent integration test
         working-directory: kenny-server
         env:
-          KENNY_E2E: "1"
-          KENNY_AGENT_BIN: ${{ github.workspace }}/kenny-agent/target/debug/kenny-agent
+          VESTA_E2E: "1"
+          VESTA_AGENT_BIN: ${{ github.workspace }}/kenny-agent/target/debug/kenny-agent
         run: python -m pytest tests/test_integration_e2e.py tests/test_integration_hybrid_auth.py -q
 
   e2e-windows:
@@ -216,6 +216,6 @@ jobs:
       - name: Run real-agent integration test
         working-directory: kenny-server
         env:
-          KENNY_E2E: "1"
-          KENNY_AGENT_BIN: ${{ github.workspace }}\kenny-agent\target\debug\kenny-agent.exe
+          VESTA_E2E: "1"
+          VESTA_AGENT_BIN: ${{ github.workspace }}\kenny-agent\target\debug\kenny-agent.exe
         run: python -m pytest tests/test_integration_e2e.py tests/test_integration_hybrid_auth.py -q

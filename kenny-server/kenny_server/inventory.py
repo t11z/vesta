@@ -17,14 +17,14 @@ logger = logging.getLogger("kenny.inventory")
 
 
 def seeded_in_env(agent_id: str) -> bool:
-    """Whether ``agent_id`` is pinned in ``KENNY_AGENT_TOKENS``.
+    """Whether ``agent_id`` is pinned in ``VESTA_AGENT_TOKENS``.
 
     Such a host would be re-seeded on the next store connect, so removing it from
     inventory without first editing the env var is futile — the caller should
     refuse and say so.
     """
 
-    raw = os.environ.get("KENNY_AGENT_TOKENS", "")
+    raw = os.environ.get("VESTA_AGENT_TOKENS", "")
     for pair in raw.split(","):
         pair = pair.strip()
         if "=" in pair and pair.split("=", 1)[0].strip() == agent_id:

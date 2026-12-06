@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { render } from '@testing-library/react'
 import Markdown from './Markdown'
-import { HOSTILE, KENNY_REPLY } from '../../test/markdownSamples'
+import { HOSTILE, VESTA_REPLY } from '../../test/markdownSamples'
 
 describe('Markdown', () => {
   it('renders kenny\'s marks as structure, not as punctuation', () => {
-    const { container } = render(<Markdown text={KENNY_REPLY} />)
+    const { container } = render(<Markdown text={VESTA_REPLY} />)
 
     expect(container.querySelectorAll('ul li')).toHaveLength(2)
     expect(container.querySelectorAll('ol li')).toHaveLength(2)

@@ -27,7 +27,7 @@ async def test_seeds_dev_tokens(tmp_path) -> None:
 
 @pytest.mark.asyncio
 async def test_seeds_env_tokens(tmp_path, monkeypatch) -> None:
-    monkeypatch.setenv("KENNY_AGENT_TOKENS", "lab=lab-secret")
+    monkeypatch.setenv("VESTA_AGENT_TOKENS", "lab=lab-secret")
     store = await _store(tmp_path)
     try:
         assert await store.verify("lab", "lab-secret") is True
@@ -69,9 +69,9 @@ async def test_rotation_grace_window_keeps_old_token(tmp_path) -> None:
 
 @pytest.mark.asyncio
 async def test_grace_window_can_be_disabled(tmp_path, monkeypatch) -> None:
-    """KENNY_TOKEN_GRACE_SECS=0 restores instant invalidation of the old token."""
+    """VESTA_TOKEN_GRACE_SECS=0 restores instant invalidation of the old token."""
 
-    monkeypatch.setenv("KENNY_TOKEN_GRACE_SECS", "0")
+    monkeypatch.setenv("VESTA_TOKEN_GRACE_SECS", "0")
     store = await _store(tmp_path)
     try:
         first = await store.create_or_rotate("agent-z")
@@ -115,7 +115,7 @@ async def test_seed_does_not_clobber_rotated_token(tmp_path, monkeypatch) -> Non
     """A rotated dev token survives a reconnect (seeding uses INSERT OR IGNORE)."""
 
     # Disable the grace window so the original seed token is retired immediately.
-    monkeypatch.setenv("KENNY_TOKEN_GRACE_SECS", "0")
+    monkeypatch.setenv("VESTA_TOKEN_GRACE_SECS", "0")
     path = str(tmp_path / "persist.sqlite")
     store = AgentTokenStore(path)
     await store.connect()

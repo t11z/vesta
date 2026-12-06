@@ -239,8 +239,8 @@ class DiscordService:
         self.operator_channel_id = operator_channel_id
         self.private_threads = private_threads
         self.base_url = base_url
-        # ``KENNY_DISCORD_MODEL`` overrides the assistant's shared model
-        # (``KENNY_CHAT_MODEL``) for Discord-driven turns only — the assistant
+        # ``VESTA_DISCORD_MODEL`` overrides the assistant's shared model
+        # (``VESTA_CHAT_MODEL``) for Discord-driven turns only — the assistant
         # itself is shared with the dashboard surface, so this stays a
         # per-call parameter threaded through ``run_turn``/``resume`` rather
         # than mutating ``assistant.model``.

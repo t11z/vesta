@@ -85,7 +85,7 @@ export default function DiscordSection({ rows }: DiscordSectionProps) {
         <GenericSettingsSection rows={rows} />
         <EmptyState
           title="No bot token"
-          message="Set KENNY_DISCORD_BOT_TOKEN in the server environment to connect the bot; the settings above apply once it is."
+          message="Set VESTA_DISCORD_BOT_TOKEN in the server environment to connect the bot; the settings above apply once it is."
         />
       </div>
     )

@@ -11,7 +11,7 @@ export interface ShellPolicySectionProps {
   rows: AdminRow[]
 }
 
-const MODE_KEY = 'KENNY_SHELL_POLICY_MODE'
+const MODE_KEY = 'VESTA_SHELL_POLICY_MODE'
 
 /** Patterns longer than this are folded behind a toggle so the list stays scannable. */
 const LONG_PATTERN = 120

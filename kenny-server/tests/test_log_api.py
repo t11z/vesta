@@ -57,7 +57,7 @@ def test_log_kind_mapping_and_shape(tmp_path) -> None:
         assert alerts[0]["tag"] == "ALERT"
         assert alerts[0]["message"] == "disk critical"
 
-        # The server logs during boot too (a missing KENNY_GITHUB_TOKEN, for
+        # The server logs during boot too (a missing VESTA_GITHUB_TOKEN, for
         # one), and those records land here by design (ADR-0017). Assert on the
         # seeded rows rather than on the absence of the server's own.
         events = c.get("/api/log?kind=events", headers=h).json()["rows"]

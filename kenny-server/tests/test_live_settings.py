@@ -34,14 +34,14 @@ class _FakeAnthropic:
 
 
 _ENV = (
-    "KENNY_DISCORD_BOT_TOKEN",
-    "KENNY_DISCORD_ENABLED",
-    "KENNY_DISCORD_GUILD_IDS",
-    "KENNY_DISCORD_MODEL",
-    "KENNY_CHAT_MODEL",
-    "KENNY_TRIAGE_ENABLED",
-    "KENNY_TRIAGE_RESOLVE",
-    "KENNY_TRIAGE_MAX_ITERATIONS",
+    "VESTA_DISCORD_BOT_TOKEN",
+    "VESTA_DISCORD_ENABLED",
+    "VESTA_DISCORD_GUILD_IDS",
+    "VESTA_DISCORD_MODEL",
+    "VESTA_CHAT_MODEL",
+    "VESTA_TRIAGE_ENABLED",
+    "VESTA_TRIAGE_RESOLVE",
+    "VESTA_TRIAGE_MAX_ITERATIONS",
 )
 
 
@@ -51,7 +51,7 @@ def _env(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv(key, raising=False)
     # A bot token builds the Discord service (never started without ENABLED);
     # a key wires triage. Neither is used for real here.
-    monkeypatch.setenv("KENNY_DISCORD_BOT_TOKEN", "bot-token")
+    monkeypatch.setenv("VESTA_DISCORD_BOT_TOKEN", "bot-token")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-not-a-real-key")
 
 
@@ -61,68 +61,68 @@ def _bearer(app: Any) -> dict[str, str]:
 
 # key -> (value written, how to read what the running consumer uses)
 BOUND: dict[str, tuple[Any, Callable[[Any], Any]]] = {
-    "KENNY_TICKET_APPROVAL_TTL_SECS": (
+    "VESTA_TICKET_APPROVAL_TTL_SECS": (
         1234,
         lambda s: (s.tickets.approval_ttl_secs, s.ticket_assistant.approval_ttl_secs),
     ),
-    "KENNY_TICKET_AUTOCLOSE_SECS": (1111, lambda s: s.tickets.autoclose_secs),
-    "KENNY_TICKET_STALL_NUDGE_SECS": (2222, lambda s: s.tickets.stall_nudge_secs),
-    "KENNY_TICKET_STALL_GIVEUP_SECS": (3333, lambda s: s.tickets.stall_giveup_secs),
-    "KENNY_TICKET_ABANDON_SECS": (4444, lambda s: s.tickets.abandon_secs),
-    "KENNY_TICKET_RETENTION_DAYS": (9, lambda s: s.ticket_store.run_retention_days),
-    "KENNY_CHAT_MODEL": ("claude-test-chat", lambda s: s.ticket_assistant.model),
-    "KENNY_DISCORD_MAX_TURNS_PER_TICKET": (
+    "VESTA_TICKET_AUTOCLOSE_SECS": (1111, lambda s: s.tickets.autoclose_secs),
+    "VESTA_TICKET_STALL_NUDGE_SECS": (2222, lambda s: s.tickets.stall_nudge_secs),
+    "VESTA_TICKET_STALL_GIVEUP_SECS": (3333, lambda s: s.tickets.stall_giveup_secs),
+    "VESTA_TICKET_ABANDON_SECS": (4444, lambda s: s.tickets.abandon_secs),
+    "VESTA_TICKET_RETENTION_DAYS": (9, lambda s: s.ticket_store.run_retention_days),
+    "VESTA_CHAT_MODEL": ("claude-test-chat", lambda s: s.ticket_assistant.model),
+    "VESTA_DISCORD_MAX_TURNS_PER_TICKET": (
         7,
         lambda s: s.ticket_assistant.max_turns_per_ticket,
     ),
-    "KENNY_TRIAGE_ENABLED": (False, lambda s: s.tickets._triage is not None),
-    "KENNY_TRIAGE_RESOLVE": (True, lambda s: s.triage.resolve_enabled),
-    "KENNY_TRIAGE_MAX_ITERATIONS": (3, lambda s: s.triage.max_iterations),
-    "KENNY_DISCORD_GUILD_IDS": (
+    "VESTA_TRIAGE_ENABLED": (False, lambda s: s.tickets._triage is not None),
+    "VESTA_TRIAGE_RESOLVE": (True, lambda s: s.triage.resolve_enabled),
+    "VESTA_TRIAGE_MAX_ITERATIONS": (3, lambda s: s.triage.max_iterations),
+    "VESTA_DISCORD_GUILD_IDS": (
         "g1, g2",
         lambda s: (
             s.discord_service.guild_ids,
             s.discord_service.gateway.guild_allowlist,
         ),
     ),
-    "KENNY_DISCORD_SUPPORT_CHANNEL_ID": ("c-support", lambda s: s.discord_service.support_channel_id),
-    "KENNY_DISCORD_OPERATOR_CHANNEL_ID": ("c-ops", lambda s: s.discord_service.operator_channel_id),
-    "KENNY_DISCORD_PRIVATE_THREADS": (False, lambda s: s.discord_service.private_threads),
-    "KENNY_DISCORD_RATE_LIMIT_PER_USER_HOUR": (5, lambda s: s.discord_service.rate_limit_per_hour),
-    "KENNY_DISCORD_MODEL": ("claude-test-discord", lambda s: s.discord_service.model),
+    "VESTA_DISCORD_SUPPORT_CHANNEL_ID": ("c-support", lambda s: s.discord_service.support_channel_id),
+    "VESTA_DISCORD_OPERATOR_CHANNEL_ID": ("c-ops", lambda s: s.discord_service.operator_channel_id),
+    "VESTA_DISCORD_PRIVATE_THREADS": (False, lambda s: s.discord_service.private_threads),
+    "VESTA_DISCORD_RATE_LIMIT_PER_USER_HOUR": (5, lambda s: s.discord_service.rate_limit_per_hour),
+    "VESTA_DISCORD_MODEL": ("claude-test-discord", lambda s: s.discord_service.model),
 }
 
 EXPECTED: dict[str, Any] = {
-    "KENNY_TICKET_APPROVAL_TTL_SECS": (1234, 1234),
-    "KENNY_TRIAGE_ENABLED": False,
-    "KENNY_DISCORD_GUILD_IDS": (frozenset({"g1", "g2"}), frozenset({"g1", "g2"})),
+    "VESTA_TICKET_APPROVAL_TTL_SECS": (1234, 1234),
+    "VESTA_TRIAGE_ENABLED": False,
+    "VESTA_DISCORD_GUILD_IDS": (frozenset({"g1", "g2"}), frozenset({"g1", "g2"})),
 }
 
 # Live settings in the same groups whose consumer asks ``Settings`` on every use
 # (through ``ai.AiAccess``) instead of holding the value: nothing to bind.
 READ_PER_USE = {
-    "KENNY_AI_ENABLED",
+    "VESTA_AI_ENABLED",
     "ANTHROPIC_API_KEY",
-    "KENNY_AI_ASK_ENABLED",
-    "KENNY_AI_RECOMMEND_ENABLED",
-    "KENNY_AI_FORECAST_ENABLED",
-    "KENNY_AI_CLASSIFY_ENABLED",
-    "KENNY_AI_TICKET_ASSISTANT_ENABLED",
-    "KENNY_AI_DIGEST_ENABLED",
+    "VESTA_AI_ASK_ENABLED",
+    "VESTA_AI_RECOMMEND_ENABLED",
+    "VESTA_AI_FORECAST_ENABLED",
+    "VESTA_AI_CLASSIFY_ENABLED",
+    "VESTA_AI_TICKET_ASSISTANT_ENABLED",
+    "VESTA_AI_DIGEST_ENABLED",
     "ANTHROPIC_BASE_URL",
     "ANTHROPIC_CUSTOM_HEADERS",
-    "KENNY_FAST_MODEL",
+    "VESTA_FAST_MODEL",
     # Read by ``stewards.runner.StewardRunner`` before every run.
-    "KENNY_STEWARDS_ENABLED",
-    "KENNY_STEWARDS_MAX_CONCURRENT",
-    "KENNY_STEWARDS_DAILY_TOKENS",
+    "VESTA_STEWARDS_ENABLED",
+    "VESTA_STEWARDS_MAX_CONCURRENT",
+    "VESTA_STEWARDS_DAILY_TOKENS",
     # Read by ``StewardRunner.preview_refusal`` before every preview.
-    "KENNY_STEWARDS_PREVIEWS_PER_DAY",
+    "VESTA_STEWARDS_PREVIEWS_PER_DAY",
     # Read by ``stewards.commands.act_refusal`` before every command run.
-    "KENNY_STEWARDS_COMMANDS_PER_DAY",
+    "VESTA_STEWARDS_COMMANDS_PER_DAY",
     # Read by ``stewards.scheduler.StewardScheduler.run`` through its interval getter
     # after every pass.
-    "KENNY_STEWARDS_SCHEDULE_INTERVAL_SECS",
+    "VESTA_STEWARDS_SCHEDULE_INTERVAL_SECS",
 }
 
 
@@ -154,7 +154,7 @@ def _signed_in(c: TestClient) -> dict[str, str]:
     """Sign a superuser in on ``c`` at a browser; the headers that then ride the cookie.
 
     The sweeps below write every bound key, and switching unattended action on
-    (``KENNY_TRIAGE_RESOLVE``) is consent a token cannot give (ADR-0072).
+    (``VESTA_TRIAGE_RESOLVE``) is consent a token cannot give (ADR-0072).
     """
 
     c.post("/setup", data={"username": "admin", "password": "pw-123456"}, follow_redirects=False)
@@ -196,9 +196,9 @@ def test_resetting_a_bound_setting_restores_the_default(tmp_path) -> None:
     app = _build(str(tmp_path / "reset.sqlite"))
     with TestClient(app) as c:
         h = _bearer(app)
-        c.put("/api/settings/KENNY_TRIAGE_ENABLED", headers=h, json={"value": False})
+        c.put("/api/settings/VESTA_TRIAGE_ENABLED", headers=h, json={"value": False})
         assert app.state.tickets._triage is None
-        c.delete("/api/settings/KENNY_TRIAGE_ENABLED", headers=h)
+        c.delete("/api/settings/VESTA_TRIAGE_ENABLED", headers=h)
         assert app.state.tickets._triage is not None
 
 
@@ -206,18 +206,18 @@ def test_a_restart_setting_reports_a_pending_change_until_it_is_undone(tmp_path)
     app = _build(str(tmp_path / "restart.sqlite"))
     with TestClient(app) as c:
         h = _bearer(app)
-        assert CATALOG["KENNY_DISCORD_ENABLED"].lifecycle == "restart"
-        r = c.put("/api/settings/KENNY_DISCORD_ENABLED", headers=h, json={"value": True})
+        assert CATALOG["VESTA_DISCORD_ENABLED"].lifecycle == "restart"
+        r = c.put("/api/settings/VESTA_DISCORD_ENABLED", headers=h, json={"value": True})
         assert r.json()["pending_restart"] is True
         flat = {
             s["key"]: s
             for g in c.get("/api/settings", headers=h).json()["groups"]
             for s in g["settings"]
         }
-        assert flat["KENNY_DISCORD_ENABLED"]["pending_restart"] is True
+        assert flat["VESTA_DISCORD_ENABLED"]["pending_restart"] is True
         # a live setting never waits for a restart
-        assert flat["KENNY_TRIAGE_ENABLED"]["pending_restart"] is False
-        r = c.delete("/api/settings/KENNY_DISCORD_ENABLED", headers=h)
+        assert flat["VESTA_TRIAGE_ENABLED"]["pending_restart"] is False
+        r = c.delete("/api/settings/VESTA_DISCORD_ENABLED", headers=h)
         assert r.json()["pending_restart"] is False
 
 
@@ -225,11 +225,11 @@ def test_a_stored_restart_setting_is_in_force_and_not_pending_after_the_restart(
     db_path = str(tmp_path / "restarted.sqlite")
     first = _build(db_path)
     with TestClient(first) as c:
-        c.put("/api/settings/KENNY_DISCORD_ENABLED", headers=_bearer(first), json={"value": True})
+        c.put("/api/settings/VESTA_DISCORD_ENABLED", headers=_bearer(first), json={"value": True})
     second = _build(db_path)
     with TestClient(second) as c:
         assert c.get("/api/settings", headers=_bearer(second)).status_code == 200
-        assert second.state.settings.pending_restart("KENNY_DISCORD_ENABLED") is False
+        assert second.state.settings.pending_restart("VESTA_DISCORD_ENABLED") is False
 
 
 # -- backup ----------------------------------------------------------------------
@@ -283,13 +283,13 @@ async def test_the_backup_loop_pauses_at_zero_and_resumes_without_a_restart(
     import kenny_server.main as main_mod
 
     monkeypatch.setattr(main_mod, "_BACKUP_PAUSED_POLL_SECS", 0.01)
-    settings = _Settings({"KENNY_BACKUP_INTERVAL_SECS": 0})
+    settings = _Settings({"VESTA_BACKUP_INTERVAL_SECS": 0})
     backups = _CountingBackups()
     task = asyncio.create_task(_backup_loop(backups, settings, 0))  # type: ignore[arg-type]
     try:
         await asyncio.sleep(0.05)
         assert backups.created == 0
-        settings.values["KENNY_BACKUP_INTERVAL_SECS"] = 3600
+        settings.values["VESTA_BACKUP_INTERVAL_SECS"] = 3600
         for _ in range(100):
             if backups.created:
                 break

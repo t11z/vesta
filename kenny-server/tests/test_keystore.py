@@ -40,7 +40,7 @@ def _new_pub() -> str:
 
 async def _store(tmp_path, monkeypatch) -> KeyStore:
     # Pin the server seed so server identity is deterministic in tests.
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", VECTORS["server_seed_b64"])
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", VECTORS["server_seed_b64"])
     store = KeyStore(str(tmp_path / "keys.sqlite"))
     await store.connect()
     return store
@@ -144,7 +144,7 @@ async def test_rotation_grace_window_keeps_previous_key(tmp_path, monkeypatch) -
 
 @pytest.mark.asyncio
 async def test_rotation_grace_can_be_disabled(tmp_path, monkeypatch) -> None:
-    monkeypatch.setenv("KENNY_KEY_GRACE_SECS", "0")
+    monkeypatch.setenv("VESTA_KEY_GRACE_SECS", "0")
     store = await _store(tmp_path, monkeypatch)
     try:
         old_sk = Ed25519PrivateKey.generate()
@@ -174,8 +174,8 @@ async def test_server_identity_from_env_matches_vectors(tmp_path, monkeypatch) -
 
 @pytest.mark.asyncio
 async def test_server_identity_generated_and_persisted(tmp_path, monkeypatch) -> None:
-    monkeypatch.delenv("KENNY_SERVER_PRIVATE_KEY", raising=False)
-    monkeypatch.delenv("KENNY_SERVER_PRIVATE_KEY_FILE", raising=False)
+    monkeypatch.delenv("VESTA_SERVER_PRIVATE_KEY", raising=False)
+    monkeypatch.delenv("VESTA_SERVER_PRIVATE_KEY_FILE", raising=False)
     path = str(tmp_path / "gen.sqlite")
     store = KeyStore(path)
     await store.connect()

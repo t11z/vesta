@@ -66,11 +66,11 @@ def _int_env(name: str, default: int) -> int:
 
 
 def _access_ttl() -> int:
-    return _int_env("KENNY_OAUTH_ACCESS_TTL_SECS", _DEFAULT_ACCESS_TTL_SECS)
+    return _int_env("VESTA_OAUTH_ACCESS_TTL_SECS", _DEFAULT_ACCESS_TTL_SECS)
 
 
 def _refresh_ttl() -> int:
-    return _int_env("KENNY_OAUTH_REFRESH_TTL_SECS", _DEFAULT_REFRESH_TTL_SECS)
+    return _int_env("VESTA_OAUTH_REFRESH_TTL_SECS", _DEFAULT_REFRESH_TTL_SECS)
 
 
 def pkce_s256_challenge(verifier: str) -> str:

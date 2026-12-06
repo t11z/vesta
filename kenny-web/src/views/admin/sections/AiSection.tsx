@@ -8,7 +8,7 @@ import shared from '../shared.module.css'
 import styles from './AiSection.module.css'
 
 /** The master switch's setting (`kenny_server.ai.MASTER_SETTING`). */
-export const MASTER_KEY = 'KENNY_AI_ENABLED'
+export const MASTER_KEY = 'VESTA_AI_ENABLED'
 
 /**
  * One click switches every AI feature off or back on. Each feature's own switch

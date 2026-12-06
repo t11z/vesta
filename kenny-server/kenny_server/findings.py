@@ -6,7 +6,7 @@ Pure and I/O-free, like ``health_rules`` and ``fleet_stats``: the caller reads
 including ``crit -> warn`` -- which is the age a reader wants next to a
 finding ("warn since 3 days"), not the start of the whole degraded episode.
 
-Ages exist only while the alert loop runs (``KENNY_ALERT_INTERVAL_SECS`` > 0):
+Ages exist only while the alert loop runs (``VESTA_ALERT_INTERVAL_SECS`` > 0):
 nothing else writes ``alert_state``.
 """
 

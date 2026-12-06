@@ -8,7 +8,7 @@
 //! sever the tunnel or OS updates.
 //!
 //! The hosts-splicing/validation/hashing **core** is `#[cfg(windows)]`-free and unit-tested
-//! on Linux CI (driven through `KENNY_HOSTS_FILE`); the real hosts path, registry writes,
+//! on Linux CI (driven through `VESTA_HOSTS_FILE`); the real hosts path, registry writes,
 //! and DNS flush are Windows-gated. Off Windows `apply`/`clear` return `unsupported` and
 //! `status` reports `{active:false, supported:false, ...}` (read-only must work on dev builds).
 
@@ -19,8 +19,8 @@ use serde_json::{json, Value};
 use crate::protocol::ErrorCode;
 
 /// Environment override for the hosts-file path (test hook, mirrors
-/// `KENNY_CONTROL_FILE`). When unset, [`hosts_path`] uses the OS default.
-pub const HOSTS_FILE_ENV: &str = "KENNY_HOSTS_FILE";
+/// `VESTA_CONTROL_FILE`). When unset, [`hosts_path`] uses the OS default.
+pub const HOSTS_FILE_ENV: &str = "VESTA_HOSTS_FILE";
 
 // The hosts-splicing/hashing core below is consumed by the Windows impl and by the
 // portable unit tests (run on every platform). In a non-test Linux `cargo build` those
@@ -116,7 +116,7 @@ fn unsupported(tool: &str) -> (ErrorCode, String) {
     )
 }
 
-/// Resolve the hosts-file path: `KENNY_HOSTS_FILE` override → the Windows default.
+/// Resolve the hosts-file path: `VESTA_HOSTS_FILE` override → the Windows default.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn hosts_path() -> PathBuf {
     if let Some(p) = std::env::var_os(HOSTS_FILE_ENV) {
@@ -354,7 +354,7 @@ fn is_reserved(domain: &str) -> bool {
 
 /// Portable hosts-file mutation: splice `domains` into the file at `path` (atomic replace),
 /// returning the number of entries written. Windows `apply` calls this then sets registry
-/// policy; unit tests drive it directly via `KENNY_HOSTS_FILE`.
+/// policy; unit tests drive it directly via `VESTA_HOSTS_FILE`.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn apply_hosts_only(
     path: &std::path::Path,
@@ -751,8 +751,8 @@ mod tests {
         }
     }
 
-    /// Process-wide lock for tests touching the `KENNY_HOSTS_FILE` env var, mirroring the
-    /// `KENNY_CONTROL_FILE` discipline in `control.rs`.
+    /// Process-wide lock for tests touching the `VESTA_HOSTS_FILE` env var, mirroring the
+    /// `VESTA_CONTROL_FILE` discipline in `control.rs`.
     fn with_hosts_file<T>(name: &str, f: impl FnOnce(&std::path::Path) -> T) -> T {
         let _guard = crate::control::TEST_ENV_LOCK.lock().unwrap();
         let path = std::env::temp_dir().join(name);

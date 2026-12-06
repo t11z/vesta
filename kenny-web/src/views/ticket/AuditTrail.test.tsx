@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { render } from '@testing-library/react'
 import AuditTrail from './AuditTrail'
 import type { TicketEvent } from './types'
-import { KENNY_REPLY } from '../../test/markdownSamples'
+import { VESTA_REPLY } from '../../test/markdownSamples'
 
 function event(over: Partial<TicketEvent>): TicketEvent {
   return {
@@ -49,7 +49,7 @@ describe('AuditTrail', () => {
     // must render vesta's prose are named in src/test/markdownSamples.ts and
     // this is deliberately not one of them.
     const { container } = render(
-      <AuditTrail events={[event({ fields: { text: KENNY_REPLY } })]} />,
+      <AuditTrail events={[event({ fields: { text: VESTA_REPLY } })]} />,
     )
 
     expect(container.querySelector('li')).toBeNull()

@@ -30,7 +30,7 @@ interrupts, independently of whether it opens a ticket:
 
 * ``push`` -- sent to the human channels now: a crit finding (with any warn
   lines of the same pass as context), an inventory change on the operator's
-  allowlist (``KENNY_ALERT_CHANGE_PUSH``), and the recovery of a pushed episode;
+  allowlist (``VESTA_ALERT_CHANGE_PUSH``), and the recovery of a pushed episode;
 * ``daily`` -- held for one daily summary (``maybe_send_daily``): warn-only
   findings, a missing host, a disk or hardware forecast;
 * ``record`` -- history and ticket queue only: every other change, the recovery
@@ -45,7 +45,7 @@ is older than ``offline_after_s`` (default three missed 900 s push intervals)
 and the in-memory registry has no live connection. Health evaluation is
 skipped for offline agents so stale snapshots cannot flap. Being offline
 notifies no one -- a switched-off PC is not an incident. A host silent for
-``KENNY_ALERT_MISSING_AFTER_DAYS`` is: its agent is broken or gone.
+``VESTA_ALERT_MISSING_AFTER_DAYS`` is: its agent is broken or gone.
 
 Every emitted notification is also persisted to the events table
 (``kind='alert'``) as the audit trail and the weekly digest's input.
@@ -133,7 +133,7 @@ class _Prunable(Protocol):
 
 
 def parse_change_allowlist(raw: str) -> frozenset[tuple[str, str]]:
-    """Parse ``KENNY_ALERT_CHANGE_PUSH`` into ``(section, kind)`` pairs.
+    """Parse ``VESTA_ALERT_CHANGE_PUSH`` into ``(section, kind)`` pairs.
 
     An entry is ``section`` (every kind) or ``section:kind``. Entries naming a
     section ``diffs.SPECS`` does not diff, or a kind outside
@@ -244,7 +244,7 @@ class AlertEngine:
         # store with no operator-facing retention setting yet (ADR-0051) --
         # those keep pruning on their own hardcoded default. A key present
         # here must also carry a live-reread ``@property`` below or a spec
-        # lookup in ``_maybe_prune``; see ``KENNY_TELEMETRY_RETENTION_DAYS``.
+        # lookup in ``_maybe_prune``; see ``VESTA_TELEMETRY_RETENTION_DAYS``.
         self._prunables = prunables or []
         self._last_prune: datetime | None = None
         # Last resolved value per settings key, so a *decrease* (operator
@@ -300,23 +300,23 @@ class AlertEngine:
 
     @property
     def _cooldown(self) -> timedelta:
-        return timedelta(seconds=self._cfg("KENNY_ALERT_COOLDOWN_SECS", self._cooldown_s))
+        return timedelta(seconds=self._cfg("VESTA_ALERT_COOLDOWN_SECS", self._cooldown_s))
 
     @property
     def _offline_after(self) -> timedelta:
         return timedelta(
-            seconds=self._cfg("KENNY_ALERT_OFFLINE_AFTER_SECS", self._offline_after_s)
+            seconds=self._cfg("VESTA_ALERT_OFFLINE_AFTER_SECS", self._offline_after_s)
         )
 
     @property
     def _missing_after(self) -> timedelta:
         return timedelta(
-            days=self._cfg("KENNY_ALERT_MISSING_AFTER_DAYS", self._missing_after_days)
+            days=self._cfg("VESTA_ALERT_MISSING_AFTER_DAYS", self._missing_after_days)
         )
 
     @property
     def _change_push(self) -> frozenset[tuple[str, str]]:
-        return parse_change_allowlist(self._cfg("KENNY_ALERT_CHANGE_PUSH", self._change_push_fb))
+        return parse_change_allowlist(self._cfg("VESTA_ALERT_CHANGE_PUSH", self._change_push_fb))
 
     # -- one evaluation pass -------------------------------------------------
 
@@ -1163,7 +1163,7 @@ class AlertEngine:
             # Re-read the cadence each pass so a dashboard change retimes the
             # running loop. A runtime 0/negative keeps the loop alive at the
             # startup interval (disabling entirely stays a restart decision).
-            interval = self._cfg("KENNY_ALERT_INTERVAL_SECS", interval_s)
+            interval = self._cfg("VESTA_ALERT_INTERVAL_SECS", interval_s)
             await asyncio.sleep(interval if interval and interval > 0 else interval_s)
 
     # -- weekly digest (ADR-0027) -------------------------------------------------
@@ -1177,13 +1177,13 @@ class AlertEngine:
         next scheduled slot instead of on install.
         """
 
-        digest_enabled = self._cfg("KENNY_DIGEST_ENABLED", self._digest_enabled_fb)
+        digest_enabled = self._cfg("VESTA_DIGEST_ENABLED", self._digest_enabled_fb)
         if not digest_enabled or not self._notifiers:
             return False
         digest_day = _DAY_INDEX.get(
-            str(self._cfg("KENNY_DIGEST_DAY", self._digest_day_fb)).strip().lower()[:3], 0
+            str(self._cfg("VESTA_DIGEST_DAY", self._digest_day_fb)).strip().lower()[:3], 0
         )
-        digest_hour = max(0, min(23, int(self._cfg("KENNY_DIGEST_HOUR", self._digest_hour_fb))))
+        digest_hour = max(0, min(23, int(self._cfg("VESTA_DIGEST_HOUR", self._digest_hour_fb))))
         now = now or datetime.now(timezone.utc)
         row = await self._alert_state.get("", "digest")
         if row is None:
@@ -1250,7 +1250,7 @@ class AlertEngine:
         if not self._notifiers:
             return False
         now = now or datetime.now(timezone.utc)
-        hour = max(0, min(23, int(self._cfg("KENNY_ALERT_DAILY_HOUR", self._daily_hour_fb))))
+        hour = max(0, min(23, int(self._cfg("VESTA_ALERT_DAILY_HOUR", self._daily_hour_fb))))
         row = await self._alert_state.get("", "daily")
         if row is None:
             await self._alert_state.upsert(
@@ -1304,10 +1304,10 @@ class AlertEngine:
         return True
 
     def _is_digest_slot(self, slot: datetime) -> bool:
-        if not self._cfg("KENNY_DIGEST_ENABLED", self._digest_enabled_fb):
+        if not self._cfg("VESTA_DIGEST_ENABLED", self._digest_enabled_fb):
             return False
-        day = _DAY_INDEX.get(str(self._cfg("KENNY_DIGEST_DAY", self._digest_day_fb)).strip().lower()[:3], 0)
-        hour = int(self._cfg("KENNY_DIGEST_HOUR", self._digest_hour_fb))
+        day = _DAY_INDEX.get(str(self._cfg("VESTA_DIGEST_DAY", self._digest_day_fb)).strip().lower()[:3], 0)
+        hour = int(self._cfg("VESTA_DIGEST_HOUR", self._digest_hour_fb))
         return slot.weekday() == day and slot.hour == hour
 
     async def _daily_findings(

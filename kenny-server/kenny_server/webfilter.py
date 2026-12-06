@@ -209,7 +209,7 @@ class CategorySpec:
     over the environment.
 
     ``capped`` marks a category whose external extract is subject to
-    ``KENNY_WEBFILTER_MAX_BLOCK_DOMAINS``. Bypass protection is deliberately
+    ``VESTA_WEBFILTER_MAX_BLOCK_DOMAINS``. Bypass protection is deliberately
     uncapped: it is the layer that stops the filter being circumvented, so
     silently dropping half of it would defeat its purpose.
     """
@@ -227,7 +227,7 @@ class CategorySpec:
 
     @property
     def env_key(self) -> str:
-        return f"KENNY_WEBFILTER_{self.key.upper()}_URL"
+        return f"VESTA_WEBFILTER_{self.key.upper()}_URL"
 
 
 CATEGORY_CATALOG: dict[str, CategorySpec] = {
@@ -235,20 +235,20 @@ CATEGORY_CATALOG: dict[str, CategorySpec] = {
     for spec in (
         CategorySpec(
             "adult", "Adult content", "external_adult",
-            url=_DEFAULT_ADULT_URL, setting_key="KENNY_WEBFILTER_ADULT_URL",
+            url=_DEFAULT_ADULT_URL, setting_key="VESTA_WEBFILTER_ADULT_URL",
         ),
         CategorySpec(
             "bypass", "VPN / proxy / DoH bypass", "bypass",
-            url=_DEFAULT_BYPASS_URL, setting_key="KENNY_WEBFILTER_BYPASS_URL",
+            url=_DEFAULT_BYPASS_URL, setting_key="VESTA_WEBFILTER_BYPASS_URL",
             capped=False,
         ),
         CategorySpec(
             "gambling", "Gambling", "gambling",
-            url=_DEFAULT_GAMBLING_URL, setting_key="KENNY_WEBFILTER_GAMBLING_URL",
+            url=_DEFAULT_GAMBLING_URL, setting_key="VESTA_WEBFILTER_GAMBLING_URL",
         ),
         CategorySpec(
             "piracy", "Piracy / torrents", "piracy",
-            url=_DEFAULT_PIRACY_URL, setting_key="KENNY_WEBFILTER_PIRACY_URL",
+            url=_DEFAULT_PIRACY_URL, setting_key="VESTA_WEBFILTER_PIRACY_URL",
         ),
         CategorySpec("social", "Social networks", "social"),
         CategorySpec("gaming", "Gaming", "gaming"),
@@ -416,7 +416,7 @@ class ExternalListCache:
         """Live cap on external adult domains pushed to an agent (hard-capped)."""
 
         if self._settings is not None:
-            value = int(self._settings.get("KENNY_WEBFILTER_MAX_BLOCK_DOMAINS"))
+            value = int(self._settings.get("VESTA_WEBFILTER_MAX_BLOCK_DOMAINS"))
         else:
             value = _max_block_domains()
         return max(0, min(value, _HARD_CAP))
@@ -532,13 +532,13 @@ class ListTooLargeError(ValueError):
         super().__init__(
             f"effective block list is {count} domains, over the agent's {cap} cap "
             f"by {count - cap}; turn off a category, add allow entries, or lower "
-            "KENNY_WEBFILTER_MAX_BLOCK_DOMAINS"
+            "VESTA_WEBFILTER_MAX_BLOCK_DOMAINS"
         )
 
 
 def _max_block_domains() -> int:
     try:
-        return int(os.environ.get("KENNY_WEBFILTER_MAX_BLOCK_DOMAINS", "5000"))
+        return int(os.environ.get("VESTA_WEBFILTER_MAX_BLOCK_DOMAINS", "5000"))
     except ValueError:
         return 5000
 
@@ -621,7 +621,7 @@ def build_apply_args(
 
     Raises :class:`ListTooLargeError` when the result would exceed the agent's
     hard cap of 10 000. The capped categories share one budget
-    (``KENNY_WEBFILTER_MAX_BLOCK_DOMAINS``) rather than one each, so enabling a
+    (``VESTA_WEBFILTER_MAX_BLOCK_DOMAINS``) rather than one each, so enabling a
     second content category does not silently double what is pushed.
     """
 
@@ -1124,7 +1124,7 @@ def _safe_hits(value: Any) -> int:
 class WebFilterService:
     """Async facade over a :class:`WebFilterStore` + :class:`ExternalListCache`.
 
-    ``settings`` supplies the live ``KENNY_WEBFILTER_DEFAULT_HISTORY`` (without
+    ``settings`` supplies the live ``VESTA_WEBFILTER_DEFAULT_HISTORY`` (without
     it, an unconfigured host keeps ``violations``). ``telemetry_store`` is where
     a history purge also empties the stored snapshots' ``domains``.
     ``on_collect_change`` is awaited with the agent id whenever a config change
@@ -1154,7 +1154,7 @@ class WebFilterService:
 
         if self.settings is None:
             return "violations"
-        value = str(self.settings.get("KENNY_WEBFILTER_DEFAULT_HISTORY"))
+        value = str(self.settings.get("VESTA_WEBFILTER_DEFAULT_HISTORY"))
         return value if value in WEBFILTER_HISTORY_MODES else "violations"
 
     async def get_config(self, agent_id: str) -> dict[str, Any]:

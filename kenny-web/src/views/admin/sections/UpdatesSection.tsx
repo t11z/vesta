@@ -19,7 +19,7 @@ function statusChipColor(status: UpdateCampaign['status']): string {
 
 /**
  * Per-agent rollout state. `rolloutOnConnect` is the global
- * `KENNY_AGENT_ROLLOUT_ON_CONNECT` setting, not the campaign's own flag: an
+ * `VESTA_AGENT_ROLLOUT_ON_CONNECT` setting, not the campaign's own flag: an
  * offline agent is only really queued for connect when both gates are open
  * (`update_manager.on_agent_connect`), so with the global switch off — its
  * default — an offline host is reported as plain OFFLINE rather than being
@@ -71,7 +71,7 @@ export interface UpdatesSectionProps {
   rows?: AdminRow[]
 }
 
-const ROLLOUT_ON_CONNECT = 'KENNY_AGENT_ROLLOUT_ON_CONNECT'
+const ROLLOUT_ON_CONNECT = 'VESTA_AGENT_ROLLOUT_ON_CONNECT'
 
 export default function UpdatesSection({ rows = [] }: UpdatesSectionProps) {
   const queryClient = useQueryClient()

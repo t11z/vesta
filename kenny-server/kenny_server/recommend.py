@@ -1,7 +1,7 @@
 """Server-side "AI Recommendation" for flagged telemetry sections.
 
 When the operator opens a section detail popup for a card in ``warn``/``crit``,
-the dashboard asks the fast model (``KENNY_FAST_MODEL``) for a short, fixed-shape recommendation
+the dashboard asks the fast model (``VESTA_FAST_MODEL``) for a short, fixed-shape recommendation
 (``Diagnosis`` / ``Action`` / ``Urgency``) plus a machine-readable remediation
 directive. The directive drives the dashboard's "Auto-Remediate" button, which
 injects a prompt into the server-hosted chat (the copilot).
@@ -42,7 +42,7 @@ from typing import Any
 from . import ai, health_rules
 from .chat import CAPABILITY_TOOLS, STATE_CHANGING_TOOLS
 
-# The fast model (``KENNY_FAST_MODEL``) is sufficient for a 3-line templated
+# The fast model (``VESTA_FAST_MODEL``) is sufficient for a 3-line templated
 # recommendation; it is resolved per call through ``ai.current().fast_model()``.
 # The ceiling holds the model's reasoning as well as the ~400-token answer.
 _MAX_TOKENS = 2048

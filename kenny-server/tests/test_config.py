@@ -38,45 +38,45 @@ def _settings(env=None, initial=None) -> Settings:
 
 async def test_default_when_unset() -> None:
     s = _settings()
-    value, source = s.effective("KENNY_ALERT_COOLDOWN_SECS")
+    value, source = s.effective("VESTA_ALERT_COOLDOWN_SECS")
     assert value == 3600 and source == "default"
 
 
 async def test_env_overrides_default() -> None:
-    s = _settings(env={"KENNY_ALERT_COOLDOWN_SECS": "120"})
-    value, source = s.effective("KENNY_ALERT_COOLDOWN_SECS")
+    s = _settings(env={"VESTA_ALERT_COOLDOWN_SECS": "120"})
+    value, source = s.effective("VESTA_ALERT_COOLDOWN_SECS")
     assert value == 120 and source == "env"
 
 
 async def test_empty_env_is_ignored() -> None:
     # An exported-but-empty var must not shadow the coded default.
-    s = _settings(env={"KENNY_ALERT_COOLDOWN_SECS": ""})
-    assert s.effective("KENNY_ALERT_COOLDOWN_SECS") == (3600, "default")
+    s = _settings(env={"VESTA_ALERT_COOLDOWN_SECS": ""})
+    assert s.effective("VESTA_ALERT_COOLDOWN_SECS") == (3600, "default")
 
 
 async def test_db_overrides_env() -> None:
-    s = _settings(env={"KENNY_ALERT_COOLDOWN_SECS": "120"})
+    s = _settings(env={"VESTA_ALERT_COOLDOWN_SECS": "120"})
     await s.load()
-    await s.set("KENNY_ALERT_COOLDOWN_SECS", "999")
-    assert s.effective("KENNY_ALERT_COOLDOWN_SECS") == (999, "db")
+    await s.set("VESTA_ALERT_COOLDOWN_SECS", "999")
+    assert s.effective("VESTA_ALERT_COOLDOWN_SECS") == (999, "db")
 
 
 async def test_reset_falls_back_to_env_then_default() -> None:
-    s = _settings(env={"KENNY_ALERT_COOLDOWN_SECS": "120"})
-    await s.set("KENNY_ALERT_COOLDOWN_SECS", "999")
-    await s.reset("KENNY_ALERT_COOLDOWN_SECS")
-    assert s.effective("KENNY_ALERT_COOLDOWN_SECS") == (120, "env")  # env still there
+    s = _settings(env={"VESTA_ALERT_COOLDOWN_SECS": "120"})
+    await s.set("VESTA_ALERT_COOLDOWN_SECS", "999")
+    await s.reset("VESTA_ALERT_COOLDOWN_SECS")
+    assert s.effective("VESTA_ALERT_COOLDOWN_SECS") == (120, "env")  # env still there
     s2 = _settings()
-    await s2.set("KENNY_DIGEST_HOUR", "5")
-    await s2.reset("KENNY_DIGEST_HOUR")
-    assert s2.effective("KENNY_DIGEST_HOUR") == (8, "default")
+    await s2.set("VESTA_DIGEST_HOUR", "5")
+    await s2.reset("VESTA_DIGEST_HOUR")
+    assert s2.effective("VESTA_DIGEST_HOUR") == (8, "default")
 
 
 async def test_get_after_set_is_synchronous() -> None:
     s = _settings()
-    await s.set("KENNY_CHAT_MODEL", "claude-opus-4-8")
+    await s.set("VESTA_CHAT_MODEL", "claude-opus-4-8")
     # No reload / re-query: the in-memory map is authoritative immediately.
-    assert s.get("KENNY_CHAT_MODEL") == "claude-opus-4-8"
+    assert s.get("VESTA_CHAT_MODEL") == "claude-opus-4-8"
 
 
 # -- typed parsing -------------------------------------------------------------
@@ -84,21 +84,21 @@ async def test_get_after_set_is_synchronous() -> None:
 
 async def test_typed_parsing() -> None:
     s = _settings(env={
-        "KENNY_DIGEST_ENABLED": "0",
-        "KENNY_DIGEST_HOUR": "9",
-        "KENNY_ALERT_INITIAL_DELAY": "2.5",
-        "KENNY_CHAT_MODEL": "m",
+        "VESTA_DIGEST_ENABLED": "0",
+        "VESTA_DIGEST_HOUR": "9",
+        "VESTA_ALERT_INITIAL_DELAY": "2.5",
+        "VESTA_CHAT_MODEL": "m",
     })
-    assert s.get("KENNY_DIGEST_ENABLED") is False
-    assert s.get("KENNY_DIGEST_HOUR") == 9
-    assert s.get("KENNY_ALERT_INITIAL_DELAY") == 2.5
-    assert s.get("KENNY_CHAT_MODEL") == "m"
+    assert s.get("VESTA_DIGEST_ENABLED") is False
+    assert s.get("VESTA_DIGEST_HOUR") == 9
+    assert s.get("VESTA_ALERT_INITIAL_DELAY") == 2.5
+    assert s.get("VESTA_CHAT_MODEL") == "m"
 
 
 async def test_invalid_env_value_falls_back_to_default() -> None:
     # A garbage env value must not raise on the read path; it falls back.
-    s = _settings(env={"KENNY_DIGEST_HOUR": "not-a-number"})
-    assert s.get("KENNY_DIGEST_HOUR") == 8
+    s = _settings(env={"VESTA_DIGEST_HOUR": "not-a-number"})
+    assert s.get("VESTA_DIGEST_HOUR") == 8
 
 
 # -- validation on write -------------------------------------------------------
@@ -107,11 +107,11 @@ async def test_invalid_env_value_falls_back_to_default() -> None:
 async def test_validate_rejects_bad_values() -> None:
     s = _settings()
     with pytest.raises(ValueError):
-        await s.set("KENNY_DIGEST_HOUR", "99")  # > max 23
+        await s.set("VESTA_DIGEST_HOUR", "99")  # > max 23
     with pytest.raises(ValueError):
-        await s.set("KENNY_DIGEST_HOUR", "abc")  # not an int
+        await s.set("VESTA_DIGEST_HOUR", "abc")  # not an int
     with pytest.raises(ValueError):
-        await s.set("KENNY_DIGEST_DAY", "funday")  # not a choice
+        await s.set("VESTA_DIGEST_DAY", "funday")  # not a choice
     # nothing persisted
     assert s._store.data == {}
 
@@ -119,36 +119,36 @@ async def test_validate_rejects_bad_values() -> None:
 async def test_env_only_write_rejected() -> None:
     s = _settings()
     with pytest.raises(SettingNotWritable):
-        await s.set("KENNY_OPERATOR_TOKEN", "hunter2")
+        await s.set("VESTA_OPERATOR_TOKEN", "hunter2")
     with pytest.raises(SettingNotWritable):
-        await s.reset("KENNY_HOST")
+        await s.reset("VESTA_HOST")
 
 
 # -- describe (API serialisation) ---------------------------------------------
 
 
 async def test_describe_masks_secrets_and_groups() -> None:
-    s = _settings(env={"KENNY_NTFY_TOKEN": "s3cret"})
+    s = _settings(env={"VESTA_NTFY_TOKEN": "s3cret"})
     groups = s.describe()
     names = [g["name"] for g in groups]
     assert "Alerts & notifications" in names
     flat = {row["key"]: row for g in groups for row in g["settings"]}
-    tok = flat["KENNY_NTFY_TOKEN"]
+    tok = flat["VESTA_NTFY_TOKEN"]
     assert tok["value"] is None and tok["is_set"] is True and tok["sensitive"] is True
     # a non-secret live setting exposes its value + source
-    cd = flat["KENNY_ALERT_COOLDOWN_SECS"]
+    cd = flat["VESTA_ALERT_COOLDOWN_SECS"]
     assert cd["value"] == 3600 and cd["source"] == "default" and cd["lifecycle"] == "live"
 
 
 async def test_describe_lists_only_what_the_dashboard_can_change() -> None:
     """Nothing the Admin page renders is read-only: env-only keys stay out."""
 
-    s = _settings(env={"KENNY_OPERATOR_TOKEN": "s3cret", "KENNY_HOST": "0.0.0.0"})
+    s = _settings(env={"VESTA_OPERATOR_TOKEN": "s3cret", "VESTA_HOST": "0.0.0.0"})
     rows = [row for g in s.describe() for row in g["settings"]]
     assert rows and all(row["editable"] is True for row in rows)
     listed = {row["key"] for row in rows}
     assert listed == {key for key, spec in CATALOG.items() if spec.writable}
-    assert "KENNY_OPERATOR_TOKEN" not in listed and "KENNY_HOST" not in listed
+    assert "VESTA_OPERATOR_TOKEN" not in listed and "VESTA_HOST" not in listed
 
 
 def test_catalog_groups_are_declared() -> None:
@@ -164,13 +164,13 @@ async def test_load_drops_a_stored_override_for_an_env_only_key() -> None:
     """A key demoted to env-only must not keep a stored value nobody can see."""
 
     store = _MemStore()
-    await store.set("KENNY_ALERT_INTERVAL_SECS", "5")
-    await store.set("KENNY_ALERT_COOLDOWN_SECS", "120")
+    await store.set("VESTA_ALERT_INTERVAL_SECS", "5")
+    await store.set("VESTA_ALERT_COOLDOWN_SECS", "120")
     s = Settings(store, env={}, apply_hooks={})
     await s.load()
-    assert s.get("KENNY_ALERT_INTERVAL_SECS") == 60
-    assert s.get("KENNY_ALERT_COOLDOWN_SECS") == 120
-    assert await store.all() == {"KENNY_ALERT_COOLDOWN_SECS": "120"}
+    assert s.get("VESTA_ALERT_INTERVAL_SECS") == 60
+    assert s.get("VESTA_ALERT_COOLDOWN_SECS") == 120
+    assert await store.all() == {"VESTA_ALERT_COOLDOWN_SECS": "120"}
 
 
 def test_describe_carries_a_slug_per_group() -> None:
@@ -239,14 +239,14 @@ async def test_a_channel_secret_is_never_serialised_back(tmp_path) -> None:
     """Writable does not mean readable: describe() still reports set/not set."""
 
     s = _settings()
-    await s.set("KENNY_WEBHOOK_URL", "https://hook.example/very-secret")
+    await s.set("VESTA_WEBHOOK_URL", "https://hook.example/very-secret")
     flat = {row["key"]: row for g in s.describe() for row in g["settings"]}
-    row = flat["KENNY_WEBHOOK_URL"]
+    row = flat["VESTA_WEBHOOK_URL"]
     assert row["editable"] is True and row["source"] == "db"
     assert row["value"] is None and row["is_set"] is True
     assert row["default"] is None
     assert "very-secret" not in str(s.describe())
-    assert s.describe_one("KENNY_WEBHOOK_URL")["value"] is None
+    assert s.describe_one("VESTA_WEBHOOK_URL")["value"] is None
 
 
 def test_oauth_ttls_are_in_catalog_with_matching_defaults() -> None:
@@ -256,8 +256,8 @@ def test_oauth_ttls_are_in_catalog_with_matching_defaults() -> None:
     # use.
     from kenny_server.oauth import _DEFAULT_ACCESS_TTL_SECS, _DEFAULT_REFRESH_TTL_SECS
 
-    access = CATALOG["KENNY_OAUTH_ACCESS_TTL_SECS"]
-    refresh = CATALOG["KENNY_OAUTH_REFRESH_TTL_SECS"]
+    access = CATALOG["VESTA_OAUTH_ACCESS_TTL_SECS"]
+    refresh = CATALOG["VESTA_OAUTH_REFRESH_TTL_SECS"]
     assert access.group == refresh.group == "Environment"
     assert access.lifecycle == refresh.lifecycle == "env_only"
     assert access.parse(access.default_raw) == _DEFAULT_ACCESS_TTL_SECS
@@ -270,7 +270,7 @@ def test_sqlite_busy_timeout_is_env_only_and_matches_coded_default() -> None:
     # must match it or the catalog would document a default the server does not use.
     from kenny_server.store import _BUSY_TIMEOUT_MS
 
-    spec = CATALOG["KENNY_SQLITE_BUSY_TIMEOUT_MS"]
+    spec = CATALOG["VESTA_SQLITE_BUSY_TIMEOUT_MS"]
     assert spec.lifecycle == "env_only"
     assert spec.parse(spec.default_raw) == _BUSY_TIMEOUT_MS
 
@@ -284,7 +284,7 @@ def test_telemetry_retention_is_live_and_matches_coded_default() -> None:
     # cannot be satisfied by a change that silently moves their retention too.
     from kenny_server.store import TELEMETRY_RETENTION_DAYS
 
-    spec = CATALOG["KENNY_TELEMETRY_RETENTION_DAYS"]
+    spec = CATALOG["VESTA_TELEMETRY_RETENTION_DAYS"]
     assert spec.lifecycle == "live"
     assert spec.min == 1
     assert spec.parse(spec.default_raw) == TELEMETRY_RETENTION_DAYS
@@ -298,15 +298,15 @@ async def test_settings_store_roundtrip(tmp_path) -> None:
     store = SettingsStore(db)
     await store.connect()
     try:
-        await store.set("KENNY_CHAT_MODEL", "claude-opus-4-8")
-        await store.set("KENNY_CHAT_MODEL", "claude-sonnet-5")  # upsert
-        await store.set("KENNY_LOG_LEVEL", "DEBUG")
+        await store.set("VESTA_CHAT_MODEL", "claude-opus-4-8")
+        await store.set("VESTA_CHAT_MODEL", "claude-sonnet-5")  # upsert
+        await store.set("VESTA_LOG_LEVEL", "DEBUG")
         assert await store.all() == {
-            "KENNY_CHAT_MODEL": "claude-sonnet-5",
-            "KENNY_LOG_LEVEL": "DEBUG",
+            "VESTA_CHAT_MODEL": "claude-sonnet-5",
+            "VESTA_LOG_LEVEL": "DEBUG",
         }
-        assert await store.delete("KENNY_LOG_LEVEL") is True
-        assert await store.delete("KENNY_LOG_LEVEL") is False
+        assert await store.delete("VESTA_LOG_LEVEL") is True
+        assert await store.delete("VESTA_LOG_LEVEL") is False
     finally:
         await store.close()
 
@@ -314,7 +314,7 @@ async def test_settings_store_roundtrip(tmp_path) -> None:
     store2 = SettingsStore(db)
     await store2.connect()
     try:
-        assert await store2.all() == {"KENNY_CHAT_MODEL": "claude-sonnet-5"}
+        assert await store2.all() == {"VESTA_CHAT_MODEL": "claude-sonnet-5"}
     finally:
         await store2.close()
 
@@ -324,10 +324,10 @@ async def test_settings_load_restores_overrides(tmp_path) -> None:
     store = SettingsStore(db)
     await store.connect()
     try:
-        await store.set("KENNY_ALERT_COOLDOWN_SECS", "42")
+        await store.set("VESTA_ALERT_COOLDOWN_SECS", "42")
         settings = Settings(store, apply_hooks={})
         await settings.load()
-        assert settings.effective("KENNY_ALERT_COOLDOWN_SECS") == (42, "db")
+        assert settings.effective("VESTA_ALERT_COOLDOWN_SECS") == (42, "db")
     finally:
         await store.close()
 
@@ -344,15 +344,15 @@ async def test_alert_engine_reads_cooldown_live() -> None:
         notifiers=[], settings=settings,
     )
     assert engine._cooldown == timedelta(seconds=3600)
-    await settings.set("KENNY_ALERT_COOLDOWN_SECS", "10")
+    await settings.set("VESTA_ALERT_COOLDOWN_SECS", "10")
     # No reconstruction: the property reflects the new value immediately.
     assert engine._cooldown == timedelta(seconds=10)
 
     now = datetime(2026, 1, 1, tzinfo=timezone.utc)
     recent = {"last_notified_at": (now - timedelta(seconds=30)).isoformat()}
     # 30s since last notify: still suppressed under the old 3600s window...
-    settings._overrides["KENNY_ALERT_COOLDOWN_SECS"] = "3600"
+    settings._overrides["VESTA_ALERT_COOLDOWN_SECS"] = "3600"
     assert engine._cooldown_passed(recent, now) is False
     # ...but a live drop to 5s lets it through.
-    settings._overrides["KENNY_ALERT_COOLDOWN_SECS"] = "5"
+    settings._overrides["VESTA_ALERT_COOLDOWN_SECS"] = "5"
     assert engine._cooldown_passed(recent, now) is True

@@ -53,11 +53,11 @@ const MLDSA65_SEED_LEN: usize = 32;
 pub const KEY_FILE: &str = "kenny-agent.key";
 
 /// Environment override for the agent key-file path (tests / flexible deployments).
-pub const KEY_FILE_ENV: &str = "KENNY_AGENT_KEY_FILE";
+pub const KEY_FILE_ENV: &str = "VESTA_AGENT_KEY_FILE";
 
 /// Resolve the agent key-file path.
 ///
-/// Precedence: `KENNY_AGENT_KEY_FILE` override → the shared, update-stable `kenny`
+/// Precedence: `VESTA_AGENT_KEY_FILE` override → the shared, update-stable `kenny`
 /// directory (the same one that holds the kill-switch control file). The seed is
 /// deliberately NOT stored next to the executable, which the self-updater swaps out.
 pub fn key_path() -> PathBuf {
@@ -520,7 +520,7 @@ mod tests {
 
     #[test]
     fn load_or_generate_persists_and_reloads_same_key() {
-        // Serialize with the other tests that mutate KENNY_AGENT_KEY_FILE / global env.
+        // Serialize with the other tests that mutate VESTA_AGENT_KEY_FILE / global env.
         let _guard = crate::control::TEST_ENV_LOCK.lock().unwrap();
         let dir = std::env::temp_dir().join(format!("kenny-key-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);

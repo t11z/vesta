@@ -56,11 +56,11 @@ COMMAND_OFF = {"schedule": {"min_interval_days": None}, "events": [], "command":
 
 @pytest.fixture(autouse=True)
 def _env(monkeypatch: pytest.MonkeyPatch) -> None:
-    for key in ("KENNY_TRIAGE_ENABLED", "KENNY_TRIAGE_RESOLVE", "KENNY_STEWARDS_ENABLED",
+    for key in ("VESTA_TRIAGE_ENABLED", "VESTA_TRIAGE_RESOLVE", "VESTA_STEWARDS_ENABLED",
                 COMMANDS_PER_DAY_SETTING):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-not-a-real-key")
-    monkeypatch.setenv("KENNY_OPERATOR_TOKEN", LEGACY_TOKEN)
+    monkeypatch.setenv("VESTA_OPERATOR_TOKEN", LEGACY_TOKEN)
 
 
 class _Script:
@@ -345,7 +345,7 @@ def test_a_ticket_surface_steward_is_refused(world_factory) -> None:
 
 def test_the_global_switch_refuses_it(world_factory) -> None:
     w = world_factory()
-    w.call(lambda: w.app.state.settings.set("KENNY_STEWARDS_ENABLED", "0"))
+    w.call(lambda: w.app.state.settings.set("VESTA_STEWARDS_ENABLED", "0"))
     assert w.command().status_code == 409
     assert w.readiness()["run"]["code"] == "stewards_off"
 
@@ -658,8 +658,8 @@ def _consent_writes(w: World) -> list[tuple[str, str, dict[str, Any] | None]]:
         ("PUT", "/api/stewards/installer/params", {"params": {"hosts": [HOST, OTHER]}}),
         ("PUT", "/api/stewards/installer/triggers", {"triggers": COMMAND_OFF, "effective_hash": shown}),
         ("POST", "/api/stewards/installer/runs", {"mode": "act", "host_id": HOST, "effective_hash": shown}),
-        ("PUT", "/api/settings/KENNY_STEWARDS_ENABLED", {"value": "1"}),
-        ("DELETE", "/api/settings/KENNY_STEWARDS_ENABLED", None),
+        ("PUT", "/api/settings/VESTA_STEWARDS_ENABLED", {"value": "1"}),
+        ("DELETE", "/api/settings/VESTA_STEWARDS_ENABLED", None),
     ]
 
 
@@ -697,7 +697,7 @@ def test_every_consent_write_refuses_another_origin_and_a_body_that_is_not_json(
 
 
 def test_the_dashboards_own_requests_still_pass(world_factory) -> None:
-    """Same origin (as the request's host, or as ``KENNY_PUBLIC_URL``), JSON: accepted."""
+    """Same origin (as the request's host, or as ``VESTA_PUBLIC_URL``), JSON: accepted."""
 
     w = world_factory()
     own = {"Origin": "http://testserver", "Sec-Fetch-Site": "same-origin"}
@@ -721,7 +721,7 @@ def test_the_public_url_is_an_own_origin(world_factory, monkeypatch) -> None:
     """Behind a TLS proxy the request's scheme can be http while the page's is https."""
 
     w = world_factory()
-    monkeypatch.setenv("KENNY_PUBLIC_URL", "https://kenny.example.org/")
+    monkeypatch.setenv("VESTA_PUBLIC_URL", "https://kenny.example.org/")
     r = w.c.put("/api/stewards/installer/mode", json={"mode": "shadow"},
                 headers={"Origin": "https://kenny.example.org"})
     assert r.status_code == 200, r.text

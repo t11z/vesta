@@ -22,7 +22,7 @@ suppressed badge and rule panel are populated in the captured screenshots.
 It also seeds the **browser identity** the screenshot session signs in as: a real
 superuser account ("thomas", matching the design's own persona) with 2FA and a
 personal access token already configured, rather than the legacy shared
-``KENNY_OPERATOR_TOKEN`` cookie — that back-compat identity is a synthetic
+``VESTA_OPERATOR_TOKEN`` cookie — that back-compat identity is a synthetic
 principal with no user row (``is_shared_token: true``), which would make
 ``profile.png`` show the empty "no editable account" state instead of the real
 password/2FA/PAT rows the Profile page actually has. ``capture.py`` uses the
@@ -710,8 +710,8 @@ async def _selftest() -> None:  # pragma: no cover - manual smoke test
     import tempfile
     from pathlib import Path
 
-    os.environ.setdefault("KENNY_ALERT_INTERVAL_SECS", "0")
-    os.environ.setdefault("KENNY_WEBFILTER_REFRESH_SECS", "0")
+    os.environ.setdefault("VESTA_ALERT_INTERVAL_SECS", "0")
+    os.environ.setdefault("VESTA_WEBFILTER_REFRESH_SECS", "0")
     from kenny_server.main import build_app
 
     with tempfile.TemporaryDirectory() as tmp:

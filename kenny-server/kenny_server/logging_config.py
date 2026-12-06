@@ -34,7 +34,7 @@ def configure_logging() -> None:
     if _configured:
         return
 
-    level = os.environ.get("KENNY_LOG_LEVEL", "INFO").upper()
+    level = os.environ.get("VESTA_LOG_LEVEL", "INFO").upper()
     logging.config.dictConfig(
         {
             "version": 1,
@@ -61,14 +61,14 @@ def configure_logging() -> None:
     _configured = True
 
 
-# Loggers whose level tracks KENNY_LOG_LEVEL (see configure_logging).
+# Loggers whose level tracks VESTA_LOG_LEVEL (see configure_logging).
 _LEVELLED_LOGGERS = ("uvicorn", "uvicorn.access", "uvicorn.error", "kenny")
 
 
 def apply_log_level(level: str) -> None:
     """Set the root + uvicorn + kenny logger levels immediately.
 
-    Used as the ``KENNY_LOG_LEVEL`` apply-hook so a level change from the
+    Used as the ``VESTA_LOG_LEVEL`` apply-hook so a level change from the
     settings UI takes effect without a restart. Unknown levels are ignored.
     """
 

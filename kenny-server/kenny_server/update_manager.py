@@ -132,7 +132,7 @@ class UpdateManager:
         await record_agent_fetch(self.store, agent_fetch)
         status = agent_release.binary_status(manual_path=agent_binary_path())
 
-        image_ref = self.settings.get("KENNY_SERVER_IMAGE_REF")
+        image_ref = self.settings.get("VESTA_SERVER_IMAGE_REF")
         server_result = await server_release.fetch_latest_server_tag(
             image_ref, github_token=agent_release.github_token()
         )
@@ -195,7 +195,7 @@ class UpdateManager:
         """Dev-channel counterpart of the server-image check above.
 
         The "current" side of the newer-than comparison reuses ``__version__``:
-        a dev-channel server build's ``KENNY_SERVER_VERSION`` is itself a
+        a dev-channel server build's ``VESTA_SERVER_VERSION`` is itself a
         ``X.Y.Z-dev.N`` string once CI stamps it. If ``__version__`` doesn't
         parse as a dev-prerelease (e.g. this server is running stable), that
         means "no dev baseline" — the dev candidate is always reported as
@@ -285,7 +285,7 @@ class UpdateManager:
             raise ValueError(f"no cached agent binary at version {version!r} to pin")
 
         if max_age_secs is None:
-            max_age_secs = int(self.settings.get("KENNY_UPDATE_CAMPAIGN_MAX_AGE_SECS"))
+            max_age_secs = int(self.settings.get("VESTA_UPDATE_CAMPAIGN_MAX_AGE_SECS"))
         expires_at = None
         if max_age_secs and max_age_secs > 0:
             expires_at = (datetime.now(timezone.utc) + timedelta(seconds=max_age_secs)).isoformat()
@@ -376,7 +376,7 @@ class UpdateManager:
             # campaign's own on_connect flag (set at approval time) — a campaign
             # approved as "apply now only" must not start auto-applying just
             # because the global setting is later flipped on.
-            if not self.settings.get("KENNY_AGENT_ROLLOUT_ON_CONNECT"):
+            if not self.settings.get("VESTA_AGENT_ROLLOUT_ON_CONNECT"):
                 return
             # Look up the active campaign for *this agent's desired channel*
             # (ADR-0048) — an agent an operator just flipped to dev, but which
@@ -541,7 +541,7 @@ class UpdateManager:
         # not reached the target version, only stopped being auto-retried, so
         # the campaign must stay active (and visible to the operator) rather
         # than being marked "completed" — a status that would misleadingly
-        # read as full success. Expiry (KENNY_UPDATE_CAMPAIGN_MAX_AGE_SECS) is
+        # read as full success. Expiry (VESTA_UPDATE_CAMPAIGN_MAX_AGE_SECS) is
         # what eventually closes out a campaign stuck on a held agent.
         states = await self.store.list_agent_states(campaign["id"])
         done = all(
@@ -588,5 +588,5 @@ async def update_check_loop(
         except Exception:  # noqa: BLE001 - never let the loop die
             logger.exception("scheduled update check failed")
         # Re-read the cadence each pass so a dashboard change retimes the loop.
-        interval = settings.get("KENNY_UPDATE_CHECK_INTERVAL_SECS")
+        interval = settings.get("VESTA_UPDATE_CHECK_INTERVAL_SECS")
         await asyncio.sleep(interval if interval and interval > 0 else interval_s)

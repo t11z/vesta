@@ -160,7 +160,7 @@ def test_the_golden_request_names_a_catalog_target(tool: str) -> None:
 
 @pytest.mark.asyncio
 async def test_mcp_lists_the_tools_and_forwards_them(tmp_path, monkeypatch) -> None:
-    monkeypatch.setenv("KENNY_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
+    monkeypatch.setenv("VESTA_SERVER_PRIVATE_KEY", SERVER_SEED_B64)
     port = _free_port()
     app = build_app(db_path=str(tmp_path / "cleanup.sqlite"))
 

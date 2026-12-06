@@ -1,10 +1,10 @@
 """Suite-wide guard: no test may reach GitHub for real.
 
 ``build_app``'s lifespan fetches the agent binary from GitHub on startup
-(ADR-0015). That used to be gated on ``KENNY_GITHUB_TOKEN``, so the suite stayed
+(ADR-0015). That used to be gated on ``VESTA_GITHUB_TOKEN``, so the suite stayed
 offline by accident — no token in the environment, no request. Since the read
 became anonymous (ADR-0057) the gate is gone and every ``TestClient(app)`` would
-hit the network, overwrite the fixtures under ``KENNY_AGENT_BINARY_CACHE`` with a
+hit the network, overwrite the fixtures under ``VESTA_AGENT_BINARY_CACHE`` with a
 real ``kenny-agent.exe``, and make results depend on GitHub being up.
 
 The guard replaces the *default* client with one whose transport refuses to
