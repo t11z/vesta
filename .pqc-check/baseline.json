@@ -2,56 +2,56 @@
   "entries": [
     {
       "deadline": "2029-12-31",
-      "fingerprint": "ee4ac47aba59edc2a91ec28ffcff77e2",
+      "fingerprint": "a7fd2a833c208c7adcc0df8796ccdfe8",
       "path": "vesta-agent/Cargo.toml",
       "rule": "PQC-PRIM-005",
       "snippet": "# Per-agent mutual-auth (ADR-0022): Ed25519 keypair + signatures over the handshake"
     },
     {
       "deadline": "2029-12-31",
-      "fingerprint": "3965bb556953bb11d1476d372eb4e4b9",
-      "path": "vesta-agent/src/keys.rs",
-      "rule": "PQC-PRIM-004",
-      "snippet": "use ed25519_dalek::{Signer, SigningKey, VerifyingKey};"
-    },
-    {
-      "deadline": "2029-12-31",
-      "fingerprint": "80cc29e924df9d493ea04513a5532c4a",
+      "fingerprint": "98d0f5116f9d7a3fa84fe49db9cd751c",
       "path": "vesta-agent/src/keys.rs",
       "rule": "PQC-PRIM-004",
       "snippet": "use ed25519_dalek::Verifier as _;"
     },
     {
       "deadline": "2029-12-31",
-      "fingerprint": "98eb8829a1f10e5990a15465afe52ede",
+      "fingerprint": "9a9e72f175a3172faf8a6ac67b2bf4e4",
+      "path": "vesta-agent/src/keys.rs",
+      "rule": "PQC-PRIM-004",
+      "snippet": "use ed25519_dalek::{Signer, SigningKey, VerifyingKey};"
+    },
+    {
+      "deadline": "2029-12-31",
+      "fingerprint": "601176c01e87e43bb3250c381b8d5994",
       "path": "vesta-agent/src/protocol.rs",
       "rule": "PQC-PRIM-004",
       "snippet": "use ed25519_dalek::{Signer, SigningKey, Verifier, VerifyingKey};"
     },
     {
       "deadline": "2029-12-31",
-      "fingerprint": "7a32c371b71c1dda6743082c574419be",
+      "fingerprint": "a92414fa4989a25ceb2eced1c0be7a8e",
       "path": "vesta-agent/src/tunnel.rs",
       "rule": "PQC-PRIM-004",
       "snippet": "use ed25519_dalek::{Signer, SigningKey};"
     },
     {
       "deadline": "2029-12-31",
-      "fingerprint": "45dcc2fbb97e944dee3cd414bd22b62c",
+      "fingerprint": "2bb25370a1140bb06279be680ffd6505",
       "path": "vesta-server/vesta_server/keystore.py",
       "rule": "PQC-PRIM-002",
       "snippet": "self._server_key = Ed25519PrivateKey.from_private_bytes(seed)"
     },
     {
       "deadline": "2029-12-31",
-      "fingerprint": "8e2148b658af0ee72f326443eeca27ac",
+      "fingerprint": "468e0bb8c0f363cef66f9180a279108f",
       "path": "vesta-server/vesta_server/keystore.py",
       "rule": "PQC-PRIM-002",
       "snippet": "key = Ed25519PrivateKey.generate()"
     },
     {
       "deadline": "2029-12-31",
-      "fingerprint": "fd9f73beb23ccb29878f2b3a8b16ab62",
+      "fingerprint": "db552f003e672c6896b5de7f1a157d42",
       "path": "vesta-server/vesta_server/keystore.py",
       "rule": "PQC-PRIM-002",
       "snippet": "self._server_key = Ed25519PrivateKey.from_private_bytes(seed)"
