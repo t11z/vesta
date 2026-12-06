@@ -534,17 +534,17 @@ is wired but off by default:
   **Admin → Updates** section to roll a pinned version out to every agent, on both
   Windows and Linux (ADR-0034, ADR-0040).
 
-### Moving an installation from vesta-server to vesta-server
+### Moving an installation from kenny-server to vesta-server
 
 The server image is `ghcr.io/t11z/vesta-server` (ADR-0077). An installation that still runs
-`ghcr.io/nullthrone/vesta-server` keeps working and keeps handing out new agents, but it never
+`ghcr.io/nullthrone/kenny-server` keeps working and keeps handing out new agents, but it never
 reports a newer server version, because nothing is published to the old package any more. To
 move it:
 
 1. In `compose.yaml` (or wherever the image is set), change `image:` to
    `ghcr.io/t11z/vesta-server:<tag>`.
 2. Remove `KENNY_SERVER_IMAGE_REF`/`VESTA_SERVER_IMAGE_REF` and `KENNY_GITHUB_REPO`/`VESTA_GITHUB_REPO`
-   from the environment if they name the old location (`ghcr.io/nullthrone/vesta-server`, `nullthrone/kenny`); the defaults point at
+   from the environment if they name the old location (`ghcr.io/nullthrone/kenny-server`, `nullthrone/kenny`); the defaults point at
    the new one.
 3. `docker compose pull && docker compose up -d`.
 
