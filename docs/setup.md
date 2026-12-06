@@ -314,12 +314,13 @@ configured (ADR-0015). No credential is involved — releases are read anonymous
 
 ```yaml
 environment:
-  KENNY_GITHUB_REPO: nullthrone/kenny         # default
+  KENNY_GITHUB_REPO: t11z/vesta               # default
 ```
 
 On startup (and via the dashboard's **retry GitHub fetch** button) the server downloads the latest
-release's agent binaries — `kenny-agent-<tag>-x86_64-pc-windows-msvc.exe` and the Linux
-`…-<arch>-unknown-linux-musl` variants — verifies each against its published `.sha256`, and caches
+release's agent binaries — `vesta-agent-<tag>-x86_64-pc-windows-msvc.exe` and the Linux
+`…-<arch>-unknown-linux-musl` variants (releases that carry only the older `kenny-agent-` names
+are read too) — verifies each against its published `.sha256`, and caches
 them on the `/data` volume. The fetch is **best-effort** and per-asset — if the repo is unreachable
 the dashboard shows a banner with manual instructions instead. Operator-placed
 `KENNY_AGENT_BINARY` / `KENNY_AGENT_BINARY_LINUX` always win over the fetched cache. The dashboard's
@@ -396,12 +397,12 @@ journalctl -u kenny-agent -f          # follow the agent log
 ```
 
 The single binary manages its own service. For a manual / air-gapped install, download
-`kenny-agent-<tag>-<arch>-unknown-linux-musl` from the
-[latest release](https://github.com/nullthrone/kenny/releases/latest), then (as root):
+`vesta-agent-<tag>-<arch>-unknown-linux-musl` from the
+[latest release](https://github.com/t11z/vesta/releases/latest), then (as root):
 
 ```bash
-chmod +x kenny-agent-*-unknown-linux-musl
-sudo ./kenny-agent-*-unknown-linux-musl setup \
+chmod +x vesta-agent-*-unknown-linux-musl
+sudo ./vesta-agent-*-unknown-linux-musl setup \
   --server wss://kenny.example.com/agent/ws --agent-id study-pi \
   --server-pubkey <base64> --enroll-token <token> [--telemetry-interval-secs 900]
 
@@ -438,7 +439,7 @@ flowchart LR
   PR["release PR merged"] --> RP["release-please.yml<br/>(tag + GitHub Release)"]
   RP --> RW["release.yml"]
   Tag["manual git tag v*"] --> RW
-  RW --> Img["server image →<br/>ghcr.io/&lt;owner&gt;/kenny-server:&lt;tag&gt;"]
+  RW --> Img["server image →<br/>ghcr.io/&lt;owner&gt;/vesta-server:&lt;tag&gt;"]
   RW --> Exe["kenny-agent.exe<br/>(windows-latest)"]
   RW --> Lnx["kenny-agent musl<br/>(x86_64 + aarch64)"]
   Exe --> Sha["+ SHA256"]
@@ -451,8 +452,10 @@ flowchart LR
 - The Windows agent binary is built on `windows-latest`, hashed, optionally code-signed when
   `WINDOWS_CERT_BASE64` / `WINDOWS_CERT_PASSWORD` repo secrets are set, and attached to the Release.
 - The Linux agent binaries are cross-built as **static musl** artifacts (`cross`),
-  `kenny-agent-<tag>-x86_64-unknown-linux-musl` and `…-aarch64-unknown-linux-musl`, each hashed and
+  `vesta-agent-<tag>-x86_64-unknown-linux-musl` and `…-aarch64-unknown-linux-musl`, each hashed and
   attached to the Release. The x86_64 build is e2e-gated before publish.
+- Every agent binary is attached a second time under the legacy `kenny-agent-` prefix, with its
+  own `.sha256`, so servers that predate the rename keep fetching agents (ADR-0077).
 - Pull the release binaries to the host and point `KENNY_AGENT_BINARY` (Windows) and
   `KENNY_AGENT_BINARY_LINUX` / `KENNY_AGENT_BINARY_LINUX_AARCH64` (Linux) at them to enable GUI
   downloads/updates against that version — only needed for a private repo, since the server
@@ -547,7 +550,7 @@ read-only) on a schedule, and surfaces both from the dashboard's **Admin → Upd
 |----------|---------|---------|
 | `KENNY_UPDATE_CHECK_INTERVAL_SECS` | `86400` (24 h) | Scheduled update-check loop interval; `0` disables. Environment-only, read at startup. |
 | `KENNY_UPDATE_CHECK_INITIAL_DELAY` | `30` | Delay before the first check after startup. Environment-only. |
-| `KENNY_SERVER_IMAGE_REF` | `ghcr.io/nullthrone/kenny-server` | GHCR image polled for a newer server tag. Environment-only. |
+| `KENNY_SERVER_IMAGE_REF` | `ghcr.io/t11z/vesta-server` | GHCR image polled for a newer server tag. Environment-only. |
 | `KENNY_AGENT_ROLLOUT_ON_CONNECT` | `0` | Auto-apply an active, approved campaign to agents as they connect. Off by default — a campaign must still be approved first either way. Also switched in Admin → Updates (**auto-apply on connect** in the agent rollout card). |
 | `KENNY_UPDATE_CAMPAIGN_MAX_AGE_SECS` | `1209600` (14 d) | A campaign auto-expires after this long even if not every agent was reached. Also editable in Admin → Updates. |
 

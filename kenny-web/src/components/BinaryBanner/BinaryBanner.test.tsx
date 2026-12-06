@@ -17,7 +17,7 @@ const NOTHING_STAGED = {
   version: null,
   available: false,
   by_os: { windows: false, linux: false },
-  repo: 'nullthrone/kenny',
+  repo: 't11z/vesta',
 }
 
 function mockApi(over: Record<string, unknown> = {}) {
@@ -73,7 +73,7 @@ describe('BinaryBanner', () => {
   it('names the repo it fetches from rather than a setting to configure', async () => {
     mockApi()
     renderBanner()
-    await waitFor(() => expect(screen.getByText(/nullthrone\/kenny/)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/t11z\/vesta/)).toBeInTheDocument())
     expect(screen.queryByText(/Set a GitHub token/)).not.toBeInTheDocument()
   })
 

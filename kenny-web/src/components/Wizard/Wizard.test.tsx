@@ -26,7 +26,7 @@ const BINARY_OK: AgentBinaryStatus = {
     { os: 'linux', arch: 'x86_64', available: true },
     { os: 'linux', arch: 'aarch64', available: true },
   ],
-  repo: 'nullthrone/kenny',
+  repo: 't11z/vesta',
   last_fetch: { ok: true, message: 'fetched 2.2.0' },
 }
 
