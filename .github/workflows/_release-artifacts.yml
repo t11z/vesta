@@ -1,7 +1,7 @@
 name: Release artifacts (reusable)
 
 # Shared release-publishing body for both channels (ADR-0048): builds and publishes the
-# kenny-server image to GHCR, the Windows agent binary, and the two Linux musl agent
+# vesta-server image to GHCR, the Windows agent binary, and the two Linux musl agent
 # binaries, as GitHub Release assets + GHCR image tags for the given `version`/`channel`.
 #
 # Callers: release.yml (stable, called by release-please.yml when the release PR is merged,
@@ -52,7 +52,7 @@ jobs:
   # gate is the only hard guarantee that a broken image or binary is never released —
   # for either channel.
   server-image:
-    name: kenny-server image -> GHCR
+    name: vesta-server image -> GHCR
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -74,7 +74,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
-          images: ghcr.io/${{ github.repository_owner }}/kenny-server
+          images: ghcr.io/${{ github.repository_owner }}/vesta-server
           tags: |
             type=raw,value=${{ steps.verstr.outputs.docker_version }}
             type=raw,value=${{ steps.verstr.outputs.major_minor }},enable=${{ inputs.channel == 'stable' }}
@@ -179,10 +179,10 @@ jobs:
         shell: pwsh
         working-directory: kenny-agent
         run: |
-          $name = "kenny-agent-${{ inputs.version }}-x86_64-pc-windows-msvc.exe"
+          $name = "vesta-agent-${{ inputs.version }}-x86_64-pc-windows-msvc.exe"
           Copy-Item target/release/kenny-agent.exe $name
-          (Get-FileHash $name -Algorithm SHA256).Hash.ToLower() + "  " + $name | Out-File "$name.sha256" -Encoding ascii
           "artifact=$name" >> $env:GITHUB_OUTPUT
+          "legacy=kenny-agent-${{ inputs.version }}-x86_64-pc-windows-msvc.exe" >> $env:GITHUB_OUTPUT
       # Optional Authenticode signing when a cert is configured (skipped otherwise).
       - name: Code sign (optional)
         if: ${{ env.HAS_CERT == 'true' }}
@@ -196,9 +196,17 @@ jobs:
           & "${env:ProgramFiles(x86)}\Windows Kits\10\bin\x64\signtool.exe" sign `
             /f cert.pfx /p $env:CERT_PW /tr http://timestamp.digicert.com /td sha256 /fd sha256 `
             "${{ steps.stage.outputs.artifact }}"
-          # refresh the hash after signing
-          $name = "${{ steps.stage.outputs.artifact }}"
-          (Get-FileHash $name -Algorithm SHA256).Hash.ToLower() + "  " + $name | Out-File "$name.sha256" -Encoding ascii
+      # The same (signed) bytes go out under the legacy name too, so servers that only
+      # know the kenny-agent-* prefix keep fetching agents (ADR-0077). Each name gets its
+      # own .sha256, because the file names the asset it hashes.
+      - name: Copy to the legacy name and hash both
+        shell: pwsh
+        working-directory: kenny-agent
+        run: |
+          Copy-Item "${{ steps.stage.outputs.artifact }}" "${{ steps.stage.outputs.legacy }}"
+          foreach ($name in @("${{ steps.stage.outputs.artifact }}", "${{ steps.stage.outputs.legacy }}")) {
+            (Get-FileHash $name -Algorithm SHA256).Hash.ToLower() + "  " + $name | Out-File "$name.sha256" -Encoding ascii
+          }
       - name: Publish to the Release
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3
         with:
@@ -207,6 +215,8 @@ jobs:
           files: |
             kenny-agent/${{ steps.stage.outputs.artifact }}
             kenny-agent/${{ steps.stage.outputs.artifact }}.sha256
+            kenny-agent/${{ steps.stage.outputs.legacy }}
+            kenny-agent/${{ steps.stage.outputs.legacy }}.sha256
 
   agent-binary-linux:
     name: kenny-agent (linux musl) -> Release asset
@@ -273,10 +283,15 @@ jobs:
         working-directory: kenny-agent
         run: |
           set -euo pipefail
-          name="kenny-agent-${{ inputs.version }}-${{ matrix.target }}"
+          # Published under the current and the legacy prefix (ADR-0077).
+          name="vesta-agent-${{ inputs.version }}-${{ matrix.target }}"
+          legacy="kenny-agent-${{ inputs.version }}-${{ matrix.target }}"
           cp "target/${{ matrix.target }}/release/kenny-agent" "$name"
+          cp "$name" "$legacy"
           sha256sum "$name" > "$name.sha256"
+          sha256sum "$legacy" > "$legacy.sha256"
           echo "artifact=$name" >> "$GITHUB_OUTPUT"
+          echo "legacy=$legacy" >> "$GITHUB_OUTPUT"
       - name: Publish to the Release
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3
         with:
@@ -285,3 +300,5 @@ jobs:
           files: |
             kenny-agent/${{ steps.stage.outputs.artifact }}
             kenny-agent/${{ steps.stage.outputs.artifact }}.sha256
+            kenny-agent/${{ steps.stage.outputs.legacy }}
+            kenny-agent/${{ steps.stage.outputs.legacy }}.sha256

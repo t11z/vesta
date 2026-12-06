@@ -9,9 +9,10 @@ polling a GHCR package that no longer receives pushes. That failure is invisible
 by design (``update_manager`` demotes an unreachable image to one info line), so
 the drift survived two releases.
 
-This module makes the halves agree, and fails closed: a file carrying the owner
-counts as needing the canonical one unless it is listed here as maintainer
-identity.
+This module makes the halves agree. The repository's location (owner *and*
+name) is declared once, in ``pyproject.toml``; the server image is named after
+the repository (``<name>-server``, ADR-0077), and every shipped surface is
+checked against that declaration and scanned for the locations it replaced.
 """
 
 from __future__ import annotations
@@ -27,8 +28,8 @@ _ROOT = _SERVER.parent
 _PYPROJECT = _SERVER / "pyproject.toml"
 _RELEASE_ARTIFACTS = _ROOT / ".github" / "workflows" / "_release-artifacts.yml"
 
-def _canonical_owner() -> str:
-    """The one declared source of the owner.
+def _canonical_repo() -> tuple[str, str]:
+    """The one declared source of the repository's ``(owner, name)``.
 
     Everything else is checked against this rather than against another
     literal, so there is exactly one place to edit if the project moves again.
@@ -36,26 +37,28 @@ def _canonical_owner() -> str:
 
     data = tomllib.loads(_PYPROJECT.read_text())
     repo_url = data["project"]["urls"]["Repository"]
-    match = re.fullmatch(r"https://github\.com/([^/]+)/kenny", repo_url)
-    assert match, f"[project.urls] Repository is not a github.com/<owner>/kenny URL: {repo_url!r}"
-    return match.group(1)
+    match = re.fullmatch(r"https://github\.com/([^/]+)/([^/]+)", repo_url)
+    assert match, f"[project.urls] Repository is not a github.com/<owner>/<name> URL: {repo_url!r}"
+    return match.group(1), match.group(2)
 
 
-#: Files whose ``t11z`` is the **maintainer** — a person, a copyright holder, or
-#: a GitHub login a workflow condition compares against — and must NOT track the
-#: repository's location. Changing these would misattribute the work, or (for
-#: ``triage.yml``) silently switch off the triage automation by comparing against
-#: a login that does not exist.
-_MAINTAINER_IDENTITY = frozenset(
-    {
-        "SECURITY.md",  # the private-report contact, @t11z (the advisories URL on L11 is a location and does track)
-        "CODE_OF_CONDUCT.md",  # enforcement contact
-        "mkdocs.yml",  # copyright line
-        "kenny-agent/Cargo.toml",  # authors
-        "kenny-server/pyproject.toml",  # authors
-        ".github/workflows/triage.yml",  # `issue.user.login != 't11z'` gates
-        "docs/adr/0041-reliability-alarm-suppression.md",  # a record's citation is historical
-    }
+def _canonical_owner() -> str:
+    return _canonical_repo()[0]
+
+
+def _image_name() -> str:
+    return f"{_canonical_repo()[1]}-server"
+
+
+#: Locations the project has published from before. None of them may reappear
+#: in a shipped surface: each one is a GHCR package or repository URL that no
+#: longer receives releases, so a default pointing there fails silently.
+_FORMER_LOCATIONS = (
+    "nullthrone/kenny",
+    "nullthrone.github.io",
+    "ghcr.io/nullthrone",
+    "t11z/kenny",
+    "/kenny-server",
 )
 
 #: The surfaces that ship the owner as behavior or as a link an operator follows.
@@ -72,8 +75,8 @@ _LOCATION_BEARING = (
 
 
 def test_python_defaults_agree_on_the_canonical_repo() -> None:
-    owner = _canonical_owner()
-    assert agent_release.DEFAULT_REPO == f"{owner}/kenny"
+    owner, name = _canonical_repo()
+    assert agent_release.DEFAULT_REPO == f"{owner}/{name}"
     assert config.CATALOG["KENNY_GITHUB_REPO"].default_raw == agent_release.DEFAULT_REPO
 
 
@@ -91,25 +94,26 @@ def test_ci_publishes_to_the_image_ref_the_server_polls() -> None:
     """
 
     text = _RELEASE_ARTIFACTS.read_text()
-    assert "images: ghcr.io/${{ github.repository_owner }}/kenny-server" in text, (
-        "the release workflow no longer publishes to "
-        "ghcr.io/<repository_owner>/kenny-server; DEFAULT_IMAGE_REF cannot be "
-        "derived from the owner any more."
+    image = _image_name()
+    assert f"images: ghcr.io/${{{{ github.repository_owner }}}}/{image}" in text, (
+        f"the release workflow no longer publishes to ghcr.io/<repository_owner>/{image}; "
+        "DEFAULT_IMAGE_REF cannot be derived from the repository any more."
     )
     owner = _canonical_owner()
-    assert server_release.DEFAULT_IMAGE_REF == f"ghcr.io/{owner}/kenny-server", (
+    assert server_release.DEFAULT_IMAGE_REF == f"ghcr.io/{owner}/{image}", (
         "the server polls a GHCR package the release workflow does not push to; "
         "every update check would be skipped with one info-level log line."
     )
 
 
 def test_compose_and_env_example_track_the_same_owner() -> None:
-    owner = _canonical_owner()
+    owner, name = _canonical_repo()
+    image = _image_name()
     compose = (_ROOT / "compose.yaml").read_text()
-    assert f"ghcr.io/${{KENNY_OWNER:-{owner}}}/kenny-server" in compose
-    assert f"KENNY_GITHUB_REPO:-{owner}/kenny" in compose
+    assert f"ghcr.io/${{KENNY_OWNER:-{owner}}}/{image}" in compose
+    assert f"KENNY_GITHUB_REPO:-{owner}/{name}" in compose
     env_example = (_ROOT / ".env.example").read_text()
-    assert f"KENNY_GITHUB_REPO={owner}/kenny" in env_example
+    assert f"KENNY_GITHUB_REPO={owner}/{name}" in env_example
     assert f"KENNY_OWNER={owner}" in env_example
 
 
@@ -123,16 +127,13 @@ def test_the_dashboards_fall_back_to_the_same_repo_as_the_server() -> None:
     assert f'"{canonical}"' in legacy
 
 
-def test_shipped_surfaces_carry_no_stale_owner() -> None:
-    owner = _canonical_owner()
+def test_shipped_surfaces_carry_no_former_location() -> None:
     stale: list[str] = []
     for rel in _LOCATION_BEARING:
-        assert rel not in _MAINTAINER_IDENTITY, f"{rel} cannot be both a location and an identity"
         for i, line in enumerate((_ROOT / rel).read_text().splitlines(), 1):
-            if re.search(r"\bt11z\b", line) and owner != "t11z":
+            if any(former in line for former in _FORMER_LOCATIONS):
                 stale.append(f"{rel}:{i}")
     assert not stale, (
-        f"stale repository owner still shipped at {stale}. These are locations, "
-        "not attribution — the maintainer's name belongs only in the files "
-        "listed in _MAINTAINER_IDENTITY."
+        f"a former repository or image location is still shipped at {stale}; "
+        "it receives no releases, so anything following it goes quiet."
     )

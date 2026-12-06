@@ -632,3 +632,63 @@ def test_a_non_json_error_body_does_not_break_the_description():
     response = httpx.Response(403, text="<html>gateway</html>", request=request)
     exc = httpx.HTTPStatusError("boom", request=request, response=response)
     assert "refused" in agent_release.describe_http_error(exc, "r/k").lower()
+
+
+# -- Rename transition: vesta-agent-* and legacy kenny-agent-* (ADR-0077) -----
+
+VESTA_ASSET_NAME = "vesta-agent-v2.9.0-x86_64-pc-windows-msvc.exe"
+VESTA_LINUX_NAME = "vesta-agent-v2.9.0-aarch64-unknown-linux-musl"
+
+
+def test_current_prefix_matches_every_target():
+    assert agent_release.ASSET_RE.match(VESTA_ASSET_NAME)
+    assert agent_release.LINUX_ASSET_RE.match(VESTA_LINUX_NAME)
+    assert agent_release._asset_re("linux", "aarch64").match(VESTA_LINUX_NAME)
+    assert not agent_release._asset_re("linux", "x86_64").match(VESTA_LINUX_NAME)
+    # An unrelated prefix is not an agent binary.
+    assert not agent_release.ASSET_RE.match("other-agent-v2.9.0-x86_64-pc-windows-msvc.exe")
+
+
+def test_a_release_carrying_both_prefixes_serves_the_current_one():
+    legacy = "kenny-agent-v2.9.0-x86_64-pc-windows-msvc.exe"
+    release = {
+        "tag_name": "v2.9.0",
+        "assets": [
+            {"name": legacy, "browser_download_url": "https://cdn.example.com/legacy"},
+            {"name": legacy + ".sha256", "browser_download_url": "https://cdn.example.com/legacy.sha"},
+            {"name": VESTA_ASSET_NAME, "browser_download_url": "https://cdn.example.com/vesta"},
+            {"name": VESTA_ASSET_NAME + ".sha256", "browser_download_url": "https://cdn.example.com/vesta.sha"},
+        ],
+    }
+    asset, sha = agent_release._match_asset(release, agent_release.ASSET_RE)
+    assert asset["name"] == VESTA_ASSET_NAME
+    assert sha is not None and sha["name"] == VESTA_ASSET_NAME + ".sha256"
+
+
+def test_the_release_workflow_publishes_names_the_server_matches():
+    """The joined seam: asset names the workflow stages against the server's regexes.
+
+    Both the current and the legacy name must match, because servers that predate
+    the rename only know the legacy prefix and new servers prefer the current one.
+    """
+
+    import re
+    from pathlib import Path
+
+    workflow = (
+        Path(__file__).resolve().parents[2] / ".github" / "workflows" / "_release-artifacts.yml"
+    ).read_text()
+    version = "v2.9.0"
+    win = re.findall(r"((?:vesta|kenny)-agent-)\$\{\{ inputs\.version \}\}(-x86_64-pc-windows-msvc\.exe)", workflow)
+    assert {p for p, _ in win} == {"vesta-agent-", "kenny-agent-"}, win
+    for prefix, suffix in win:
+        assert agent_release.ASSET_RE.match(f"{prefix}{version}{suffix}")
+
+    linux = re.findall(r"((?:vesta|kenny)-agent-)\$\{\{ inputs\.version \}\}-\$\{\{ matrix\.target \}\}", workflow)
+    assert set(linux) == {"vesta-agent-", "kenny-agent-"}, linux
+    targets = re.findall(r"- target: (\S+-unknown-linux-musl)", workflow)
+    assert {t.split("-")[0] for t in targets} == set(agent_release.LINUX_ARCHES)
+    for prefix in linux:
+        for target in targets:
+            arch = target.split("-")[0]
+            assert agent_release._asset_re("linux", arch).match(f"{prefix}{version}-{target}")

@@ -94,3 +94,4 @@ kind of record kenny keeps. What qualifies: *When (not) to write an ADR* in the 
 | [0074](0074-stewards-as-data.md) | Stewards as data: the dashboard composes from what code provides | accepted |
 | [0075](0075-ticket-callbacks-a-command-given-ahead.md) | Ticket callbacks: a command given ahead, judged by the server | accepted |
 | [0076](0076-hybrid-ed25519-ml-dsa-65-agent-auth.md) | Hybrid Ed25519 + ML-DSA-65 signatures for mutual agent⇄server authentication | accepted |
+| [0077](0077-rename-to-vesta-with-a-dual-name-distribution-transition.md) | Rename to vesta, with a dual-name transition for distribution, configuration and hosts | accepted |
