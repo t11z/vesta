@@ -1,6 +1,6 @@
 # Golden fixtures
 
-Canonical on-the-wire frames. **Both** `vesta-server` (Python) and `kenny-agent`
+Canonical on-the-wire frames. **Both** `vesta-server` (Python) and `vesta-agent`
 (Rust) load these exact files and assert round-trip (parse → serialize → equal value).
 This is the executable form of `docs/protocol.md` and the technical basis for building
 the two components in parallel without drift.

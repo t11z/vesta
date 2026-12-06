@@ -556,11 +556,11 @@ fn errors_are_deduplicated_and_capped() {
 #[test]
 fn agent_paths_are_excluded_by_candidate_check() {
     let t = Tree::new("exclude");
-    let log = t.file("kenny/logs/kenny-agent.log.2026-01-01", 10);
+    let log = t.file("vesta/logs/kenny-agent.log.2026-01-01", 10);
     let state = t.file("kenny-agent.control.json", 10);
     let other = t.file("other.txt", 10);
     let clock = TestClock::ahead(60);
-    let excluded = [t.path("kenny/logs"), state.clone()];
+    let excluded = [t.path("vesta/logs"), state.clone()];
     let s = sweep_with(
         &t.0,
         &windows_tree_rules(7),
@@ -574,18 +574,18 @@ fn agent_paths_are_excluded_by_candidate_check() {
     assert!(exists(&state));
     assert!(!exists(&other));
     assert!(
-        exists(&t.path("kenny")),
+        exists(&t.path("vesta")),
         "a directory holding the log dir stays"
     );
 
     // An excluded root is not walked at all.
     let s = sweep_with(
-        &t.path("kenny"),
+        &t.path("vesta"),
         &windows_tree_rules(7),
         false,
         &clock,
         unlimited(),
-        &[t.path("kenny")],
+        &[t.path("vesta")],
     );
     assert_eq!(s.files, 0);
     assert!(exists(&log));

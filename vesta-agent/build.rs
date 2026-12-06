@@ -36,7 +36,7 @@ fn main() {
     // require-admin manifest would block. `setup` elevates at runtime instead. See ADR-0030.
     if std::env::var_os("CARGO_CFG_WINDOWS").is_some() {
         use embed_manifest::{embed_manifest, new_manifest};
-        embed_manifest(new_manifest("Kenny.Agent")).expect("unable to embed manifest");
+        embed_manifest(new_manifest("Vesta.Agent")).expect("unable to embed manifest");
 
         // Embed a Windows VERSIONINFO resource + the exe icon so AV/anti-cheat heuristics
         // and the user see identifiable publisher software instead of an anonymous binary
@@ -44,24 +44,24 @@ fn main() {
         // owns the (asInvoker) manifest, and `winresource` only emits a manifest when
         // `set_manifest`/`set_manifest_file` is called, so there is no duplicate resource.
         let mut res = winresource::WindowsResource::new();
-        res.set("CompanyName", "kenny contributors");
-        res.set("ProductName", "Kenny Agent");
+        res.set("CompanyName", "vesta contributors");
+        res.set("ProductName", "Vesta Agent");
         res.set(
             "FileDescription",
-            "kenny outbound-tunnel remote-admin and telemetry agent",
+            "vesta outbound-tunnel remote-admin and telemetry agent",
         );
-        res.set("OriginalFilename", "kenny-agent.exe");
-        res.set("LegalCopyright", "kenny contributors — AGPL-3.0-only");
+        res.set("OriginalFilename", "vesta-agent.exe");
+        res.set("LegalCopyright", "vesta contributors — AGPL-3.0-only");
         // Reuse the same version string that leads `VESTA_BUILD_VERSION` (ADR-0015), so the
         // PE version matches what the agent reports on the wire.
         res.set("FileVersion", &version);
         res.set("ProductVersion", &version);
-        res.set_icon("assets/kenny-on.ico");
+        res.set_icon("assets/vesta-on.ico");
         res.compile()
             .expect("unable to embed Windows version resource");
     }
     println!("cargo:rerun-if-changed=build.rs");
-    println!("cargo:rerun-if-changed=assets/kenny-on.ico");
+    println!("cargo:rerun-if-changed=assets/vesta-on.ico");
 }
 
 /// Copy the shared deny-rule catalog (`docs/policy/deny_rules.json`, the single source of

@@ -2,9 +2,9 @@
 name = "vesta-agent"
 version = "0.1.0"
 edition = "2021"
-description = "kenny agent: outbound-tunnel remote-admin and telemetry agent for Windows and Linux hosts"
+description = "vesta agent: outbound-tunnel remote-admin and telemetry agent for Windows and Linux hosts"
 license = "AGPL-3.0-only"
-authors = ["t11z and the kenny contributors"]
+authors = ["t11z and the vesta contributors"]
 repository = "https://github.com/t11z/vesta"
 homepage = "https://github.com/t11z/vesta"
 keywords = ["remote-admin", "telemetry", "windows", "mcp", "agent"]

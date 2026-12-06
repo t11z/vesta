@@ -227,61 +227,61 @@
     {
       "id": "sp_systemctl_kenny",
       "applies_to": "self_protection",
-      "pattern": "(?i)\\bsystemctl\\b(\\s+-\\S+)*\\s+(stop|disable|mask|kill|restart|try-restart|condrestart|reload-or-restart|try-reload-or-restart|reload-or-try-restart|force-reload)\\b.*kenny\\-agent",
-      "reason": "stop/disable/restart the kenny agent systemd unit"
+      "pattern": "(?i)\\bsystemctl\\b(\\s+-\\S+)*\\s+(stop|disable|mask|kill|restart|try-restart|condrestart|reload-or-restart|try-reload-or-restart|reload-or-try-restart|force-reload)\\b.*(kenny|vesta)\\-agent",
+      "reason": "stop/disable/restart the agent systemd unit"
     },
     {
       "id": "sp_kill_kenny",
       "applies_to": "self_protection",
-      "pattern": "(?i)\\b(kill|pkill|killall)\\b.*kenny\\-agent",
-      "reason": "kill the kenny agent process"
+      "pattern": "(?i)\\b(kill|pkill|killall)\\b.*(kenny|vesta)\\-agent",
+      "reason": "kill the agent process"
     },
     {
       "id": "sp_rm_kenny_binary",
       "applies_to": "self_protection",
-      "pattern": "(?i)\\brm\\b.*kenny\\-agent\\b",
-      "reason": "delete the kenny agent binary"
+      "pattern": "(?i)\\brm\\b.*(kenny|vesta)\\-agent\\b",
+      "reason": "delete the agent binary"
     },
     {
       "id": "sp_stop_service",
       "applies_to": "self_protection",
-      "pattern": "(?i)\\b(Stop|Disable|Remove|Suspend|Restart)-Service\\b.*kenny\\-agent",
-      "reason": "stop/disable/restart the kenny agent service"
+      "pattern": "(?i)\\b(Stop|Disable|Remove|Suspend|Restart)-Service\\b.*(kenny|vesta)\\-agent",
+      "reason": "stop/disable/restart the agent service"
     },
     {
       "id": "sp_sc_service",
       "applies_to": "self_protection",
-      "pattern": "(?i)\\bsc(\\.exe)?\\b\\s+(stop|delete|config)\\b.*kenny\\-agent",
-      "reason": "sc stop/delete the kenny agent service"
+      "pattern": "(?i)\\bsc(\\.exe)?\\b\\s+(stop|delete|config)\\b.*(kenny|vesta)\\-agent",
+      "reason": "sc stop/delete the agent service"
     },
     {
       "id": "sp_service_restart_self",
       "applies_to": "self_protection",
-      "pattern": "(?i)^\\s*kenny\\-agent(\\.service)?\\s*$",
-      "reason": "restart the kenny agent's own service"
+      "pattern": "(?i)^\\s*(kenny|vesta)\\-agent(\\.service)?\\s*$",
+      "reason": "restart the agent's own service"
     },
     {
       "id": "sp_stop_process",
       "applies_to": "self_protection",
-      "pattern": "(?i)\\bStop-Process\\b.*kenny\\-agent",
-      "reason": "kill the kenny agent process"
+      "pattern": "(?i)\\bStop-Process\\b.*(kenny|vesta)\\-agent",
+      "reason": "kill the agent process"
     },
     {
       "id": "sp_binary",
       "applies_to": "self_protection",
-      "pattern": "(?i)kenny\\-agent\\.exe",
-      "reason": "reference the kenny agent binary"
+      "pattern": "(?i)(kenny|vesta)\\-agent\\.exe",
+      "reason": "reference the agent binary"
     },
     {
       "id": "sp_control_file",
       "applies_to": "self_protection",
-      "pattern": "(?i)kenny\\-agent\\.control\\.json",
+      "pattern": "(?i)(kenny|vesta)\\-agent\\.control\\.json",
       "reason": "tamper with the kill-switch control file"
     },
     {
       "id": "sp_shell_policy_file",
       "applies_to": "self_protection",
-      "pattern": "(?i)kenny\\-agent\\.shell\\-policy\\.json",
+      "pattern": "(?i)(kenny|vesta)\\-agent\\.shell\\-policy\\.json",
       "reason": "tampering with the agent's persisted shell execution mode"
     },
     {

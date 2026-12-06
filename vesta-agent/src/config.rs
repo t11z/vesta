@@ -4,7 +4,7 @@
 //! and the hidden `finish-update`), but the historical invocation with **no
 //! subcommand** and the run flags at the top level MUST keep working and select the
 //! `run` path. The integration test in `vesta-server` depends on
-//! `kenny-agent --server <ws> --agent-id <id> --token <tok> [--telemetry-interval-secs N]`.
+//! `vesta-agent --server <ws> --agent-id <id> --token <tok> [--telemetry-interval-secs N]`.
 //!
 //! We achieve "default to run when no subcommand is given" by making the run flags
 //! global/top-level (a flattened [`RunArgs`]) and leaving the subcommand optional.
@@ -14,11 +14,11 @@ use clap::{Args, Parser, Subcommand};
 /// The connection parameters needed to run the tunnel.
 ///
 /// These are the flags that have always been accepted at the top level. They are
-/// flattened into the top-level [`Cli`] so `kenny-agent --server ... --agent-id ...`
+/// flattened into the top-level [`Cli`] so `vesta-agent --server ... --agent-id ...`
 /// keeps working with no subcommand, and are also accepted by `run`/`run-service`.
 #[derive(Debug, Clone, Args)]
 pub struct RunArgs {
-    /// WebSocket URL of vesta-server, e.g. `wss://kenny.example.com/agent/ws`.
+    /// WebSocket URL of vesta-server, e.g. `wss://vesta.example.com/agent/ws`.
     #[arg(long, env = "VESTA_SERVER")]
     pub server: String,
 
@@ -72,12 +72,12 @@ pub struct RunArgs {
 pub type Config = RunArgs;
 
 /// Default Windows service name used by `install`/`uninstall`/`run-service`.
-pub const SERVICE_NAME: &str = "kenny-agent";
+pub const SERVICE_NAME: &str = "vesta-agent";
 
 /// Top-level CLI. The run flags live here (top level) so the no-subcommand form
 /// keeps working; `command` is optional and defaults to running the tunnel.
 #[derive(Debug, Parser)]
-#[command(name = "kenny-agent", version = env!("VESTA_BUILD_VERSION"), about)]
+#[command(name = "vesta-agent", version = env!("VESTA_BUILD_VERSION"), about)]
 pub struct Cli {
     #[command(subcommand)]
     pub command: Option<Command>,
@@ -168,8 +168,8 @@ pub enum Command {
     Install(InstallArgs),
 
     /// Self-elevating bootstrap installer: resolve the connection config (flags or the
-    /// `kenny-agent.setup.json` sidecar), elevate via UAC if needed, copy the binary into
-    /// %ProgramFiles%\kenny, and run `install` from there (Windows only). See ADR-0030.
+    /// `vesta-agent.setup.json` sidecar), elevate via UAC if needed, copy the binary into
+    /// %ProgramFiles%\vesta, and run `install` from there (Windows only). See ADR-0030.
     Setup(SetupArgs),
 
     /// Remove the Windows service (Windows only).
@@ -188,6 +188,11 @@ pub enum Command {
     /// Spawned detached by the `agent_update` handler (Windows only).
     #[command(name = "finish-update", hide = true)]
     FinishUpdate(FinishUpdateArgs),
+
+    /// Hidden helper: roll back a host migration the server did not confirm in time
+    /// (ADR-0077). Started by the migration itself.
+    #[command(name = "migrate-watch", hide = true)]
+    MigrateWatch,
 }
 
 /// Args for `install`. Connection flags are required (written into the service
@@ -203,7 +208,7 @@ pub struct InstallArgs {
 }
 
 /// Args for `setup`. All connection flags are optional: they may instead be supplied by
-/// the `kenny-agent.setup.json` sidecar the server ships next to the exe.
+/// the `vesta-agent.setup.json` sidecar the server ships next to the exe.
 #[derive(Debug, Clone, Args)]
 pub struct SetupArgs {
     #[command(flatten)]
@@ -258,7 +263,7 @@ mod tests {
     fn parses_required_args_and_default_interval() {
         // Historical no-subcommand invocation must still parse and select run.
         let cli = Cli::parse_from([
-            "kenny-agent",
+            "vesta-agent",
             "--server",
             "wss://example/agent/ws",
             "--agent-id",
@@ -277,7 +282,7 @@ mod tests {
     #[test]
     fn signature_path_parses_pubkey_and_enroll_token() {
         let cli = Cli::parse_from([
-            "kenny-agent",
+            "vesta-agent",
             "--server",
             "wss://example/agent/ws",
             "--agent-id",
@@ -305,7 +310,7 @@ mod tests {
     fn hybrid_auth_flags_parse_from_flag_and_env() {
         let _guard = crate::control::TEST_ENV_LOCK.lock().unwrap();
         let base = [
-            "kenny-agent",
+            "vesta-agent",
             "--server",
             "wss://example/agent/ws",
             "--agent-id",
@@ -340,7 +345,7 @@ mod tests {
     fn run_requires_some_auth_material() {
         // Neither --token nor --server-pubkey: must be rejected.
         let cli = Cli::parse_from([
-            "kenny-agent",
+            "vesta-agent",
             "--server",
             "wss://example/agent/ws",
             "--agent-id",
@@ -352,7 +357,7 @@ mod tests {
     #[test]
     fn no_subcommand_with_interval_selects_run() {
         let cli = Cli::parse_from([
-            "kenny-agent",
+            "vesta-agent",
             "--server",
             "ws://x/agent/ws",
             "--agent-id",
@@ -370,7 +375,7 @@ mod tests {
     #[test]
     fn explicit_run_subcommand_parses() {
         let cli = Cli::parse_from([
-            "kenny-agent",
+            "vesta-agent",
             "run",
             "--server",
             "ws://x/agent/ws",
@@ -391,7 +396,7 @@ mod tests {
     #[test]
     fn setup_parses_with_explicit_flags() {
         let cli = Cli::parse_from([
-            "kenny-agent",
+            "vesta-agent",
             "setup",
             "--server",
             "wss://example/agent/ws",
@@ -413,15 +418,15 @@ mod tests {
 
     #[test]
     fn setup_parses_with_no_flags_sidecar_driven() {
-        // The sidecar (`kenny-agent.setup.json`) may supply everything, so `setup`
+        // The sidecar (`vesta-agent.setup.json`) may supply everything, so `setup`
         // must parse with no connection flags at all.
-        let cli = Cli::parse_from(["kenny-agent", "setup"]);
+        let cli = Cli::parse_from(["vesta-agent", "setup"]);
         assert!(matches!(cli.command, Some(Command::Setup(_))));
     }
 
     #[test]
     fn uninstall_needs_no_connection_flags() {
-        let cli = Cli::parse_from(["kenny-agent", "uninstall"]);
+        let cli = Cli::parse_from(["vesta-agent", "uninstall"]);
         match cli.command {
             Some(Command::Uninstall(a)) => assert_eq!(a.service_name, SERVICE_NAME),
             other => panic!("expected uninstall, got {other:?}"),

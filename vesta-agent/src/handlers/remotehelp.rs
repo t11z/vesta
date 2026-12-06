@@ -1,6 +1,6 @@
 //! `remotehelp_*` — orchestrate Windows Quick Assist as a remote-help *concierge*.
 //!
-//! kenny does **not** carry the screen or input — Quick Assist brings its own Microsoft
+//! vesta does **not** carry the screen or input — Quick Assist brings its own Microsoft
 //! relay, NAT traversal, and encryption. These tools prepare, launch, and tear down a
 //! session around it:
 //!
@@ -23,7 +23,7 @@ use crate::protocol::ErrorCode;
 #[cfg_attr(not(windows), allow(dead_code))]
 const QUICK_ASSIST_EXE: &str = "quickassist.exe";
 
-/// The human-in-the-loop reminder returned by `remotehelp_start`: kenny opens the app but
+/// The human-in-the-loop reminder returned by `remotehelp_start`: vesta opens the app but
 /// the Microsoft-account sign-in, the security code, and the consent click stay with the
 /// people involved (a feature in a family setting).
 #[cfg_attr(not(windows), allow(dead_code))]

@@ -21,8 +21,10 @@ use serde::{Deserialize, Serialize};
 /// deployments). When unset, [`control_path`] falls back to a platform default.
 pub const CONTROL_FILE_ENV: &str = "VESTA_CONTROL_FILE";
 
-/// File name of the persisted control state.
-pub const CONTROL_FILE: &str = "kenny-agent.control.json";
+/// File name of the persisted control state in the active layout (`vesta-agent.control.json`).
+pub fn control_file_name() -> String {
+    crate::layout::active().file("control.json")
+}
 
 /// Persisted on/off state of the local remote-control kill switch.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
@@ -42,14 +44,14 @@ impl Default for ControlState {
 /// Resolve the control-file path.
 ///
 /// Precedence: `VESTA_CONTROL_FILE` override → a shared, cross-session location.
-/// On Windows that is `%ProgramData%\kenny\` (readable by the LocalSystem service and
+/// On Windows that is the layout's `%ProgramData%` directory (readable by the LocalSystem service and
 /// writable by the user's tray once `install` has granted the ACL). Elsewhere (dev/CI)
 /// it is the system temp dir, which keeps single-user foreground runs and tests simple.
 pub fn control_path() -> PathBuf {
     if let Some(path) = std::env::var_os(CONTROL_FILE_ENV) {
         return PathBuf::from(path);
     }
-    base_dir().join(CONTROL_FILE)
+    base_dir().join(control_file_name())
 }
 
 /// The directory the agent keeps its own state files in, resolved exactly as
@@ -64,17 +66,16 @@ pub fn state_dir() -> PathBuf {
 
 #[cfg(windows)]
 fn base_dir() -> PathBuf {
-    let program_data = std::env::var_os("ProgramData").unwrap_or_else(|| r"C:\ProgramData".into());
-    PathBuf::from(program_data).join("kenny")
+    crate::layout::active().state_dir()
 }
 
-/// Linux base dir: `/var/lib/kenny` when it exists and is writable (the systemd install
-/// creates it), else the system temp dir so dev/CI single-user runs and tests stay
-/// simple. The gate is "dir exists & writable", **not** "am I root", so a root
-/// `cargo test` without `/var/lib/kenny` still uses `temp_dir()`.
+/// Linux base dir: the layout's `/var/lib` directory when it exists and is writable (the
+/// systemd install creates it), else the system temp dir so dev/CI single-user runs and
+/// tests stay simple. The gate is "dir exists & writable", **not** "am I root", so a root
+/// `cargo test` without that directory still uses `temp_dir()`.
 #[cfg(target_os = "linux")]
 fn base_dir() -> PathBuf {
-    let fhs = PathBuf::from("/var/lib/kenny");
+    let fhs = crate::layout::active().state_dir();
     if dir_is_writable(&fhs) {
         fhs
     } else {
@@ -95,7 +96,7 @@ fn dir_is_writable(dir: &std::path::Path) -> bool {
     if !dir.is_dir() {
         return false;
     }
-    let probe = dir.join(format!(".kenny-write-probe-{}", std::process::id()));
+    let probe = dir.join(format!(".vesta-write-probe-{}", std::process::id()));
     match std::fs::File::create(&probe) {
         Ok(_) => {
             let _ = std::fs::remove_file(&probe);
@@ -227,12 +228,12 @@ mod tests {
     fn linux_base_dir_falls_back_to_temp_without_fhs_dir() {
         // When the FHS state dir is absent (CI/sandbox), the base dir must fall back to
         // the portable temp path — independent of whether the test runs as root.
-        if !std::path::Path::new("/var/lib/kenny").exists() {
+        if !crate::layout::active().state_dir().exists() {
             assert_eq!(base_dir(), std::env::temp_dir());
         }
         // A guaranteed-absent directory is never writable.
         assert!(!dir_is_writable(std::path::Path::new(
-            "/var/lib/kenny-definitely-not-present"
+            "/var/lib/vesta-definitely-not-present"
         )));
     }
 

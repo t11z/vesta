@@ -25,7 +25,7 @@ flowchart LR
     Tunnel["Agent tunnel /agent/ws"]
     Store[("Telemetry store<br/>SQLite")]
   end
-  Agent["kenny-agent (Windows / Linux host)<br/>PowerShell / shell · winget · systemd<br/>filesystem · screenshot · collectors"]
+  Agent["vesta-agent (Windows / Linux host)<br/>PowerShell / shell · winget · systemd<br/>filesystem · screenshot · collectors"]
 
   Operator -->|https dashboard + chat| UI
   Operator --> Claude -->|MCP, OAuth| MCP
@@ -38,7 +38,7 @@ flowchart LR
 
 - **vesta-server** (Python / FastMCP) — MCP endpoint for Claude, the agent tunnel, the
   telemetry store (SQLite), and the operator dashboard. One ASGI app, one port.
-- **kenny-agent** (Rust, single binary) — runs on each managed host, Windows or Linux, dials
+- **vesta-agent** (Rust, single binary) — runs on each managed host, Windows or Linux, dials
   **out** to the server (NAT/firewall friendly), executes tool calls in the user's session,
   and pushes health snapshots.
 

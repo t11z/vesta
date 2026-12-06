@@ -1,9 +1,9 @@
 //! `setup` — the self-elevating bootstrap installer.
 //!
 //! The connection config is resolved from the CLI flags and/or the
-//! `kenny-agent.setup.json` sidecar the server ships next to the exe (flags win). On
+//! `vesta-agent.setup.json` sidecar the server ships next to the exe (flags win). On
 //! Windows, `setup` elevates itself via UAC when needed, copies the running binary into
-//! `%ProgramFiles%\kenny`, and runs `install` from there. See ADR-0030.
+//! `%ProgramFiles%\vesta`, and runs `install` from there. See ADR-0030.
 //!
 //! The config resolution (and its tests) is portable and compiled on every platform so
 //! Linux CI exercises it; only the elevation/copy path is `#[cfg(windows)]`.
@@ -16,7 +16,33 @@ use crate::service::ServiceConfig;
 /// File name of the setup sidecar the server ships next to the exe. Carries the
 /// connection parameters (including the one-time enroll token) for a hands-off install.
 #[cfg_attr(not(windows), allow(dead_code))]
-pub const SETUP_FILE: &str = "kenny-agent.setup.json";
+pub const SETUP_FILE: &str = "vesta-agent.setup.json";
+
+/// The sidecar's name in installer bundles made before the rename; read when
+/// [`SETUP_FILE`] is absent (ADR-0077).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub const LEGACY_SETUP_FILE: &str = "kenny-agent.setup.json";
+
+/// The sidecar in `dir`: [`SETUP_FILE`], else [`LEGACY_SETUP_FILE`] when only that exists.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn sidecar_path(dir: &Path) -> std::path::PathBuf {
+    let current = dir.join(SETUP_FILE);
+    let legacy = dir.join(LEGACY_SETUP_FILE);
+    if !current.exists() && legacy.exists() {
+        legacy
+    } else {
+        current
+    }
+}
+
+/// Fresh installs always go into the current layout. Creating its state directory before
+/// `install` runs makes the installing process pick that layout even on a host that still
+/// has the legacy one ([`crate::layout::active`]).
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
+fn claim_current_layout() -> anyhow::Result<()> {
+    let dir = crate::layout::CURRENT.state_dir();
+    std::fs::create_dir_all(&dir).map_err(|e| anyhow::anyhow!("creating {}: {e}", dir.display()))
+}
 
 /// Connection config resolved from flags and/or the sidecar, ready to hand to `install`.
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -31,14 +57,14 @@ pub struct ResolvedSetup {
 }
 
 /// Resolve the effective setup config: start from the CLI flags, then fill any *unset*
-/// fields from the `kenny-agent.setup.json` sidecar in `sidecar_dir` (if it exists and
+/// fields from the setup sidecar in `sidecar_dir` ([`sidecar_path`]) (if it exists and
 /// parses). Flags always win over the sidecar. Errors clearly if `server` or `agent_id`
 /// cannot be determined from either source.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn resolve_setup_config(args: &SetupArgs, sidecar_dir: &Path) -> anyhow::Result<ResolvedSetup> {
     // Load the sidecar if present; a missing file is fine (flag-driven install).
     let sidecar: Option<ServiceConfig> = {
-        let path = sidecar_dir.join(SETUP_FILE);
+        let path = sidecar_path(sidecar_dir);
         match std::fs::read(&path) {
             Ok(bytes) => Some(
                 serde_json::from_slice::<ServiceConfig>(&bytes)
@@ -109,9 +135,9 @@ pub use windows_impl::setup;
 #[cfg(target_os = "linux")]
 pub use linux_impl::setup;
 
-/// Linux bootstrap installer: copy the running binary into `/opt/kenny` and run
+/// Linux bootstrap installer: copy the running binary into `/opt/vesta` and run
 /// `install` from there so the systemd unit's `ExecStart` points at the stable path.
-/// The parallel to the Windows UAC-elevated `%ProgramFiles%\kenny` copy (ADR-0031).
+/// The parallel to the Windows UAC-elevated `%ProgramFiles%\vesta` copy (ADR-0031).
 #[cfg(target_os = "linux")]
 mod linux_impl {
     use std::os::unix::fs::PermissionsExt as _;
@@ -120,17 +146,12 @@ mod linux_impl {
     use anyhow::Context as _;
     use tracing::info;
 
-    use super::{resolve_setup_config, ResolvedSetup};
+    use super::{claim_current_layout, resolve_setup_config, ResolvedSetup};
     use crate::config::SetupArgs;
-
-    /// Stable install directory for the agent binary.
-    const INSTALL_DIR: &str = "/opt/kenny";
-    /// Installed binary path (the systemd unit's `ExecStart`).
-    const INSTALL_BIN: &str = "/opt/kenny/kenny-agent";
 
     /// `setup` — Linux bootstrap installer entry point.
     pub fn setup(args: SetupArgs) -> anyhow::Result<()> {
-        // Requires root to write /opt, /etc/kenny, and the systemd unit.
+        // Requires root to write /opt, /etc, and the systemd unit.
         crate::service::require_root()?;
 
         let exe = std::env::current_exe()?;
@@ -141,8 +162,13 @@ mod linux_impl {
 
         let resolved = resolve_setup_config(&args, &src_dir)?;
 
-        std::fs::create_dir_all(INSTALL_DIR).with_context(|| format!("creating {INSTALL_DIR}"))?;
-        let dest = Path::new(INSTALL_BIN);
+        let layout = crate::layout::CURRENT;
+        let install_dir = layout.install_dir();
+        std::fs::create_dir_all(&install_dir)
+            .with_context(|| format!("creating {}", install_dir.display()))?;
+        claim_current_layout()?;
+        let dest_buf = install_dir.join(layout.exe_name());
+        let dest = dest_buf.as_path();
         if same_file(&exe, dest) {
             info!(path = %dest.display(), "already running from install dir; skipping copy");
         } else {
@@ -153,7 +179,7 @@ mod linux_impl {
             info!(from = %exe.display(), to = %dest.display(), "copied agent binary");
         }
 
-        // Run `install` from the copied binary: it persists the config to /etc/kenny and
+        // Run `install` from the copied binary: it persists the config to /etc/vesta and
         // renders the unit with `ExecStart` = the copied path (its own `current_exe`).
         run_install(dest, &resolved)?;
         info!("setup complete");
@@ -198,11 +224,13 @@ mod linux_impl {
 
 #[cfg(windows)]
 mod windows_impl {
-    use std::path::{Path, PathBuf};
+    use std::path::Path;
 
     use tracing::info;
 
-    use super::{resolve_setup_config, ResolvedSetup, SETUP_FILE};
+    use super::{
+        claim_current_layout, resolve_setup_config, sidecar_path, ResolvedSetup, SETUP_FILE,
+    };
     use crate::config::SetupArgs;
 
     /// `setup` — self-elevating bootstrap installer entry point.
@@ -225,10 +253,12 @@ mod windows_impl {
             return Ok(());
         }
 
-        // Elevated: install into %ProgramFiles%\kenny and run `install` from there.
-        let dest_dir = install_dir();
+        // Elevated: install into %ProgramFiles%\vesta and run `install` from there.
+        let layout = crate::layout::CURRENT;
+        let dest_dir = layout.install_dir();
         std::fs::create_dir_all(&dest_dir)?;
-        let dest_exe = dest_dir.join("kenny-agent.exe");
+        claim_current_layout()?;
+        let dest_exe = dest_dir.join(layout.exe_name());
 
         if same_file(&exe, &dest_exe) {
             info!(path = %dest_exe.display(), "already running from install dir; skipping copy");
@@ -241,7 +271,7 @@ mod windows_impl {
 
         // Token hygiene: the sidecar next to the *source* exe carries the one-time enroll
         // token; remove it once installed. Never remove the copy in the install dir.
-        let src_sidecar = src_dir.join(SETUP_FILE);
+        let src_sidecar = sidecar_path(&src_dir);
         let dest_sidecar = dest_dir.join(SETUP_FILE);
         if src_sidecar.exists() && !same_file(&src_sidecar, &dest_sidecar) {
             match std::fs::remove_file(&src_sidecar) {
@@ -256,14 +286,6 @@ mod windows_impl {
 
         info!("setup complete");
         Ok(())
-    }
-
-    /// Install directory: `%ProgramFiles%\kenny` (fallback `C:\Program Files\kenny`).
-    fn install_dir() -> PathBuf {
-        let base = std::env::var_os("ProgramFiles")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from(r"C:\Program Files"));
-        base.join("kenny")
     }
 
     /// Best-effort same-path check (normalizes via `canonicalize` when both exist).
@@ -422,7 +444,7 @@ mod tests {
     /// Create a unique empty scratch directory under the system temp dir.
     fn unique_dir(tag: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!(
-            "kenny-setup-test-{tag}-{}-{}",
+            "vesta-setup-test-{tag}-{}-{}",
             std::process::id(),
             uuid::Uuid::new_v4()
         ));
@@ -432,7 +454,7 @@ mod tests {
 
     /// Parse a `setup` invocation into its [`SetupArgs`].
     fn setup_args(argv: &[&str]) -> crate::config::SetupArgs {
-        let mut full = vec!["kenny-agent", "setup"];
+        let mut full = vec!["vesta-agent", "setup"];
         full.extend_from_slice(argv);
         match Cli::parse_from(full).command {
             Some(Command::Setup(a)) => a,
@@ -516,6 +538,28 @@ mod tests {
         let args = setup_args(&["--server", "wss://x/agent/ws"]);
         let err = resolve_setup_config(&args, &dir).expect_err("missing agent-id must error");
         assert!(err.to_string().contains("agent-id"));
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn legacy_sidecar_is_read_when_current_is_absent() {
+        let dir = unique_dir("legacy-sidecar");
+        std::fs::write(
+            dir.join(LEGACY_SETUP_FILE),
+            r#"{"server": "wss://old/agent/ws", "agent_id": "old-pc", "telemetry_interval_secs": 900}"#,
+        )
+        .expect("write legacy sidecar");
+        let r = resolve_setup_config(&setup_args(&[]), &dir).expect("legacy sidecar resolves");
+        assert_eq!(r.server, "wss://old/agent/ws");
+        assert_eq!(r.agent_id, "old-pc");
+
+        // When both exist, the current name wins.
+        write_sidecar(
+            &dir,
+            r#"{"server": "wss://new/agent/ws", "agent_id": "new-pc", "telemetry_interval_secs": 900}"#,
+        );
+        let r = resolve_setup_config(&setup_args(&[]), &dir).expect("current sidecar resolves");
+        assert_eq!(r.agent_id, "new-pc");
         std::fs::remove_dir_all(&dir).ok();
     }
 }

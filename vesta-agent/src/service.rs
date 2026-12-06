@@ -4,7 +4,7 @@
 //! report `unsupported`, keeping Linux builds/tests green.
 //!
 //! `install` registers an auto-starting service (with restart-on-failure recovery)
-//! that launches `kenny-agent run-service`, and persists the connection config to a
+//! that launches `vesta-agent run-service`, and persists the connection config to a
 //! JSON file next to the exe so `run-service` can read it. `run-service` registers
 //! the SCM control handler and runs the tunnel with a graceful stop signal.
 
@@ -12,14 +12,18 @@
 #[cfg(windows)]
 pub(crate) use windows_impl::launch_tray_in_active_session;
 #[cfg(windows)]
+pub(crate) use windows_impl::{
+    create_agent_service, grant_state_dir, register_tray_autostart, remove_tray_autostart_for,
+};
+#[cfg(windows)]
 pub use windows_impl::{install, run_service, uninstall};
 
 // Linux uses the systemd-unit lifecycle (parallel to the Windows SCM path, ADR-0031).
 // `require_root` is also reused by the Linux `setup` bootstrap.
 #[cfg(target_os = "linux")]
-pub(crate) use linux_impl::require_root;
-#[cfg(target_os = "linux")]
 pub use linux_impl::{install, run_service, uninstall};
+#[cfg(target_os = "linux")]
+pub(crate) use linux_impl::{render_unit, require_root, systemctl, unit_path};
 
 // Every remaining non-Windows target (other unix such as macOS/BSD, and any non-unix
 // non-windows target) keeps the `unsupported` stub so the crate still builds there.
@@ -65,13 +69,15 @@ pub struct ServiceConfig {
     pub telemetry_interval_secs: u64,
 }
 
-/// File name of the persisted config, stored next to the executable.
-#[cfg_attr(not(windows), allow(dead_code))]
-pub const CONFIG_FILE: &str = "kenny-agent.config.json";
+/// File name of the persisted config in the active layout (next to the executable on
+/// Windows, in the layout's `/etc` directory on Linux).
+pub fn config_file_name() -> String {
+    crate::layout::active().config_file()
+}
 
 /// Linux systemd-unit lifecycle: the parallel to the Windows SCM path (ADR-0031).
 ///
-/// `install` writes the connection config to `/etc/kenny`, renders a systemd unit into
+/// `install` writes the connection config to the layout's `/etc` directory, renders a systemd unit into
 /// `/etc/systemd/system`, and `enable --now`s it. `run-service` reads the persisted
 /// config and runs the tunnel until `SIGTERM` (systemd stop). There is no SCM and no
 /// tray/session-0 model here (Linux has no session-0 construct — see ADR-0031).
@@ -80,42 +86,37 @@ mod linux_impl {
     use anyhow::Context as _;
     use tracing::info;
 
-    use super::{ServiceConfig, CONFIG_FILE};
+    use super::{config_file_name, ServiceConfig};
     use crate::config::{Config, InstallArgs, RunServiceArgs, UninstallArgs};
 
-    /// Connection config directory (persisted `ServiceConfig`).
-    const ETC_DIR: &str = "/etc/kenny";
-    /// Update-stable state directory (key + kill-switch control file).
-    const STATE_DIR: &str = "/var/lib/kenny";
-    /// Rolling-log directory.
-    const LOG_DIR: &str = "/var/log/kenny";
     /// System unit directory for the rendered service file.
     const SYSTEMD_DIR: &str = "/etc/systemd/system";
 
-    /// The systemd unit file name for `service_name` (e.g. `kenny-agent.service`).
+    /// The systemd unit file name for `service_name` (e.g. `vesta-agent.service`).
     fn unit_file_name(service_name: &str) -> String {
         format!("{service_name}.service")
     }
 
     /// Absolute path of the rendered unit for `service_name`.
-    fn unit_path(service_name: &str) -> std::path::PathBuf {
+    pub(crate) fn unit_path(service_name: &str) -> std::path::PathBuf {
         std::path::Path::new(SYSTEMD_DIR).join(unit_file_name(service_name))
     }
 
     /// Render the systemd unit for the agent. Pure and unit-tested.
     ///
-    /// `exec_path` is the absolute path to the installed `kenny-agent` binary. The unit
-    /// runs `run-service`, which reads the persisted config from `/etc/kenny`.
-    pub(crate) fn render_unit(cfg: &ServiceConfig, exec_path: &str) -> String {
+    /// `exec_path` is the absolute path to the installed binary. The unit runs
+    /// `run-service --service-name <name>`, which reads the persisted config from the
+    /// layout's `/etc` directory.
+    pub(crate) fn render_unit(cfg: &ServiceConfig, exec_path: &str, service_name: &str) -> String {
         format!(
             "[Unit]\n\
-             Description=kenny agent ({agent_id} -> {server})\n\
+             Description=vesta agent ({agent_id} -> {server})\n\
              After=network-online.target\n\
              Wants=network-online.target\n\
              \n\
              [Service]\n\
              Type=simple\n\
-             ExecStart={exec_path} run-service\n\
+             ExecStart={exec_path} run-service --service-name {service_name}\n\
              Restart=on-failure\n\
              RestartSec=5\n\
              User=root\n\
@@ -125,6 +126,7 @@ mod linux_impl {
             agent_id = cfg.agent_id,
             server = cfg.server,
             exec_path = exec_path,
+            service_name = service_name,
         )
     }
 
@@ -148,21 +150,21 @@ mod linux_impl {
     /// Require root (euid 0); otherwise bail with a clear "run as root" message.
     pub(crate) fn require_root() -> anyhow::Result<()> {
         if effective_uid()? != 0 {
-            anyhow::bail!("this command must be run as root (try: sudo kenny-agent ...)");
+            anyhow::bail!("this command must be run as root (try: sudo vesta-agent ...)");
         }
         Ok(())
     }
 
     /// Run `systemctl <args>`, turning a missing binary or a down system bus (no systemd
     /// as PID 1) into a clear, non-panicking error.
-    fn systemctl(args: &[&str]) -> anyhow::Result<()> {
+    pub(crate) fn systemctl(args: &[&str]) -> anyhow::Result<()> {
         let output = std::process::Command::new("systemctl")
             .args(args)
             .output()
             .map_err(|e| {
                 if e.kind() == std::io::ErrorKind::NotFound {
                     anyhow::anyhow!(
-                        "`systemctl` not found: kenny-agent's Linux service lifecycle requires \
+                        "`systemctl` not found: the agent's Linux service lifecycle requires \
                          systemd"
                     )
                 } else {
@@ -197,18 +199,21 @@ mod linux_impl {
         // Ensure the FHS directories exist: config in /etc, state/key/control in
         // /var/lib, logs in /var/log. The latter two are best-effort so a locked-down
         // host can still install (paths fall back to temp_dir at runtime if absent).
-        std::fs::create_dir_all(ETC_DIR).with_context(|| format!("creating {ETC_DIR}"))?;
-        let _ = std::fs::create_dir_all(STATE_DIR);
-        let _ = std::fs::create_dir_all(LOG_DIR);
+        let layout = crate::layout::active();
+        let etc_dir = layout.etc_dir();
+        std::fs::create_dir_all(&etc_dir)
+            .with_context(|| format!("creating {}", etc_dir.display()))?;
+        let _ = std::fs::create_dir_all(layout.state_dir());
+        let _ = std::fs::create_dir_all(layout.log_dir());
 
-        let cfg_path = std::path::Path::new(ETC_DIR).join(CONFIG_FILE);
+        let cfg_path = etc_dir.join(config_file_name());
         std::fs::write(&cfg_path, serde_json::to_vec_pretty(&cfg)?)
             .with_context(|| format!("writing {}", cfg_path.display()))?;
         info!(path = %cfg_path.display(), "wrote service config");
 
         let exec = std::env::current_exe()?;
         let exec_str = exec.to_string_lossy();
-        let unit = render_unit(&cfg, &exec_str);
+        let unit = render_unit(&cfg, &exec_str, &args.service_name);
         let path = unit_path(&args.service_name);
         std::fs::write(&path, unit)
             .with_context(|| format!("writing systemd unit {}", path.display()))?;
@@ -246,6 +251,19 @@ mod linux_impl {
     /// No SCM: systemd owns process lifecycle (auto-restart via `Restart=on-failure`).
     /// A `SIGTERM` (systemctl stop) drives a graceful shutdown through `run_until`.
     pub fn run_service(args: RunServiceArgs) -> anyhow::Result<()> {
+        // Units written before the rename start `run-service` without a name; the cgroup
+        // names the unit this process really runs as.
+        let unit = std::fs::read_to_string("/proc/self/cgroup")
+            .ok()
+            .and_then(|c| crate::handlers::services::unit_from_cgroup(&c));
+        let service_name = unit
+            .as_deref()
+            .and_then(|u| u.strip_suffix(".service"))
+            .unwrap_or(&args.service_name)
+            .to_string();
+        if crate::migrate::run_service_start(&service_name) == crate::migrate::Start::HandedOver {
+            return Ok(());
+        }
         let config = resolve_run_config(&args)?;
         let runtime = tokio::runtime::Runtime::new()?;
         runtime.block_on(async move {
@@ -263,7 +281,8 @@ mod linux_impl {
         Ok(())
     }
 
-    /// Merge explicit flags over the persisted `/etc/kenny` config (flags win).
+    /// Merge explicit flags over the persisted config in the layout's `/etc` directory
+    /// (flags win).
     fn resolve_run_config(args: &RunServiceArgs) -> anyhow::Result<Config> {
         let mut server = None;
         let mut agent_id = None;
@@ -272,7 +291,7 @@ mod linux_impl {
         let mut enroll_token = None;
         let mut interval = None;
 
-        let cfg_path = std::path::Path::new(ETC_DIR).join(CONFIG_FILE);
+        let cfg_path = crate::layout::active().etc_dir().join(config_file_name());
         if let Ok(bytes) = std::fs::read(&cfg_path) {
             if let Ok(persisted) = serde_json::from_slice::<ServiceConfig>(&bytes) {
                 server = Some(persisted.server);
@@ -323,7 +342,7 @@ mod linux_impl {
 
         fn sample_cfg() -> ServiceConfig {
             ServiceConfig {
-                server: "wss://kenny.example.com/agent/ws".to_string(),
+                server: "wss://vesta.example.com/agent/ws".to_string(),
                 agent_id: "linux-box".to_string(),
                 token: None,
                 server_pubkey: Some("A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=".to_string()),
@@ -334,9 +353,11 @@ mod linux_impl {
 
         #[test]
         fn render_unit_contains_required_directives() {
-            let unit = render_unit(&sample_cfg(), "/opt/kenny/kenny-agent");
+            let unit = render_unit(&sample_cfg(), "/opt/vesta/vesta-agent", "vesta-agent");
             assert!(
-                unit.contains("ExecStart=/opt/kenny/kenny-agent run-service"),
+                unit.contains(
+                    "ExecStart=/opt/vesta/vesta-agent run-service --service-name vesta-agent"
+                ),
                 "unit must launch run-service from the exec path:\n{unit}"
             );
             assert!(
@@ -369,10 +390,10 @@ mod linux_impl {
 
         #[test]
         fn unit_path_is_under_systemd_dir() {
-            let p = unit_path("kenny-agent");
+            let p = unit_path("vesta-agent");
             assert_eq!(
                 p,
-                std::path::Path::new("/etc/systemd/system/kenny-agent.service")
+                std::path::Path::new("/etc/systemd/system/vesta-agent.service")
             );
         }
     }
@@ -393,7 +414,7 @@ mod windows_impl {
     use windows_service::service_manager::{ServiceManager, ServiceManagerAccess};
     use windows_service::{define_windows_service, service::ServiceControl};
 
-    use super::{ServiceConfig, CONFIG_FILE};
+    use super::{config_file_name, ServiceConfig};
     use crate::config::{Config, InstallArgs, RunServiceArgs, UninstallArgs};
 
     /// Service type for a standalone process.
@@ -410,44 +431,36 @@ mod windows_impl {
 
     /// Path to the persisted service config next to the exe.
     fn config_path() -> anyhow::Result<PathBuf> {
-        Ok(exe_dir()?.join(CONFIG_FILE))
+        Ok(exe_dir()?.join(config_file_name()))
     }
 
-    /// `install` — register the auto-start service and persist its config.
-    pub fn install(args: InstallArgs) -> anyhow::Result<()> {
-        // Persist the connection config so `run-service` can read it.
-        let cfg = ServiceConfig {
-            server: args.run.server.clone(),
-            agent_id: args.run.agent_id.clone(),
-            token: args.run.token.clone(),
-            server_pubkey: args.run.server_pubkey.clone(),
-            enroll_token: args.run.enroll_token.clone(),
-            telemetry_interval_secs: args.run.telemetry_interval_secs,
-        };
-        let path = config_path()?;
-        std::fs::write(&path, serde_json::to_vec_pretty(&cfg)?)?;
-        info!(path = %path.display(), "wrote service config");
-
+    /// Register `name` as an auto-starting LocalSystem service that runs
+    /// `<exe> run-service --service-name <name>`, with restart-on-failure recovery, and
+    /// start it when `start` is set. Shared by `install` and the host migration.
+    pub(crate) fn create_agent_service(
+        name: &str,
+        exe: &std::path::Path,
+        start: bool,
+    ) -> anyhow::Result<()> {
         let manager = ServiceManager::local_computer(
             None::<&str>,
             ServiceManagerAccess::CONNECT | ServiceManagerAccess::CREATE_SERVICE,
         )?;
 
-        let exe = std::env::current_exe()?;
         // run-service reads config from disk; pass --service-name for stop reporting.
         let launch_args = vec![
             OsString::from("run-service"),
             OsString::from("--service-name"),
-            OsString::from(&args.service_name),
+            OsString::from(name),
         ];
 
         let info = ServiceInfo {
-            name: OsString::from(&args.service_name),
-            display_name: OsString::from("kenny agent"),
+            name: OsString::from(name),
+            display_name: OsString::from("vesta agent"),
             service_type: SERVICE_TYPE,
             start_type: ServiceStartType::AutoStart,
             error_control: ServiceErrorControl::Normal,
-            executable_path: exe.clone(),
+            executable_path: exe.to_path_buf(),
             launch_arguments: launch_args,
             dependencies: vec![],
             account_name: None, // LocalSystem
@@ -456,7 +469,7 @@ mod windows_impl {
 
         let service =
             manager.create_service(&info, ServiceAccess::CHANGE_CONFIG | ServiceAccess::START)?;
-        service.set_description("kenny outbound-tunnel remote-admin and telemetry agent")?;
+        service.set_description("vesta outbound-tunnel remote-admin and telemetry agent")?;
 
         // Restart-on-failure recovery: restart after 5s for the first failures.
         use windows_service::service::ServiceAction;
@@ -483,13 +496,34 @@ mod windows_impl {
         };
         // Need DACL access to set failure actions; reopen with the right rights.
         let svc2 = manager.open_service(
-            &args.service_name,
+            name,
             ServiceAccess::CHANGE_CONFIG | ServiceAccess::START | ServiceAccess::STOP,
         )?;
         svc2.update_failure_actions(actions)?;
 
-        // Start it now.
-        svc2.start::<&str>(&[])?;
+        if start {
+            svc2.start::<&str>(&[])?;
+        }
+        Ok(())
+    }
+
+    /// `install` — register the auto-start service and persist its config.
+    pub fn install(args: InstallArgs) -> anyhow::Result<()> {
+        // Persist the connection config so `run-service` can read it.
+        let cfg = ServiceConfig {
+            server: args.run.server.clone(),
+            agent_id: args.run.agent_id.clone(),
+            token: args.run.token.clone(),
+            server_pubkey: args.run.server_pubkey.clone(),
+            enroll_token: args.run.enroll_token.clone(),
+            telemetry_interval_secs: args.run.telemetry_interval_secs,
+        };
+        let path = config_path()?;
+        std::fs::write(&path, serde_json::to_vec_pretty(&cfg)?)?;
+        info!(path = %path.display(), "wrote service config");
+
+        let exe = std::env::current_exe()?;
+        create_agent_service(&args.service_name, &exe, true)?;
         info!(service = %args.service_name, "service installed and started");
 
         // Set up the local remote-control kill switch: a shared control file the user's
@@ -515,47 +549,67 @@ mod windows_impl {
     }
 
     /// Registry key holding per-machine logon autostart entries.
-    const RUN_KEY: &str = r"HKLM\Software\Microsoft\Windows\CurrentVersion\Run";
-    /// Value name for the tray autostart entry.
-    const TRAY_RUN_VALUE: &str = "kenny-agent-tray";
+    pub(crate) const RUN_KEY: &str = r"HKLM\Software\Microsoft\Windows\CurrentVersion\Run";
 
     /// Prepare the shared control file's directory (writable by the interactive user,
     /// readable by the service) and register the tray to auto-start at logon.
     fn setup_tray_kill_switch(exe: &std::path::Path) -> anyhow::Result<()> {
         // The control file lives in a shared, cross-session location (ProgramData).
-        // Create its directory and grant Authenticated Users *modify* so a standard
-        // user's tray can flip the switch while the LocalSystem service reads it.
         if let Some(dir) = crate::control::control_path().parent() {
-            std::fs::create_dir_all(dir)?;
-            let status = std::process::Command::new("icacls")
-                .arg(dir)
-                .arg("/grant")
-                // S-1-5-11 = Authenticated Users; (OI)(CI)M = inherit + modify.
-                .arg("*S-1-5-11:(OI)(CI)M")
-                .status()?;
-            if !status.success() {
-                anyhow::bail!("icacls grant on {} failed", dir.display());
-            }
+            grant_state_dir(dir)?;
         }
+        register_tray_autostart(crate::layout::active(), exe)?;
+        info!("registered tray autostart and control-file permissions");
+        Ok(())
+    }
 
-        // Auto-start the tray helper in the interactive user session at logon.
+    /// Create the state directory and grant Authenticated Users *modify* on it, so a
+    /// standard user's tray can flip the switch while the LocalSystem service reads it.
+    pub(crate) fn grant_state_dir(dir: &std::path::Path) -> anyhow::Result<()> {
+        std::fs::create_dir_all(dir)?;
+        let status = std::process::Command::new("icacls")
+            .arg(dir)
+            .arg("/grant")
+            // S-1-5-11 = Authenticated Users; (OI)(CI)M = inherit + modify.
+            .arg("*S-1-5-11:(OI)(CI)M")
+            .status()?;
+        if !status.success() {
+            anyhow::bail!("icacls grant on {} failed", dir.display());
+        }
+        Ok(())
+    }
+
+    /// Auto-start the tray helper (`<exe> tray`) in the interactive user session at logon,
+    /// under the layout's Run value.
+    pub(crate) fn register_tray_autostart(
+        layout: crate::layout::Layout,
+        exe: &std::path::Path,
+    ) -> anyhow::Result<()> {
         let command = format!("\"{}\" tray", exe.display());
         let status = std::process::Command::new("reg")
-            .args(["add", RUN_KEY, "/v", TRAY_RUN_VALUE, "/t", "REG_SZ", "/d"])
+            .args(["add", RUN_KEY, "/v"])
+            .arg(layout.tray_run_value())
+            .args(["/t", "REG_SZ", "/d"])
             .arg(&command)
             .arg("/f")
             .status()?;
         if !status.success() {
             anyhow::bail!("registering tray autostart failed");
         }
-        info!("registered tray autostart and control-file permissions");
         Ok(())
     }
 
     /// Remove the tray's logon autostart entry (best effort).
     fn remove_tray_autostart() {
+        remove_tray_autostart_for(crate::layout::active());
+    }
+
+    /// Remove the layout's tray autostart entry (best effort).
+    pub(crate) fn remove_tray_autostart_for(layout: crate::layout::Layout) {
         let _ = std::process::Command::new("reg")
-            .args(["delete", RUN_KEY, "/v", TRAY_RUN_VALUE, "/f"])
+            .args(["delete", RUN_KEY, "/v"])
+            .arg(layout.tray_run_value())
+            .arg("/f")
             .status();
     }
 
@@ -671,7 +725,7 @@ mod windows_impl {
         // on/off choice survives a reinstall; remove it manually to reset to default-on.
         remove_tray_autostart();
 
-        // Best-effort: remove the %ProgramFiles%\kenny install dir, but never the
+        // Best-effort: remove the layout's %ProgramFiles% install dir, but never the
         // directory we're executing from (a portable/in-place run must not delete itself).
         let dir = install_dir();
         match exe_dir() {
@@ -693,13 +747,9 @@ mod windows_impl {
         Ok(())
     }
 
-    /// Install directory used by `setup`: `%ProgramFiles%\kenny`
-    /// (fallback `C:\Program Files\kenny`).
+    /// Install directory used by `setup`: the layout's `%ProgramFiles%` directory.
     fn install_dir() -> PathBuf {
-        let base = std::env::var_os("ProgramFiles")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from(r"C:\Program Files"));
-        base.join("kenny")
+        crate::layout::active().install_dir()
     }
 
     // The SCM calls `ffi_service_main`; `define_windows_service` generates it and
@@ -821,6 +871,22 @@ mod windows_impl {
             wait_hint: Duration::default(),
             process_id: None,
         })?;
+
+        // A legacy-layout host hands over to the vesta-agent service and stops here.
+        let handed_over = crate::migrate::run_service_start(&state.service_name)
+            == crate::migrate::Start::HandedOver;
+        if handed_over {
+            status_handle.set_service_status(ServiceStatus {
+                service_type: SERVICE_TYPE,
+                current_state: ServiceState::Stopped,
+                controls_accepted: windows_service::service::ServiceControlAccept::empty(),
+                exit_code: ServiceExitCode::Win32(0),
+                checkpoint: 0,
+                wait_hint: Duration::default(),
+                process_id: None,
+            })?;
+            return Ok(());
+        }
 
         // (Re)launch the tray into the interactive session. A service start/restart is the
         // recovery path for a tray the user closed or that crashed; the tray's
