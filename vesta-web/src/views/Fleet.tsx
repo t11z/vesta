@@ -1,93 +1,234 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { api } from '../api/client'
 import type { FleetAgent, FleetResponse } from '../api/types'
-import AvailabilityStrip from '../components/AvailabilityStrip/AvailabilityStrip'
+import { formatAvailabilityPct } from '../components/availability'
 import BinaryBanner from '../components/BinaryBanner/BinaryBanner'
 import EmptyState from '../components/EmptyState/EmptyState'
+import Loading from '../components/Loading/Loading'
+import MachineCard from '../components/MachineCard/MachineCard'
+import Page from '../components/Page/Page'
+import Panel from '../components/Panel/Panel'
+import Status, { SeverityStatus } from '../components/Status/Status'
 import UpdateBanner from '../components/UpdateBanner/UpdateBanner'
-import SeverityChip from '../components/SeverityChip/SeverityChip'
-import { severityColor } from '../components/tone'
-import { Monitor, ICON_STROKE_WIDTH } from '../components/icons'
-import { groupByReachability, osIcon, osLabel, relativePush } from './fleet/format'
+import { useMediaQuery } from '../hooks/useMediaQuery'
+import {
+  FLEET_FILTERS,
+  countByFilter,
+  matchesFilter,
+  meanAvailability,
+  nameList,
+  osLabel,
+  relativePush,
+  type FleetFilter,
+} from './fleet/format'
+import SelectedMachine from './fleet/SelectedMachine'
 import WizardMount from './fleet/WizardMount'
 import styles from './fleet/Fleet.module.css'
-import Loading from '../components/Loading/Loading'
 
+type FleetLayout = 'cards' | 'table'
+
+/**
+ * Every machine, worst first (the server's order, untouched), filterable by
+ * state. Selecting one shows its open findings beside the list; below 1100px
+ * there is no room for that column, so a card opens the machine directly.
+ */
 export default function Fleet() {
   const { data, isPending, isError, error } = useQuery({
     queryKey: ['fleet'],
     queryFn: () => api.get<FleetResponse>('/api/fleet'),
   })
+  const [filter, setFilter] = useState<FleetFilter>('all')
+  const [layout, setLayout] = useState<FleetLayout>('cards')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const stacked = useMediaQuery('(max-width: 1100px)')
 
-  return (
-    <div className={`${styles.root} kc-content kc-view`}>
-      <div className={styles.head}>
-        <h1 className="kc-h1">The fleet</h1>
+  const agents = data?.agents ?? []
+  const counts = countByFilter(agents)
+  const shown = agents.filter((a) => matchesFilter(a, filter))
+  // The selection follows the filter: a machine filtered out of the list
+  // cannot stay in the detail column.
+  const selected = stacked ? null : (shown.find((a) => a.agent_id === selectedId) ?? shown[0] ?? null)
+
+  const online = agents.filter((a) => a.online)
+  const critical = agents.filter((a) => a.overall === 'crit')
+  const warning = agents.filter((a) => a.overall === 'warn')
+  const availability = meanAvailability(agents)
+
+  const header = (
+    <div className={styles.head}>
+      <h1 className="ts-sr">Fleet</h1>
+      {agents.length > 0 && (
+        <div className={`ts-statgroup ${styles.stats}`}>
+          <Stat label="Online" value={online.length} unit={`of ${agents.length}`} />
+          <Stat label="Critical" value={critical.length} note={nameList(critical)} alert />
+          <Stat label="Warning" value={warning.length} note={nameList(warning)} />
+          <Stat label="Healthy" value={counts.ok} unit={`of ${agents.length}`} />
+          {availability !== null && <Stat label="Online, 7 days" value={formatAvailabilityPct(availability)} />}
+        </div>
+      )}
+      <div className={styles.headEnd}>
         <WizardMount />
       </div>
+    </div>
+  )
 
-      {/* Above the grid and above Add a PC: an operator about to onboard a machine
-          needs to know there is nothing to hand it before they start, not after
-          the download 503s. */}
+  return (
+    <Page
+      header={header}
+      headerClassName={styles.wash}
+      aside={selected ? <SelectedMachine machine={selected} /> : undefined}
+    >
+      {/* Above the list and next to Add a PC: an operator about to onboard a
+          machine needs to know there is nothing to hand it before they start. */}
       <BinaryBanner />
       <UpdateBanner />
 
       {isPending && <Loading>Loading the fleet…</Loading>}
 
       {isError && !data && (
-        <EmptyState
-          icon={Monitor}
-          title="Could not load the fleet"
-          message={error instanceof Error ? error.message : 'Unknown error.'}
-        />
+        <EmptyState title="Could not load the fleet" message={error instanceof Error ? error.message : 'Unknown error.'} />
       )}
 
-      {data && data.agents.length === 0 && (
-        <EmptyState icon={Monitor} title="No hosts yet" message="Add a PC to start monitoring it." />
-      )}
+      {data && agents.length === 0 && <EmptyState title="No machines yet" message="Add a PC to start monitoring it." />}
 
-      {data && data.agents.length > 0 && (
-        <>
-          {groupByReachability(data.agents).map((group) => (
-            <section key={group.key} className={styles.group} aria-labelledby={`fleet-group-${group.key}`}>
-              <h2 id={`fleet-group-${group.key}`} className={`kc-caps ${styles.groupHeading}`}>
-                {group.label} · {group.agents.length}
-              </h2>
-              <div className={styles.grid}>
-                {group.agents.map((h) => (
-                  <HostCard key={h.agent_id} host={h} />
+      {agents.length > 0 && (
+        <Panel
+          title="Machines"
+          flush={layout === 'table'}
+          actions={
+            <>
+              <div className={styles.filters} role="group" aria-label="Filter by state">
+                {FLEET_FILTERS.filter((f) => f.key === 'all' || counts[f.key] > 0).map((f) => (
+                  <button
+                    key={f.key}
+                    type="button"
+                    className={`ts-chip${filter === f.key ? ' ts-chip--selected' : ''}`}
+                    aria-pressed={filter === f.key}
+                    onClick={() => setFilter(f.key)}
+                  >
+                    {f.label}
+                    <span className="ts-chip__count">{counts[f.key]}</span>
+                  </button>
                 ))}
               </div>
-            </section>
-          ))}
-        </>
+              <div className="ts-seg" role="group" aria-label="Layout">
+                {(['cards', 'table'] as const).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className="ts-seg__opt"
+                    aria-pressed={layout === key}
+                    onClick={() => setLayout(key)}
+                  >
+                    {key === 'cards' ? 'Cards' : 'Table'}
+                  </button>
+                ))}
+              </div>
+            </>
+          }
+        >
+          {layout === 'cards' ? (
+            <div className={styles.grid}>
+              {shown.map((m) => (
+                <MachineCard
+                  key={m.agent_id}
+                  machine={m}
+                  system={`${osLabel(m.os)} · agent ${m.agent_version || 'unknown'} · last push ${relativePush(m.collected_at)}`}
+                  selected={selected?.agent_id === m.agent_id}
+                  onSelect={stacked ? undefined : () => setSelectedId(m.agent_id)}
+                />
+              ))}
+            </div>
+          ) : (
+            <MachineTable
+              machines={shown}
+              selectedId={selected?.agent_id ?? null}
+              onSelect={stacked ? undefined : setSelectedId}
+            />
+          )}
+        </Panel>
       )}
+    </Page>
+  )
+}
+
+function Stat({
+  label,
+  value,
+  unit,
+  note,
+  alert,
+}: {
+  label: string
+  value: number | string
+  unit?: string
+  note?: string
+  alert?: boolean
+}) {
+  return (
+    <div className="ts-stat">
+      <div className="ts-label">{label}</div>
+      <div className="ts-stat__value">
+        {value}
+        {unit && <span className="ts-stat__unit">{unit}</span>}
+      </div>
+      {note && <div className={`ts-stat__delta${alert ? ' ts-stat__delta--alert' : ''}`}>{note}</div>}
     </div>
   )
 }
 
-function HostCard({ host: h }: { host: FleetAgent }) {
-  const OsIcon = osIcon(h.os)
+function MachineTable({
+  machines,
+  selectedId,
+  onSelect,
+}: {
+  machines: FleetAgent[]
+  selectedId: string | null
+  onSelect?: (agentId: string) => void
+}) {
   return (
-    <Link to={`/fleet/${h.agent_id}`} className={`${styles.card} kc-stagger-row`}>
-      <div className={styles.cardTop}>
-        <span className={styles.dot} style={{ background: severityColor(h.overall) }} />
-        <span className={styles.hostname}>{h.agent_id}</span>
-        <span
-          className={styles.onlineDot}
-          style={{ background: h.online ? 'var(--ok)' : 'var(--danger)' }}
-          title={h.online ? 'online' : 'offline'}
-        />
-        <OsIcon width={14} height={14} strokeWidth={ICON_STROKE_WIDTH} color="var(--text-faint)" aria-hidden="true" />
-      </div>
-      <SeverityChip severity={h.overall} label={h.severity_label} variant="text" className={styles.sevLabel} />
-      <div className={styles.summary}>{h.summary}</div>
-      <AvailabilityStrip availability={h.availability_7d} />
-      <div className={styles.cardFoot}>
-        <span>{osLabel(h.os)}</span>
-        <span>push {relativePush(h.collected_at)}</span>
-      </div>
-    </Link>
+    <div className={styles.scroll}>
+      <table className={`ts-table${onSelect ? ' ts-table--selectable' : ''}`}>
+        <caption className="ts-sr">Machines, worst first</caption>
+        <thead>
+          <tr>
+            <th scope="col">Machine</th>
+            <th scope="col">State</th>
+            <th scope="col">Finding</th>
+            <th scope="col">System</th>
+            <th scope="col">Agent</th>
+            <th scope="col" className="ts-table__right">
+              Online, 7 days
+            </th>
+            <th scope="col" className="ts-table__right">
+              Last push
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {machines.map((m) => (
+            <tr
+              key={m.agent_id}
+              aria-selected={onSelect ? selectedId === m.agent_id : undefined}
+              onClick={onSelect ? () => onSelect(m.agent_id) : undefined}
+            >
+              <td className="ts-table__lead">
+                <Link to={`/fleet/${encodeURIComponent(m.agent_id)}`} className={styles.tableLink}>
+                  {m.agent_id}
+                </Link>
+              </td>
+              <td>{m.online ? <SeverityStatus severity={m.overall} /> : <Status tone="alert">Offline</Status>}</td>
+              <td className={styles.tableFinding}>{m.summary}</td>
+              <td>{osLabel(m.os)}</td>
+              <td className="ts-table__mono">{m.agent_version || '—'}</td>
+              <td className="ts-table__mono ts-table__right">{formatAvailabilityPct(m.availability_7d?.online_pct)}</td>
+              <td className="ts-table__mono ts-table__right">{relativePush(m.collected_at)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }

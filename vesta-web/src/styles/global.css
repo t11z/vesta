@@ -12,7 +12,7 @@
  * scoped per file and cannot share a breakpoint rule across files. Any view
  * that wants the documented mobile behaviour for its header/content/rows
  * MUST use these exact class names (they can be combined with a module
- * class on the same element: `className={`${styles.row} kc-todayrow`}`).
+ * class on the same element: `className={`${styles.kpis} kc-kpis`}`).
  * They are listed with the component/view that is expected to use each one.
  */
 
@@ -389,11 +389,9 @@ a {
  *   kc-header      — Shell's <header>
  *   kc-crumb       — Shell header's crumb label (hidden on mobile)
  *   kc-h1          — every view's <h1>
- *   kc-2col        — any two-column layout that must stack (Today's health
- *                    summary, Fleet host's health/screenshot pair)
- *   kc-todayrow    — Today's per-item row grid
- *   kc-rowaction   — the action label inside a kc-todayrow
- *   kc-kpis        — Today's KPI strip
+ *   kc-2col        — any two-column layout that must stack (Today's hero)
+ *   kc-kpis        — Today's KPI strip (a hook only: its layout, mobile
+ *                    included, is Today's own)
  *   kc-chat        — Ask Vesta drawer (full-viewport width on mobile)
  *   kc-online      — header's "N/N ONLINE" indicator (hidden on mobile)
  *   kc-askword     — the "ASK VESTA" text next to the ⌘K hint (hidden,
@@ -429,16 +427,6 @@ a {
   }
   .kc-2col {
     grid-template-columns: 1fr !important;
-  }
-  .kc-todayrow {
-    grid-template-columns: 64px 1fr !important;
-  }
-  .kc-todayrow .kc-rowaction {
-    grid-column: 2;
-  }
-  .kc-kpis {
-    flex-wrap: wrap;
-    gap: 20px !important;
   }
   .kc-chat {
     width: 100vw !important;

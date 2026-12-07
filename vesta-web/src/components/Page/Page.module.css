@@ -1,0 +1,39 @@
+.root {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: break-word;
+}
+
+.header,
+.body,
+.content {
+  min-width: 0;
+}
+
+.aside {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-gap);
+}
+
+/* The detail column needs about 320px; under 1100px the content column would
+ * be left with less than a table can use, so the two stack. */
+@media (max-width: 1100px) {
+  .body.withAside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Below the shell's own breakpoint the sidebar is gone and the tab bar is
+ * fixed over the bottom 88px of the viewport. */
+@media (max-width: 760px) {
+  .header {
+    padding: var(--space-4);
+  }
+  .body {
+    padding: var(--space-4) var(--space-4) 104px;
+  }
+}
