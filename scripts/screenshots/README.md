@@ -2,8 +2,8 @@
 
 Three tools that look at the same thing: the **real** web dashboard (`vesta-web/`,
 the React/TypeScript console) rendered against a **mock** demo fleet of ~6
-family PCs, in kenny's real fonts (Jost + Public Sans + JetBrains Mono —
-Nullthrone's display/body/mono stack), served in-process and driven by headless
+family PCs, in the dashboard's real fonts (Sora + Hanken Grotesk + IBM Plex Mono,
+Deep Field's display/body/mono stack), served in-process and driven by headless
 Chromium.
 
 - `capture.py` writes the figures in `docs/assets/screenshots/`.
@@ -93,11 +93,11 @@ Each `Shot` declares:
 - `mode` — `full_page` (`page.screenshot(full_page=True)`) or `element`
   (crop `selector` via `locator(...).screenshot()`).
 - `selector` — the element/modal to crop in `element` mode.
-- `theme` — `light` (default — Nullthrone is light-by-default) or `dark`.
+- `theme` — `dark` (default, as the dashboard opens) or `light`.
 - `actions` — an ordered list run before capture, from a tiny vocabulary
   interpreted by `capture.py`:
   - `{"eval": "<js>"}` — run JS in the page. Used to click a button matched by
-    its visible text (`_click_button`, since Nullthrone is CSS Modules — there
+    its visible text (`_click_button`, since the dashboard is CSS Modules — there
     are no hand-written class names to hook a selector to) or to set a
     controlled input's value.
   - `{"wait_for": "<sel>"}` — wait for a selector to be visible. Both a plain

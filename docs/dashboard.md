@@ -22,32 +22,43 @@ come back here when you want to know what a particular control does.
 ## The shell: header & global controls
 
 <figure markdown>
-  ![The console header](assets/screenshots/header.png)
-  <figcaption>The header: brand, destination nav, the online count, the Ask vesta trigger, and the theme toggle.</figcaption>
+  ![The topbar](assets/screenshots/header.png)
+  <figcaption>The topbar: where you are, the online count, the theme switch, and Ask vesta.</figcaption>
 </figure>
 
-Every view shares one header:
+Every view shares one frame: a sidebar on the left and a topbar above the page.
 
-- **Brand** — the vesta mark and "fleet console" subtitle (top-left).
-- **Destination nav** — **Today · Fleet · Inbox · Log · Admin**. The active destination is
-  highlighted; **Inbox** carries a live count badge for however many items currently need
-  you — it mirrors the **NEEDS YOU** group's count. Clicking the nav item always opens
-  [the Inbox page](#inbox) itself; the badge is informational, not a filter. **Admin**
-  only appears for an operator or superuser (see below).
-- **Online count** — a compact `x/y online` figure for the whole fleet, always visible.
-- **Ask vesta (⌘K)** — a header button (labelled `ASK VESTA ⌘K` on desktop, an icon on
-  mobile) that opens the [Ask vesta overlay](#ask-kenny). The same shortcut works from
-  anywhere in the dashboard, not just one destination.
-- **Theme toggle** — a header button carrying a moon or sun; it names the theme it switches
-  *to*. The choice is saved per account (`PUT /api/me/theme`) and also kept in the browser,
-  so it applies before first paint rather than flashing the other theme. A legacy
-  shared-token identity has no account to save against and keeps the browser copy only.
+**Sidebar**
+
+- **Brand** — the vesta mark and name (top-left).
+- **Operate** — **Today · Fleet · Inbox · Log**, the daily work. The active destination
+  carries a filled dot; **Inbox** carries a live count for however many items currently
+  need you, mirroring the **NEEDS YOU** group's count. Clicking the item always opens
+  [the Inbox page](#inbox) itself; the count is informational, not a filter.
+- **Manage** — **Admin** and **Profile**. **Admin** only appears for an operator or
+  superuser (see below).
 - **Account block** — at the foot of the sidebar: your initials, your username and your
-  role. It links to [Profile](#profile). Beside it is **log out** (`/logout`), a plain link
+  role. It links to [Profile](#profile). Beside it is **Log out** (`/logout`), a plain link
   rather than a request, so signing out survives a broken session.
 - **Fleet line** — under the account block: the running server version, how many agents
   are enrolled and whether they are all reporting. Clicking it opens
   **[About vesta](#server-and-agent-versions)**.
+
+**Topbar**
+
+- **Breadcrumb** — the destination and, below it, the thing that is open
+  (`Fleet / study-pc`). Each step but the last is a link.
+- **Online count** — `x of y online` for the whole fleet, always visible. The mark is
+  filled while every machine reports and a ring while one is missing.
+- **Theme switch** — names the theme it switches *to*. The choice is saved per account
+  (`PUT /api/me/theme`) and also kept in the browser, so it applies before first paint
+  rather than flashing the other theme. A legacy shared-token identity has no account to
+  save against and keeps the browser copy only.
+- **Ask vesta (⌘K)** — opens the [Ask vesta overlay](#ask-kenny). The same shortcut works
+  from anywhere in the dashboard, not just one destination.
+
+On a phone the sidebar gives way to a tab bar along the bottom edge with the same
+destinations.
 
 ---
 
@@ -97,7 +108,7 @@ accounts.
 
 <figure markdown>
   ![The Today page](assets/screenshots/today.png)
-  <figcaption>Today: one verdict sentence, the ranked items that need attention, the health donut, the 30-day trend, and the fleet KPIs.</figcaption>
+  <figcaption>Today: the verdict and the one next step, every machine worst first, the fleet's vitals, the findings that need a decision, and what happened.</figcaption>
 </figure>
 
 The landing view — the fleet in one sentence, not a wall of charts. It is built to be
@@ -105,32 +116,44 @@ read in a few seconds, not studied.
 
 - **Verdict sentence** — a plain-English summary of the whole fleet, e.g. *"Two machines
   need attention. The other four are quiet."* Generated server-side from the same ranking
-  described next.
-- **Ranked items** — at most **three**, ordered by consequence: a critical section beats a
-  warning section, which beats a held approval, which beats a stale ticket. Each row shows
-  a severity tag, a title, a one-line detail, and an action link that jumps straight to
-  what the row is about — the flagged section's own detail, or the ticket behind it.
-  "Ranked by consequence. Work top to bottom; the rest of the fleet can wait" is the
-  intent — everything else is one click away on [Fleet](#fleet) or [Inbox](#inbox), never
-  buried here.
-- **Standing facts** — one muted line, `N posture findings unchanged`, for sections in the
-  `posture` tier across the fleet ([ADR-0058](adr/0058-time-aware-findings-and-incident-posture-split.md)):
-  counted here, never ranked into the items above, detailed on each host page. Within a
-  severity, the items are ordered newest finding first, and each carries how long it has
-  stood (`since 3 d`) once the alert loop has recorded it.
-- **Health donut** — the fleet's status mix as three numbers: healthy, warning, critical.
-  A host whose only findings are posture counts as healthy.
-- **Fleet health · 30 days** — a trend line of the same mix over the last month, with a
-  **full fleet →** link into [Fleet](#fleet).
+  as the findings below.
+- **First · Posture · Inbox** — under the verdict: the machine and finding that rank
+  first, the fleet's standing posture facts as one count (`N posture findings unchanged`,
+  the `posture` tier of
+  [ADR-0058](adr/0058-time-aware-findings-and-incident-posture-split.md): counted here,
+  never ranked, detailed on each host page), and how many Inbox items need you.
+- **The one button** — the page's single primary action is the next step for the finding
+  that ranks first (*Free disk space*, *Review crash*); it opens that finding on its
+  machine. With nothing ranked there is no button.
+- **Machines, worst first** — a card per machine beside the verdict: its name, its state
+  as a word, the reason behind that state, and a 7-day availability strip with the
+  percentage. A card opens [the host page](#the-host-page).
 - **Eight KPI numbers** — the fleet vitals worth a glance even when nothing is flagged:
   hosts online, reboots pending, open app updates, failed updates, quarantined threats, OS
   end-of-life, disks forecast to fill within 30 days, and **hardware at risk** — the
   number of hosts with a [hardware forecast](alerting.md#forecasts) standing (a worn SSD,
-  a first disk error, a slowing fan, a degrading link, a rising error rate).
+  a first disk error, a slowing fan, a degrading link, a rising error rate). A number
+  that is not clean names the machines behind it.
+- **Needs a decision** — at most **three** findings, ordered by consequence: a critical
+  section beats a warning section, which beats a held approval, which beats a stale
+  ticket; within a severity the newest finding comes first. Each row carries the severity,
+  the machine, the section, the rule's own sentence, how long it has stood (`3 d`) and
+  the next step as a link that jumps straight to what the row is about — the flagged
+  section's own detail, or the ticket behind it. Everything else is one click away on
+  [Fleet](#fleet) or [Inbox](#inbox), never buried here.
+- **Activity** — the six most recent [Log](#log) entries.
+- **Fleet health** *(right column)* — the status mix as counts (healthy, warning,
+  critical; a host whose only findings are posture counts as healthy) and one cell per day
+  for the last 30 days showing the worst state that day, headed by how many of them were
+  clean.
+- **Stewards** *(right column, operator and above)* — each
+  [steward](#stewards), the mode it runs in and when it last ran; a name opens it under
+  Admin.
+- **Inbox** *(right column)* — the queue as four counts, with the number that needs you.
 
 **"All quiet" is a first-class state**, not an empty placeholder: when nothing ranks for
-attention, the ranked-items list is simply absent and the verdict sentence says so
-plainly. The page keeps showing the last-known figures while it refreshes in the
+attention, the verdict says so plainly and **Needs a decision** reads *Nothing needs a
+decision*. The page keeps showing the last-known figures while it refreshes in the
 background, rather than blanking or erroring on a slow network.
 
 ---
@@ -139,19 +162,28 @@ background, rather than blanking or erroring on a slow network.
 
 <figure markdown>
   ![The Fleet page](assets/screenshots/fleet.png)
-  <figcaption>Fleet: a card per PC — status dot, severity label, one-line summary, OS, 7-day availability, and last push. Click a card to open the host.</figcaption>
+  <figcaption>Fleet: the fleet's counts, a card per machine worst first, and the selected machine's open findings beside the grid.</figcaption>
 </figure>
 
-A card grid, one card per PC, split into an **Online** and an **Offline** group (each
-headed with its host count; a group with no hosts is not shown): a **status dot**, the hostname, a **severity label** (e.g.
-`CRITICAL · DISK`, `WARNING · SECURITY`, or `HEALTHY`), a one-line summary (the worst
-section's reason, or "all quiet" plus a notable stat), the OS, a **7-day availability
-strip** (one cell per hour: green when the PC was reachable all hour, red when it was not,
-amber when it dropped out within the hour, grey when the server itself was down; hover for
-the percentage), and the time of its last telemetry
-push. Within each group, cards are sorted worst-first. **Click a card to open [the host
-page](#the-host-page)** — Fleet itself never shows a second pane or an inline detail; the
-whole page is the grid.
+Every machine on one page, worst first.
+
+- **Counts** — in the page header: machines online, critical and warning (each naming
+  the machines), healthy, and the mean availability over the last 7 days.
+- **Filters** — **All · Critical · Warning · Healthy · Offline**, each with its count; a
+  filter no machine falls under is not offered. A machine whose only findings are posture
+  counts as healthy, and **Offline** cuts across the states.
+- **Cards / Table** — two views of the same list. A **card** shows the name, the state as
+  a word, the reason behind it, the OS, and a **7-day availability strip** (one cell per
+  hour: reachable all hour, not reachable, dropped out within the hour, or server down;
+  hover for the percentage). The **table** puts the same facts in columns with the agent
+  version and the time of the last telemetry push.
+- **Selected machine** — selecting a card or row fills the panel beside the list: the
+  state and its reason, every open finding with its rule and how long it has stood (each
+  opens that section on the host page), the system, the last push and the 7-day
+  availability, and **Open machine**. The first machine in the list is selected until
+  you pick another. The machine's name always opens [the host page](#the-host-page)
+  directly; on a narrow screen the panel moves below the list and a card opens the host
+  page as a whole.
 
 If no installer binary is available on the server yet, a banner explains why and offers
 **retry GitHub fetch** to any operator (see
@@ -199,17 +231,21 @@ with sequence diagrams.
 ## The host page
 
 <figure markdown>
-  ![A host's full page](assets/screenshots/host.png)
-  <figcaption>The host page: header and action row, the AI forecast, availability, problem-section cards, the healthy checklist, the health trend, and the last screenshot.</figcaption>
+  ![A host's page](assets/screenshots/host.png)
+  <figcaption>The host page: the verdict, the most urgent finding with its evidence and its one action, the other open findings, and what changed since yesterday.</figcaption>
 </figure>
 
-Clicking a card on Fleet opens that PC's own full page (`#/fleet/{host}`) — not a modal,
-not a side panel. Everything the old three-pane console could do lives here.
+Opening a machine from Fleet or Today leads to its own full page (`#/fleet/{host}`) — not a
+modal, not a side panel. The page answers three questions in order: what is wrong and how
+bad is it, what do I do now, and has something changed that nobody asked for. The raw
+telemetry is one tab away.
 
 ### Header & action row
 
-The header line shows the status dot, hostname, agent id, agent version, OS, and
-online/offline. Below it, one row of actions:
+The header names the machine with its state as a word, whether it is online and when it
+last pushed, and one **verdict sentence** counted from the open findings — *"1 critical
+finding and 2 warnings open."*, *"No incidents. 1 standing posture fact."*, *"Nothing
+open."* Beside it: system, agent version and architecture. Below it, one row of actions:
 
 - **Refresh** — force a fresh telemetry collect.
 - **Remote help** — open Quick Assist on the PC.
@@ -226,33 +262,93 @@ online/offline. Below it, one row of actions:
 A scoped `user` sees only refresh and remote help on its assigned hosts; the rest need
 operator+.
 
-### Forecast
+Under the actions, four tabs: **Overview**, **Sections**, **Activity** and **Screenshot**.
+The URL carries the open tab (`#/fleet/{host}?tab=sections`); Overview is the bare URL.
 
-A short, plain-English outlook pinned near the top, rendered in an inverted (ink-on-paper)
-panel: what is likely to need attention on this PC soon, synthesized from the disk-fill,
-battery and hardware-wear trends and the inventory changes since yesterday — e.g. *"Drive C: is filling
-steadily and should reach capacity in about 16 days — the growth is in Videos, not system
-files. A reboot has been pending for 9 days; expect update failures if it waits much
-longer."* With AI forecasts on it streams from the model and is marked *AI*; otherwise
-the same panel shows a concise deterministic summary of the same signals, unmarked. An AI
-answer that was cut off, declined by the model or empty ends in an error line rather than
-standing as the forecast, and is not kept: reopening the host asks again.
+### Overview
 
-Beneath the prose, a **Hardware at risk** list names each device the long-lived history
-flags: the device, a plain sentence about what is happening to it (*"Samsung SSD 980 PRO
-has used 91% of its rated write endurance and may reach it in about 4 months"*) and, for
-the two projections, how far off. It is absent when nothing is at risk. See
-[Alerting & forecasts](alerting.md#forecasts).
+- **The most urgent finding** — one card for the finding that ranks first (critical before
+  warning): its section, its severity and how long it has stood, the rule's own sentence
+  (e.g. `C: 96 % ⇒ crit`), and **Review …**, the page's single primary action, which opens
+  that section's [detail](#section-detail).
+    - For a disk finding the card carries the **trend**: the volume's daily readings as a
+      line, continued as a dashed projection to the day it is forecast to be full, with
+      that date written at the end (the `disk` and `disk_history` keys of
+      `GET /api/agent/{id}/trends`). Hover for a day's reading.
+    - While AI recommendations are on, the card carries the **recommendation**: a short
+      **Diagnosis / Action / Urgency** advisory. If the issue looks fixable with vesta's
+      tools, **Fix via Ask vesta** opens the [Ask vesta overlay](#ask-kenny) scoped to
+      this host with a suggested prompt already in the box — state-changing steps still
+      hit the confirm-gate. A recommendation is kept per warning type and replayed for the
+      same warning elsewhere, except one that was cut off, declined or empty: that one
+      ends in an error and is asked for again next time.
+- **Also open** — every other flagged section as one row: the section, its severity, how
+  long it has stood, the rule's sentence, and **Review**.
+- **Forecast** — a short, plain-English outlook: what is likely to need attention on this
+  PC soon, synthesized from the disk-fill, battery and hardware-wear trends and the
+  inventory changes since yesterday — e.g. *"Drive C: is filling steadily and should reach
+  capacity in about 16 days — the growth is in Videos, not system files. A reboot has been
+  pending for 9 days; expect update failures if it waits much longer."* With AI forecasts
+  on it streams from the model and is marked *AI*; otherwise the same panel shows a
+  concise deterministic summary of the same signals, unmarked. An AI answer that was cut
+  off, declined by the model or empty ends in an error line rather than standing as the
+  forecast, and is not kept: reopening the host asks again. Beneath the prose, a
+  **Hardware at risk** list names each device the long-lived history flags: the device, a
+  plain sentence about what is happening to it (*"Samsung SSD 980 PRO has used 91% of its
+  rated write endurance and may reach it in about 4 months"*) and, for the two
+  projections, how far off. It is absent when nothing is at risk. See
+  [Alerting & forecasts](alerting.md#forecasts).
+- **Changed since yesterday** *(right column)* — the inventory difference against
+  yesterday's snapshot, at most eight rows: what was added, removed or changed among
+  installed software, services, autostart entries, scheduled tasks, listening ports,
+  browser extensions, peripherals and local accounts. Nothing is listed that did not
+  change.
+- **Posture** *(right column)* — the **standing facts**: sections in
+  the `posture` tier
+  ([ADR-0058](adr/0058-time-aware-findings-and-incident-posture-split.md)) — an
+  unencrypted system drive, a remote-access port that is open on purpose, updater services
+  idling, a month of Windows uptime. Each row shows the rule's reason and how long it has
+  stood (`since 31 d`), opens the section's detail, and never counts toward the host's
+  overall status or the fleet's health mix.
 
-### Availability
+A machine with nothing flagged shows *Nothing open* in place of the finding card.
+
+### Sections
+
+<figure markdown>
+  ![The Sections tab](assets/screenshots/host-sections.png)
+  <figcaption>Sections: every telemetry section of the machine, flagged ones first, each one click from its data.</figcaption>
+</figure>
+
+The lookup: one tile per telemetry section with its state and the rule's reason, flagged
+sections first. A section a collector can't report on the host's OS (e.g. a Windows-only
+section on a Linux host) carries no signal and is omitted; it is still stored and
+reachable via the API.
+
+#### Section detail
+
+A tile — like **Review** on Overview, an [Inbox](#inbox) row or a [Today](#today) finding
+— opens that section's **detail modal**, which the URL carries
+(`#/fleet/{host}?section={name}`), so it can be linked to and shared. It holds the
+section's own structured data as tables and fields — never raw JSON — and, for a flagged
+section while AI recommendations are on, the same recommendation as the finding card.
+
+### Activity
+
+<figure markdown>
+  ![The Activity tab](assets/screenshots/host-activity.png)
+  <figcaption>Activity: when the machine was reachable, how its health read day by day, and what was logged about it.</figcaption>
+</figure>
+
+#### Availability
 
 A timeline of when the PC was reachable over the last **30 days** (switch to **7 D** for
 a closer look), headed by its availability percentage:
 
-- **Online** (green): the PC's agent was connected to the server.
-- **Offline** (red): the server was running and the PC was not connected. The agent pings
+- **Online**: the PC's agent was connected to the server.
+- **Offline**: the server was running and the PC was not connected. The agent pings
   every 30 s, so a PC that vanishes without closing its connection turns offline after 90 s.
-- **Unknown** (grey): the server itself was down, or the PC was not enrolled yet. Unknown
+- **Unknown**: the server itself was down, or the PC was not enrolled yet. Unknown
   time does not count against the percentage.
 - **Approx.** (hatched): the stretch before the server started recording connections
   exactly, reconstructed from telemetry arrival times at roughly 15-minute resolution. A
@@ -263,46 +359,17 @@ Hover (or tap) the band for the state, time range, and duration of any stretch. 
 follows the telemetry retention (30 days by default). Claude answers the same question
 through the `agent_availability` tool ("was the kids' PC online last night?").
 
-### Posture
+#### Health and events
 
-Between the problem cards and the healthy checklist, a compact list of **standing facts**:
-sections in the `posture` tier ([ADR-0058](adr/0058-time-aware-findings-and-incident-posture-split.md))
-— an unencrypted system drive, a remote-access port that is open on purpose, updater
-services idling, a month of Windows uptime. Each row shows the rule's reason and how long
-it has stood (`since 31 d`), opens the same detail modal as a problem card, and never
-counts toward the host's overall status or the fleet's donut.
+- **Health** — one cell per stored day showing the PC's worst state that day: the last
+  snapshot of each UTC day over the past 30 days, oldest first, each scored as of the day
+  it was collected. A day with only posture facts reads as clean.
+- **Events** — the twelve most recent [Log](#log) entries about this machine.
 
-### Needs attention
+### Screenshot
 
-One card per **flagged** section: an icon, the rule that fired (e.g. `C: 96 % ⇒ crit`),
-and a one-line summary. Click a card to open that section's **detail modal** — which the
-URL carries (`#/fleet/{host}?section={name}`), so it can be linked to and shared, and is
-what an [Inbox](#inbox) or [Today](#today) row points at:
-
-- **Recommendation** — for a flagged section, while AI recommendations are on, a
-  short **Diagnosis / Action / Urgency** advisory. If the issue looks fixable with vesta's
-  tools, a **Fix via Ask vesta** button opens the [Ask vesta overlay](#ask-kenny) scoped to
-  this host with a suggested prompt already in the box — state-changing steps still hit
-  the confirm-gate. A recommendation is kept per warning type and replayed for the same
-  warning elsewhere, except one that was cut off, declined or empty: that one ends in an
-  error and is asked for again next time.
-- The section's own structured data as tables and fields — never raw JSON.
-
-### Healthy · N sections
-
-Every section that isn't flagged is a compact checklist, not a grid of thirty tiles.
-Click an entry to open the same kind of section modal, minus the recommendation block —
-there is nothing to fix. A section a collector can't report on the host's OS (e.g. a
-Windows-only section on a Linux host) carries no signal and is omitted from both lists; it
-is still stored and reachable via the API.
-
-### Health trend & last screenshot
-
-- **Health · 30 days** — a sparkline of the PC's worst-of health per day: the last snapshot of
-  each UTC day over the past 30 days, oldest first, each scored as of the day it was collected.
-- **Last screenshot** — the most recent desktop capture, with a **recapture** button;
-  click the image to enlarge it. Screenshots are captured in the user's session by the
-  tray helper.
+The most recent desktop capture, with a **recapture** button; click the image to enlarge
+it. Screenshots are captured in the user's session by the tray helper.
 
 ### Web filter
 
@@ -1667,15 +1734,16 @@ and the "see the dashboard" links vesta has already posted into Discord all keep
 
 ## Themes, deep links & accessibility
 
-- **Light & dark** — the light theme (ink on warm paper) is the default; the toggle lives
-  in the [header](#the-shell-header-global-controls), is persisted per account, and is
-  applied before first paint. Dark is the alternate theme, reached via the toggle or a
-  dark system preference.
-- **Status is never colour-only** — each status has a distinct **shape + icon + label**
-  (OK = ● check, Warning = ◍ triangle, Critical = ■ octagon, Unknown = dashed ○), so the
-  dashboard is legible without colour.
+- **Dark & light** — the dark theme is the default; the switch lives in the
+  [topbar](#the-shell-header-global-controls), is persisted per account, and is applied
+  before first paint. Light is the alternate theme.
+- **Status is never colour-only** — a state is always a **mark plus a word**. There are
+  two coloured states: healthy is a filled dot, critical a ring in the alert colour. A
+  warning is a ring without a colour of its own. *Healthy*, *Warning*, *Critical*,
+  *Offline* or *No data* stands beside the mark, so the dashboard is legible without
+  colour.
 - **Deep links** — every view is a URL hash you can bookmark or share: `#/today`,
-  `#/fleet`, `#/fleet/{host}`, `#/fleet/{host}?section={name}`, `#/inbox`,
+  `#/fleet`, `#/fleet/{host}`, `#/fleet/{host}?tab={tab}`, `#/fleet/{host}?section={name}`, `#/inbox`,
   `#/inbox/{group}`, `#/inbox/ticket/{id}`, `#/log`, `#/admin/{section}`, `#/admin/stewards/{steward}`, `#/profile`. See
   [Old bookmarks & redirects](#old-bookmarks-redirects) above for what still works from
   before.

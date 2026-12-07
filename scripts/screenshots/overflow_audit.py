@@ -48,6 +48,8 @@ ROUTES = [
     "#/fleet/living-room-pc",
     "#/fleet/kid-pc",
     "#/fleet/papa-pc",
+    "#/fleet/study-pc?tab=sections",
+    "#/fleet/grandpa-pc?tab=activity",
     "#/inbox",
     "#/log",
     "#/admin",

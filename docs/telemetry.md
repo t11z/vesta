@@ -39,11 +39,11 @@ Every section, every agent, and the fleet header use the same four-state model:
 
 | Symbol | Status | Meaning |
 |--------|--------|---------|
-| Green circle | `ok` | nothing flagged |
-| Muted circle | `posture` | a standing configuration fact (e.g. system drive not encrypted, a remote-access port open on purpose, updater services idle) — listed on the host page with its age and once in the weekly digest; never rolls up into a host's overall status and never pushes an alert ([ADR-0058](adr/0058-time-aware-findings-and-incident-posture-split.md)). Server-side only: an agent never sends it |
-| Amber ringed circle | `warn` | needs attention (e.g. disk > 80 %, aging battery) |
-| Red square | `crit` | acute problem (e.g. Defender real-time protection off, disk ≥ 95 %) |
-| Dashed grey | `unknown` / offline | no recent telemetry / agent not connected |
+| Filled dot, *Healthy* | `ok` | nothing flagged |
+| Ring, *Posture* | `posture` | a standing configuration fact (e.g. system drive not encrypted, a remote-access port open on purpose, updater services idle) — listed on the host page with its age and once in the weekly digest; never rolls up into a host's overall status and never pushes an alert ([ADR-0058](adr/0058-time-aware-findings-and-incident-posture-split.md)). Server-side only: an agent never sends it |
+| Ring, *Warning* | `warn` | needs attention (e.g. disk > 80 %, aging battery) |
+| Ring in the alert colour, *Critical* | `crit` | acute problem (e.g. Defender real-time protection off, disk ≥ 95 %) |
+| Ring, *No data* / *Offline* | `unknown` / offline | no recent telemetry / agent not connected |
 
 Statuses **roll up by worst-of**. Within a PC, the overall status is the worst section
 status; across the fleet, the header shows the worst status of any agent. `crit` beats
@@ -56,11 +56,11 @@ see the rule precedence above.
 The table below lists every section, what it reports, and its server-side health rule (if
 any). Sections **without** a dedicated rule defer to the agent-reported status or are
 purely informational; several of them still feed the [Today](dashboard.md#today) KPIs and
-donut (noted in the rule column).
+health mix (noted in the rule column).
 
 <figure markdown>
-![A host page, with its flagged sections as problem cards and the rest as a healthy checklist.](assets/screenshots/host.png)
-<figcaption>The host page: every telemetry section, surfaced as a problem card when flagged or a checklist entry when healthy, each with its status, summary, and health-rule reason.</figcaption>
+![A host page's Sections tab, one tile per telemetry section.](assets/screenshots/host-sections.png)
+<figcaption>The host page's Sections tab: every telemetry section, flagged ones first, each with its status and health-rule reason.</figcaption>
 </figure>
 
 | Section | Reports | Server-side health rule |
@@ -105,11 +105,11 @@ donut (noted in the rule column).
 | `screen_time` | Whole-machine interactive minutes per day | *no rule — informational (see below)* |
 
 !!! note "What feeds Today"
-    A few informational sections drive [Today](dashboard.md#today)'s KPIs and health donut
+    A few informational sections drive [Today](dashboard.md#today)'s KPIs and health mix
     rather than a per-section status: `reboot_pending`, `app_updates`, `win_update`,
     `defender_quarantine`, `os_support`, the disk-fill forecast and the hardware forecasts
     all roll up into the KPI numbers, and every section's worst-of status rolls up into the
-    donut.
+    health mix.
 
 ### Incidents and posture
 

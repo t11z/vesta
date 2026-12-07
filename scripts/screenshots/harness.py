@@ -66,6 +66,23 @@ def configure_env(db_path: str) -> None:
     os.environ["VESTA_WEBFILTER_REFRESH_SECS"] = "0"
     # No TLS locally; the operator cookie is accepted over plain http.
     os.environ.pop("VESTA_TLS", None)
+    # The figures never call a model, whatever the shell exports. Ask vesta is
+    # shown (it replays seeded conversations), so AI counts as configured with a
+    # key that reaches nothing; every feature that would call out on its own --
+    # on a page load, on a seeded ticket -- is switched off, which leaves the
+    # forecast panel on its computed summary and the seeded tickets as seeded.
+    os.environ["ANTHROPIC_API_KEY"] = "offline-demo-key"
+    os.environ.pop("ANTHROPIC_BASE_URL", None)
+    os.environ.pop("ANTHROPIC_CUSTOM_HEADERS", None)
+    for switch in (
+        "VESTA_AI_FORECAST_ENABLED",
+        "VESTA_AI_RECOMMEND_ENABLED",
+        "VESTA_AI_CLASSIFY_ENABLED",
+        "VESTA_AI_TICKET_ASSISTANT_ENABLED",
+        "VESTA_AI_DIGEST_ENABLED",
+        "VESTA_TRIAGE_ENABLED",
+    ):
+        os.environ[switch] = "0"
 
 
 def chromium_executable() -> str | None:

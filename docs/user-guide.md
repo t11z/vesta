@@ -6,11 +6,12 @@ commands on them through vesta. For installing and hosting the server, see
 
 ## What vesta gives you
 
-- A **Today page** — the fleet in one sentence, the items that need attention ranked by
-  consequence, a health donut, a 30-day trend, and the fleet KPIs.
+- A **Today page** — the fleet in one sentence with the one next step, every machine
+  worst first, the fleet KPIs, and the findings that need a decision ranked by
+  consequence.
 - A **Fleet page** — a card per machine, worst-first, and a full **host page** per PC:
-  every telemetry section, a health trend, inventory changes + forecasts, and the last
-  screenshot.
+  the open findings with their evidence, what changed since yesterday, every telemetry
+  section, availability and the last screenshot.
 - Two ways to act on a PC: talk to **Claude** (which calls vesta's tools), either from a
   local Claude client over MCP or from **Ask vesta**, a global overlay you open with ⌘K
   anywhere in the dashboard — no local client needed, with a confirm-gate on anything that
@@ -63,54 +64,62 @@ own per-agent token; you authenticate to the server with the **operator token**.
 
 ## The Today page
 
-The landing view: a plain-English **verdict sentence**, at most **three** items ranked by
-consequence (a critical section beats a warning section, which beats a held approval,
-which beats a stale ticket) with a link straight to the host or ticket behind each one, a
-fleet **health donut**, a **30-day trend**, and **KPI numbers** (hosts online, reboots pending,
-open/failed updates, quarantine, EOL, disks filling, hardware at risk). When nothing needs attention, the
-page says so plainly instead of showing an empty chart — "all quiet" is a normal, expected
-state, not an error. Full details in the [dashboard reference](dashboard.md#today).
+The landing view: a plain-English **verdict sentence** with one button for the next step,
+a card per machine worst first, **KPI numbers** (hosts online, reboots pending,
+open/failed updates, quarantine, EOL, disks filling, hardware at risk), and under **Needs
+a decision** at most **three** findings ranked by consequence (a critical section beats a
+warning section, which beats a held approval, which beats a stale ticket) with a link
+straight to the host or ticket behind each one. The right column holds the fleet's
+**health mix** with a **30-day strip**, the stewards and the Inbox counts. When nothing
+needs attention, the page says so plainly instead of showing an empty chart — "all quiet"
+is a normal, expected state, not an error. Full details in the [dashboard reference](dashboard.md#today).
 
 ## The Fleet page
 
-Each PC is a card with a status dot:
+Each PC is a card (or a table row) that states its status as a mark and a word:
 
-| Dot | Status | Meaning |
-|-----|--------|---------|
-| 🟢 | `ok` | nothing flagged |
-| 🟡 | `warn` | something needs attention (e.g. disk > 80 %, aging battery) |
-| ▫️ | `posture` | on a section only, never on the card: a standing fact about how the PC is set up (drive not encrypted, remote access open, updater services idle). Listed on the host page with its age; never turns a card amber or red, never sends an alert |
-| 🔴 | `crit` | acute problem (e.g. Defender real-time protection off, disk ≥ 95 %) |
-| ⚪ | `unknown`/offline | no recent telemetry / agent not connected |
+| Mark | Word | Status | Meaning |
+|------|------|--------|---------|
+| filled dot | Healthy | `ok` | nothing flagged |
+| ring | Warning | `warn` | something needs attention (e.g. disk > 80 %, aging battery) |
+| ring | Posture | `posture` | on a section only, never on the card: a standing fact about how the PC is set up (drive not encrypted, remote access open, updater services idle). Listed on the host page with its age; never changes a card's state, never sends an alert |
+| ring, alert colour | Critical | `crit` | acute problem (e.g. Defender real-time protection off, disk ≥ 95 %) |
+| ring | No data / Offline | `unknown`/offline | no recent telemetry / agent not connected |
 
-The header shows the **online count** for the whole fleet. Click a card to open that PC's
-own page.
+The topbar shows the **online count** for the whole fleet. Selecting a card shows that
+PC's open findings beside the list; its name opens the PC's own page.
 
 ## The host page
 
-- **Needs attention** — one card per flagged section: the rule reason and a one-line
-  summary. Click a card to open its **section modal**, rendered as readable tables and
-  fields (no raw JSON). When an Anthropic API key is configured, a **Recommendation**
-  (Diagnosis / Action / Urgency) streams in at the top, sometimes with a **Fix via Ask
-  vesta** button that opens the [Ask vesta overlay](dashboard.md#ask-kenny), scoped to this
-  host, with a fix prompt ready to send. On **Reliability**, a noisy but known-harmless
+The header states the PC's condition in one sentence. Below it, four tabs:
+
+- **Overview** — the most urgent finding as a card: the rule's reason, for a filling disk
+  the trend with the date it is forecast to be full, and **Review** to open its **section
+  modal**, rendered as readable tables and fields (no raw JSON). When an Anthropic API key
+  is configured, a **Recommendation** (Diagnosis / Action / Urgency) streams into the
+  card, sometimes with a **Fix via Ask vesta** button that opens the
+  [Ask vesta overlay](dashboard.md#ask-kenny), scoped to this host, with a fix prompt
+  ready to send. Every other flagged section follows as one row under **Also open**. On
+  **Reliability**, a noisy but known-harmless
   Windows event pattern (e.g. a `CryptSvc` quirk repeating hundreds of times a day) can be
   **suppressed** — a click next to the offending row, or the panel's manual form (event id
   required, source optional) — so it stops dominating the health status while its raw
   count stays visible. See [Alarm suppression](telemetry.md#alarm-suppression).
-- **Healthy · N sections** — everything not flagged, as a compact checklist; click an
-  entry for the same section modal without the recommendation block.
-- **Forecast** — a short, plain-English outlook pinned near the top: what is likely to need
-  attention on this PC soon, drawn from the disk-fill and battery trends and the inventory
-  changes since yesterday. With an Anthropic API key the model writes it; without a key the
-  same panel shows a concise deterministic summary.
-- **Availability** — a 30-day (or 7-day) timeline of when the PC was reachable, with its
-  availability percentage, outages, and reboot marks. Time the server itself was down shows
-  as unknown and does not count against the PC. See
-  [Availability](dashboard.md#availability).
-- **Health trend** — recent snapshots as a sparkline.
-- **Last screenshot** — the most recent desktop capture, with a **recapture** button.
-- Action buttons: **refresh**, **remote help** (Quick Assist), **reinstall**, **re-share**,
+  Overview also carries the **Forecast** — a short, plain-English outlook: what is likely
+  to need attention on this PC soon, drawn from the disk-fill and battery trends and the
+  inventory changes since yesterday (with an Anthropic API key the model writes it;
+  without a key the same panel shows a concise deterministic summary) — and, in the right
+  column, **Changed since yesterday** (what was installed, removed or reconfigured) and
+  the standing **Posture** facts.
+- **Sections** — every telemetry section as a tile with its state and reason; a tile
+  opens the same section modal.
+- **Activity** — **Availability**, a 30-day (or 7-day) timeline of when the PC was
+  reachable, with its availability percentage, outages, and reboot marks (time the server
+  itself was down shows as unknown and does not count against the PC; see
+  [Availability](dashboard.md#availability)), the PC's worst state per day, and the latest
+  log entries about it.
+- **Screenshot** — the most recent desktop capture, with a **recapture** button.
+- Action buttons in the header: **refresh**, **remote help** (Quick Assist), **reinstall**, **re-share**,
   **update agent**, **remove**. Onboarding a *new* PC uses the **Add a PC** wizard on
   [Fleet](dashboard.md#fleet) (installer / share link); from an existing PC's own page,
   **reinstall** / **re-share** re-provision that PC (rotating its token).
@@ -126,14 +135,14 @@ sync, web activity, and screen time. Health thresholds are evaluated **server-si
 The **fleet-wide observability** lives on the **Log** page: a searchable, server-paged stream
 of every tool call (read-only vs state-changing, ok/err), emitted [alerts](alerting.md), and
 server/agent log lines, filterable by chip (ALL / TOOLS / ALERTS / EVENTS) or free text. The
-**Inbox** — reached from the header's own badge — groups everything that needs a decision by
+**Inbox** — reached from the sidebar, with its own count — groups everything that needs a decision by
 who it's waiting on, flagged sections included, for fast triage.
 
 ## Running commands on a PC
 
 ### Option A — Ask vesta (no local client)
 
-Press **⌘K** (Ctrl+K) anywhere in the dashboard, or use the header button, and ask in plain
+Press **⌘K** (Ctrl+K) anywhere in the dashboard, or use the **Ask vesta** button in the topbar, and ask in plain
 language (“is Defender on for example-pc?”, “free up disk on example-laptop”). Claude picks
 the right vesta tools and runs them. Opening the overlay from a host's own page scopes the
 conversation to that host automatically; opening it from anywhere else scopes it to the
