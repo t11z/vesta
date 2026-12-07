@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from vesta_server.trends import battery_trend, disk_forecast
+from vesta_server.trends import battery_trend, disk_forecast, disk_history
 
 
 def _daily_disk(points: list[tuple[str, float]]) -> list[dict]:
@@ -31,6 +31,25 @@ def test_linear_fill_series_forecasts_days_until_full() -> None:
     assert forecast["current_percent"] == 80.0
     assert forecast["slope_percent_per_day"] == 2.0
     assert forecast["days_until_full"] == 10.0
+
+
+def test_disk_history_carries_the_readings_the_forecast_was_fitted_to() -> None:
+    daily = _daily_disk(
+        [(f"2026-06-{d:02d}", 70.0 + 2.0 * i) for i, d in enumerate(range(10, 16))]
+    )
+    (forecast,) = disk_forecast(daily)
+    history = disk_history(daily)
+    assert list(history) == [forecast["mount"]]
+    assert len(history["C:"]) == forecast["points"]
+    assert history["C:"][0] == {"day": "2026-06-10", "percent": 70.0}
+    assert history["C:"][-1] == {"day": "2026-06-15", "percent": forecast["current_percent"]}
+
+
+def test_disk_history_drops_readings_the_forecast_would_not_count() -> None:
+    daily = _daily_disk([("2026-06-10", 70.0), ("2026-06-11", float("nan"))])
+    daily[1]["snapshot"]["disk"]["volumes"].append({"mount": "D:", "percent_used": True})
+    daily.append({"collected_at": "not a date", "snapshot": {"disk": {"volumes": []}}})
+    assert disk_history(daily) == {"C:": [{"day": "2026-06-10", "percent": 70.0}]}
 
 
 def test_flat_series_has_no_forecast() -> None:

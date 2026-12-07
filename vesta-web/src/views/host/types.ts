@@ -391,10 +391,12 @@ export interface HardwareTrends {
   forecasts: HardwareForecast[]
 }
 
-/** The `/trends` response; `disk` and `battery` are not read by the dashboard yet. */
+/** The `/trends` response. `disk` and `disk_history` are read by `normalizeDiskTrends`
+ * (overview.ts), `hardware` by `normalizeHardwareTrends`; `battery` is not read yet. */
 export interface AgentTrends {
   agent_id?: string
   disk?: unknown
+  disk_history?: unknown
   battery?: unknown
   hardware?: unknown
 }
