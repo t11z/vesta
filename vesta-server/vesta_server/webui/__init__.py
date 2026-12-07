@@ -895,7 +895,7 @@ def build_api_routes(
         )
 
     async def api_agent_trends(request: Request) -> JSONResponse:
-        """Disk-full forecast, battery trend and the per-device hardware history."""
+        """Disk-full forecast and its readings, battery trend, per-device hardware history."""
 
         from datetime import datetime, timedelta, timezone
 
@@ -926,6 +926,7 @@ def build_api_routes(
             {
                 "agent_id": agent_id,
                 "disk": trends.disk_forecast(daily),
+                "disk_history": trends.disk_history(daily),
                 "battery": trends.battery_trend(daily),
                 "hardware": hardware,
             }

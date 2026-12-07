@@ -34,14 +34,14 @@ beforeEach(() => {
 
 /**
  * This row is the client half of a seam: which buttons it draws must match the
- * `min_role` on the routes behind them. Only REFRESH and REMOTE HELP floor at
- * `user` (`scoped`); everything else is operator+. When only REINSTALL and
- * RE-SHARE were gated, a scoped `user` was offered UPDATE AGENT and a REMOVE
+ * `min_role` on the routes behind them. Only Refresh and Remote help floor at
+ * `user` (`scoped`); everything else is operator+. When only Reinstall and
+ * Re-share were gated, a scoped `user` was offered Update agent and a Remove
  * button that opens a "this cannot be undone" dialog and
  * then 403s. If either side moves, these lists stop matching.
  */
-const USER_ACTIONS = ['REFRESH', 'REMOTE HELP']
-const OPERATOR_ACTIONS = ['REINSTALL', 'RE-SHARE', 'UPDATE AGENT', 'REMOVE']
+const USER_ACTIONS = ['Refresh', 'Remote help']
+const OPERATOR_ACTIONS = ['Reinstall', 'Re-share', 'Update agent', 'Remove']
 
 describe('ActionRow — operator gating', () => {
   it('offers a scoped user only the two actions their role can actually run', async () => {
@@ -59,7 +59,7 @@ describe('ActionRow — operator gating', () => {
 
     renderRow()
 
-    expect(await screen.findByText('REINSTALL')).toBeInTheDocument()
+    expect(await screen.findByText('Reinstall')).toBeInTheDocument()
     for (const label of [...USER_ACTIONS, ...OPERATOR_ACTIONS]) {
       expect(screen.getByText(label)).toBeInTheDocument()
     }
@@ -68,7 +68,7 @@ describe('ActionRow — operator gating', () => {
   })
 })
 
-describe('ActionRow — REINSTALL', () => {
+describe('ActionRow — Reinstall', () => {
   it('navigates the browser directly to the installer route, not a fetch', async () => {
     apiGetMock.mockResolvedValue({ user_id: '1', username: 'thomas', role: 'superuser', hosts: [], is_shared_token: false })
     const originalLocation = window.location
@@ -78,7 +78,7 @@ describe('ActionRow — REINSTALL', () => {
     Object.defineProperty(window, 'location', { value: { href: '' }, writable: true })
 
     renderRow({ os: 'linux', arch: 'arm64' })
-    fireEvent.click(await screen.findByText('REINSTALL'))
+    fireEvent.click(await screen.findByText('Reinstall'))
 
     expect(window.location.href).toBe('/api/agents/oma-pc/installer?os=linux&arch=arm64')
     expect(apiPostMock).not.toHaveBeenCalled()
@@ -87,7 +87,7 @@ describe('ActionRow — REINSTALL', () => {
   })
 })
 
-describe('ActionRow — RE-SHARE', () => {
+describe('ActionRow — Re-share', () => {
   it('posts {name, os} to /api/agents/share-link and shows the returned single-use URL and expiry', async () => {
     apiGetMock.mockResolvedValue({ user_id: '1', username: 'thomas', role: 'operator', hosts: [], is_shared_token: false })
     apiPostMock.mockResolvedValue({
@@ -98,7 +98,7 @@ describe('ActionRow — RE-SHARE', () => {
     })
 
     renderRow()
-    fireEvent.click(await screen.findByText('RE-SHARE'))
+    fireEvent.click(await screen.findByText('Re-share'))
 
     await waitFor(() => expect(apiPostMock).toHaveBeenCalledWith('/api/agents/share-link', { name: 'oma-pc', os: 'windows' }))
     expect(await screen.findByDisplayValue('https://kenny.local/o/abc123')).toBeInTheDocument()
@@ -118,7 +118,7 @@ describe('ActionRow — RE-SHARE', () => {
     })
 
     renderRow({ agentId: 'garage-pi', os: 'linux' })
-    fireEvent.click(await screen.findByText('RE-SHARE'))
+    fireEvent.click(await screen.findByText('Re-share'))
 
     await waitFor(() => expect(apiPostMock).toHaveBeenCalledWith('/api/agents/share-link', { name: 'garage-pi', os: 'linux' }))
     expect(await screen.findByDisplayValue('curl -fsSL https://kenny.local/o/def456 | sudo sh')).toBeInTheDocument()
@@ -129,7 +129,7 @@ describe('ActionRow — RE-SHARE', () => {
     apiPostMock.mockRejectedValue(new Error('forbidden'))
 
     renderRow()
-    fireEvent.click(await screen.findByText('RE-SHARE'))
+    fireEvent.click(await screen.findByText('Re-share'))
 
     expect(await screen.findByText('Could not create the link: forbidden.')).toBeInTheDocument()
   })

@@ -1,10 +1,10 @@
 .panel {
   composes: kc-box from global;
-  background: var(--kc-inv-bg);
-  border-radius: var(--radius-3);
-  color: var(--kc-inv-fg);
-  padding: 22px 24px;
-  margin-bottom: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 18px 22px;
 }
 
 .head {
@@ -15,10 +15,10 @@
 }
 
 .eyebrow {
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps-wide);
-  color: var(--kc-inv-accent);
+  font: var(--ts-label);
+  letter-spacing: var(--ts-label-ls);
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
 .meta {
@@ -29,8 +29,8 @@
 
 .text {
   margin: 0;
-  font-size: var(--text-md);
-  line-height: var(--leading-body);
+  font: 400 14px/22px var(--font-body);
+  color: var(--ink-soft);
   white-space: pre-wrap;
 }
 
