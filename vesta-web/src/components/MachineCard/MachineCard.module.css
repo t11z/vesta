@@ -1,0 +1,143 @@
+.card {
+  composes: kc-box from global;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
+}
+
+.card:hover,
+.card:focus-within {
+  border-color: var(--line-strong);
+  transform: translateY(-1px);
+}
+
+/* Over the hero's backdrop the card lets it through. */
+.glass {
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.alert {
+  border-color: color-mix(in srgb, var(--alert) 55%, var(--line));
+}
+
+.alert::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 0;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: var(--alert);
+}
+
+.selected,
+.selected:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.name {
+  min-width: 0;
+  max-width: 100%;
+  overflow: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 400 15.5px/22px var(--font-display);
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+
+/* Above the stretched select button, so the name still opens the machine. */
+.nameLink {
+  position: relative;
+  z-index: 1;
+  text-decoration: none;
+}
+
+.nameLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Two lines: enough for the server's one-line finding, and every card in a
+ * row ends at the same height. The full sentence is the element's title. */
+.finding {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  min-height: 36px;
+  margin-top: 2px;
+  font: 400 12.5px/18px var(--font-body);
+  color: var(--ink-soft);
+}
+
+.system {
+  display: block;
+  margin-top: 4px;
+  font: var(--ts-data);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.strip {
+  margin-top: 12px;
+}
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: 6px;
+  font: var(--ts-data);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+  .card:hover,
+  .card:focus-within {
+    transform: none;
+  }
+}
