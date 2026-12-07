@@ -12,6 +12,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@t11z/deepfield": "github:t11z/deepfield#v1.1.0",
     "@tanstack/react-query": "^5.62.0",
     "lucide-react": "^0.469.0",
     "react": "^19.0.0",

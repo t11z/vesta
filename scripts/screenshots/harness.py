@@ -146,24 +146,26 @@ async def demo_dashboard() -> AsyncIterator[Dashboard]:
 
 
 async def assert_fonts(page: Any) -> None:
-    """Fail loudly unless the real Jost + Public Sans + JetBrains Mono webfonts loaded.
+    """Fail loudly unless the real Sora + Hanken Grotesk + IBM Plex Mono webfonts loaded.
 
-    Nullthrone's font stack: Jost for display/caps labels, Public Sans for body
-    text, JetBrains Mono for code/mono values (see tokens/fonts.css). Layout
+    Deep Field's font stack: Sora for display, Hanken Grotesk for body text, IBM
+    Plex Mono for labels and mono values. The files ship inside the dashboard
+    build (``@t11z/deepfield``), so nothing is fetched from another host. Layout
     measured in a fallback font is not the layout an operator sees, so both
     tools check this before trusting anything on the page.
     """
 
     await page.evaluate("document.fonts.ready")
     ok = await page.evaluate(
-        "({jost: document.fonts.check(\"16px 'Jost'\"),"
-        " publicSans: document.fonts.check(\"16px 'Public Sans'\"),"
-        " mono: document.fonts.check(\"16px 'JetBrains Mono'\")})"
+        "Promise.all([document.fonts.load(\"300 16px 'Sora'\"),"
+        " document.fonts.load(\"16px 'Hanken Grotesk'\"),"
+        " document.fonts.load(\"16px 'IBM Plex Mono'\")])"
+        ".then((f) => ({sora: f[0].length > 0, hanken: f[1].length > 0, mono: f[2].length > 0}))"
     )
-    if not (ok.get("jost") and ok.get("publicSans") and ok.get("mono")):
+    if not (ok.get("sora") and ok.get("hanken") and ok.get("mono")):
         raise SystemExit(
             "FONT CHECK FAILED — refusing to trust fallback-font layout. "
-            f"Jost loaded={ok.get('jost')}, Public Sans loaded={ok.get('publicSans')}, "
-            f"JetBrains Mono loaded={ok.get('mono')}. "
-            "Chromium could not fetch Google Fonts (check HTTPS_PROXY / cert handling)."
+            f"Sora loaded={ok.get('sora')}, Hanken Grotesk loaded={ok.get('hanken')}, "
+            f"IBM Plex Mono loaded={ok.get('mono')}. "
+            "The dashboard build ships these files; rebuild vesta-web."
         )
