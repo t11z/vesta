@@ -56,9 +56,9 @@ function sidebarNav() {
 beforeEach(() => {
   apiGetMock.mockReset()
   apiPutMock.mockReset()
-  apiPutMock.mockResolvedValue({ theme: 'light', stored: true })
+  apiPutMock.mockResolvedValue({ theme: 'dark', stored: true })
   localStorage.clear()
-  document.documentElement.setAttribute('data-theme', 'light')
+  document.documentElement.setAttribute('data-theme', 'dark')
 })
 
 describe('Shell', () => {
@@ -165,10 +165,10 @@ describe('Shell — role-gated navigation', () => {
  */
 describe('Shell — the account theme', () => {
   it('adopts the theme stored on the account', async () => {
-    mockApi({ '/api/me': { ...ME, theme: 'dark' } })
+    mockApi({ '/api/me': { ...ME, theme: 'light' } })
     renderShell()
 
-    await waitFor(() => expect(document.documentElement.getAttribute('data-theme')).toBe('dark'))
+    await waitFor(() => expect(document.documentElement.getAttribute('data-theme')).toBe('light'))
     expect(apiPutMock).not.toHaveBeenCalled()
   })
 
@@ -177,7 +177,7 @@ describe('Shell — the account theme', () => {
     renderShell()
 
     await waitFor(() => expect(screen.getByText(/2 agents/)).toBeInTheDocument())
-    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
   })
 })
 

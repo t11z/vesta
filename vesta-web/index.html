@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark" data-tint="k" data-register="compact">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -7,8 +7,8 @@
     <script>
       // Read the persisted theme choice before the app script loads, so the
       // very first paint is already correct and there is no flash of the
-      // wrong theme. The prototype is light-by-default; an explicit stored
-      // "dark" is honoured, absence means light (see src/theme).
+      // wrong theme. Dark is the default (the attribute on <html>); an
+      // explicit stored "light" is honoured (see src/theme).
       try {
         var t = localStorage.getItem('vesta-theme') || localStorage.getItem('kenny-theme')
         if (t === 'dark' || t === 'light') {

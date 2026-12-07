@@ -110,7 +110,7 @@ async def run(only: list[str] | None, out: str) -> int:
                 dashboard.base_url + "/#/today", wait_until="networkidle", timeout=30000
             )
             await harness.assert_fonts(preflight)
-            print("font check: Jost + Public Sans + JetBrains Mono loaded OK")
+            print("font check: Sora + Hanken Grotesk + IBM Plex Mono loaded OK")
             await preflight.close()
 
             for shot in manifest:

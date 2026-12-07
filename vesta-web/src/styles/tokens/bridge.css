@@ -1,0 +1,125 @@
+/* Bridge from the console's own token names to Deep Field.
+ *
+ * Deep Field (`@t11z/deepfield`, loaded before this file) owns every colour,
+ * font and corner in this app. The names below are the ones the console's
+ * stylesheets read; each resolves to a Deep Field token, so no value here is
+ * a colour of its own. A stylesheet written against Deep Field directly
+ * (`--void`, `--surface`, `--ink`, `--line`, `--accent`, `--ok`, `--alert`)
+ * needs nothing from this file.
+ *
+ * Deep Field has two states, ok and alert. A warning is the neutral ink with
+ * its word, never a third colour, so `--warn` resolves to `--ink-soft`.
+ *
+ * Declared on every themed element (`:root, [data-theme]`) so the mixes
+ * resolve against the theme of the subtree they sit in.
+ */
+:root,
+[data-theme] {
+  /* Ink and paper */
+  --ink-950: var(--ink);
+  --ink-900: var(--ink);
+  --ink-700: var(--ink-soft);
+  --ink-500: var(--muted);
+  --ink-400: var(--muted);
+  --ink-300: var(--line-strong);
+  --ink-200: var(--line);
+  --ink-100: color-mix(in srgb, var(--ink) 7%, var(--surface));
+  --paper: var(--void);
+  --paper-raised: var(--surface);
+  --paper-white: color-mix(in srgb, var(--ink) 10%, var(--surface));
+
+  /* The accent ramp */
+  --brass-700: var(--accent);
+  --brass-600: var(--accent);
+  --brass-500: var(--accent);
+  --brass-400: color-mix(in srgb, var(--accent) 70%, var(--void));
+  --brass-200: color-mix(in srgb, var(--accent) 28%, var(--surface));
+  --brass-100: color-mix(in srgb, var(--accent) 14%, var(--surface));
+
+  /* States */
+  --green-600: var(--ok);
+  --green-100: color-mix(in srgb, var(--ok) 14%, var(--surface));
+  --amber-600: var(--ink-soft);
+  --amber-100: color-mix(in srgb, var(--ink-soft) 12%, var(--surface));
+  --red-600: var(--alert);
+  --red-100: color-mix(in srgb, var(--alert) 14%, var(--surface));
+
+  /* State fills that are not a ramp step */
+  --accent-hover: color-mix(in srgb, var(--accent) 86%, var(--ink));
+  --accent-active: color-mix(in srgb, var(--accent) 82%, var(--void));
+  --press-ink: var(--ink-soft);
+  --danger-hover: color-mix(in srgb, var(--alert) 86%, var(--ink));
+  --danger-active: color-mix(in srgb, var(--alert) 82%, var(--void));
+  --overlay-scrim: color-mix(in srgb, var(--void) 72%, transparent);
+
+  /* Semantic aliases */
+  --text-body: var(--ink);
+  --text-muted: var(--muted);
+  --text-faint: var(--muted);
+  --text-inverse: var(--void);
+  --text-accent: var(--accent);
+  --surface-page: var(--void);
+  --surface-card: var(--surface);
+  --surface-inset: var(--ink-100);
+  --surface-inverse: var(--ink);
+  --border-line: var(--line);
+  --border-strong: var(--line-strong);
+  --border-mid: var(--line-strong);
+  --focus-ring: 0 0 0 2px var(--void), 0 0 0 4px var(--focus);
+  --ok-bg: var(--green-100);
+  --warn: var(--ink-soft);
+  --warn-bg: var(--amber-100);
+  --danger: var(--alert);
+  --danger-bg: var(--red-100);
+
+  /* The filled button (active toggles): ink on the page ground. */
+  --kc-btn-bg: var(--ink);
+  --kc-btn-fg: var(--void);
+  --kc-btn-hover: var(--ink-soft);
+
+  /* The former ink panels (chat header, bands) are plain surfaces of the theme. */
+  --kc-inv-bg: var(--surface);
+  --kc-inv-raised: color-mix(in srgb, var(--ink) 6%, var(--surface));
+  --kc-inv-fg: var(--ink);
+  --kc-inv-soft: var(--ink-soft);
+  --kc-inv-muted: var(--muted);
+  --kc-inv-faint: var(--muted);
+  --kc-inv-line: var(--line);
+  --kc-inv-accent: var(--accent);
+}
+
+:root {
+  /* Type scale */
+  --display-xl: 56px;
+  --display-lg: 40px;
+  --display-md: 28px;
+  --display-sm: 20px;
+  --text-lg: 18px;
+  --text-md: 15px;
+  --text-sm: 13px;
+  --text-xs: 11px;
+  /* Tracking: uppercase labels always carry track-caps or wider. */
+  --track-caps: 0.08em;
+  --track-caps-wide: 0.1em;
+  --track-display: -0.01em;
+  --track-label: 0.01em;
+  --leading-tight: 1.15;
+  --leading-body: 1.5;
+  /* Sora ships at 200, 300 and 400: a heavier display weight would be synthesized. */
+  --weight-display: 400;
+  --weight-body: 400;
+  --weight-strong: 600;
+
+  /* Controls and the page container */
+  --control-h-sm: 28px;
+  --control-h-md: 36px;
+  --control-h-lg: 44px;
+  --container-max: 1120px;
+  --container-pad: var(--space-8);
+
+  /* Corners: structure is square, controls take --radius-2, cards --radius-3. */
+  --radius-0: 0px;
+  --radius-1: 2px;
+  --radius-2: var(--radius-xs);
+  --radius-3: var(--radius-sm);
+}
