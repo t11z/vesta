@@ -184,7 +184,7 @@ qualifies for the same autonomy Discord always had.
 
 When a step needs you, vesta posts an **approval card** — in the operator channel if you
 configured one, otherwise in the ticket's own thread — with the exact tool and arguments.
-The [Inbox](dashboard.md#inbox) says which ticket is waiting for one and the header's
+The [Inbox](dashboard.md#inbox) says which ticket is waiting for one and the sidebar's
 **Inbox badge** counts it from anywhere in the dashboard. Approvals are **persistent**:
 they survive a server restart, and they expire after `VESTA_TICKET_APPROVAL_TTL_SECS`
 (default 24 h) — an expiry counts as a denial, and vesta tells the requester so.
