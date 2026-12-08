@@ -3,9 +3,11 @@ import { useNavigate, useParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api/client'
 import type { InboxResponse } from '../api/types'
-import Chip from '../components/Chip/Chip'
 import EmptyState from '../components/EmptyState/EmptyState'
-import { Inbox as InboxIcon } from '../components/icons'
+import Loading from '../components/Loading/Loading'
+import Page from '../components/Page/Page'
+import Panel from '../components/Panel/Panel'
+import { formatAge } from './inbox/age'
 import InboxRow from './inbox/InboxRow'
 import NewTicketModal from './inbox/NewTicketModal'
 import { DEFAULT_INBOX_GROUP, INBOX_GROUPS, isInboxGroup } from './inbox/groups'
@@ -49,51 +51,84 @@ export default function Inbox() {
   }
 
   const counts = inbox.data?.counts
+  const items = inbox.data?.items ?? []
+  const label = INBOX_GROUPS.find((g) => g.key === group)?.label ?? 'Inbox'
+  const oldest = items.length > 0 ? Math.max(...items.map((i) => i.age_seconds)) : null
+
+  const header = (
+    <div className={styles.head}>
+      <h1 className="ts-sr">Inbox</h1>
+      <div className={`ts-statgroup ${styles.stats}`}>
+        <div className="ts-stat">
+          <div className="ts-label">Needs you</div>
+          <div className="ts-stat__value">{counts ? counts.needs_you : '—'}</div>
+          {group === 'needs_you' && oldest !== null && (
+            <div className="ts-stat__delta ts-stat__delta--alert">oldest {formatAge(oldest)}</div>
+          )}
+        </div>
+        <HeadStat label="Waiting on a user" value={counts?.waiting} />
+        <HeadStat label="In progress" value={counts?.working} />
+        <HeadStat label="New" value={counts?.new} />
+      </div>
+      <button type="button" className={`ts-btn ${styles.headEnd}`} onClick={() => setNewTicketOpen(true)}>
+        New ticket
+      </button>
+    </div>
+  )
 
   return (
-    <div className={`${styles.root} kc-content kc-view`}>
-      <div className={styles.headerRow}>
-        <h1 className={`kc-h1 ${styles.title}`}>Inbox</h1>
-        <button type="button" className={`${styles.newTicket} kc-btn`} onClick={() => setNewTicketOpen(true)}>
-          NEW TICKET
-        </button>
-      </div>
-      <p className={styles.lede}>Every ticket you can see, grouped by who it waits on.</p>
+    <Page header={header} headerClassName={styles.wash}>
+      <Panel
+        title={label}
+        flush
+        actions={
+          <div className={styles.groups} role="group" aria-label="Group">
+            {INBOX_GROUPS.map((g) => (
+              <button
+                key={g.key}
+                type="button"
+                className={`ts-chip${g.key === group ? ' ts-chip--selected' : ''}`}
+                aria-pressed={g.key === group}
+                onClick={() => navigate(g.key === DEFAULT_INBOX_GROUP ? '/inbox' : `/inbox/${g.key}`)}
+              >
+                {g.label}
+                <span className="ts-chip__count">{counts ? counts[g.key] : '—'}</span>
+              </button>
+            ))}
+          </div>
+        }
+      >
+        {inbox.isPending && <Loading>Loading the inbox…</Loading>}
 
-      <div className={styles.groups}>
-        {INBOX_GROUPS.map((g) => (
-          <Chip
-            key={g.key}
-            label={g.label}
-            count={counts ? counts[g.key] : '—'}
-            active={g.key === group}
-            onClick={() => navigate(g.key === DEFAULT_INBOX_GROUP ? '/inbox' : `/inbox/${g.key}`)}
+        {inbox.isError && (
+          <EmptyState
+            title="Could not load the inbox"
+            message={(inbox.error as Error).message}
+            action={{ label: 'Retry', onClick: () => void inbox.refetch() }}
           />
-        ))}
-      </div>
+        )}
 
-      {inbox.isError && (
-        <EmptyState
-          icon={InboxIcon}
-          title="Could not load the inbox"
-          message={(inbox.error as Error).message}
-          action={{ label: 'RETRY', onClick: () => void inbox.refetch() }}
-        />
-      )}
+        {inbox.data && items.length === 0 && <EmptyState title="Nothing waits here" />}
 
-      {inbox.data && inbox.data.items.length === 0 && (
-        <EmptyState icon={InboxIcon} title="All quiet" message="Nothing in this group waits on anyone right now." />
-      )}
-
-      {inbox.data && inbox.data.items.length > 0 && (
-        <div className={styles.list}>
-          {inbox.data.items.map((item) => (
-            <InboxRow key={item.id} item={item} />
-          ))}
-        </div>
-      )}
+        {items.length > 0 && (
+          <div className={styles.list}>
+            {items.map((item) => (
+              <InboxRow key={item.id} item={item} />
+            ))}
+          </div>
+        )}
+      </Panel>
 
       <NewTicketModal open={newTicketOpen} onClose={() => setNewTicketOpen(false)} onCreated={handleCreated} />
+    </Page>
+  )
+}
+
+function HeadStat({ label, value }: { label: string; value: number | undefined }) {
+  return (
+    <div className="ts-stat">
+      <div className="ts-label">{label}</div>
+      <div className="ts-stat__value">{value ?? '—'}</div>
     </div>
   )
 }

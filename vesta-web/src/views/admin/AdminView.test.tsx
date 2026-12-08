@@ -124,8 +124,8 @@ describe('AdminView — what each role can reach', () => {
 
     renderAdmin('/admin')
 
-    expect(await screen.findByRole('link', { name: 'UPDATES' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'ALARM RULES' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Updates' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Alarm rules' })).toBeInTheDocument()
     expect(screen.queryByText('Could not load the settings catalog')).not.toBeInTheDocument()
     // Never requested: it would 403, and the failure is what used to break the page.
     expect(apiGetMock).not.toHaveBeenCalledWith('/api/settings')
@@ -136,7 +136,7 @@ describe('AdminView — what each role can reach', () => {
 
     renderAdmin('/admin/stewards')
 
-    expect(await screen.findByRole('link', { name: 'STEWARDS' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Stewards' })).toBeInTheDocument()
     expect(await screen.findByText('No stewards')).toBeInTheDocument()
     expect(apiGetMock).toHaveBeenCalledWith('/api/stewards')
     expect(apiGetMock).not.toHaveBeenCalledWith('/api/settings')
@@ -147,9 +147,9 @@ describe('AdminView — what each role can reach', () => {
 
     renderAdmin('/admin')
 
-    await screen.findByRole('link', { name: 'UPDATES' })
-    expect(screen.queryByRole('link', { name: 'USERS' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'BACKUP' })).not.toBeInTheDocument()
+    await screen.findByRole('link', { name: 'Updates' })
+    expect(screen.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Backup' })).not.toBeInTheDocument()
   })
 
   it('survives an operator deep-linking into a catalog section they cannot read', async () => {
@@ -158,7 +158,7 @@ describe('AdminView — what each role can reach', () => {
     renderAdmin('/admin/backup')
 
     // Resolves to the first section they can see rather than "Unknown section".
-    expect(await screen.findByRole('link', { name: 'UPDATES' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Updates' })).toBeInTheDocument()
     expect(screen.queryByText('Unknown section')).not.toBeInTheDocument()
   })
 
@@ -167,15 +167,15 @@ describe('AdminView — what each role can reach', () => {
 
     renderAdmin('/admin')
 
-    expect(await screen.findByRole('link', { name: 'ALERTS & NOTIFICATIONS' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'ALARM RULES' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'BACKUP' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'USERS' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Alerts & notifications' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Alarm rules' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Backup' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Users' })).toBeInTheDocument()
     // Right after the AI group, which holds the global switch for every steward.
     const labels = screen.getAllByRole('link').map((a) => a.textContent)
-    expect(labels.indexOf('STEWARDS')).toBe(labels.indexOf('AI') + 1)
+    expect(labels.indexOf('Stewards')).toBe(labels.indexOf('AI') + 1)
     // Nothing in Admin is read-only: the environment is not a section.
-    expect(screen.queryByRole('link', { name: 'ENVIRONMENT' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Environment' })).not.toBeInTheDocument()
   })
 
   it('still reports a genuine catalog failure to the superuser it belongs to', async () => {
@@ -234,7 +234,7 @@ describe('AdminView — legacy slugs', () => {
 
     // Not a real group and not an alias: resolving it silently would hide the bug.
     // It redirects to the first section the role can see instead of a dead end.
-    expect(await screen.findByRole('link', { name: 'ALERTS & NOTIFICATIONS' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Alerts & notifications' })).toBeInTheDocument()
     expect(screen.queryByText('Unknown section')).not.toBeInTheDocument()
   })
 })
@@ -252,7 +252,7 @@ describe('AdminView — every settings group reaches the screen', () => {
     renderAdmin(`/admin/${slug}`)
 
     expect(await screen.findByText(`row of ${slug}`)).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: 'EDIT' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: 'Edit' }).length).toBeGreaterThan(0)
   })
 })
 
@@ -304,7 +304,7 @@ describe('AdminView — a scoped user', () => {
     renderAdmin('/admin')
 
     expect(await screen.findByText('Admin is for operators')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'UPDATES' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Updates' })).not.toBeInTheDocument()
     expect(apiGetMock).not.toHaveBeenCalledWith('/api/settings')
   })
 })
