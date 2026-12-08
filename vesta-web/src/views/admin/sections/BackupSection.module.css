@@ -1,7 +1,6 @@
 .sectionHeading {
   font-family: var(--font-display);
   font-size: 11px;
-  letter-spacing: var(--track-caps);
   color: var(--text-muted);
   margin: 28px 0 4px;
 }
@@ -20,7 +19,6 @@
   color: var(--text-body);
   font-family: var(--font-display);
   font-size: 10px;
-  letter-spacing: var(--track-caps);
   min-height: 40px;
   text-decoration: none;
   white-space: nowrap;

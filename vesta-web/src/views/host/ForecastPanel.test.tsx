@@ -80,7 +80,7 @@ describe('ForecastPanel', () => {
         ],
       },
     })
-    expect(await screen.findByText('HARDWARE AT RISK')).toBeInTheDocument()
+    expect(await screen.findByText('Hardware at risk')).toBeInTheDocument()
     expect(screen.getByText('WD_BLACK SN850X 2000GB')).toBeInTheDocument()
     expect(screen.getByText('The SSD will reach its rated write endurance.')).toBeInTheDocument()
     expect(screen.getByText('in ~144 days')).toBeInTheDocument()
@@ -97,7 +97,7 @@ describe('ForecastPanel', () => {
     renderPanel(false, trends)
     expect(await screen.findByText('Disk C: fills in about 40 days.')).toBeInTheDocument()
     await waitFor(() => expect(apiGetMock.mock.calls.some(([url]) => String(url).includes('/trends'))).toBe(true))
-    expect(screen.queryByText('HARDWARE AT RISK')).not.toBeInTheDocument()
+    expect(screen.queryByText('Hardware at risk')).not.toBeInTheDocument()
   })
 
   it('fetches the trends once for the panel', async () => {

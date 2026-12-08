@@ -8,10 +8,7 @@
 }
 
 .eyebrow {
-  font-family: var(--font-display);
-  font-size: 9px;
-  letter-spacing: var(--track-caps);
-  color: var(--brass-700);
+  composes: ts-field__label from global;
   margin-bottom: 8px;
 }
 
@@ -26,17 +23,7 @@
 }
 
 .fixButton {
+  composes: ts-btn from global;
   margin-top: 12px;
-  padding: 9px 16px;
-  background: var(--kc-btn-bg);
-  color: var(--kc-btn-fg);
-  border: none;
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 40px;
 }
 
-.fixButton:hover {
-  background: var(--kc-btn-hover);
-}

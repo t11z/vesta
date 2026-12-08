@@ -17,7 +17,6 @@
 .masterLabel {
   font-family: var(--font-display);
   font-size: 12px;
-  letter-spacing: var(--track-caps);
   margin-bottom: 4px;
 }
 
@@ -30,7 +29,6 @@
 .source {
   font-family: var(--font-display);
   font-size: 9px;
-  letter-spacing: var(--track-caps);
 }
 
 /* Nullthrone switch: an ink frame at --radius-1 with a square thumb, never a

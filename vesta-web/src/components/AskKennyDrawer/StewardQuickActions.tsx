@@ -49,7 +49,7 @@ export default function StewardQuickActions({ hostId, onPick }: StewardQuickActi
 
   return (
     <div className={styles.quickActions} data-testid="steward-quick-actions">
-      <span className={styles.quickActionsLabel}>RUN A STEWARD ON {hostId.toUpperCase()}</span>
+      <span className={styles.quickActionsLabel}>Run a steward on {hostId}</span>
       {actions.map((a) => (
         <button
           key={a.steward_id}

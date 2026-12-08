@@ -43,32 +43,32 @@ function renderWizard(ui: React.ReactElement) {
 
 function goToStep2() {
   fireEvent.change(screen.getByPlaceholderText('e.g. tante-laptop'), { target: { value: 'tante-laptop' } })
-  fireEvent.click(screen.getByText('NEXT'))
+  fireEvent.click(screen.getByText('Next'))
 }
 
 describe('Wizard', () => {
-  it('keeps NEXT disabled until the machine name is a valid slug', () => {
+  it('keeps Next disabled until the machine name is a valid slug', () => {
     renderWizard(<Wizard open onClose={vi.fn()} />)
-    expect(screen.getByText('NEXT')).toBeDisabled()
+    expect(screen.getByText('Next')).toBeDisabled()
 
     fireEvent.change(screen.getByPlaceholderText('e.g. tante-laptop'), { target: { value: 'Tante Laptop' } })
-    expect(screen.getByText('NEXT')).toBeDisabled()
+    expect(screen.getByText('Next')).toBeDisabled()
 
     fireEvent.change(screen.getByPlaceholderText('e.g. tante-laptop'), { target: { value: 'tante-laptop' } })
-    expect(screen.getByText('NEXT')).not.toBeDisabled()
+    expect(screen.getByText('Next')).not.toBeDisabled()
   })
 
   it('walks name -> OS -> hand-over and defaults to Windows', () => {
     renderWizard(<Wizard open onClose={vi.fn()} />)
     goToStep2()
-    expect(screen.getByText('WINDOWS')).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText('LINUX')).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByText('Windows')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Linux')).toHaveAttribute('aria-pressed', 'false')
 
-    fireEvent.click(screen.getByText('LINUX'))
-    expect(screen.getByText('LINUX')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByText('Linux'))
+    expect(screen.getByText('Linux')).toHaveAttribute('aria-pressed', 'true')
 
-    fireEvent.click(screen.getByText('NEXT'))
-    expect(screen.getByText('Hand it over')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Next'))
+    expect(screen.getByText('Hand it over', { selector: 'label' })).toBeInTheDocument()
   })
 
   it('share-link posts {name, os} to /api/agents/share-link and shows the returned URL', async () => {
@@ -76,7 +76,7 @@ describe('Wizard', () => {
 
     renderWizard(<Wizard open onClose={vi.fn()} />)
     goToStep2()
-    fireEvent.click(screen.getByText('NEXT'))
+    fireEvent.click(screen.getByText('Next'))
     fireEvent.click(screen.getByText('Share a one-time link'))
 
     await waitFor(() => expect(apiPostMock).toHaveBeenCalledWith('/api/agents/share-link', { name: 'tante-laptop', os: 'windows' }))
@@ -92,7 +92,7 @@ describe('Wizard', () => {
 
   it('renders nothing when closed', () => {
     renderWizard(<Wizard open={false} onClose={vi.fn()} />)
-    expect(screen.queryByText('ADD A PC')).not.toBeInTheDocument()
+    expect(screen.queryByText('Add a PC')).not.toBeInTheDocument()
   })
 })
 
@@ -111,7 +111,7 @@ describe('Wizard — what the server has staged', () => {
 
   it('offers only architectures a binary exists for', async () => {
     atOsStep()
-    fireEvent.click(screen.getByText('LINUX'))
+    fireEvent.click(screen.getByText('Linux'))
 
     const select = await screen.findByLabelText('Processor architecture')
     const offered = [...select.querySelectorAll('option')].map((o) => o.textContent)
@@ -128,10 +128,10 @@ describe('Wizard — what the server has staged', () => {
   it('pins the chosen architecture onto the share link', async () => {
     apiPostMock.mockResolvedValue({ url: 'https://kenny.local/o/abc', expires_at: '2026-08-18T00:00:00Z', os: 'linux', name: 'tante-laptop' })
     atOsStep()
-    fireEvent.click(screen.getByText('LINUX'))
+    fireEvent.click(screen.getByText('Linux'))
 
     fireEvent.change(await screen.findByLabelText('Processor architecture'), { target: { value: 'aarch64' } })
-    fireEvent.click(screen.getByText('NEXT'))
+    fireEvent.click(screen.getByText('Next'))
     fireEvent.click(screen.getByText('Share a one-time link'))
 
     await waitFor(() =>
@@ -156,14 +156,14 @@ describe('Wizard — what the server has staged', () => {
     atOsStep()
 
     expect(await screen.findByText(/No Windows agent binary is staged/)).toBeInTheDocument()
-    fireEvent.click(screen.getByText('NEXT'))
+    fireEvent.click(screen.getByText('Next'))
     expect(screen.getByText('Download installer').closest('button')).toBeDisabled()
   })
 
   it('leaves provisioning alone when the status read itself fails', async () => {
     apiGetMock.mockRejectedValue(new Error('boom'))
     atOsStep()
-    fireEvent.click(screen.getByText('NEXT'))
+    fireEvent.click(screen.getByText('Next'))
 
     // Not knowing is not the same as knowing there is nothing.
     await waitFor(() => expect(screen.getByText('Download installer').closest('button')).not.toBeDisabled())
@@ -178,8 +178,8 @@ describe('Wizard — what the server has staged', () => {
       name: 'tante-laptop',
     })
     atOsStep()
-    fireEvent.click(screen.getByText('LINUX'))
-    fireEvent.click(screen.getByText('NEXT'))
+    fireEvent.click(screen.getByText('Linux'))
+    fireEvent.click(screen.getByText('Next'))
     fireEvent.click(screen.getByText('Share a one-time link'))
 
     // The URL alone is not usable — it has to be piped to a root shell.
@@ -191,7 +191,7 @@ describe('Wizard — what the server has staged', () => {
   it('shows no install command for a Windows link, which has none', async () => {
     apiPostMock.mockResolvedValue({ url: 'https://kenny.local/d/installer/abc', expires_at: '2026-08-18T00:00:00Z', os: 'windows', name: 'tante-laptop' })
     atOsStep()
-    fireEvent.click(screen.getByText('NEXT'))
+    fireEvent.click(screen.getByText('Next'))
     fireEvent.click(screen.getByText('Share a one-time link'))
 
     await screen.findByDisplayValue('https://kenny.local/d/installer/abc')

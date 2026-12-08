@@ -1,3 +1,4 @@
+import { stateWord } from '../../../components/format'
 import { Fragment, useState } from 'react'
 import type {
   HardwareAerEntry,
@@ -42,10 +43,10 @@ function ComponentHistory({ history }: { history?: HardwareTrends | null }) {
   if (components.length === 0) return null
   return (
     <>
-      <Eyebrow>EVENT HISTORY · PER COMPONENT</Eyebrow>
+      <Eyebrow>Event history · per component</Eyebrow>
       {components.map(({ device, series }) => (
         <div key={device.device_key}>
-          <Subhead>{device.label.toUpperCase()}</Subhead>
+          <Subhead>{device.label}</Subhead>
           <HistoryList>
             {series.map((s) => (
               <HistorySpark key={s.metric} label={s.label} points={s.points} tone={s.tone} />
@@ -163,7 +164,7 @@ function GroupTable({ groups }: { groups: HardwareErrorGroup[] }) {
                     <div className={styles.source}>{g.source}</div>
                     <div className={styles.meta}>
                       {g.event_id !== 0 && <span>#{g.event_id}</span>}
-                      <span className={styles.level} data-tone={tone}>{g.level.toUpperCase()}</span>
+                      <span className={styles.level} data-tone={tone}>{stateWord(g.level)}</span>
                     </div>
                     {entries.length > 0 && (
                       <button
@@ -172,7 +173,7 @@ function GroupTable({ groups }: { groups: HardwareErrorGroup[] }) {
                         aria-expanded={expanded}
                         onClick={() => toggle(key)}
                       >
-                        {expanded ? 'HIDE DETAILS' : 'DETAILS'}
+                        {expanded ? 'Hide details' : 'Details'}
                       </button>
                     )}
                   </td>
@@ -220,7 +221,7 @@ function AppCrashes({ crashes }: { crashes: HardwareAppCrashes }) {
   const days = sortedDays(crashes.by_day).filter((d) => (crashes.by_day?.[d] ?? 0) > 0)
   return (
     <>
-      <Eyebrow>APPLICATION CRASHES</Eyebrow>
+      <Eyebrow>Application crashes</Eyebrow>
       <StatList
         items={[
           { label: 'Crashes', value: formatCount(crashes.total) },
@@ -253,7 +254,7 @@ function counterCell(value: number | null | undefined, tone: Tone) {
 function EdacTable({ entries }: { entries: HardwareEdacEntry[] }) {
   return (
     <>
-      <Eyebrow>MEMORY CONTROLLERS (EDAC)</Eyebrow>
+      <Eyebrow>Memory controllers (EDAC)</Eyebrow>
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
@@ -281,7 +282,7 @@ function EdacTable({ entries }: { entries: HardwareEdacEntry[] }) {
 function AerTable({ entries }: { entries: HardwareAerEntry[] }) {
   return (
     <>
-      <Eyebrow>PCIE ERRORS (AER)</Eyebrow>
+      <Eyebrow>PCIe errors (AER)</Eyebrow>
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
@@ -343,7 +344,7 @@ export default function HardwareErrorsBody({ hardware, details, history }: Hardw
 
       {findings.length > 0 && (
         <>
-          <Eyebrow>FINDINGS</Eyebrow>
+          <Eyebrow>Findings</Eyebrow>
           <ul className={styles.findings}>
             {findings.map((f, i) => (
               <li key={i} className={styles.finding} data-tone={f.tone}>
@@ -356,7 +357,7 @@ export default function HardwareErrorsBody({ hardware, details, history }: Hardw
       )}
 
       <Eyebrow>
-        EVENT GROUPS · {groups.length}
+        Event groups · {groups.length}
         {hardware.truncated ? '+' : ''}
       </Eyebrow>
       {groups.length === 0 ? (
@@ -375,7 +376,7 @@ export default function HardwareErrorsBody({ hardware, details, history }: Hardw
 
       {errors.length > 0 && (
         <>
-          <Eyebrow>PROBE ERRORS</Eyebrow>
+          <Eyebrow>Probe errors</Eyebrow>
           <ul className={styles.errors}>
             {errors.map((e, i) => (
               <li key={i}>{e}</li>

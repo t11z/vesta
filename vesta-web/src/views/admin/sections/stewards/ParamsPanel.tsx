@@ -21,7 +21,7 @@ const DAYS: { key: string; label: string }[] = [
 const PARAM_LABEL: Record<string, string> = {
   window: 'Maintenance window',
   hosts: 'Hosts',
-  packages: 'Allowed package ids',
+  packages: 'Allowed package IDs',
   require_idle: 'Only when nobody is signed in',
   min_percent_used: 'Minimum disk usage (%)',
   targets: 'Cleanup targets',
@@ -177,7 +177,7 @@ function ParamsForm({ steward, declared, kinds, initial }: FormProps) {
     <form className={styles.form} onSubmit={submit} aria-label={`Parameters of ${steward.title}`}>
       {windowName !== undefined && (
         <fieldset className={styles.fieldset}>
-          <legend className={styles.legend}>{labelOf(windowName).toUpperCase()}</legend>
+          <legend className={styles.legend}>{labelOf(windowName)}</legend>
           <div className={styles.checkGrid} role="group" aria-label="Days">
             {DAYS.map((d) => (
               <label key={d.key} className={styles.check}>
@@ -188,15 +188,15 @@ function ParamsForm({ steward, declared, kinds, initial }: FormProps) {
           </div>
           <div className={styles.row} style={{ marginTop: 10 }}>
             <label className={shared.field}>
-              <span className={shared.fieldLabel}>START</span>
+              <span className={shared.fieldLabel}>Start</span>
               <input type="time" className={shared.input} value={start} onChange={(e) => setStart(e.target.value)} required />
             </label>
             <label className={shared.field}>
-              <span className={shared.fieldLabel}>END</span>
+              <span className={shared.fieldLabel}>End</span>
               <input type="time" className={shared.input} value={end} onChange={(e) => setEnd(e.target.value)} required />
             </label>
             <label className={shared.field}>
-              <span className={shared.fieldLabel}>TIME ZONE</span>
+              <span className={shared.fieldLabel}>Time zone</span>
               <input
                 type="text"
                 className={shared.input}
@@ -214,7 +214,7 @@ function ParamsForm({ steward, declared, kinds, initial }: FormProps) {
 
       {names('list').includes(HOSTS_PARAM) && (
         <fieldset className={styles.fieldset}>
-          <legend className={styles.legend}>{labelOf(HOSTS_PARAM).toUpperCase()}</legend>
+          <legend className={styles.legend}>{labelOf(HOSTS_PARAM)}</legend>
           {hostChoices.length === 0 ? (
             <p className={shared.help}>No PC is enrolled yet.</p>
           ) : (
@@ -239,7 +239,7 @@ function ParamsForm({ steward, declared, kinds, initial }: FormProps) {
         .map((name) => (
           <div key={name} className={shared.field}>
             <label className={shared.fieldLabel} htmlFor={`param-${steward.id}-${name}`}>
-              {labelOf(name).toUpperCase()}
+              {labelOf(name)}
             </label>
             <input
               id={`param-${steward.id}-${name}`}
@@ -265,7 +265,7 @@ function ParamsForm({ steward, declared, kinds, initial }: FormProps) {
         .map((name) => (
           <div key={name} className={shared.field}>
             <label className={shared.fieldLabel} htmlFor={`param-${steward.id}-${name}`}>
-              {labelOf(name).toUpperCase()}
+              {labelOf(name)}
             </label>
             <textarea
               id={`param-${steward.id}-${name}`}
@@ -306,7 +306,7 @@ function ParamsForm({ steward, declared, kinds, initial }: FormProps) {
 
       <div className={shared.actions} style={{ marginTop: 0 }}>
         <button type="submit" className={shared.btnPrimary} disabled={save.isPending}>
-          {save.isPending ? 'SAVING…' : 'SAVE PARAMETERS'}
+          {save.isPending ? 'Saving…' : 'Save parameters'}
         </button>
       </div>
 
@@ -331,7 +331,7 @@ function ParamsForm({ steward, declared, kinds, initial }: FormProps) {
                     queryClient.invalidateQueries({ queryKey: STEWARDS_KEY })
                   }}
                 >
-                  RELOAD
+                  Reload
                 </button>
               </>
             )}
@@ -375,7 +375,7 @@ export default function ParamsPanel({ steward, canManage }: ParamsPanelProps) {
         <dl className={styles.dl}>
           {query.data.declared.map((name) => (
             <div key={name} style={{ display: 'contents' }}>
-              <dt>{labelOf(name).toUpperCase()}</dt>
+              <dt>{labelOf(name)}</dt>
               <dd className="kc-evidence">
                 <ReadOnlyValue kind={kindOf(query.data.param_kinds, name)} value={query.data.params[name]} />
               </dd>
@@ -392,7 +392,7 @@ export default function ParamsPanel({ steward, canManage }: ParamsPanelProps) {
   return (
     <section className={shared.card} aria-labelledby={headingId}>
       <h3 className={styles.heading} id={headingId}>
-        PARAMETERS
+        Parameters
       </h3>
       {body}
     </section>

@@ -435,7 +435,7 @@ server that sends no history leaves the bodies as plain snapshots.
 
 Where a collector could not read part of a section, the body lists its **probe errors**
 instead of an empty field. On a [Today](#today) row, the action link for these
-sections reads **CHECK DISK**, **CHECK HARDWARE**, **CHECK GPU** and **CHECK FAN**.
+sections reads **Check disk**, **Check hardware**, **Check GPU** and **Check fan**.
 
 ### Local accounts
 
@@ -528,7 +528,7 @@ from a cold load, not just from clicking through the queue. It shows:
   Clicking either expands it **in place** — nothing here navigates away from the ticket.
   The history is bounded by event retention (~30 days) while tickets are not, so an old
   ticket can show current state with no history left; that is expected, not an error.
-- A **RESOLVED BY VESTA** chip next to the status, when an unprompted
+- A **Resolved by vesta** chip next to the status, when an unprompted
   [investigation](itsm.md#kenny-looks-first-before-you-are-asked-to) — not a person — put
   the ticket in the state it is in. It is a chip and not a footnote because it changes how
   everything below it should be read. Disagreeing with it needs nothing special: the
@@ -536,27 +536,27 @@ from a cold load, not just from clicking through the queue. It shows:
   it, because it describes the ticket's state now and not one it used to be in.
 - A **triage verdict** in the analysis tab, where an investigation left one. This is the
   one entry that is a finding rather than a line of history, so it gets a frame: the verdict
-  itself (**NO PROBLEM FOUND**, **KNOWN AND HARMLESS**, **ALREADY OVER**, **NEEDS ACTION**,
-  **UNCLEAR** — coloured by whether it needs you, not by which of the five it is), what
+  itself (**No problem found**, **Known and harmless**, **Already over**, **Needs action**,
+  **Unclear** — coloured by whether it needs you, not by which of the five it is), what
   vesta concluded in a sentence, and **what it checked to conclude that**. The evidence sits
   next to the verdict rather than behind a click, because it is the reason to believe it.
   The card says what was found about the machine and nothing about vesta's own machinery:
   whether the server is configured to close a ticket on a verdict like this one
   ([`VESTA_TRIAGE_RESOLVE`](setup.md)) is answered by the ticket's state in the header, and
   the trail records the rest. Where the verdict proposes muting a recurring event pattern,
-  the row carries a one-click **MUTE ON THIS PC** button that creates the suppression rule
+  the row carries a one-click **Mute on this PC** button that creates the suppression rule
   for that host.
 - **Steward callback** *(operator+ sees it; a superuser at the dashboard arms it)*, on an
   alert ticket about health sections of its machine: tick **Let a steward fix … when
-  &lt;machine&gt; is back**, choose a steward and press **HAND OVER**. The next time the
+  &lt;machine&gt; is back**, choose a steward and press **Hand over**. The next time the
   machine sends telemetry, vesta starts a [command run](#command-runs) of that steward on
   it, as you, and then judges it on fresh telemetry: the ticket closes only when its
   sections read healthy. A live callback shows its state, its attempts and its expiry,
-  with **WITHDRAW**; an ended one shows how it ended. See
+  with **Withdraw**; an ended one shows how it ended. See
   [Ticket callbacks](#ticket-callbacks).
 - **What happened**, in two tabs over the same rows.
 
-    **ANALYSIS** (the default) is the ticket read as a story, oldest first: findings, what
+    **Analysis** (the default) is the ticket read as a story, oldest first: findings, what
     people wrote, what vesta found or changed, and the moves somebody decided. Each line is
     already a sentence — a person's own words as plain escaped text, and everything vesta
     did as plain prose written from the trail: *"I looked at the agent's health, the event
@@ -576,7 +576,7 @@ from a cold load, not just from clicking through the queue. It shows:
     ([ADR-0061](adr/0061-the-ticket-keeps-a-record-not-a-transcript.md)). The replies
     themselves are still stored, and the AUDIT tab shows them verbatim.
 
-    **AUDIT** is the trail itself: every row the server stores, in order, with the
+    **Audit** is the trail itself: every row the server stores, in order, with the
     arguments each call ran with and the row's own id. It is what `#`-numbered evidence
     means, and it is where machine bookkeeping lives — the `work started` transition, the
     `waiting for a reply` block, a stall reminder, the verdict tool's own calls. Nothing
@@ -603,7 +603,7 @@ from a cold load, not just from clicking through the queue. It shows:
   **The ticket's gate is dismissible**; the fleet copilot's is not. Closing the drawer on a
   ticket gate is a legitimate "not yet": the gate is durable, the ticket goes on saying it
   is waiting, and a different operator may answer it. The copilot's own confirm-gate is a
-  modal whose only exits are CONFIRM & RUN and CANCEL, because nothing there is durable —
+  modal whose only exits are Confirm & run and Cancel, because nothing there is durable —
   that asymmetry is on purpose, so closing a ticket's gate can never be confused with
   denying a fleet-chat action. Answering a gate in the drawer streams the work it releases
   straight back into the same conversation, rather than leaving the transcript frozen at
@@ -783,7 +783,7 @@ here wins over the environment; **reset to default** drops it, so the setting
 falls back to the environment or the built-in default. A secret shows only as *set* /
 *not set* and can be replaced but never read back. Settings apply immediately, except
 **Discord bot enabled**, which takes effect on the next server restart: its editor says so,
-and the row carries a **RESTART PENDING** chip while a stored change waits for one.
+and the row carries a **Restart pending** chip while a stored change waits for one.
 
 ### Alerts & notifications
 
@@ -1664,9 +1664,9 @@ not navigate away from wherever you were.
   arrived says *no result* rather than claiming one.
 - **Draft ticket card** — ask vesta to make a ticket out of the conversation and it fills
   in the same fields the Inbox's [New ticket](#inbox) form uses, from what the
-  conversation established. Nothing is filed until you press **OPEN TICKET**, and what is
+  conversation established. Nothing is filed until you press **Open ticket**, and what is
   filed is what is in the fields — edit the title, the description or the PC first if
-  vesta got them wrong, or **DISCARD** it. The opened ticket links straight from the card,
+  vesta got them wrong, or **Discard** it. The opened ticket links straight from the card,
   and records separately which read-only checks had already run here. Vesta can propose a
   ticket and look for one already open; it cannot move one — that happens on the
   [ticket itself](#ticket-detail). See
@@ -1761,7 +1761,7 @@ fetch is always attempted and always has an outcome. Because a release stamps th
 tag into the server and the agent, a staged version behind the running server is
 flagged as such (`expected 2.2.1 — this binary is from an older release`); nothing
 is claimed when either side is a dev build, whose versions legitimately differ.
-Operators get a **FETCH NOW** action on the row to retry against GitHub without a
+Operators get a **Fetch now** action on the row to retry against GitHub without a
 restart; a scoped `user` sees the explanation without the button.
 
 Because the box hangs off the sidebar, it is reached at desktop width — below

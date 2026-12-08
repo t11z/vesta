@@ -108,7 +108,7 @@ describe('StewardRunProposalCard — the copilot’s reason is shown as the copi
     const hostile = '<img src=x onerror=alert(1)> <b>run it</b>'
     const { container } = card({ reason: hostile })
     await screen.findByText('Package updates')
-    expect(screen.getByText('VESTA SUGGESTS')).toBeInTheDocument()
+    expect(screen.getByText('vesta suggests')).toBeInTheDocument()
     expect(screen.queryByText('WHY')).toBeNull()
     const quoted = container.querySelector('q')!
     expect(quoted.textContent).toBe(hostile)
@@ -121,7 +121,7 @@ describe('StewardRunProposalCard — the copilot’s reason is shown as the copi
     serve()
     card({ reason: '' })
     await screen.findByText('Package updates')
-    expect(screen.queryByText('VESTA SUGGESTS')).toBeNull()
+    expect(screen.queryByText('vesta suggests')).toBeNull()
   })
 })
 
@@ -164,7 +164,7 @@ describe('StewardRunProposalCard — what it shows before anything starts', () =
     expect(await screen.findByText('patch')).toBeInTheDocument()
   })
 
-  it('keeps RUN NOW off, with the server’s reason, when the caller may not start a run that acts — PREVIEW stays', async () => {
+  it('keeps Run now off, with the server’s reason, when the caller may not start a run that acts — Preview stays', async () => {
     serve({
       ready: readiness({
         run: { allowed: false, reason: 'starting a run that may act takes a superuser signed in to the dashboard', code: 'not_a_superuser_at_a_browser' },
@@ -172,41 +172,41 @@ describe('StewardRunProposalCard — what it shows before anything starts', () =
     })
     card()
     expect(await screen.findByText(/Run now unavailable: starting a run that may act takes a superuser/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'RUN NOW' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'PREVIEW' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Run now' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Preview' })).toBeEnabled()
   })
 
-  it('says why PREVIEW is off when the server refuses one', async () => {
+  it('says why Preview is off when the server refuses one', async () => {
     serve({ ready: readiness({ preview: { allowed: false, reason: 'steward is off' } }) })
     card()
     expect(await screen.findByText(/Preview unavailable: steward is off/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'PREVIEW' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Preview' })).toBeDisabled()
   })
 
   it('cannot run now when readiness could not be read, but a preview is still the server’s to decide', async () => {
     serve({ ready: new Error('boom') })
     card()
     expect(await screen.findByText(/Could not read whether this run may start/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'RUN NOW' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'PREVIEW' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Run now' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Preview' })).toBeEnabled()
   })
 })
 
 describe('StewardRunProposalCard — the two buttons', () => {
-  it('PREVIEW starts a preview and nothing else', async () => {
+  it('Preview starts a preview and nothing else', async () => {
     serve()
     const { onStart, onRunNow } = card()
     await screen.findByText('act')
-    fireEvent.click(screen.getByRole('button', { name: 'PREVIEW' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
     await waitFor(() => expect(onStart).toHaveBeenCalledWith('item-4', 'patch', 'study-pc'))
     expect(onRunNow).not.toHaveBeenCalled()
   })
 
-  it('RUN NOW names the effective hash the card showed', async () => {
+  it('Run now names the effective hash the card showed', async () => {
     serve()
     const { onStart, onRunNow } = card()
-    await waitFor(() => expect(screen.getByRole('button', { name: 'RUN NOW' })).toBeEnabled())
-    fireEvent.click(screen.getByRole('button', { name: 'RUN NOW' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Run now' })).toBeEnabled())
+    fireEvent.click(screen.getByRole('button', { name: 'Run now' }))
     await waitFor(() => expect(onRunNow).toHaveBeenCalledWith('item-4', 'patch', 'study-pc', HASH))
     expect(onStart).not.toHaveBeenCalled()
   })
@@ -214,7 +214,7 @@ describe('StewardRunProposalCard — the two buttons', () => {
   it('puts the offer away without starting anything', async () => {
     serve()
     const { onStart, onRunNow, onDismiss } = card()
-    fireEvent.click(screen.getByRole('button', { name: 'DISMISS' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
     expect(onDismiss).toHaveBeenCalledWith('item-4')
     expect(onStart).not.toHaveBeenCalled()
     expect(onRunNow).not.toHaveBeenCalled()
@@ -224,16 +224,16 @@ describe('StewardRunProposalCard — the two buttons', () => {
     serve()
     card({ onStart: vi.fn(() => Promise.reject(new ApiError('Stewards are switched off.', 409, 'stewards_off'))) })
     await screen.findByText('act')
-    fireEvent.click(screen.getByRole('button', { name: 'PREVIEW' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Stewards are switched off.')
-    expect(screen.getByRole('button', { name: 'PREVIEW' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Preview' })).toBeEnabled()
   })
 
-  it('403 on RUN NOW reads as the consent sentence, not the raw status', async () => {
+  it('403 on Run now reads as the consent sentence, not the raw status', async () => {
     serve()
     card({ onRunNow: vi.fn(() => Promise.reject(new ApiError('starting a run that may act takes a superuser', 403, 'not_a_superuser_at_a_browser'))) })
-    await waitFor(() => expect(screen.getByRole('button', { name: 'RUN NOW' })).toBeEnabled())
-    fireEvent.click(screen.getByRole('button', { name: 'RUN NOW' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Run now' })).toBeEnabled())
+    fireEvent.click(screen.getByRole('button', { name: 'Run now' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Sign in to the dashboard as a superuser')
   })
 
@@ -245,13 +245,13 @@ describe('StewardRunProposalCard — the two buttons', () => {
       .mockRejectedValueOnce(new ApiError('steward patch changed since it was shown', 409, 'hash_stale'))
       .mockResolvedValue(undefined)
     card({ onRunNow })
-    await waitFor(() => expect(screen.getByRole('button', { name: 'RUN NOW' })).toBeEnabled())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Run now' })).toBeEnabled())
     serve({ ready: readiness({ effective_hash: NEW_HASH, tools: [] }) })
-    fireEvent.click(screen.getByRole('button', { name: 'RUN NOW' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Run now' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The steward changed since this card was loaded')
     await screen.findByText(/no tool that changes anything/)
-    fireEvent.click(screen.getByRole('button', { name: 'RUN NOW' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Run now' }))
     await waitFor(() => expect(onRunNow).toHaveBeenLastCalledWith('item-4', 'patch', 'study-pc', NEW_HASH))
   })
 
@@ -262,8 +262,8 @@ describe('StewardRunProposalCard — the two buttons', () => {
         Promise.reject(new ApiError('somebody is signed in to study-pc; this steward runs only when it is idle', 409, 'host_not_idle')),
       ),
     })
-    await waitFor(() => expect(screen.getByRole('button', { name: 'RUN NOW' })).toBeEnabled())
-    fireEvent.click(screen.getByRole('button', { name: 'RUN NOW' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Run now' })).toBeEnabled())
+    fireEvent.click(screen.getByRole('button', { name: 'Run now' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('somebody is signed in to study-pc')
   })
 })
@@ -282,7 +282,7 @@ describe('StewardRunProposalCard — following a started run', () => {
   it('stops being a card, names what started, and links the run’s steward', async () => {
     serve({ runs: [run()] })
     started()
-    expect(screen.queryByRole('button', { name: 'RUN NOW' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Run now' })).toBeNull()
     expect(screen.getByText(/Run started/)).toBeInTheDocument()
     expect(screen.getByText('run-77')).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: 'Package updates' })).toHaveAttribute('href', '#/admin/stewards/patch')

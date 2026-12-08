@@ -58,7 +58,7 @@ export default function PasswordModal({ open, onClose }: PasswordModalProps) {
             </div>
           )}
           <label className={shared.field}>
-            <span className={shared.fieldLabel}>CURRENT PASSWORD</span>
+            <span className={shared.fieldLabel}>Current password</span>
             <input
               type="password"
               className={shared.input}
@@ -69,7 +69,7 @@ export default function PasswordModal({ open, onClose }: PasswordModalProps) {
             />
           </label>
           <label className={shared.field}>
-            <span className={shared.fieldLabel}>NEW PASSWORD</span>
+            <span className={shared.fieldLabel}>New password</span>
             <input
               type="password"
               className={shared.input}
@@ -80,7 +80,7 @@ export default function PasswordModal({ open, onClose }: PasswordModalProps) {
             />
           </label>
           <label className={shared.field}>
-            <span className={shared.fieldLabel}>CONFIRM NEW PASSWORD</span>
+            <span className={shared.fieldLabel}>Confirm new password</span>
             <input
               type="password"
               className={shared.input}
@@ -95,10 +95,10 @@ export default function PasswordModal({ open, onClose }: PasswordModalProps) {
         </div>
         <div className={shared.footer}>
           <button type="submit" className={shared.btnPrimary} disabled={!canSubmit || mutation.isPending}>
-            {mutation.isPending ? 'SAVING…' : 'SAVE PASSWORD'}
+            {mutation.isPending ? 'Saving…' : 'Save password'}
           </button>
           <button type="button" className={shared.btn} onClick={handleClose}>
-            CANCEL
+            Cancel
           </button>
         </div>
       </form>

@@ -159,7 +159,7 @@ export default function ActionRow({ agentId, os, arch }: ActionRowProps) {
       <Modal open={confirmRemove} onClose={() => setConfirmRemove(false)} labelledBy="remove-host-title" width={440}>
         <div className={styles.modalHeader}>
           <span id="remove-host-title" className={styles.modalTitle}>
-            REMOVE HOST
+            Remove host
           </span>
           <button type="button" className={styles.cancelButton} style={{ minHeight: 44, minWidth: 44, padding: 0, border: 'none' }} onClick={() => setConfirmRemove(false)}>
             <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
@@ -172,10 +172,10 @@ export default function ActionRow({ agentId, os, arch }: ActionRowProps) {
           </p>
           <div className={styles.confirmActions}>
             <button type="button" className={styles.cancelButton} onClick={() => setConfirmRemove(false)}>
-              CANCEL
+              Cancel
             </button>
             <button type="button" className={styles.confirmRemoveButton} onClick={doRemove} disabled={remove.isPending}>
-              {remove.isPending ? 'REMOVING…' : 'REMOVE HOST'}
+              {remove.isPending ? 'Removing…' : 'Remove host'}
             </button>
           </div>
         </div>
@@ -184,7 +184,7 @@ export default function ActionRow({ agentId, os, arch }: ActionRowProps) {
       <Modal open={shareOpen} onClose={() => setShareOpen(false)} labelledBy="reshare-title" width={480}>
         <div className={styles.modalHeader}>
           <span id="reshare-title" className={styles.modalTitle}>
-            RE-SHARE LINK
+            Re-share link
           </span>
           <button type="button" className={styles.cancelButton} style={{ minHeight: 44, minWidth: 44, padding: 0, border: 'none' }} onClick={() => setShareOpen(false)}>
             <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
@@ -197,7 +197,7 @@ export default function ActionRow({ agentId, os, arch }: ActionRowProps) {
             <>
               <p className={styles.shareError}>Could not create the link: {shareState.message}.</p>
               <button type="button" className={styles.cancelButton} onClick={requestShare}>
-                TRY AGAIN
+                Try again
               </button>
             </>
           )}
@@ -213,7 +213,7 @@ export default function ActionRow({ agentId, os, arch }: ActionRowProps) {
                   aria-label="Share link"
                 />
                 <button type="button" className={styles.copyButton} onClick={() => void copyShareValue('url', shareState.link.url)}>
-                  {copiedField === 'url' ? 'COPIED' : 'COPY'}
+                  {copiedField === 'url' ? 'Copied' : 'Copy'}
                 </button>
               </div>
               {shareState.link.oneliner && (
@@ -230,7 +230,7 @@ export default function ActionRow({ agentId, os, arch }: ActionRowProps) {
                     className={styles.copyButton}
                     onClick={() => void copyShareValue('oneliner', shareState.link.oneliner as string)}
                   >
-                    {copiedField === 'oneliner' ? 'COPIED' : 'COPY'}
+                    {copiedField === 'oneliner' ? 'Copied' : 'Copy'}
                   </button>
                 </div>
               )}

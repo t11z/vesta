@@ -8,9 +8,9 @@ import shared from '../../shared.module.css'
 import styles from './stewards.module.css'
 
 const MODES: { mode: StewardMode; label: string; help: string }[] = [
-  { mode: 'off', label: 'OFF', help: 'Never started.' },
-  { mode: 'shadow', label: 'SHADOW', help: 'Runs the whole job; every change is refused and kept as a recommendation.' },
-  { mode: 'act', label: 'ACT', help: 'Makes the changes its constraints and standing authorizations allow, with nobody asked.' },
+  { mode: 'off', label: 'Off', help: 'Never started.' },
+  { mode: 'shadow', label: 'Shadow', help: 'Runs the whole job; every change is refused and kept as a recommendation.' },
+  { mode: 'act', label: 'Act', help: 'Makes the changes its constraints and standing authorizations allow, with nobody asked.' },
 ]
 
 export interface ModePanelProps {
@@ -56,7 +56,7 @@ export default function ModePanel({ steward, canManage }: ModePanelProps) {
   return (
     <section className={shared.card} aria-labelledby={headingId}>
       <h3 className={styles.heading} id={headingId}>
-        MODE
+        Mode
       </h3>
       <div role="group" aria-labelledby={headingId} className={styles.modeButtons}>
         {MODES.map(({ mode, label, help }) => (
@@ -102,10 +102,10 @@ export default function ModePanel({ steward, canManage }: ModePanelProps) {
           </p>
           <div className={shared.actions} style={{ marginTop: 0 }}>
             <button type="button" className={shared.btnPrimary} onClick={() => change.mutate('act')} disabled={change.isPending}>
-              {change.isPending ? 'SETTING…' : 'CONFIRM ACT'}
+              {change.isPending ? 'Setting…' : 'Confirm act'}
             </button>
             <button type="button" className={shared.btn} onClick={() => setConfirmingAct(false)} disabled={change.isPending}>
-              CANCEL
+              Cancel
             </button>
           </div>
         </div>
@@ -124,7 +124,7 @@ export default function ModePanel({ steward, canManage }: ModePanelProps) {
               <>
                 {' '}
                 <button type="button" className={styles.linkButton} onClick={() => { change.reset(); setConfirmingAct(false); refresh() }}>
-                  RELOAD
+                  Reload
                 </button>
               </>
             )}

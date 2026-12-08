@@ -1,3 +1,4 @@
+import { stateWord } from '../../../components/format'
 import { useMemo, useState, type FormEvent } from 'react'
 import type { WebfilterDomainAction, WebfilterEnforcement, WebfilterHistory, WebfilterOverview } from '../types'
 import { describeActionError } from '../errors'
@@ -111,7 +112,7 @@ export default function WebFilterBody({ agentId, overview }: WebFilterBodyProps)
       />
 
       <div className={styles.section}>
-        <div className={styles.eyebrow}>CONFIGURATION</div>
+        <div className={styles.eyebrow}>Configuration</div>
         <fieldset className={styles.levelGroup} disabled={setConfig.isPending}>
           <legend className={styles.levelLegend}>Enforcement</legend>
           {ENFORCEMENT_OPTIONS.map((opt) => (
@@ -160,7 +161,7 @@ export default function WebFilterBody({ agentId, overview }: WebFilterBodyProps)
       </div>
 
       <div className={styles.section}>
-        <div className={styles.eyebrow}>CATEGORIES</div>
+        <div className={styles.eyebrow}>Categories</div>
         <WebFilterCategories
           agentId={agentId}
           config={config}
@@ -171,17 +172,17 @@ export default function WebFilterBody({ agentId, overview }: WebFilterBodyProps)
       </div>
 
       <div className={styles.section}>
-        <div className={styles.eyebrow}>SCHEDULE</div>
+        <div className={styles.eyebrow}>Schedule</div>
         <WebFilterSchedule agentId={agentId} schedule={schedule} categories={categories} />
       </div>
 
       <div className={styles.section}>
-        <div className={styles.eyebrow}>BYPASS REQUESTS</div>
+        <div className={styles.eyebrow}>Bypass requests</div>
         <WebFilterRequests agentId={agentId} onRequestDomain={onRequestDomain} />
       </div>
 
       <div className={styles.section}>
-        <div className={styles.eyebrow}>CUSTOM DOMAINS · {custom.length}</div>
+        <div className={styles.eyebrow}>Custom domains · {custom.length}</div>
         <form className={styles.domainForm} onSubmit={onAddDomain}>
           <input
             className={styles.domainInput}
@@ -207,7 +208,7 @@ export default function WebFilterBody({ agentId, overview }: WebFilterBodyProps)
             ))}
           </select>
           <button type="submit" className={styles.addButton} disabled={addDomain.isPending || !domain.trim()}>
-            ADD DOMAIN
+            Add domain
           </button>
         </form>
         {addDomain.isError && (
@@ -224,7 +225,7 @@ export default function WebFilterBody({ agentId, overview }: WebFilterBodyProps)
               <div key={d.domain} className={styles.domainRow}>
                 <span className={styles.domainName}>{d.domain}</span>
                 <span className={styles.actionChip} style={{ color: ACTION_COLOR[d.action] }}>
-                  {d.action.toUpperCase()}
+                  {stateWord(d.action)}
                 </span>
                 {d.category && <span className={styles.categoryChip}>{d.category}</span>}
                 <span className={styles.added}>{formatRelativeTime(d.added_at)}</span>
@@ -234,7 +235,7 @@ export default function WebFilterBody({ agentId, overview }: WebFilterBodyProps)
                   onClick={() => removeDomain.mutate(d.domain)}
                   disabled={removeDomain.isPending}
                 >
-                  REMOVE
+                  Remove
                 </button>
               </div>
             ))}
@@ -245,7 +246,7 @@ export default function WebFilterBody({ agentId, overview }: WebFilterBodyProps)
       <div className={styles.section}>
         <div className={styles.applyRow}>
           <button type="button" className={styles.applyButton} onClick={onApply} disabled={apply.isPending}>
-            {apply.isPending ? 'APPLYING…' : 'APPLY RULES'}
+            {apply.isPending ? 'Applying…' : 'Apply rules'}
           </button>
           <span className={`${styles.status}${applyResult && !applyResult.ok ? ` ${styles.statusError}` : ''}`}>
             {applyResult

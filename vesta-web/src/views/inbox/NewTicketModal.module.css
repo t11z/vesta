@@ -9,7 +9,6 @@
 .headerTitle {
   font-family: var(--font-display);
   font-size: 12px;
-  letter-spacing: var(--track-caps);
 }
 
 .close {
@@ -44,16 +43,7 @@
 }
 
 .cancel {
-  padding: 10px 16px;
-  background: transparent;
-  border: 1px solid var(--border-mid);
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 44px;
-}
-.cancel:hover {
-  background: var(--surface-inset);
+  composes: ts-btn from global;
 }
 
 .create {
@@ -63,7 +53,6 @@
   border: none;
   font-family: var(--font-display);
   font-size: 10px;
-  letter-spacing: var(--track-caps);
   min-height: 44px;
 }
 .create:hover:not(:disabled) {

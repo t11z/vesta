@@ -51,7 +51,7 @@ export default function NoteComposer({ ticketId, requesterLabel, onPosted }: Not
   return (
     <div className={styles.row}>
       <textarea
-        className={styles.input}
+        className={`ts-input ts-input--area ${styles.input}`}
         rows={1}
         placeholder={requesterLabel ? `Add a note — visible to ${requesterLabel} in Discord…` : 'Add a note…'}
         value={text}
@@ -61,11 +61,11 @@ export default function NoteComposer({ ticketId, requesterLabel, onPosted }: Not
       />
       <button
         type="button"
-        className={styles.post}
+        className="ts-btn"
         disabled={!text.trim() || post.isPending}
         onClick={submit}
       >
-        POST
+        Post
       </button>
     </div>
   )

@@ -32,7 +32,7 @@ import styles from './AskKennyDrawer.module.css'
  * *is* its history.
  *
  * **Every decision vesta needs is made here**, on either surface. The copilot's
- * transient gate is a modal (its only exits are CONFIRM & RUN and CANCEL); a
+ * transient gate is a modal (its only exits are Confirm & run and Cancel); a
  * ticket's gate is durable, so it sits inline and closing the drawer leaves it
  * open for later or for somebody else. What the two have in common is the part
  * that matters: the frozen call and its arguments are on the card being
@@ -166,8 +166,8 @@ export default function AskKennyDrawer() {
               args={ticketGate.args}
               agentId={ticketGate.agentId}
               toolClass={ticketGate.toolClass}
-              approveLabel="CONFIRM & RUN"
-              denyLabel="CANCEL"
+              approveLabel="Confirm & run"
+              denyLabel="Cancel"
               onApprove={() => void chat.resolveGate(true)}
               onDeny={() => void chat.resolveGate(false)}
               busy={state.deciding}

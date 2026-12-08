@@ -43,7 +43,7 @@ export default function WebFilterStateBanner({
   if (oversize) {
     return (
       <div className={`${styles.banner} ${styles.danger}`}>
-        <div className={styles.label}>FILTER TOO LARGE TO ENFORCE</div>
+        <div className={styles.label}>Filter too large to enforce</div>
         <p className={styles.text}>
           {oversize.count.toLocaleString()} domains — {oversize.over_by.toLocaleString()} over the{' '}
           {oversize.cap.toLocaleString()}-domain cap. Too large to push to this host. Monitoring continues: matching still
@@ -61,7 +61,7 @@ export default function WebFilterStateBanner({
     const countdown = formatCountdown(schedule.reverts_at)
     return (
       <div className={`${styles.banner} ${styles.stricter}`}>
-        <div className={styles.label}>STRICTER LIST IN FORCE</div>
+        <div className={styles.label}>Stricter list in force</div>
         <p className={styles.text}>
           Reverts at {clock} ({schedule.timezone}) — {countdown ? `in ${countdown}` : 'shortly'}. Extra:{' '}
           {schedule.extra_categories.join(', ')}.
@@ -77,7 +77,7 @@ export default function WebFilterStateBanner({
 
   return (
     <div className={`${styles.banner} ${styles.base}`}>
-      <div className={styles.label}>BASE LIST IN FORCE</div>
+      <div className={styles.label}>Base list in force</div>
       <p className={styles.text}>
         {hasWindows
           ? `No schedule window is open right now.${

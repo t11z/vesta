@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, api } from '../../api/client'
 import styles from './StewardCallback.module.css'
+import Panel from '../../components/Panel/Panel'
 
 /** One row of `ticket_callbacks` (`stewards/callbacks.py::TicketCallback.to_public`). */
 export interface TicketCallback {
@@ -143,9 +144,18 @@ export default function StewardCallback({
   const selected = allowed.find((s) => s.steward_id === chosen) ?? allowed[0]
   const host = data.host_id ?? 'the machine'
 
+  // A panel with only its title says nothing: draw it only when one of the
+  // blocks below has something to show.
+  const hasContent =
+    !!current ||
+    !!error ||
+    data.can_arm ||
+    (!data.can_arm && !!data.reason && data.stewards.length > 0)
+  if (!hasContent) return null
+
   return (
-    <section className={styles.root} data-shot="steward-callback">
-      <h2 className={`kc-caps ${styles.heading}`}>Steward callback</h2>
+    <Panel title="Steward callback" className={styles.root}>
+      <div data-shot="steward-callback" className={styles.inner}>
 
       {current?.live && (
         <div className={styles.live}>
@@ -158,11 +168,11 @@ export default function StewardCallback({
           <div className={styles.row}>
             <button
               type="button"
-              className={`${styles.btn} kc-btn`}
+              className="ts-btn"
               disabled={disarm.isPending}
               onClick={() => disarm.mutate()}
             >
-              WITHDRAW
+              Withdraw
             </button>
           </div>
         </div>
@@ -184,7 +194,7 @@ export default function StewardCallback({
           {wanted && (
             <>
               <select
-                className={styles.select}
+                className={`ts-input ${styles.select}`}
                 aria-label="Steward"
                 value={selected?.steward_id ?? ''}
                 onChange={(e) => setChosen(e.target.value)}
@@ -204,11 +214,11 @@ export default function StewardCallback({
               <div className={styles.row}>
                 <button
                   type="button"
-                  className={`${styles.btn} ${styles.primary} kc-btn`}
+                  className="ts-btn ts-btn--primary"
                   disabled={!selected || arm.isPending}
                   onClick={() => selected && arm.mutate(selected)}
                 >
-                  HAND OVER
+                  Hand over
                 </button>
               </div>
             </>
@@ -227,6 +237,7 @@ export default function StewardCallback({
       )}
 
       {error && <div className={styles.error}>{error}</div>}
-    </section>
+      </div>
+    </Panel>
   )
 }

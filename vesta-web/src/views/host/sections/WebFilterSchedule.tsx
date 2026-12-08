@@ -50,8 +50,8 @@ function WindowRow({
       <div className={styles.windowMeta}>
         <div className={styles.windowHead}>
           <span className={styles.windowLabel}>{window.label || days}</span>
-          {active && <span className={styles.activeTag}>ACTIVE NOW</span>}
-          {!window.enabled && <span className={styles.offTag}>DISABLED</span>}
+          {active && <span className={styles.activeTag}>Active now</span>}
+          {!window.enabled && <span className={styles.offTag}>Disabled</span>}
         </div>
         <div className={styles.windowDetail}>
           {days} · {window.start}–{window.end}
@@ -66,7 +66,7 @@ function WindowRow({
         </div>
       </div>
       <button type="button" className={styles.removeButton} onClick={onRemove} disabled={removing}>
-        REMOVE
+        Remove
       </button>
     </div>
   )
@@ -181,7 +181,7 @@ export default function WebFilterSchedule({ agentId, schedule, categories }: Web
           </label>
         </div>
 
-        <div className={styles.fieldLabel}>DAYS</div>
+        <div className={styles.fieldLabel}>Days</div>
         <div className={styles.pickRow}>
           {DAY_OPTIONS.map((d) => (
             <label key={d.key} className={styles.pickChip}>
@@ -191,7 +191,7 @@ export default function WebFilterSchedule({ agentId, schedule, categories }: Web
           ))}
         </div>
 
-        <div className={styles.fieldLabel}>ADDS THESE CATEGORIES</div>
+        <div className={styles.fieldLabel}>Adds these categories</div>
         <div className={styles.pickRow}>
           {categories.map((c) => (
             <label key={c.key} className={styles.pickChip}>
@@ -211,7 +211,7 @@ export default function WebFilterSchedule({ agentId, schedule, categories }: Web
             className={styles.addButton}
             disabled={addWindow.isPending || days.size === 0 || selected.size === 0}
           >
-            {addWindow.isPending ? 'ADDING…' : 'ADD WINDOW'}
+            {addWindow.isPending ? 'Adding…' : 'Add window'}
           </button>
           {days.size === 0 || selected.size === 0 ? (
             <span className={styles.hint}>Pick at least one day and one category.</span>
