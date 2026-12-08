@@ -401,70 +401,80 @@ _PAGE_STYLE = """
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet"
-  href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Public+Sans:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" />
+  href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400&family=Hanken+Grotesk:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" />
 <style>
-  /* Nullthrone: ink on warm paper, one brass accent, square corners, 1px
-     hairlines. Inline hex — this page is served before the app's token files
-     are reachable. The webfonts are the same three the console loads; every
-     stack keeps a system fallback so an air-gapped deployment still renders
-     a correct, if plainer, page rather than failing. */
-  :root {{ --ink:#141317; --ink-900:#1E1C21; --paper:#F4F2EC; --paper-white:#FFFFFF;
-    --rule:#C8C4BA; --label:#4A4750; --muted:#928F96; --faint:#6E6B72;
-    --brass:#C09A4B; --crit:#8C2F2E; }}
+  /* Deep Field, dark, tint K: the console's own tokens, inlined as hex because
+     this page is served before the app's stylesheet is reachable. The webfonts
+     are the console's three; every stack keeps a system fallback so an
+     air-gapped deployment still renders a correct, if plainer, page. */
+  :root {{ --void:#040811; --surface:#0a1120; --glass:#ffffff0d; --line:#d3deee33;
+    --line-strong:#d3deee73; --ink:#f2f5fa; --ink-soft:#c3ccdb; --muted:#9aa7bd;
+    --accent:#f1ae6b; --on-accent:#061022; --alert:#ff6b57; --ok:#7fe3c4;
+    --sunken:transparent; --fg:var(--ink); --border:var(--line-strong);
+    color-scheme:dark; }}
   * {{ box-sizing:border-box; }}
   body {{ margin:0; min-height:100vh; display:grid; place-items:center; padding:48px 24px;
-    font-family:'Public Sans', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
-    font-size:15px; line-height:1.55; background:var(--ink); color:var(--paper);
+    font-family:'Hanken Grotesk', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+    font-size:15px; line-height:1.5; color:var(--ink);
+    background:
+      radial-gradient(900px 520px at 50% -10%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+      var(--void);
     -webkit-font-smoothing:antialiased; }}
-  .shell {{ width:min(400px, 100%); text-align:center; }}
-  .brand svg {{ color:var(--brass); margin-bottom:20px; }}
-  .brand .name {{ font-family:'Jost', ui-sans-serif, system-ui, sans-serif; font-weight:500;
-    font-size:26px; letter-spacing:0.14em; color:var(--paper); }}
-  .brand .sub {{ font-family:'Jost', ui-sans-serif, system-ui, sans-serif; font-size:10px;
-    letter-spacing:0.22em; color:var(--muted); margin-bottom:36px; }}
-  form {{ background:var(--paper); padding:28px; text-align:left; }}
-  label {{ font-family:'Jost', ui-sans-serif, system-ui, sans-serif; font-size:10px;
-    letter-spacing:0.14em; text-transform:uppercase; color:var(--label);
-    display:block; margin-bottom:6px; margin-top:16px; }}
+  .shell {{ position:relative; z-index:1; width:min(380px, 100%); }}
+  /* The Deep Field core scene (``deepfield-scene.js`` on three.js) fills the
+     viewport behind the form. Without WebGL or the scripts the radial glow of
+     the scene element stays, which is the system's own fallback. */
+  .ts-scene {{ position:fixed; inset:0; overflow:hidden; z-index:0;
+    background:radial-gradient(closest-side, color-mix(in srgb, var(--accent) 16%, var(--void)),
+      color-mix(in srgb, var(--accent) 5%, var(--void)) 55%, transparent), var(--void); }}
+  /* On a wide screen the form moves left and the core sits right of it, in
+     full view; below 960px the core stays centred behind the glass form. */
+  @media (min-width:960px) {{
+    body.has-scene {{ place-items:center start; padding-left:max(48px, 9vw); background:var(--void); }}
+    .ts-scene {{ left:28%; }}
+  }}
+  .ts-scene canvas {{ position:absolute; inset:0; width:100%; height:100%; display:block; }}
+  .ts-scene + .shell form {{ background:color-mix(in srgb, var(--surface) 72%, transparent);
+    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }}
+  .brand {{ display:flex; align-items:center; gap:12px; margin-bottom:28px; color:var(--accent); }}
+  .brand img {{ flex:none; }}
+  .brand .name {{ font-family:'Sora', ui-sans-serif, system-ui, sans-serif; font-weight:300;
+    font-size:28px; line-height:1; color:var(--ink); }}
+  .brand .sub {{ font-family:'IBM Plex Mono', ui-monospace, monospace; font-size:11px;
+    letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); margin-top:4px; }}
+  form {{ background:var(--surface); border:1px solid var(--line); border-radius:20px;
+    padding:28px; text-align:left; }}
+  label {{ font-family:'IBM Plex Mono', ui-monospace, monospace; font-size:11px;
+    letter-spacing:0.12em; text-transform:uppercase; color:var(--muted);
+    display:block; margin:18px 0 6px; }}
   label:first-of-type {{ margin-top:0; }}
-  input {{ width:100%; padding:12px; border:1px solid var(--rule); border-radius:0;
-    background:var(--paper-white); color:var(--ink); font-size:13px;
-    font-family:'JetBrains Mono', ui-monospace, monospace;
-    transition:border-color 120ms cubic-bezier(.2,0,0,1); }}
-  input::placeholder {{ color:var(--faint); }}
-  input:focus {{ outline:none; border-color:var(--ink);
-    box-shadow:0 0 0 2px var(--paper), 0 0 0 4px #A87E2F; }}
-  button {{ margin-top:22px; width:100%; background:var(--ink); color:var(--paper); border:0;
-    border-radius:0; padding:14px; min-height:48px;
-    font-family:'Jost', ui-sans-serif, system-ui, sans-serif; font-size:11px;
-    letter-spacing:0.14em; text-transform:uppercase; cursor:pointer;
-    transition:background 120ms cubic-bezier(.2,0,0,1); }}
-  button:hover {{ background:#2A282E; }}
-  button:active {{ background:var(--ink-900); }}
-  .err {{ color:var(--crit); margin:14px 0 0; font-size:13px; }}
-  .muted {{ color:var(--label); font-size:12px; margin-top:14px; }}
-  .foot {{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:10px;
-    color:var(--faint); margin-top:20px; }}
+  label .opt {{ text-transform:none; letter-spacing:0; }}
+  input {{ width:100%; height:44px; padding:0 12px; border:1px solid var(--line-strong);
+    border-radius:12px; background:var(--void); color:var(--ink); font:inherit; font-size:15px;
+    transition:border-color 120ms ease; }}
+  input::placeholder {{ color:var(--muted); opacity:1; }}
+  input:focus {{ outline:none; border-color:var(--ink); }}
+  button {{ margin-top:24px; width:100%; height:44px; border-radius:999px; border:1px solid var(--accent);
+    background:var(--accent); color:var(--on-accent); font:inherit; font-size:15px; font-weight:500;
+    cursor:pointer; transition:background 120ms ease; }}
+  button:hover {{ background:color-mix(in srgb, var(--accent) 86%, var(--ink)); }}
+  .err {{ color:var(--alert); margin:14px 0 0; font-size:14px; }}
+  .muted {{ color:var(--ink-soft); font-size:14px; margin-top:14px; }}
+  .foot {{ font-family:'IBM Plex Mono', ui-monospace, monospace; font-size:11px;
+    color:var(--muted); margin-top:18px; text-align:center; }}
   @media (prefers-reduced-motion:reduce) {{ input, button {{ transition:none; }} }}
 </style>
 """
 
-# The stepped-arch monogram, filled with ``currentColor`` so the brass comes from
-# the wrapper. Same mark the console's sidebar carries, so the sign-in page and
-# the app it opens read as one object.
+# The Deep Field mark, filled with ``currentColor`` so the accent comes from the
+# wrapper: the same drawing as the console's sidebar (``Monogram``), so the
+# sign-in page and the app it opens read as one object.
 _MARK_SVG = (
-    '<svg viewBox="0 0 274 266" width="52" height="50" aria-hidden="true">'
-    '<g fill="currentColor" fill-rule="nonzero">'
-    '<path d="M81,0 H193 V17 H81 Z"></path>'
-    '<path fill-rule="evenodd" d="M61,21 H213 V266 H61 Z '
-    'M92,97 A45,45 0 0 1 182,97 V199 A45,45 0 0 1 92,199 Z"></path>'
-    '<path d="M39,62 L56,50 V266 H39 Z"></path>'
-    '<path transform="translate(274,0) scale(-1,1)" d="M39,62 L56,50 V266 H39 Z"></path>'
-    '<path d="M17,106 L34,94 V266 H17 Z"></path>'
-    '<path transform="translate(274,0) scale(-1,1)" d="M17,106 L34,94 V266 H17 Z"></path>'
-    '<path d="M0,257 H56 V266 H0 Z"></path>'
-    '<path transform="translate(274,0) scale(-1,1)" d="M0,257 H56 V266 H0 Z"></path>'
-    "</g></svg>"
+    '<svg viewBox="0 0 64 64" width="36" height="36" fill="currentColor" aria-hidden="true">'
+    '<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="M32 32L32.0 31.9L31.9 31.7L31.8 31.3L31.8 30.7L31.8 30.1L31.9 29.2L32.2 28.3L32.5 27.4L33.1 26.4L33.8 25.4L34.6 24.4L35.6 23.6L36.7 22.9L37.9 22.3L39.1 21.9L40.4 21.8L41.7 21.8L42.9 22.1L44.0 22.5L45.0 23.2L45.8 24.0L46.4 25.0L46.8 26.1L46.9 27.2L46.8 28.4L46.5 29.5L46.0 30.6L45.2 31.7L44.3 32.6L43.2 33.3L42.1 33.9L40.8 34.4L39.6 34.6L38.3 34.7L37.1 34.6L36.0 34.4L35.0 34.1L34.1 33.8L33.4 33.3L32.9 32.9L32.4 32.6L32.2 32.3L32.0 32.1ZM32 32L32.0 31.9L31.8 31.7L31.6 31.4L31.1 31.1L30.6 30.7L29.9 30.2L29.0 29.9L28.0 29.6L26.9 29.4L25.7 29.3L24.4 29.4L23.2 29.6L21.9 30.1L20.8 30.7L19.7 31.4L18.8 32.3L18.0 33.4L17.5 34.5L17.2 35.6L17.1 36.8L17.2 37.9L17.6 39.0L18.2 40.0L19.0 40.8L20.0 41.5L21.1 41.9L22.3 42.2L23.6 42.2L24.9 42.1L26.1 41.7L27.3 41.1L28.4 40.4L29.4 39.6L30.2 38.6L30.9 37.6L31.5 36.6L31.8 35.7L32.1 34.8L32.2 33.9L32.2 33.3L32.2 32.7L32.1 32.3L32.0 32.1ZM32 32L31.9 31.9L31.8 31.5L31.7 30.8L31.6 29.8L31.7 28.6L31.9 27.2L32.3 25.6L33.0 23.9L33.9 22.1L35.1 20.4L36.6 18.8L38.3 17.3L40.2 16.0L42.3 15.1L44.5 14.4L46.7 14.1L48.9 14.2L51.0 14.6L53.0 15.4L54.7 16.6L56.1 18.0L57.2 19.7L57.8 21.6L58.1 23.6L58.0 25.7L57.4 27.7L56.5 29.6L55.2 31.4L53.5 33.0L51.7 34.3L49.6 35.4L47.5 36.1L45.2 36.6L43.0 36.7L40.9 36.6L39.0 36.2L37.2 35.7L35.7 35.1L34.5 34.4L33.5 33.6L32.8 33.0L32.3 32.5L32.1 32.1ZM32 32L31.9 31.9L31.7 31.5L31.2 31.0L30.5 30.4L29.5 29.6L28.3 28.9L26.8 28.3L25.0 27.8L23.1 27.4L21.0 27.3L18.8 27.4L16.5 27.9L14.4 28.6L12.3 29.7L10.5 31.0L8.8 32.6L7.5 34.4L6.6 36.3L6.0 38.3L5.9 40.4L6.2 42.4L6.8 44.3L7.9 46.0L9.3 47.4L11.0 48.6L13.0 49.4L15.1 49.8L17.3 49.9L19.5 49.6L21.7 48.9L23.8 48.0L25.7 46.7L27.4 45.2L28.9 43.6L30.1 41.9L31.0 40.1L31.7 38.4L32.1 36.8L32.3 35.4L32.4 34.2L32.3 33.2L32.2 32.5L32.1 32.1Z"></path>'
+    '<path d="M27.7 24.7L16.4 5.2A31 31 0 0 1 20.5 3.2L28.8 24.1A8.5 8.5 0 0 0 27.7 24.7ZM36.3 39.3L47.6 58.8A31 31 0 0 1 43.5 60.8L35.2 39.9A8.5 8.5 0 0 0 36.3 39.3Z"></path>'
+    '<circle cx="32" cy="32" r="5"></circle>'
+    "</svg>"
 )
 
 _LOGIN_HTML = (
@@ -476,12 +486,13 @@ _LOGIN_HTML = (
 """
     + _PAGE_STYLE
     + """</head>
-<body>
+<body class="has-scene">
+ <div class="ts-scene" data-scene="core" data-theme="dark" data-tint="k" aria-hidden="true"></div>
  <div class="shell">
   <div class="brand">"""
     + _MARK_SVG
     + """
-    <div class="name">VESTA</div><div class="sub">FLEET CONSOLE</div>
+    <div><div class="name">vesta</div><div class="sub">Sign in</div></div>
   </div>
   <form method="post" action="/login">
     <label for="username">Username</label>
@@ -490,15 +501,17 @@ _LOGIN_HTML = (
     <label for="password">Password</label>
     <input id="password" type="password" name="password" placeholder="password"
       autocomplete="current-password" />
-    <label for="totp">2FA code <span style="text-transform:none">(if enabled)</span></label>
+    <label for="totp">2FA code <span class="opt">(if enabled)</span></label>
     <input id="totp" type="text" name="totp" placeholder="123456" inputmode="numeric"
       autocomplete="one-time-code" />
     {next_field}
     <button type="submit">Sign in</button>
     {msg}
   </form>
-  <div class="foot">Sessions expire {ttl} after sign-in — not renewed by use.</div>
+  <div class="foot">Session ends {ttl} after sign-in</div>
  </div>
+ <script src="/assets/three.min.js" defer></script>
+ <script src="/assets/deepfield-scene.js" defer></script>
 </body></html>"""
 )
 
@@ -561,7 +574,7 @@ _SETUP_HTML = (
   <div class="brand">"""
     + _MARK_SVG
     + """
-    <div class="name">VESTA</div><div class="sub">CREATE ADMINISTRATOR</div>
+    <div><div class="name">vesta</div><div class="sub">Create administrator</div></div>
   </div>
   <form method="post" action="/setup">
     <p class="muted" style="margin-top:0">
@@ -573,7 +586,7 @@ _SETUP_HTML = (
     <label for="password">Password</label>
     <input id="password" type="password" name="password" placeholder="password"
       autocomplete="new-password" />
-    <label for="email">Email <span style="text-transform:none">(optional)</span></label>
+    <label for="email">Email <span class="opt">(optional)</span></label>
     <input id="email" type="email" name="email" placeholder="you@example.com"
       autocomplete="email" />
     <button type="submit">Create &amp; sign in</button>
