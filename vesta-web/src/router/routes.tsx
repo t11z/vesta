@@ -7,6 +7,8 @@ import Inbox from '../views/Inbox'
 import InboxTicket from '../views/InboxTicket'
 import Log from '../views/Log'
 import Admin from '../views/Admin'
+import Rules from '../views/Rules'
+import WebFilterEditor from '../views/rules/WebFilterEditor'
 import Profile from '../views/Profile'
 
 /**
@@ -24,7 +26,8 @@ function ParamRedirect({ build }: { build: (params: Readonly<Record<string, stri
  * The complete route table, per the brief:
  *
  *   #/today  #/fleet  #/fleet/:host  #/inbox  #/inbox/:group
- *   #/inbox/ticket/:id  #/log  #/admin/:section  #/admin/stewards/:steward  #/profile
+ *   #/inbox/ticket/:id  #/log  #/rules/:kind  #/rules/web-filter/:host
+ *   #/admin/:section  #/admin/stewards/:steward  #/profile
  *
  * plus redirects for every old route published as a bookmarkable deep link
  * (notes/api-contract-actual.md §5), so none of them 404:
@@ -69,6 +72,9 @@ export default function AppRoutes() {
         <Route path="inbox/ticket/:id" element={<InboxTicket />} />
 
         <Route path="log" element={<Log />} />
+        <Route path="rules" element={<Rules />} />
+        <Route path="rules/web-filter/:host" element={<WebFilterEditor />} />
+        <Route path="rules/:kind" element={<Rules />} />
         <Route path="admin/:section" element={<Admin />} />
         {/* One item inside a section: #/admin/stewards/{steward id}. */}
         <Route path="admin/:section/:detail" element={<Admin />} />
