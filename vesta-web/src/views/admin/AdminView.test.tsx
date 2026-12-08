@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { apiGetMock } = vi.hoisted(() => ({ apiGetMock: vi.fn() }))
@@ -91,6 +91,11 @@ function mockApi(role: 'superuser' | 'operator' | 'user', over: Record<string, u
   })
 }
 
+function RulesProbe() {
+  const { pathname } = useLocation()
+  return <p>rules at {pathname}</p>
+}
+
 function renderAdmin(path: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
@@ -100,6 +105,7 @@ function renderAdmin(path: string) {
           <Route path="/admin" element={<AdminView />} />
           <Route path="/admin/:section" element={<AdminView />} />
           <Route path="/admin/:section/:detail" element={<AdminView />} />
+          <Route path="/rules/:kind" element={<RulesProbe />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -119,13 +125,13 @@ beforeEach(() => {
  * This is the seam between the client's nav and the server's `min_role` values.
  */
 describe('AdminView — what each role can reach', () => {
-  it('gives an operator Updates and Alarm rules without asking for the catalog', async () => {
+  it('gives an operator Updates and Stewards without asking for the catalog', async () => {
     mockApi('operator')
 
     renderAdmin('/admin')
 
     expect(await screen.findByRole('link', { name: 'Updates' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Alarm rules' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Stewards' })).toBeInTheDocument()
     expect(screen.queryByText('Could not load the settings catalog')).not.toBeInTheDocument()
     // Never requested: it would 403, and the failure is what used to break the page.
     expect(apiGetMock).not.toHaveBeenCalledWith('/api/settings')
@@ -168,7 +174,9 @@ describe('AdminView — what each role can reach', () => {
     renderAdmin('/admin')
 
     expect(await screen.findByRole('link', { name: 'Alerts & notifications' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Alarm rules' })).toBeInTheDocument()
+    // The rules live in Rules now, the shell policy's catalog group included.
+    expect(screen.queryByRole('link', { name: 'Alarm rules' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Shell policy' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Backup' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Users' })).toBeInTheDocument()
     // Right after the AI group, which holds the global switch for every steward.
@@ -193,16 +201,17 @@ describe('AdminView — what each role can reach', () => {
  * an alias; an unresolved one used to land on "Unknown section".
  */
 describe('AdminView — legacy slugs', () => {
-  it.each(['ticket-rules', 'auto-ticket-rules'])('resolves the old %s slug onto Alarm rules', async (slug) => {
+  it.each([
+    ['alarm-rules', '/rules/auto-tickets'],
+    ['ticket-rules', '/rules/auto-tickets'],
+    ['auto-ticket-rules', '/rules/auto-tickets'],
+    ['shell-policy', '/rules/shell'],
+  ])('sends the old %s section to %s', async (slug, target) => {
     mockApi('superuser')
 
     renderAdmin(`/admin/${slug}`)
 
-    await waitFor(() => expect(screen.queryByText('Unknown section')).not.toBeInTheDocument())
-    // The section's own copy, not the heading — the nav entry carries that string too.
-    expect(
-      await screen.findByText('Which alerts open a ticket automatically. A rule with no host applies fleet-wide.'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(`rules at ${target}`)).toBeInTheDocument()
   })
 
   it.each([
@@ -246,7 +255,8 @@ describe('AdminView — legacy slugs', () => {
  * whole group of settings once had no control anywhere.
  */
 describe('AdminView — every settings group reaches the screen', () => {
-  it.each(GROUP_SLUGS)('renders the rows of %s as editable', async (slug) => {
+  // The shell policy's group is drawn by Rules; `RulesView.test.tsx` holds its half of this seam.
+  it.each(GROUP_SLUGS.filter(([slug]) => slug !== 'shell-policy'))('renders the rows of %s as editable', async (slug) => {
     mockApi('superuser')
 
     renderAdmin(`/admin/${slug}`)

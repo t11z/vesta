@@ -38,7 +38,7 @@ approval and state change underneath it. Four things can open one:
   somewhere to work it, not just a push you have to remember. An alert-origin ticket has no
   requester — it belongs to the fleet, not a person — so only an operator can see or drive it.
   **Which events do this is configurable** — the auto-ticket rules in
-  [Admin → Alarm rules](dashboard.md#alarm-rules) let you narrow it (e.g. stop offline PCs from
+  [Rules → Auto-tickets](dashboard.md#auto-tickets) let you narrow it (e.g. stop offline PCs from
   opening tickets) or widen it (e.g. promote an inventory change, like a new local admin
   account, into one). See
   [Alerting → which events open a ticket](alerting.md#which-events-open-a-ticket-is-configurable).
