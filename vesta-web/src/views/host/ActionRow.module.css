@@ -35,29 +35,11 @@
 }
 
 .cancelButton {
-  padding: 10px 16px;
-  background: transparent;
-  border: 1px solid var(--border-mid);
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 44px;
-  color: var(--text-body);
+  composes: ts-btn from global;
 }
 
 .confirmRemoveButton {
-  padding: 10px 20px;
-  background: var(--danger);
-  color: var(--paper-white);
-  border: none;
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 44px;
-}
-.confirmRemoveButton:disabled {
-  opacity: 0.6;
-  cursor: default;
+  composes: ts-btn ts-btn--danger from global;
 }
 
 .modalHeader {
@@ -71,7 +53,6 @@
 .modalTitle {
   font-family: var(--font-display);
   font-size: 12px;
-  letter-spacing: var(--track-caps);
 }
 
 .shareBody {
@@ -98,22 +79,12 @@
 }
 
 .copyButton {
+  composes: ts-btn from global;
   flex: none;
-  padding: 0 14px;
-  background: transparent;
-  border: 1px solid var(--border-mid);
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 40px;
   white-space: nowrap;
   max-width: 100%;
   overflow: clip;
   text-overflow: ellipsis;
-  color: var(--text-body);
-}
-.copyButton:hover {
-  background: var(--surface-inset);
 }
 
 .shareMeta {

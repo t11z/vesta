@@ -51,7 +51,7 @@ export default function UpdateBanner() {
         </div>
         {online.length > 1 && (
           <button type="button" className={styles.btn} onClick={updateAll} disabled={update.isPending}>
-            {update.isPending ? 'UPDATING…' : `UPDATE ALL ONLINE (${online.length})`}
+            {update.isPending ? 'Updating…' : `Update all online (${online.length})`}
           </button>
         )}
       </div>
@@ -69,7 +69,7 @@ export default function UpdateBanner() {
                 onClick={() => update.mutate([a.agent_id])}
                 disabled={update.isPending}
               >
-                UPDATE
+                Update
               </button>
             ) : (
               <span className={styles.offline}>offline — offered again on reconnect</span>

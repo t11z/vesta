@@ -257,9 +257,9 @@ describe('StewardsSection — the list', () => {
     // The short form only: the whole fingerprint is never printed.
     expect(screen.getAllByText('a1b2c3d4').length).toBeGreaterThan(0)
     expect(screen.queryByText(HASH)).not.toBeInTheDocument()
-    expect(screen.getByText('SHADOW')).toBeInTheDocument()
-    expect(screen.getByText('ACT')).toBeInTheDocument()
-    expect(screen.getByText('COMPLETED')).toBeInTheDocument()
+    expect(screen.getByText('Shadow')).toBeInTheDocument()
+    expect(screen.getByText('Act')).toBeInTheDocument()
+    expect(screen.getByText('Completed')).toBeInTheDocument()
     expect(screen.getByText(/last run 2h ago · acted/)).toBeInTheDocument()
     expect(screen.getByText('no runs yet')).toBeInTheDocument()
   })
@@ -268,7 +268,7 @@ describe('StewardsSection — the list', () => {
     mockApi({ stewards: [steward({ mode: 'act', act_bound: false })] })
     renderSection('/admin/stewards', false)
 
-    expect(await screen.findByText('ACT UNBOUND')).toBeInTheDocument()
+    expect(await screen.findByText('Act unbound')).toBeInTheDocument()
   })
 
   it('does not call an act-bound steward, or triage (no binding), unbound', async () => {
@@ -276,7 +276,7 @@ describe('StewardsSection — the list', () => {
     renderSection('/admin/stewards', false)
 
     await screen.findByRole('link', { name: 'Package updates' })
-    expect(screen.queryByText('ACT UNBOUND')).not.toBeInTheDocument()
+    expect(screen.queryByText('Act unbound')).not.toBeInTheDocument()
   })
 
   it('warns when the global switch is off', async () => {
@@ -308,11 +308,11 @@ describe('StewardsSection — the detail', () => {
 
     const tools = await screen.findByRole('list', { name: 'Tools of Package updates' })
     const updateRow = within(tools).getByText('winget_update').closest('li') as HTMLElement
-    expect(within(updateRow).getByText('STANDARD CHANGE')).toBeInTheDocument()
+    expect(within(updateRow).getByText('Standard change')).toBeInTheDocument()
     const installRow = within(tools).getByText('winget_install').closest('li') as HTMLElement
-    expect(within(installRow).getByText('NORMAL CHANGE')).toBeInTheDocument()
+    expect(within(installRow).getByText('Normal change')).toBeInTheDocument()
     const listRow = within(tools).getByText('winget_list').closest('li') as HTMLElement
-    expect(within(listRow).getByText('READ-ONLY')).toBeInTheDocument()
+    expect(within(listRow).getByText('Read-only')).toBeInTheDocument()
 
     const constraints = screen.getByRole('list', { name: 'Argument constraints' })
     expect(within(constraints).getByText('PARAM')).toBeInTheDocument()
@@ -329,16 +329,16 @@ describe('StewardsSection — the detail', () => {
     await screen.findByRole('list', { name: 'Tools of Package updates' })
     // Read-only parameters.
     expect(await screen.findByText(/Editing parameters needs a superuser/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'SAVE PARAMETERS' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save parameters' })).not.toBeInTheDocument()
     // Mode buttons are drawn but cannot be used.
-    expect(screen.getByRole('button', { name: 'ACT' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'OFF' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Act' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Off' })).toBeDisabled()
     // The authorizations are readable, without grant or revoke.
-    expect(await screen.findByRole('region', { name: 'Standing authorizations' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /REVOKE/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'GRANT AUTHORIZATION' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Standing authorizations list' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Revoke/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Grant authorization' })).not.toBeInTheDocument()
     // But an operator may start a preview.
-    expect(screen.getByRole('button', { name: 'RUN PREVIEW' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Run preview' })).toBeInTheDocument()
   })
 })
 
@@ -348,12 +348,12 @@ describe('StewardsSection — the mode switch', () => {
     apiPutMock.mockResolvedValue({ steward_id: 'patch', mode: 'act', requested: 'act' })
     renderSection('/admin/stewards/patch', true)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'ACT' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Act' }))
     // The confirmation names the version about to be bound.
     const confirm = screen.getByRole('group', { name: 'Confirm act' })
     expect(within(confirm).getByText('a1b2c3d4')).toBeInTheDocument()
     expect(apiPutMock).not.toHaveBeenCalled()
-    fireEvent.click(within(confirm).getByRole('button', { name: 'CONFIRM ACT' }))
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Confirm act' }))
 
     await waitFor(() =>
       expect(apiPutMock).toHaveBeenCalledWith('/api/stewards/patch/mode', { mode: 'act', effective_hash: HASH }),
@@ -366,7 +366,7 @@ describe('StewardsSection — the mode switch', () => {
     apiPutMock.mockResolvedValue({ steward_id: 'patch', mode: 'off', requested: 'off' })
     renderSection('/admin/stewards/patch', true)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'OFF' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Off' }))
 
     await waitFor(() => expect(apiPutMock).toHaveBeenCalledWith('/api/stewards/patch/mode', { mode: 'off' }))
   })
@@ -375,7 +375,7 @@ describe('StewardsSection — the mode switch', () => {
     mockApi({ stewards: [steward({ mode: 'act', act_bound: false })] })
     renderSection('/admin/stewards/patch', true)
 
-    expect(await screen.findByRole('button', { name: 'ACT' })).toBeEnabled()
+    expect(await screen.findByRole('button', { name: 'Act' })).toBeEnabled()
   })
 
   it('explains a 409 as "the steward changed since you loaded it" and offers a reload', async () => {
@@ -383,13 +383,13 @@ describe('StewardsSection — the mode switch', () => {
     apiPutMock.mockRejectedValue(new ApiError('steward patch has changed since it was shown', 409))
     renderSection('/admin/stewards/patch', true)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'ACT' }))
-    fireEvent.click(screen.getByRole('button', { name: 'CONFIRM ACT' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Act' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm act' }))
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('The steward changed since you loaded it — reload and review it, then try again.')
     const before = apiGetMock.mock.calls.length
-    fireEvent.click(within(alert).getByRole('button', { name: 'RELOAD' }))
+    fireEvent.click(within(alert).getByRole('button', { name: 'Reload' }))
     await waitFor(() => expect(apiGetMock.mock.calls.length).toBeGreaterThan(before))
   })
 
@@ -398,7 +398,7 @@ describe('StewardsSection — the mode switch', () => {
     apiPutMock.mockRejectedValue(new ApiError('this needs a person at a browser', 403))
     renderSection('/admin/stewards/patch', true)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'OFF' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Off' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/Sign in to the dashboard as a superuser/)
   })
@@ -408,7 +408,7 @@ describe('StewardsSection — the mode switch', () => {
     apiPutMock.mockResolvedValue({ steward_id: 'triage', mode: 'off', requested: 'shadow' })
     renderSection('/admin/stewards/triage', true)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'SHADOW' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Shadow' }))
 
     expect(await screen.findByText(/You chose shadow, but the steward is running as off/)).toBeInTheDocument()
   })
@@ -422,11 +422,11 @@ describe('StewardsSection — the parameters editor', () => {
     const form = await screen.findByRole('form', { name: 'Parameters of Package updates' })
     expect(within(form).getByRole('checkbox', { name: 'Sat' })).toBeChecked()
     expect(within(form).getByRole('checkbox', { name: 'Mon' })).not.toBeChecked()
-    expect(within(form).getByLabelText('START')).toHaveValue('02:00')
-    expect(within(form).getByLabelText('TIME ZONE')).toHaveValue('Europe/Berlin')
+    expect(within(form).getByLabelText('Start')).toHaveValue('02:00')
+    expect(within(form).getByLabelText('Time zone')).toHaveValue('Europe/Berlin')
     expect(await within(form).findByRole('checkbox', { name: 'study-pc' })).toBeChecked()
     expect(within(form).getByRole('checkbox', { name: 'papa-pc' })).not.toBeChecked()
-    expect(within(form).getByLabelText('ALLOWED PACKAGE IDS')).toHaveValue('7zip.7zip')
+    expect(within(form).getByLabelText('Allowed package IDs')).toHaveValue('7zip.7zip')
     expect(within(form).getByRole('checkbox', { name: /Only when nobody is signed in/ })).toBeChecked()
     expect(within(form).getByRole('note')).toHaveTextContent(/drops this steward back to shadow/)
   })
@@ -445,11 +445,11 @@ describe('StewardsSection — the parameters editor', () => {
     const form = await screen.findByRole('form', { name: 'Parameters of Package updates' })
     fireEvent.click(within(form).getByRole('checkbox', { name: 'Mon' }))
     fireEvent.click(await within(form).findByRole('checkbox', { name: 'papa-pc' }))
-    fireEvent.change(within(form).getByLabelText('ALLOWED PACKAGE IDS'), {
+    fireEvent.change(within(form).getByLabelText('Allowed package IDs'), {
       target: { value: 'Mozilla.Firefox\n7zip.7zip, 7zip.7zip' },
     })
     fireEvent.click(within(form).getByRole('checkbox', { name: /Only when nobody is signed in/ }))
-    fireEvent.click(within(form).getByRole('button', { name: 'SAVE PARAMETERS' }))
+    fireEvent.click(within(form).getByRole('button', { name: 'Save parameters' }))
 
     await waitFor(() =>
       expect(apiPutMock).toHaveBeenCalledWith('/api/stewards/patch/params', {
@@ -477,9 +477,9 @@ describe('StewardsSection — the parameters editor', () => {
 
     it('shows the stored number and saves it unchanged as a number, never as a list', async () => {
       const form = await open()
-      const input = within(form).getByLabelText('MINIMUM DISK USAGE (%)')
+      const input = within(form).getByLabelText('Minimum disk usage (%)')
       expect(input).toHaveValue(85)
-      fireEvent.click(within(form).getByRole('button', { name: 'SAVE PARAMETERS' }))
+      fireEvent.click(within(form).getByRole('button', { name: 'Save parameters' }))
       await waitFor(() => expect(apiPutMock).toHaveBeenCalled())
       expect(sent().min_percent_used).toBe(85)
       expect(sent().targets).toEqual(['tmp'])
@@ -487,25 +487,25 @@ describe('StewardsSection — the parameters editor', () => {
 
     it('sends the edited number', async () => {
       const form = await open()
-      fireEvent.change(within(form).getByLabelText('MINIMUM DISK USAGE (%)'), { target: { value: '90' } })
-      fireEvent.click(within(form).getByRole('button', { name: 'SAVE PARAMETERS' }))
+      fireEvent.change(within(form).getByLabelText('Minimum disk usage (%)'), { target: { value: '90' } })
+      fireEvent.click(within(form).getByRole('button', { name: 'Save parameters' }))
       await waitFor(() => expect(apiPutMock).toHaveBeenCalled())
       expect(sent().min_percent_used).toBe(90)
     })
 
     it('leaves the key out when empty, so the server default applies', async () => {
       const form = await open({ ...DISK_PARAMS, params: { hosts: ['study-pc'] } })
-      const input = within(form).getByLabelText('MINIMUM DISK USAGE (%)')
+      const input = within(form).getByLabelText('Minimum disk usage (%)')
       expect(input).toHaveValue(null)
-      fireEvent.click(within(form).getByRole('button', { name: 'SAVE PARAMETERS' }))
+      fireEvent.click(within(form).getByRole('button', { name: 'Save parameters' }))
       await waitFor(() => expect(apiPutMock).toHaveBeenCalled())
       expect('min_percent_used' in sent()).toBe(false)
     })
 
     it.each(['0', '100', '85.5', '-3'])('refuses %s before sending anything', async (value) => {
       const form = await open()
-      fireEvent.change(within(form).getByLabelText('MINIMUM DISK USAGE (%)'), { target: { value } })
-      fireEvent.click(within(form).getByRole('button', { name: 'SAVE PARAMETERS' }))
+      fireEvent.change(within(form).getByLabelText('Minimum disk usage (%)'), { target: { value } })
+      fireEvent.click(within(form).getByRole('button', { name: 'Save parameters' }))
       expect(await within(form).findByRole('alert')).toHaveTextContent(/whole number from 1 to 99/)
       expect(apiPutMock).not.toHaveBeenCalled()
     })
@@ -523,7 +523,7 @@ describe('StewardsSection — the parameters editor', () => {
     renderSection('/admin/stewards/patch', true)
 
     const form = await screen.findByRole('form', { name: 'Parameters of Package updates' })
-    fireEvent.click(within(form).getByRole('button', { name: 'SAVE PARAMETERS' }))
+    fireEvent.click(within(form).getByRole('button', { name: 'Save parameters' }))
 
     expect(await within(form).findByRole('alert')).toHaveTextContent(/Sign in to the dashboard as a superuser/)
   })
@@ -547,7 +547,7 @@ describe('StewardsSection — the trigger editor', () => {
     const f = await form()
 
     expect(within(f).getByRole('checkbox', { name: 'Run on a schedule' })).toBeChecked()
-    expect(within(f).getByLabelText('EVERY N DAYS (OPTIONAL)')).toHaveValue(7)
+    expect(within(f).getByLabelText('Every n days (optional)')).toHaveValue(7)
     expect(within(f).getByRole('checkbox', { name: 'Health alert: disk' })).not.toBeChecked()
     expect(within(f).getByRole('checkbox', { name: 'Offline alert' })).toBeChecked()
     expect(within(f).getByLabelText('Cooldown hours for Offline alert')).toHaveValue(12)
@@ -585,7 +585,7 @@ describe('StewardsSection — the trigger editor', () => {
     expect(within(list).getByText(/New ticket/)).toBeInTheDocument()
     expect(screen.getByText(/fixed by its spec and cannot be changed here/)).toBeInTheDocument()
     expect(screen.queryByRole('form', { name: /Triggers of/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'SAVE TRIGGERS' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save triggers' })).not.toBeInTheDocument()
   })
 
   it('keeps the editor away from an operator, and still lets them read', async () => {
@@ -596,7 +596,7 @@ describe('StewardsSection — the trigger editor', () => {
     expect(within(list).getByText('On a schedule, at most every 7 days')).toBeInTheDocument()
     expect(within(list).getByText(/Offline alert/)).toBeInTheDocument()
     expect(screen.getByText('Editing triggers needs a superuser signed in to the dashboard.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'SAVE TRIGGERS' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save triggers' })).not.toBeInTheDocument()
   })
 
   it('saves the edited triggers with the hash that is displayed and reports the demotion', async () => {
@@ -610,11 +610,11 @@ describe('StewardsSection — the trigger editor', () => {
     })
     const f = await form()
 
-    fireEvent.change(within(f).getByLabelText('EVERY N DAYS (OPTIONAL)'), { target: { value: '14' } })
+    fireEvent.change(within(f).getByLabelText('Every n days (optional)'), { target: { value: '14' } })
     fireEvent.click(within(f).getByRole('checkbox', { name: 'Health alert: disk' }))
     fireEvent.change(within(f).getByLabelText('Cooldown hours for Offline alert'), { target: { value: '48' } })
     fireEvent.click(within(f).getByRole('checkbox', { name: 'Run on command' }))
-    fireEvent.click(within(f).getByRole('button', { name: 'SAVE TRIGGERS' }))
+    fireEvent.click(within(f).getByRole('button', { name: 'Save triggers' }))
 
     await waitFor(() =>
       expect(apiPutMock).toHaveBeenCalledWith('/api/stewards/patch/triggers', {
@@ -637,9 +637,9 @@ describe('StewardsSection — the trigger editor', () => {
     apiPutMock.mockResolvedValue({ steward_id: 'patch', triggers: {}, effective_hash: HASH, mode: 'shadow', voided: 0 })
     const f = await form()
 
-    fireEvent.change(within(f).getByLabelText('EVERY N DAYS (OPTIONAL)'), { target: { value: '' } })
+    fireEvent.change(within(f).getByLabelText('Every n days (optional)'), { target: { value: '' } })
     fireEvent.click(within(f).getByRole('checkbox', { name: 'Offline alert' }))
-    fireEvent.click(within(f).getByRole('button', { name: 'SAVE TRIGGERS' }))
+    fireEvent.click(within(f).getByRole('button', { name: 'Save triggers' }))
 
     await waitFor(() =>
       expect(apiPutMock).toHaveBeenCalledWith('/api/stewards/patch/triggers', {
@@ -654,7 +654,7 @@ describe('StewardsSection — the trigger editor', () => {
     const f = await form()
 
     fireEvent.change(within(f).getByLabelText('Cooldown hours for Offline alert'), { target: { value: '500' } })
-    fireEvent.click(within(f).getByRole('button', { name: 'SAVE TRIGGERS' }))
+    fireEvent.click(within(f).getByRole('button', { name: 'Save triggers' }))
 
     expect(await within(f).findByRole('alert')).toHaveTextContent(/cooldown for Offline alert/)
     expect(apiPutMock).not.toHaveBeenCalled()
@@ -665,10 +665,10 @@ describe('StewardsSection — the trigger editor', () => {
     apiPutMock.mockRejectedValue(new ApiError('stale', 409))
     const f = await form()
 
-    fireEvent.click(within(f).getByRole('button', { name: 'SAVE TRIGGERS' }))
+    fireEvent.click(within(f).getByRole('button', { name: 'Save triggers' }))
 
     expect(await within(f).findByRole('alert')).toHaveTextContent(/changed since you loaded it/)
-    expect(within(f).getByRole('button', { name: 'RELOAD' })).toBeInTheDocument()
+    expect(within(f).getByRole('button', { name: 'Reload' })).toBeInTheDocument()
   })
 
   it('shows a 403 on save as a request to sign in as a superuser', async () => {
@@ -676,7 +676,7 @@ describe('StewardsSection — the trigger editor', () => {
     apiPutMock.mockRejectedValue(new ApiError('forbidden', 403))
     const f = await form()
 
-    fireEvent.click(within(f).getByRole('button', { name: 'SAVE TRIGGERS' }))
+    fireEvent.click(within(f).getByRole('button', { name: 'Save triggers' }))
 
     expect(await within(f).findByRole('alert')).toHaveTextContent(/Sign in to the dashboard as a superuser/)
   })
@@ -685,15 +685,15 @@ describe('StewardsSection — the trigger editor', () => {
     mockApi()
     const f = await form()
 
-    expect(within(f).getByText('DIFFERS FROM DEFAULT')).toBeInTheDocument()
-    fireEvent.click(within(f).getByRole('button', { name: 'RESET TO DEFAULT' }))
+    expect(within(f).getByText('Differs from default')).toBeInTheDocument()
+    fireEvent.click(within(f).getByRole('button', { name: 'Reset to default' }))
 
-    expect(within(f).getByLabelText('EVERY N DAYS (OPTIONAL)')).toHaveValue(null)
+    expect(within(f).getByLabelText('Every n days (optional)')).toHaveValue(null)
     expect(within(f).getByRole('checkbox', { name: 'Offline alert' })).not.toBeChecked()
-    expect(within(f).queryByText('DIFFERS FROM DEFAULT')).not.toBeInTheDocument()
-    expect(within(f).getByRole('button', { name: 'RESET TO DEFAULT' })).toBeDisabled()
+    expect(within(f).queryByText('Differs from default')).not.toBeInTheDocument()
+    expect(within(f).getByRole('button', { name: 'Reset to default' })).toBeDisabled()
 
-    fireEvent.click(within(f).getByRole('button', { name: 'SAVE TRIGGERS' }))
+    fireEvent.click(within(f).getByRole('button', { name: 'Save triggers' }))
     apiPutMock.mockResolvedValue({ steward_id: 'patch', triggers: {}, effective_hash: HASH, mode: 'shadow', voided: 0 })
     await waitFor(() =>
       expect(apiPutMock).toHaveBeenCalledWith('/api/stewards/patch/triggers', {
@@ -716,21 +716,21 @@ describe('StewardsSection — standing authorizations', () => {
     })
     renderSection('/admin/stewards/patch', false)
 
-    const region = await screen.findByRole('region', { name: 'Standing authorizations' })
-    expect(within(region).getByText('LIVE')).toBeInTheDocument()
-    expect(within(region).getByText('REVOKED')).toBeInTheDocument()
-    expect(within(region).getByText('VOIDED')).toBeInTheDocument()
-    expect(within(region).getByText('EXPIRED')).toBeInTheDocument()
+    const region = await screen.findByRole('region', { name: 'Standing authorizations list' })
+    expect(within(region).getByText('Live')).toBeInTheDocument()
+    expect(within(region).getByText('Revoked')).toBeInTheDocument()
+    expect(within(region).getByText('Voided')).toBeInTheDocument()
+    expect(within(region).getByText('Expired')).toBeInTheDocument()
     expect(within(region).getByText('the server')).toBeInTheDocument()
     expect(within(region).getByText('mia')).toBeInTheDocument()
     expect(within(region).getAllByText('spent in 24 h: study-pc 1').length).toBeGreaterThan(0)
     expect(within(region).getAllByRole('columnheader').map((c) => c.textContent)).toEqual([
-      'TOOL',
-      'SCOPE',
-      'ATTEMPTS / DAY',
-      'EXPIRES',
-      'GRANTED BY',
-      'STATE',
+      'Tool',
+      'Scope',
+      'Attempts / day',
+      'Expires',
+      'Granted by',
+      'State',
     ])
   })
 
@@ -739,7 +739,7 @@ describe('StewardsSection — standing authorizations', () => {
     renderSection('/admin/stewards/patch', true)
 
     const form = await screen.findByRole('form', { name: 'Grant a standing authorization' })
-    const options = within(within(form).getByLabelText('TOOL')).getAllByRole('option').map((o) => o.textContent)
+    const options = within(within(form).getByLabelText('Tool')).getAllByRole('option').map((o) => o.textContent)
     // winget_update is a standard_change, winget_list read-only; shell_exec can never be authorized.
     expect(options).toEqual(['winget_install'])
   })
@@ -758,8 +758,8 @@ describe('StewardsSection — standing authorizations', () => {
 
     const form = await screen.findByRole('form', { name: 'Grant a standing authorization' })
     fireEvent.click(await within(form).findByRole('checkbox', { name: 'study-pc' }))
-    const days = within(form).getByLabelText(/EXPIRES IN/)
-    const grant = within(form).getByRole('button', { name: 'GRANT AUTHORIZATION' })
+    const days = within(form).getByLabelText(/Expires in/)
+    const grant = within(form).getByRole('button', { name: 'Grant authorization' })
     expect(grant).toBeEnabled()
 
     fireEvent.change(days, { target: { value: '181' } })
@@ -786,13 +786,13 @@ describe('StewardsSection — standing authorizations', () => {
     renderSection('/admin/stewards/patch', true)
 
     const form = await screen.findByRole('form', { name: 'Grant a standing authorization' })
-    const grant = within(form).getByRole('button', { name: 'GRANT AUTHORIZATION' })
+    const grant = within(form).getByRole('button', { name: 'Grant authorization' })
     // An empty scope is never "all PCs".
     expect(grant).toBeDisabled()
     fireEvent.click(await within(form).findByRole('checkbox', { name: 'study-pc' }))
-    fireEvent.change(within(form).getByLabelText('ATTEMPTS PER HOST PER DAY'), { target: { value: '2' } })
-    fireEvent.change(within(form).getByLabelText(/EXPIRES IN/), { target: { value: '30' } })
-    fireEvent.change(within(form).getByLabelText('NOTE (OPTIONAL)'), { target: { value: 'for the October round' } })
+    fireEvent.change(within(form).getByLabelText('Attempts per host per day'), { target: { value: '2' } })
+    fireEvent.change(within(form).getByLabelText(/Expires in/), { target: { value: '30' } })
+    fireEvent.change(within(form).getByLabelText('Note (optional)'), { target: { value: 'for the October round' } })
     fireEvent.click(grant)
 
     await waitFor(() => expect(apiPostMock).toHaveBeenCalledTimes(1))
@@ -816,7 +816,7 @@ describe('StewardsSection — standing authorizations', () => {
 
     const form = await screen.findByRole('form', { name: 'Grant a standing authorization' })
     fireEvent.click(within(form).getByRole('radio', { name: /The server/ }))
-    fireEvent.click(within(form).getByRole('button', { name: 'GRANT AUTHORIZATION' }))
+    fireEvent.click(within(form).getByRole('button', { name: 'Grant authorization' }))
 
     await waitFor(() => expect(apiPostMock).toHaveBeenCalledTimes(1))
     expect(apiPostMock.mock.calls[0][1]).toMatchObject({ scope: 'server' })
@@ -841,7 +841,7 @@ describe('StewardsSection — standing authorizations', () => {
       expect(within(form).getByRole('radio', { name: /These PCs/ })).toBeInTheDocument()
       expect(within(form).queryByRole('radio', { name: /The server/ })).not.toBeInTheDocument()
 
-      fireEvent.change(within(form).getByLabelText('TOOL'), { target: { value: 'maintenance_run' } })
+      fireEvent.change(within(form).getByLabelText('Tool'), { target: { value: 'maintenance_run' } })
       expect(within(form).getByRole('radio', { name: /The server/ })).toBeChecked()
       expect(within(form).queryByRole('radio', { name: /These PCs/ })).not.toBeInTheDocument()
       expect(within(form).queryByRole('checkbox', { name: 'study-pc' })).not.toBeInTheDocument()
@@ -853,8 +853,8 @@ describe('StewardsSection — standing authorizations', () => {
       renderSection('/admin/stewards/patch', true)
 
       const form = await screen.findByRole('form', { name: 'Grant a standing authorization' })
-      fireEvent.change(within(form).getByLabelText('TOOL'), { target: { value: 'maintenance_run' } })
-      fireEvent.click(within(form).getByRole('button', { name: 'GRANT AUTHORIZATION' }))
+      fireEvent.change(within(form).getByLabelText('Tool'), { target: { value: 'maintenance_run' } })
+      fireEvent.click(within(form).getByRole('button', { name: 'Grant authorization' }))
 
       await waitFor(() => expect(apiPostMock).toHaveBeenCalledTimes(1))
       expect(apiPostMock.mock.calls[0][1]).toMatchObject({ tool: 'maintenance_run', scope: 'server' })
@@ -877,7 +877,7 @@ describe('StewardsSection — standing authorizations', () => {
 
     const form = await screen.findByRole('form', { name: 'Grant a standing authorization' })
     fireEvent.click(await within(form).findByRole('checkbox', { name: 'study-pc' }))
-    fireEvent.click(within(form).getByRole('button', { name: 'GRANT AUTHORIZATION' }))
+    fireEvent.click(within(form).getByRole('button', { name: 'Grant authorization' }))
 
     expect(await within(form).findByRole('alert')).toHaveTextContent(/changed since you loaded it/)
   })
@@ -922,7 +922,7 @@ describe('StewardsSection — preview runs', () => {
     renderSection('/admin/stewards/patch', false)
 
     const form = await screen.findByRole('form', { name: 'Preview Package updates' })
-    const button = within(form).getByRole('button', { name: 'RUN PREVIEW' })
+    const button = within(form).getByRole('button', { name: 'Run preview' })
     await waitFor(() => expect(button).toBeDisabled())
     // The steward's configured hosts, not the whole fleet.
     const picker = await within(form).findByLabelText('PC')
@@ -947,11 +947,11 @@ describe('StewardsSection — preview runs', () => {
     const form = await screen.findByRole('form', { name: 'Preview Package updates' })
     const picker = await within(form).findByLabelText('PC')
     fireEvent.change(picker, { target: { value: 'study-pc' } })
-    fireEvent.click(within(form).getByRole('button', { name: 'RUN PREVIEW' }))
+    fireEvent.click(within(form).getByRole('button', { name: 'Run preview' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/does not offer preview runs yet/)
     // Nothing else broke.
-    expect(screen.getByRole('button', { name: 'RUN PREVIEW' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Run preview' })).toBeEnabled()
   })
 
   it('shows the server reason for any other refusal', async () => {
@@ -961,7 +961,7 @@ describe('StewardsSection — preview runs', () => {
 
     const form = await screen.findByRole('form', { name: 'Preview Package updates' })
     fireEvent.change(await within(form).findByLabelText('PC'), { target: { value: 'study-pc' } })
-    fireEvent.click(within(form).getByRole('button', { name: 'RUN PREVIEW' }))
+    fireEvent.click(within(form).getByRole('button', { name: 'Run preview' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/the cap is 1000/)
   })
@@ -971,7 +971,7 @@ describe('StewardsSection — preview runs', () => {
     renderSection('/admin/stewards/triage', false)
 
     expect(await screen.findByText(/starts from a new ticket, so there is nothing to preview by hand/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'RUN PREVIEW' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Run preview' })).not.toBeInTheDocument()
   })
 })
 
@@ -980,9 +980,9 @@ describe('StewardsSection — runs', () => {
     mockApi({ runs: [run(), run({ id: 'run-2', status: 'failed', verdict: null, host_id: 'papa-pc', subject: 'papa-pc' })] })
     renderSection('/admin/stewards/patch', false)
 
-    const runs = await screen.findByRole('region', { name: 'Runs' })
+    const runs = await screen.findByRole('region', { name: 'Runs list' })
     expect(within(runs).getAllByRole('row')).toHaveLength(3)
-    expect(within(runs).getByText('FAILED')).toBeInTheDocument()
+    expect(within(runs).getByText('Failed')).toBeInTheDocument()
 
     fireEvent.click(within(runs).getAllByRole('button', { name: /^Open the run/ })[0])
 
@@ -999,7 +999,7 @@ describe('StewardsSection — runs', () => {
 
     const recs = within(detail).getByRole('region', { name: 'Recommendations of this run' })
     expect(within(recs).getByText('winget_install')).toBeInTheDocument()
-    expect(within(recs).getByText('NORMAL CHANGE')).toBeInTheDocument()
+    expect(within(recs).getByText('Normal change')).toBeInTheDocument()
   })
 
   it('says a run has not happened yet when there are none', async () => {

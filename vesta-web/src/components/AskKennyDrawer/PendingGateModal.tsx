@@ -12,7 +12,7 @@ export interface PendingGateModalProps {
 
 /**
  * The fleet chat confirmation gate. SECURITY-CRITICAL (non-negotiable #3):
- * its only exits are CONFIRM & RUN and CANCEL. Everything below exists to
+ * its only exits are Confirm & run and Cancel. Everything below exists to
  * make that true in practice, not just on paper:
  *
  * - `Modal dismissible={false}` — per GateCard's own doc comment, this is
@@ -41,7 +41,7 @@ export default function PendingGateModal({ gate, onApprove, onDeny, busy }: Pend
 
   useEffect(() => {
     const buttons = () => Array.from(panelRef.current?.querySelectorAll('button') ?? [])
-    // Default focus to CANCEL — an accidental Enter should not be the
+    // Default focus to Cancel — an accidental Enter should not be the
     // destructive path.
     const initial = buttons()
     initial[initial.length - 1]?.focus()
@@ -73,8 +73,8 @@ export default function PendingGateModal({ gate, onApprove, onDeny, busy }: Pend
           args={gate.args}
           agentId={gate.agentId}
           toolClass={gate.toolClass}
-          approveLabel="CONFIRM & RUN"
-          denyLabel="CANCEL"
+          approveLabel="Confirm & run"
+          denyLabel="Cancel"
           onApprove={onApprove}
           onDeny={onDeny}
           busy={busy}

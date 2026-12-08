@@ -49,10 +49,7 @@
 }
 
 .eyebrow {
-  font-family: var(--font-display);
-  font-size: 9px;
-  letter-spacing: var(--track-caps-wide);
-  color: var(--text-muted);
+  composes: ts-field__label from global;
   margin: 20px 0 10px;
 }
 

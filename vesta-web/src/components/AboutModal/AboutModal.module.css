@@ -14,7 +14,6 @@
 .title {
   font-family: var(--font-display);
   font-size: 12px;
-  letter-spacing: var(--track-caps);
   flex: 1;
   min-width: 0;
 }
@@ -74,7 +73,6 @@
 .groupLabel {
   font-family: var(--font-display);
   font-size: 11px;
-  letter-spacing: var(--track-caps);
   color: var(--text-muted);
 }
 

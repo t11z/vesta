@@ -113,7 +113,7 @@ describe('WebFilterBody — state banner legibility', () => {
       }),
     )
 
-    expect(screen.getByText('STRICTER LIST IN FORCE')).toBeInTheDocument()
+    expect(screen.getByText('Stricter list in force')).toBeInTheDocument()
     expect(screen.getByText(/Reverts at/)).toBeInTheDocument()
     expect(screen.getByText(/gaming/)).toBeInTheDocument()
   })
@@ -121,9 +121,9 @@ describe('WebFilterBody — state banner legibility', () => {
   it('shows the base state with no schedule configured, distinct from stricter', () => {
     renderBody(baseOverview())
 
-    expect(screen.getByText('BASE LIST IN FORCE')).toBeInTheDocument()
+    expect(screen.getByText('Base list in force')).toBeInTheDocument()
     expect(screen.getByText(/No schedule configured/)).toBeInTheDocument()
-    expect(screen.queryByText('STRICTER LIST IN FORCE')).not.toBeInTheDocument()
+    expect(screen.queryByText('Stricter list in force')).not.toBeInTheDocument()
   })
 })
 
@@ -136,7 +136,7 @@ describe('WebFilterBody — over-cap state', () => {
       }),
     )
 
-    expect(screen.getByText('FILTER TOO LARGE TO ENFORCE')).toBeInTheDocument()
+    expect(screen.getByText('Filter too large to enforce')).toBeInTheDocument()
     expect(screen.getByText(/12,000 domains/)).toBeInTheDocument()
     expect(screen.getByText(/10,000-domain cap/)).toBeInTheDocument()
     expect(screen.getByText(/Monitoring continues/)).toBeInTheDocument()

@@ -59,7 +59,7 @@ export default function BinaryBanner() {
       </div>
       {canRetry && (
         <button type="button" className={styles.retry} onClick={() => retry.mutate()} disabled={retry.isPending}>
-          {retry.isPending ? 'FETCHING…' : 'RETRY GITHUB FETCH'}
+          {retry.isPending ? 'Fetching…' : 'Retry GitHub fetch'}
         </button>
       )}
     </div>

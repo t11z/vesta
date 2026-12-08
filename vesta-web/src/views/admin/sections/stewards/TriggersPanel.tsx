@@ -165,7 +165,7 @@ function TriggersForm({ steward, data }: FormProps) {
 
       {allowed.schedule && (
         <fieldset className={styles.fieldset}>
-          <legend className={styles.legend}>SCHEDULE</legend>
+          <legend className={styles.legend}>Schedule</legend>
           <label className={styles.check}>
             <input type="checkbox" checked={draft.schedule} onChange={(e) => patch({ schedule: e.target.checked })} />
             <strong>Run on a schedule</strong>
@@ -173,7 +173,7 @@ function TriggersForm({ steward, data }: FormProps) {
           {draft.schedule && (
             <div className={styles.row} style={{ marginTop: 10 }}>
               <label className={shared.field}>
-                <span className={shared.fieldLabel}>EVERY N DAYS (OPTIONAL)</span>
+                <span className={shared.fieldLabel}>Every n days (optional)</span>
                 <input
                   type="number"
                   className={shared.input}
@@ -196,7 +196,7 @@ function TriggersForm({ steward, data }: FormProps) {
 
       {allowed.events.length > 0 && (
         <fieldset className={styles.fieldset}>
-          <legend className={styles.legend}>EVENTS</legend>
+          <legend className={styles.legend}>Events</legend>
           <div className={styles.eventList}>
             {allowed.events.map((name) => {
               const on = draft.events[name] !== undefined
@@ -209,7 +209,7 @@ function TriggersForm({ steward, data }: FormProps) {
                   </label>
                   {on && (
                     <label className={styles.cooldown}>
-                      <span className={shared.fieldLabel}>COOLDOWN (HOURS)</span>
+                      <span className={shared.fieldLabel}>Cooldown (hours)</span>
                       <input
                         type="number"
                         className={shared.input}
@@ -235,7 +235,7 @@ function TriggersForm({ steward, data }: FormProps) {
 
       {allowed.command && (
         <fieldset className={styles.fieldset}>
-          <legend className={styles.legend}>COMMAND</legend>
+          <legend className={styles.legend}>Command</legend>
           <label className={styles.check}>
             <input type="checkbox" checked={draft.command} onChange={(e) => patch({ command: e.target.checked })} />
             <strong>Run on command</strong>
@@ -247,9 +247,9 @@ function TriggersForm({ steward, data }: FormProps) {
       )}
 
       <div className={styles.row}>
-        {differs ? <span className={`${styles.tag} ${styles.toneBrass}`}>DIFFERS FROM DEFAULT</span> : <span className={shared.help}>This is the default.</span>}
+        {differs ? <span className={`${styles.tag} ${styles.toneBrass}`}>Differs from default</span> : <span className={shared.help}>This is the default.</span>}
         <button type="button" className={shared.btn} disabled={!differs} onClick={() => setDraft(toDraft(baseline))}>
-          RESET TO DEFAULT
+          Reset to default
         </button>
       </div>
 
@@ -260,7 +260,7 @@ function TriggersForm({ steward, data }: FormProps) {
 
       <div className={shared.actions} style={{ marginTop: 0 }}>
         <button type="submit" className={shared.btnPrimary} disabled={save.isPending}>
-          {save.isPending ? 'SAVING…' : 'SAVE TRIGGERS'}
+          {save.isPending ? 'Saving…' : 'Save triggers'}
         </button>
       </div>
 
@@ -285,7 +285,7 @@ function TriggersForm({ steward, data }: FormProps) {
                     queryClient.invalidateQueries({ queryKey: STEWARDS_KEY })
                   }}
                 >
-                  RELOAD
+                  Reload
                 </button>
               </>
             )}
@@ -342,7 +342,7 @@ export default function TriggersPanel({ steward, canManage }: TriggersPanelProps
   return (
     <section className={shared.card} aria-labelledby={headingId}>
       <h3 className={styles.heading} id={headingId}>
-        TRIGGERS
+        Triggers
       </h3>
       {body}
     </section>

@@ -107,20 +107,20 @@ export default function StewardDetail({ steward, canManage }: StewardDetailProps
 
       <section className={shared.card} aria-labelledby={`spec-${steward.id}`}>
         <h3 className={styles.heading} id={`spec-${steward.id}`}>
-          WHAT IT MAY DO
+          What it may do
         </h3>
         <dl className={styles.dl}>
-          <dt>TRIGGER</dt>
+          <dt>Trigger</dt>
           <dd>{triggerLabel(steward)}</dd>
           {builtin && (
             <>
-              <dt>ORIGIN</dt>
+              <dt>Origin</dt>
               <dd>
                 Built in the dashboard{steward.source ? ` (${steward.source})` : ''}, version {steward.version}
               </dd>
             </>
           )}
-          <dt>EFFECTIVE HASH</dt>
+          <dt>Effective hash</dt>
           <dd>
             <span className={styles.hash} title={steward.effective_hash ?? undefined}>
               {shortHash(steward.effective_hash)}
@@ -129,9 +129,9 @@ export default function StewardDetail({ steward, canManage }: StewardDetailProps
               (the spec and its parameters together; act and every authorization are bound to it)
             </span>
           </dd>
-          <dt>BUDGET</dt>
+          <dt>Budget</dt>
           <dd>{steward.budget.max_iterations} model round-trips per run</dd>
-          <dt>TOOLS</dt>
+          <dt>Tools</dt>
           <dd>
             <ul className={styles.toolList} aria-label={`Tools of ${steward.title}`}>
               {steward.tools.map((tool) => (
@@ -143,7 +143,7 @@ export default function StewardDetail({ steward, canManage }: StewardDetailProps
               ))}
             </ul>
           </dd>
-          <dt>CONSTRAINTS</dt>
+          <dt>Constraints</dt>
           <dd>
             {steward.constraints.length === 0 ? (
               <span className={shared.help}>None: the steward has no change-tier tool to bind.</span>
@@ -155,7 +155,7 @@ export default function StewardDetail({ steward, canManage }: StewardDetailProps
               </ul>
             )}
           </dd>
-          <dt>TIMEOUTS</dt>
+          <dt>Timeouts</dt>
           <dd>
             {steward.timeouts.length === 0 ? (
               <span className={shared.help}>Every call is bounded by the global ten minutes.</span>

@@ -86,7 +86,7 @@ export default function RecommendationBlock({ agentId, sectionName, aiEnabled, o
 
   return (
     <div className={styles.box}>
-      <div className={styles.eyebrow}>RECOMMENDATION</div>
+      <div className={styles.eyebrow}>Recommendation</div>
       <div className={styles.prose}>
         {error
           ? `Could not generate a recommendation: ${error}`
@@ -98,7 +98,7 @@ export default function RecommendationBlock({ agentId, sectionName, aiEnabled, o
       </div>
       {remediation?.available && askOn && (
         <button type="button" className={styles.fixButton} onClick={() => onRemediate(remediation.prompt)}>
-          FIX VIA ASK VESTA
+          Fix via Ask vesta
         </button>
       )}
     </div>

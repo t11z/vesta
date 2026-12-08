@@ -17,7 +17,7 @@ export interface GateCardProps {
   eyebrow?: string
   approveLabel?: string
   denyLabel?: string
-  /** Omit to hide the third button entirely — the fleet-chat gate has only CONFIRM & RUN / CANCEL. */
+  /** Omit to hide the third button entirely — the fleet-chat gate has only Confirm & run / Cancel. */
   onDecideLater?: () => void
   decideLaterLabel?: string
   onApprove: () => void
@@ -108,11 +108,11 @@ export default function GateCard({
   args,
   agentId,
   toolClass,
-  eyebrow = 'STATE-CHANGING · FROZEN ARGUMENTS · NEEDS YOUR DECISION',
-  approveLabel = 'APPROVE & RUN',
+  eyebrow = 'State-changing · frozen arguments · needs your decision',
+  approveLabel = 'Approve & run',
   denyLabel = 'DENY',
   onDecideLater,
-  decideLaterLabel = 'DECIDE LATER',
+  decideLaterLabel = 'Decide later',
   onApprove,
   onDeny,
   busy = false,
@@ -141,7 +141,7 @@ export default function GateCard({
         <CodeBlock key={b.key} name={b.key} text={b.text} lang={b.lang} />
       ))}
       <details className={styles.raw}>
-        <summary className={styles.rawSummary}>RAW JSON</summary>
+        <summary className={styles.rawSummary}>Raw JSON</summary>
         <pre className={styles.rawBody}>{formatArgs(args)}</pre>
       </details>
       <div className={`${styles.actions} kc-actions`}>

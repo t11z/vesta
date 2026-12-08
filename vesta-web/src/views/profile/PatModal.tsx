@@ -93,11 +93,11 @@ export default function PatModal({ open, onClose }: PatModalProps) {
             <div className={shared.copyRow}>
               <input type="text" readOnly className={shared.input} value={justCreated} onFocus={(e) => e.currentTarget.select()} />
               <button type="button" className={shared.btn} onClick={handleCopy}>
-                {copied ? 'COPIED' : 'COPY'}
+                {copied ? 'Copied' : 'Copy'}
               </button>
             </div>
             <button type="button" className={shared.btn} onClick={() => setJustCreated(null)}>
-              DONE
+              Done
             </button>
           </>
         ) : (
@@ -118,7 +118,7 @@ export default function PatModal({ open, onClose }: PatModalProps) {
                 onChange={(e) => setLabel(e.target.value)}
               />
               <button type="submit" className={shared.btnPrimary} disabled={create.isPending}>
-                {create.isPending ? 'CREATING…' : 'NEW TOKEN'}
+                {create.isPending ? 'Creating…' : 'New token'}
               </button>
             </form>
             {create.isError && (
@@ -141,7 +141,7 @@ export default function PatModal({ open, onClose }: PatModalProps) {
                   </div>
                 </div>
                 {p.revoked ? (
-                  <span className={shared.revokedTag}>REVOKED</span>
+                  <span className={shared.revokedTag}>Revoked</span>
                 ) : (
                   <button
                     type="button"
@@ -164,7 +164,7 @@ export default function PatModal({ open, onClose }: PatModalProps) {
       </div>
       <div className={shared.footer}>
         <button type="button" className={shared.btn} onClick={handleClose}>
-          CLOSE
+          Close
         </button>
       </div>
     </Modal>

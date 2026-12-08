@@ -1,3 +1,4 @@
+import { stateWord } from '../../../components/format'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../../../api/client'
@@ -34,14 +35,14 @@ function hostStatus(
   if (row.held) return { label: 'HELD', pct: 40, color: 'var(--danger)' }
   // Not eligible is an arch/channel mismatch, never a connection state — the
   // agent is skipped without penalty (`update_manager._apply_to_agent`).
-  if (!row.eligible) return { label: 'NOT ELIGIBLE', pct: 0, color: 'var(--text-faint)' }
+  if (!row.eligible) return { label: 'Not eligible', pct: 0, color: 'var(--text-faint)' }
   if (!row.online) {
     return rolloutOnConnect
-      ? { label: 'ON CONNECT', pct: 0, color: 'var(--text-faint)' }
-      : { label: 'OFFLINE', pct: 0, color: 'var(--text-faint)' }
+      ? { label: 'On connect', pct: 0, color: 'var(--text-faint)' }
+      : { label: 'Offline', pct: 0, color: 'var(--text-faint)' }
   }
-  if (row.attempts > 0) return { label: 'UPDATING', pct: 60, color: 'var(--brass-600)' }
-  return { label: 'QUEUED', pct: 0, color: 'var(--text-faint)' }
+  if (row.attempts > 0) return { label: 'Updating', pct: 60, color: 'var(--brass-600)' }
+  return { label: 'Queued', pct: 0, color: 'var(--text-faint)' }
 }
 
 /**
@@ -153,11 +154,11 @@ export default function UpdatesSection({ rows = [] }: UpdatesSectionProps) {
 
   const stateLabel = activeCampaign
     ? activeCampaign.status === 'active'
-      ? 'ROLLING OUT'
-      : activeCampaign.status.toUpperCase()
+      ? 'Rolling out'
+      : stateWord(activeCampaign.status)
     : availability?.version
       ? `${availability.version} AVAILABLE`
-      : 'NO KNOWN VERSION'
+      : 'No known version'
   const stateColor = activeCampaign?.status === 'active' ? 'var(--brass-600)' : availability?.version ? 'var(--warn)' : 'var(--text-faint)'
 
   const doneCount = agents.filter((a) => a.updated).length
@@ -174,7 +175,7 @@ export default function UpdatesSection({ rows = [] }: UpdatesSectionProps) {
             className={`${styles.channelTab}${channel === c ? ` ${styles.active}` : ''}`}
             onClick={() => setChannel(c)}
           >
-            {c.toUpperCase()}
+            {stateWord(c)}
           </button>
         ))}
       </div>
@@ -188,7 +189,7 @@ export default function UpdatesSection({ rows = [] }: UpdatesSectionProps) {
       <div className={shared.card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, flexWrap: 'wrap', marginBottom: 6 }}>
           <span className={shared.cardTitle} style={{ marginBottom: 0 }}>
-            AGENT ROLLOUT
+            Agent rollout
           </span>
           <span className={shared.tag} style={{ color: stateColor }}>
             {stateLabel}
@@ -213,7 +214,7 @@ export default function UpdatesSection({ rows = [] }: UpdatesSectionProps) {
           <dt>auto-apply on connect</dt>
           <dd>
             {rolloutOnConnect ? 'on' : 'off'}
-            {!rolloutOnConnect ? <span className={styles.stateNote}> · offline agents wait for APPLY NOW</span> : null}
+            {!rolloutOnConnect ? <span className={styles.stateNote}> · offline agents wait for Apply now</span> : null}
             {canSwitchOnConnect && (
               <button
                 type="button"
@@ -222,7 +223,7 @@ export default function UpdatesSection({ rows = [] }: UpdatesSectionProps) {
                 onClick={() => switchOnConnect.mutate(!rolloutOnConnect)}
                 disabled={switchOnConnect.isPending}
               >
-                {rolloutOnConnect ? 'TURN OFF' : 'TURN ON'}
+                {rolloutOnConnect ? 'Turn off' : 'Turn on'}
               </button>
             )}
           </dd>
@@ -293,7 +294,7 @@ export default function UpdatesSection({ rows = [] }: UpdatesSectionProps) {
           {!activeCampaign && availability?.version && (
             <>
               <button type="button" className={shared.btnPrimary} onClick={() => approve.mutate(approveOnConnect)} disabled={approve.isPending}>
-                {approve.isPending ? 'APPROVING…' : `APPROVE ROLLOUT · PIN ${availability.version}`}
+                {approve.isPending ? 'Approving…' : `Approve rollout · pin ${availability.version}`}
               </button>
               <label className={styles.approveOpt}>
                 <input
@@ -308,18 +309,18 @@ export default function UpdatesSection({ rows = [] }: UpdatesSectionProps) {
           {activeCampaign && activeCampaign.status === 'active' && (
             <>
               <button type="button" className={shared.btn} onClick={() => applyNow.mutate(activeCampaign.id)} disabled={applyNow.isPending}>
-                {applyNow.isPending ? 'APPLYING…' : 'APPLY NOW'}
+                {applyNow.isPending ? 'Applying…' : 'Apply now'}
               </button>
               <button type="button" className={shared.btn} onClick={() => suspend.mutate(activeCampaign.id)} disabled={suspend.isPending}>
-                {suspend.isPending ? 'SUSPENDING…' : 'SUSPEND'}
+                {suspend.isPending ? 'Suspending…' : 'Suspend'}
               </button>
               <button type="button" className={shared.btnDanger} onClick={() => revoke.mutate(activeCampaign.id)} disabled={revoke.isPending}>
-                {revoke.isPending ? 'REVOKING…' : 'REVOKE ROLLOUT'}
+                {revoke.isPending ? 'Revoking…' : 'Revoke rollout'}
               </button>
             </>
           )}
           <button type="button" className={shared.btn} onClick={() => check.mutate()} disabled={check.isPending}>
-            {check.isPending ? 'CHECKING…' : 'CHECK NOW'}
+            {check.isPending ? 'Checking…' : 'Check now'}
           </button>
         </div>
 
@@ -335,7 +336,7 @@ export default function UpdatesSection({ rows = [] }: UpdatesSectionProps) {
 
       {campaigns.length > 0 && (
         <div className={styles.history}>
-          <div className={styles.historyHeading}>CAMPAIGN HISTORY — {channel.toUpperCase()}</div>
+          <div className={styles.historyHeading}>Campaign history · {stateWord(channel)}</div>
           <div className={shared.table}>
             {campaigns.map((c) => (
               <div key={c.id} className={shared.tableRow}>
@@ -344,11 +345,11 @@ export default function UpdatesSection({ rows = [] }: UpdatesSectionProps) {
                   <div className={shared.tableSub}>{new Date(c.created_at).toLocaleString()}</div>
                 </div>
                 <span className={shared.tag} style={{ color: statusChipColor(c.status) }}>
-                  {c.status.toUpperCase()}
+                  {stateWord(c.status)}
                 </span>
                 {c.status === 'suspended' && (
                   <button type="button" className={shared.btnSmall} onClick={() => resume.mutate(c.id)} disabled={resume.isPending}>
-                    {resume.isPending ? 'RESUMING…' : 'RESUME'}
+                    {resume.isPending ? 'Resuming…' : 'Resume'}
                   </button>
                 )}
               </div>

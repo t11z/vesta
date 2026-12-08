@@ -3,10 +3,7 @@
 }
 
 .eyebrow {
-  font-family: var(--font-display);
-  font-size: 9px;
-  letter-spacing: var(--track-caps-wide);
-  color: var(--text-muted);
+  composes: ts-field__label from global;
   margin-bottom: 10px;
 }
 
@@ -67,18 +64,7 @@
 }
 
 .applyButton {
-  padding: 9px 16px;
-  background: var(--kc-btn-bg);
-  color: var(--kc-btn-fg);
-  border: none;
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 40px;
-}
-.applyButton:disabled {
-  opacity: 0.6;
-  cursor: default;
+  composes: ts-btn ts-btn--primary from global;
 }
 
 .status {
@@ -109,13 +95,7 @@
 }
 
 .addButton {
-  padding: 10px 16px;
-  background: transparent;
-  border: 1px solid var(--border-mid);
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  color: var(--text-body);
+  composes: ts-btn from global;
 }
 
 .domainList {
@@ -142,19 +122,25 @@
 }
 
 .actionChip {
-  font-family: var(--font-display);
-  font-size: 9px;
-  letter-spacing: var(--track-caps);
-  border: 1px solid currentColor;
-  border-radius: var(--radius-pill);
-  padding: 2px 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--ts-small);
   flex-shrink: 0;
 }
+.actionChip::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  flex: none;
+}
+
 
 .categoryChip {
   font-family: var(--font-display);
   font-size: 9px;
-  letter-spacing: var(--track-caps);
   border: 1px solid var(--border-mid);
   border-radius: var(--radius-pill);
   color: var(--text-muted);
@@ -170,17 +156,8 @@
 }
 
 .removeButton {
-  font-family: var(--font-display);
-  font-size: 9px;
-  letter-spacing: var(--track-caps);
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  padding: 0;
+  composes: ts-btn from global;
   flex-shrink: 0;
-}
-.removeButton:hover {
-  color: var(--danger);
 }
 
 .empty {

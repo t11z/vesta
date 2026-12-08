@@ -97,14 +97,14 @@ export default function DiscordModal({ open, onClose }: DiscordModalProps) {
             )}
 
             <button type="button" className={shared.btnDanger} onClick={handleUnlink} disabled={unlink.isPending}>
-              {unlink.isPending ? 'UNLINKING…' : 'UNLINK DISCORD'}
+              {unlink.isPending ? 'Unlinking…' : 'Unlink Discord'}
             </button>
           </>
         )}
       </div>
       <div className={shared.footer}>
         <button type="button" className={shared.btn} onClick={handleClose}>
-          CLOSE
+          Close
         </button>
       </div>
     </Modal>
