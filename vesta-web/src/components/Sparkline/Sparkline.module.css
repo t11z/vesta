@@ -1,10 +1,8 @@
-/* On mount the line traces left to right and the area under it fades in
-   behind it. The stroke is normalised to pathLength=1, so a dash of 1 is the
-   whole line. */
+/* On mount the line is revealed left to right and the area under it fades in
+   behind it. A clip reveal, not a dash trace: the stroke is non-scaling, so
+   its dash length is not known in viewBox units. */
 .line {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: kc-trace 600ms var(--ease) forwards;
+  animation: kc-trace 600ms var(--ease) both;
 }
 
 .area {
@@ -12,8 +10,11 @@
 }
 
 @keyframes kc-trace {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
   to {
-    stroke-dashoffset: 0;
+    clip-path: inset(0 0 0 0);
   }
 }
 
@@ -21,6 +22,5 @@
   .line,
   .area {
     animation: none;
-    stroke-dashoffset: 0;
   }
 }

@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../../api/client'
 import Modal from '../../components/Modal/Modal'
-import { X, ICON_STROKE_WIDTH } from '../../components/icons'
 import type { DiscordMeStatus, DiscordUnlinkResponse } from './types'
 import shared from './shared.module.css'
 
@@ -56,13 +55,7 @@ export default function DiscordModal({ open, onClose }: DiscordModalProps) {
   const bindings = status.data?.bindings ?? []
 
   return (
-    <Modal open={open} onClose={handleClose} labelledBy="discord-modal-title" width={480}>
-      <div id="discord-modal-title" className={shared.header}>
-        Discord
-        <button type="button" className={shared.closeBtn} onClick={handleClose} aria-label="Close">
-          <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} />
-        </button>
-      </div>
+    <Modal open={open} onClose={handleClose} title="Discord" width={480}>
       <div className={shared.body}>
         {status.isLoading && <p className={shared.help}>Loading…</p>}
         {status.isError && <div className={shared.errorBox}>Could not load Discord status. Reload to try again.</div>}

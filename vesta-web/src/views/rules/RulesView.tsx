@@ -181,7 +181,7 @@ export default function RulesView() {
 
   return (
     <Page header={header} headerClassName={styles.head} aside={aside}>
-      <div {...tabPanelProps('rules', kind)} className={styles.panel}>
+      <div {...tabPanelProps('rules', kind)} key={kind} className={`${styles.panel} kc-swap`}>
         {loading ? (
           <Loading>Reading the rules…</Loading>
         ) : kind === 'web-filter' ? (
@@ -191,7 +191,9 @@ export default function RulesView() {
         ) : kind === 'suppressions' ? (
           <SuppressionsTab rules={sRules} agentIds={agentIds} now={now} />
         ) : kind === 'shell' ? (
-          settings.isLoading ? <Loading>Reading the shell policy…</Loading> : <ShellPolicySection rows={shellRows} />
+          <Panel title="Shell policy">
+            {settings.isLoading ? <Loading>Reading the shell policy…</Loading> : <ShellPolicySection rows={shellRows} />}
+          </Panel>
         ) : (
           <StewardAuthorizationsTab authorizations={authorizations} titles={titles} />
         )}
@@ -217,7 +219,7 @@ function WebFilterNeeds({ overviews, requests }: { overviews: WebfilterOverview[
       <ul className={styles.need}>
         {requests.map(({ agentId, request }) => (
           <li key={request.ticket.id}>
-            <Status tone="accent">Request · {formatRelativeTime(request.ticket.created_at)}</Status>
+            <Status tone="neutral">Request · {formatRelativeTime(request.ticket.created_at)}</Status>
             <b>
               {agentId} asks for {request.requested_domains.join(', ') || 'a domain'}
             </b>

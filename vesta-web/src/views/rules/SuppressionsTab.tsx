@@ -6,6 +6,7 @@ import { formatRelativeTime } from '../host/format'
 import { useAddSuppression, useRemoveSuppression } from '../host/api'
 import { isUnused, UNUSED_AFTER_DAYS, type TrackedSuppression } from './model'
 import styles from './Rules.module.css'
+import ConfirmModal from '../admin/ConfirmModal'
 
 export interface SuppressionsTabProps {
   rules: TrackedSuppression[]
@@ -26,10 +27,9 @@ export default function SuppressionsTab({ rules, agentIds, now }: SuppressionsTa
   const add = useAddSuppression()
   const remove = useRemoveSuppression()
 
-  function onRemove(rule: TrackedSuppression) {
-    if (!rule.agent_id && !window.confirm(`Remove the suppression of event ${rule.event_id} on all machines?`)) return
-    remove.mutate(rule.id)
-  }
+  // Kept apart from `open` so the dialog's text stays put while it fades out.
+  const [confirm, setConfirm] = useState<{ open: boolean; rule: TrackedSuppression | null }>({ open: false, rule: null })
+  const closeConfirm = () => setConfirm((c) => ({ ...c, open: false }))
 
   const error = [add, remove].map((m) => (m.error instanceof ApiError ? m.error.message : m.isError ? 'Something went wrong. Try again.' : null)).find(Boolean)
 
@@ -85,7 +85,12 @@ export default function SuppressionsTab({ rules, agentIds, now }: SuppressionsTa
                       <span className={styles.sub}>{r.match_count ?? 0} total</span>
                     </td>
                     <td className={styles.right}>
-                      <button type="button" className="ts-btn ts-btn--ghost" onClick={() => onRemove(r)} disabled={remove.isPending}>
+                      <button
+                        type="button"
+                        className="ts-btn ts-btn--danger"
+                        onClick={() => setConfirm({ open: true, rule: r })}
+                        disabled={remove.isPending && remove.variables === r.id}
+                      >
                         Remove
                       </button>
                     </td>
@@ -145,6 +150,21 @@ export default function SuppressionsTab({ rules, agentIds, now }: SuppressionsTa
         </form>
         {error && <p className={styles.error}>{error}</p>}
       </Panel>
+
+      <ConfirmModal
+        open={confirm.open}
+        title="Remove suppression"
+        confirmLabel={remove.isPending ? 'Removing…' : 'Remove suppression'}
+        onConfirm={() => confirm.rule && remove.mutate(confirm.rule.id, { onSettled: closeConfirm })}
+        onClose={closeConfirm}
+        busy={remove.isPending}
+      >
+        <p className={styles.confirmText}>
+          {confirm.rule
+            ? `Event ${confirm.rule.event_id} counts toward reliability on ${confirm.rule.agent_id || 'all machines'} again.`
+            : ''}
+        </p>
+      </ConfirmModal>
     </>
   )
 }

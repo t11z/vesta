@@ -3,7 +3,7 @@ import Modal from '../Modal/Modal'
 import KeyValueRow from '../KeyValueRow/KeyValueRow'
 import Markdown from '../Markdown/Markdown'
 import EmptyState from '../EmptyState/EmptyState'
-import { Info, Link as LinkIcon, X, ICON_STROKE_WIDTH } from '../icons'
+import { Link as LinkIcon, ICON_STROKE_WIDTH } from '../icons'
 import { useAgentBinary, useRetryAgentBinaryFetch } from '../../api/agentBinary'
 import { api } from '../../api/client'
 import { useQuery } from '@tanstack/react-query'
@@ -124,20 +124,23 @@ export default function AboutModal({ open, onClose }: AboutModalProps) {
   }
 
   return (
-    <Modal open={open} onClose={handleClose} labelledBy="about-modal-title" width={560}>
-      <div className={styles.header}>
-        <Info width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-        <span id="about-modal-title" className={styles.title}>
-          About vesta
-        </span>
-        <button type="button" className={styles.close} onClick={handleClose} aria-label="Close">
-          <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-        </button>
-      </div>
-
+    <Modal
+      open={open}
+      onClose={handleClose}
+      title="About vesta"
+      width={560}
+      actions={
+        <a className={styles.link} href={`${repoUrl}/releases`} target="_blank" rel="noopener noreferrer">
+          <LinkIcon width={13} height={13} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
+          View full changelog on GitHub
+        </a>
+      }
+    >
       <div className={styles.body}>
         {about.isError && (
-          <div className={styles.errorBox}>Could not load server identity. Reload to try again.</div>
+          <div className={`ts-callout ts-callout--alert ${styles.errorBox}`} role="alert">
+            <b className="ts-callout__title">Could not load server identity.</b> Reload to try again.
+          </div>
         )}
 
         <KeyValueRow label="server version" value={about.data?.server_version ?? 'unknown'} />
@@ -166,7 +169,7 @@ export default function AboutModal({ open, onClose }: AboutModalProps) {
         />
 
         <div className={styles.changelogBar}>
-          <div className={styles.groupLabel}>Changelog</div>
+          <div className="ts-label">Changelog</div>
           {releases.length > 0 && (
             <select
               className={styles.select}
@@ -174,7 +177,7 @@ export default function AboutModal({ open, onClose }: AboutModalProps) {
               onChange={(e) => setFilter(e.target.value)}
               aria-label="Filter release notes by version"
             >
-              <option value="">all versions</option>
+              <option value="">All versions</option>
               {releases.map((r) => (
                 <option key={r.tag} value={r.version}>
                   {r.version}
@@ -229,12 +232,6 @@ export default function AboutModal({ open, onClose }: AboutModalProps) {
         </div>
       </div>
 
-      <div className={styles.footer}>
-        <a className={styles.link} href={`${repoUrl}/releases`} target="_blank" rel="noopener noreferrer">
-          <LinkIcon width={13} height={13} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-          view full changelog on GitHub
-        </a>
-      </div>
     </Modal>
   )
 }

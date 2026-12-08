@@ -1,8 +1,8 @@
 /*
- * Folder tabs on the lower edge of the header band. The band keeps its bottom
- * border as the strip's baseline; the selected tab sits one pixel over it and
- * paints the page background, so it opens into the content below.
- * The band has no bottom padding where a strip sits (see `.head` in callers).
+ * Deep Field Tabs on the lower edge of a page's header band. The strip sits
+ * one pixel low so its own baseline (`ts-tabs__list`'s line) lies on the
+ * band's bottom border; the selected tab's accent stroke marks it. The band
+ * has no bottom padding where a strip sits (see `.head` in callers).
  */
 .strip {
   margin-top: var(--space-4);
@@ -12,31 +12,27 @@
 
 .list {
   position: relative; /* contains the ts-sr labels, so a scrolled strip cannot widen the page */
-  display: flex;
-  gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
+  /* A strip wider than the viewport fades out at its right edge, so a tab
+     that continues past it reads as more to scroll to, not as clipped. */
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+}
+.list::-webkit-scrollbar {
+  display: none;
 }
 
 .tab {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  height: 42px;
-  padding: 0 16px;
-  font: 500 14px/20px var(--font-body);
-  color: var(--ink-soft);
-  cursor: pointer;
-  background: color-mix(in srgb, var(--surface) 45%, transparent);
-  border: 1px solid var(--line);
-  border-bottom-color: transparent;
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  gap: 6px;
+  transition:
+    color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
 }
-
-.tab:hover {
-  color: var(--ink);
-  background: var(--surface);
+.tab:last-child {
+  margin-right: 24px; /* clears the fade so the last tab is fully legible at the end of the scroll */
 }
 
 .tab:focus-visible {
@@ -44,36 +40,33 @@
   outline-offset: -2px;
 }
 
-.tab[aria-selected='true'] {
-  color: var(--ink);
-  background: var(--void);
-  border-color: var(--line-strong);
-  border-bottom-color: var(--void);
-  box-shadow: inset 0 2px 0 var(--accent);
-}
-
+/* A count is mono data beside the label, not a filled pill. */
 .count {
-  font: 500 11px/18px var(--font-mono);
+  font: var(--ts-data);
+  font-size: 11px;
   color: var(--muted);
-  padding: 0 7px;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--line-strong) 45%, transparent);
 }
-
 .tab[aria-selected='true'] .count {
-  color: var(--ink);
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--ink-soft);
 }
 
+/* Something waiting on the operator: a filled dot in ink. Something not in
+   effect: the alert ring. */
 .mark {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--ink-soft);
 }
 
 .markAlert {
   background: transparent;
   border: 1.5px solid var(--alert);
   box-sizing: border-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab {
+    transition: none;
+  }
 }

@@ -1,26 +1,15 @@
-.head {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.eyebrow {
-  composes: ts-field__label from global;
-}
-
-.recapture {
-  composes: ts-btn from global;
-}
-
+/* The thumbnail: 16:9, capped so Recapture and the frame's edge stay in view. */
 .frame {
   aspect-ratio: 16 / 9;
-  background: var(--surface-inset);
-  border: 1px solid var(--border-line);
+  width: min(100%, calc(60vh * 16 / 9));
+  margin-inline: auto;
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   display: grid;
   place-items: center;
-  color: var(--text-faint);
-  font-family: var(--font-mono);
-  font-size: 11px;
+  color: var(--muted);
+  font: var(--ts-small);
   overflow: hidden;
 }
 
@@ -29,6 +18,7 @@
   height: 100%;
   padding: 0;
   border: none;
+  border-radius: 0;
   background: none;
   cursor: zoom-in;
   display: block;
@@ -41,37 +31,15 @@
   display: block;
 }
 
-.modalHeader {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 8px 8px 24px;
-  border-bottom: 1px solid var(--border-line);
-}
-
-.modalTitle {
-  font-family: var(--font-display);
-  font-size: 12px;
-  flex: 1;
-  min-width: 0;
-}
-
-.close {
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  min-width: 44px;
-  min-height: 44px;
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-.close:hover {
-  color: var(--text-body);
+.error {
+  margin: var(--space-2) 0 0;
+  font: var(--ts-small);
+  color: var(--alert);
 }
 
 .full {
   display: block;
   width: 100%;
   height: auto;
+  border-radius: var(--radius-xs);
 }

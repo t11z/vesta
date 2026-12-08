@@ -4,7 +4,7 @@ import Markdown from './Markdown'
 import { HOSTILE, VESTA_REPLY } from '../../test/markdownSamples'
 
 describe('Markdown', () => {
-  it('renders kenny\'s marks as structure, not as punctuation', () => {
+  it('renders vesta\'s marks as structure, not as punctuation', () => {
     const { container } = render(<Markdown text={VESTA_REPLY} />)
 
     expect(container.querySelectorAll('ul li')).toHaveLength(2)

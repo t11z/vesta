@@ -6,7 +6,6 @@ import Modal from '../../components/Modal/Modal'
 import TicketDraftForm, {
   type TicketDraftValue,
 } from '../../components/TicketDraftForm/TicketDraftForm'
-import { X, ICON_STROKE_WIDTH } from '../../components/icons'
 import type { Ticket } from '../ticket/types'
 import styles from './NewTicketModal.module.css'
 
@@ -25,7 +24,7 @@ export function deriveTitle(description: string): string {
 }
 
 /**
- * "NEW TICKET" modal: host picker, description, "start working
+ * "New ticket" modal: host picker, description, "start working
  * immediately" checkbox. `agent_id: null` (the "no PC yet" pill) is kept —
  * the old dashboard allowed triage tickets with no target host, and
  * nothing here should drop that.
@@ -74,43 +73,39 @@ export default function NewTicketModal({ open, onClose, onCreated }: NewTicketMo
   const canCreate = description.trim().length > 0 && !create.isPending
 
   return (
-    <Modal open={open} onClose={handleClose} labelledBy="new-ticket-title" width={520}>
-      <div className={styles.header}>
-        <span id="new-ticket-title" className={styles.headerTitle}>
-          New ticket
-        </span>
-        <button type="button" onClick={handleClose} className={styles.close} aria-label="Close">
-          <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-        </button>
-      </div>
-      <div className={styles.body}>
-        <TicketDraftForm
-          idPrefix="new-ticket"
-          hosts={(fleet.data?.agents ?? []).map((a) => a.agent_id)}
-          value={value}
-          onChange={(next) => {
-            setSelectedHost(next.host)
-            setDescription(next.description)
-            setStartImmediately(next.startImmediately)
-          }}
-        />
-
-        {create.isError && <p className={styles.error}>{(create.error as Error).message}</p>}
-
-        <div className={`${styles.footer} kc-actions`}>
-          <button type="button" onClick={handleClose} className={`${styles.cancel} kc-btn`}>
+    <Modal
+      open={open}
+      onClose={handleClose}
+      title="New ticket"
+      width={520}
+      actions={
+        <>
+          <button type="button" onClick={handleClose} className="ts-btn ts-btn--ghost">
             Cancel
           </button>
           <button
             type="button"
             onClick={() => create.mutate()}
             disabled={!canCreate}
-            className={`${styles.create} kc-btn`}
+            className="ts-btn ts-btn--primary"
           >
             {create.isPending ? 'Creating…' : 'Create ticket'}
           </button>
-        </div>
-      </div>
+        </>
+      }
+    >
+      <TicketDraftForm
+        idPrefix="new-ticket"
+        hosts={(fleet.data?.agents ?? []).map((a) => a.agent_id)}
+        value={value}
+        onChange={(next) => {
+          setSelectedHost(next.host)
+          setDescription(next.description)
+          setStartImmediately(next.startImmediately)
+        }}
+      />
+
+      {create.isError && <p className={`${styles.error} kc-reveal`}>{(create.error as Error).message}</p>}
     </Modal>
   )
 }

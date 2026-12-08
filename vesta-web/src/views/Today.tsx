@@ -57,8 +57,20 @@ export default function Today() {
 
   if (isPending) {
     return (
-      <Page header={<h1 className={`${styles.verdict} kc-h1`}>Today</h1>}>
-        <Loading>Reading the fleet…</Loading>
+      <Page
+        header={
+          <div className={styles.hero}>
+            <div className={styles.heroIn}>
+              <div className={styles.lead}>
+                <h1 className="ts-label">Today</h1>
+                <Loading className={styles.heroLoading}>Reading the fleet…</Loading>
+              </div>
+            </div>
+          </div>
+        }
+        headerClassName={styles.heroBand}
+      >
+        {null}
       </Page>
     )
   }
@@ -78,21 +90,23 @@ export default function Today() {
   const activeStewards = (stewards.data?.enabled ? stewards.data.stewards : []).filter((s) => !s.invalid)
   const activity = log.data?.rows?.slice(0, ACTIVITY_ROWS) ?? []
   const needsYou = summary.data?.needs_you ?? 0
+  // An age column of dashes says nothing; it shows once any finding has an age.
+  const showSince = data.items.some((it) => shortAge(it.age_seconds))
 
   const hero = (
     <div className={styles.hero}>
       {theme === 'dark' && <HeroBackdrop />}
-      <div className={`${styles.heroIn} kc-2col`}>
+      <div key="ready" className={`${styles.heroIn} kc-swap`}>
         <div className={styles.lead}>
           <div className="ts-label">{todayLabel(data.generated_at)}</div>
-          <h1 className={`${styles.verdict} kc-h1`}>
+          <h1 className={styles.verdict}>
             {line1}
             {line2 && <> {line2}</>}
           </h1>
           <dl className={styles.next}>
             {first && (
               <>
-                <dt>First</dt>
+                <dt className="ts-label">First</dt>
                 <dd>
                   {first.host && <b>{first.host}</b>}
                   {first.host && ' · '}
@@ -103,13 +117,13 @@ export default function Today() {
             )}
             {data.posture_line && (
               <>
-                <dt>Posture</dt>
+                <dt className="ts-label">Posture</dt>
                 <dd>{data.posture_line}</dd>
               </>
             )}
             {needsYou > 0 && (
               <>
-                <dt>Inbox</dt>
+                <dt className="ts-label">Inbox</dt>
                 <dd>
                   {needsYou} {needsYou === 1 ? 'ticket needs' : 'tickets need'} you
                 </dd>
@@ -149,7 +163,7 @@ export default function Today() {
         <HealthTrend days={data.trend_30d.days} />
       </Panel>
 
-      {activeStewards.length > 0 && (
+      {isOperator && (stewards.isPending || activeStewards.length > 0) && (
         <Panel
           title="Stewards"
           flush
@@ -159,18 +173,20 @@ export default function Today() {
             </Link>
           }
         >
-          <ul className={styles.list}>
+          {stewards.isPending ? (
+            <Loading className={styles.panelLoading}>Loading…</Loading>
+          ) : (
+          <ul className={`${styles.list} kc-swap`}>
             {activeStewards.map((s) => {
-              if (s.invalid) return null
               const run = s.latest_run
               return (
                 <li key={s.id} className={styles.steward}>
                   <Link to={`/admin/stewards/${encodeURIComponent(s.id)}`} className={styles.rowTitle}>
                     {s.title}
                   </Link>
-                  <span className={`${styles.mode} ${s.mode === 'act' ? styles.modeAct : s.mode === 'shadow' ? styles.modeShadow : ''}`}>
-                    {s.mode}
-                  </span>
+                  <Status tone={s.mode === 'act' ? 'ok' : 'neutral'} className={styles.mode}>
+                    {sentenceCase(s.mode)}
+                  </Status>
                   <span className={styles.rowMeta}>
                     {run
                       ? `last run ${formatLogTimestamp(run.started_at)} · ${run.status}${run.host_id ? ` · ${run.host_id}` : ''}`
@@ -180,18 +196,12 @@ export default function Today() {
               )
             })}
           </ul>
+          )}
         </Panel>
       )}
 
       <Panel
         title="Inbox"
-        actions={
-          needsYou > 0 ? (
-            <span className="ts-chip">
-              Needs you<span className="ts-chip__count">{needsYou}</span>
-            </span>
-          ) : undefined
-        }
         foot={
           <Link to="/inbox" className="ts-link ts-link--quiet">
             Open inbox
@@ -219,8 +229,7 @@ export default function Today() {
 
   return (
     <Page header={hero} headerClassName={styles.heroBand} aside={aside}>
-      <div className={styles.kpiClip}>
-        <div className={`ts-statgroup ${styles.kpis} kc-kpis kc-stagger`}>
+      <div className={`ts-statgroup ${styles.kpis} kc-kpis kc-stagger`}>
           {data.kpis.map((kpi) => {
             // Who is behind a number matters when the number is a problem; for
             // a healthy total the list of every machine is noise.
@@ -235,7 +244,6 @@ export default function Today() {
               </div>
             )
           })}
-        </div>
       </div>
 
       <Panel
@@ -262,9 +270,11 @@ export default function Today() {
                   <th scope="col">Machine</th>
                   <th scope="col">Section</th>
                   <th scope="col">Finding</th>
-                  <th scope="col" className="ts-table__right">
-                    Since
-                  </th>
+                  {showSince && (
+                    <th scope="col" className="ts-table__right">
+                      Since
+                    </th>
+                  )}
                   <th scope="col" className="ts-table__right">
                     Next step
                   </th>
@@ -281,7 +291,7 @@ export default function Today() {
                       <td className="ts-table__lead">{it.host ?? '—'}</td>
                       <td>{acronyms(it.title)}</td>
                       <td className={styles.finding}>{it.detail}</td>
-                      <td className="ts-table__mono ts-table__right">{shortAge(it.age_seconds) || '—'}</td>
+                      {showSince && <td className="ts-table__mono ts-table__right">{shortAge(it.age_seconds) || '—'}</td>}
                       <td className="ts-table__right">
                         <Link to={toRoute(it.target)} className="ts-link ts-link--quiet">
                           {sentenceCase(it.action)}
@@ -296,7 +306,7 @@ export default function Today() {
         )}
       </Panel>
 
-      {activity.length > 0 && (
+      {(log.isPending || activity.length > 0) && (
         <Panel
           title="Activity"
           flush
@@ -306,7 +316,10 @@ export default function Today() {
             </Link>
           }
         >
-          <div className={styles.scroll}>
+          {log.isPending ? (
+            <Loading className={styles.panelLoading}>Loading…</Loading>
+          ) : (
+          <div className={`${styles.scroll} kc-swap`}>
             <table className="ts-table">
               <caption className="ts-sr">Latest log rows</caption>
               <thead>
@@ -321,7 +334,7 @@ export default function Today() {
               </thead>
               <tbody>
                 {activity.map((r, i) => (
-                  <tr key={`${r.ts}-${i}`}>
+                  <tr key={`${r.ts}-${i}`} className="kc-stagger-row">
                     <td className="ts-table__mono">{formatLogTimestamp(r.ts)}</td>
                     <td className="ts-table__lead">{r.host ?? '—'}</td>
                     <td className={styles.finding}>
@@ -334,6 +347,7 @@ export default function Today() {
               </tbody>
             </table>
           </div>
+          )}
         </Panel>
       )}
     </Page>

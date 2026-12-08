@@ -1,6 +1,6 @@
 import { chatStore } from '../../chat/chatStore'
 
-export const ASK_KENNY_OPEN_EVENT = 'vesta:ask-vesta-open'
+export const ASK_VESTA_OPEN_EVENT = 'vesta:ask-vesta-open'
 
 /**
  * Hands a remediation prompt to the Ask Vesta chat drawer — what the section
@@ -18,12 +18,12 @@ export const ASK_KENNY_OPEN_EVENT = 'vesta:ask-vesta-open'
  * header button).
  *
  * MOUNT POINT for whoever owns Shell: listen for
- * `window.addEventListener(ASK_KENNY_OPEN_EVENT, () => setChatOpen(true))`
+ * `window.addEventListener(ASK_VESTA_OPEN_EVENT, () => setChatOpen(true))`
  * to make this open the drawer immediately instead of leaving the turn
  * running invisibly.
  */
-export function askKenny(prompt: string, agentId: string): void {
+export function askVesta(prompt: string, agentId: string): void {
   chatStore.openForScope(agentId)
   void chatStore.sendMessage(prompt)
-  window.dispatchEvent(new CustomEvent(ASK_KENNY_OPEN_EVENT))
+  window.dispatchEvent(new CustomEvent(ASK_VESTA_OPEN_EVENT))
 }

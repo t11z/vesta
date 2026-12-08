@@ -1,0 +1,243 @@
+.root {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Each row fades up once, when it arrives. A streaming answer re-renders in
+   place and does not replay it. */
+.root > * {
+  animation: nt-fade-up var(--dur-med) var(--ease) both;
+}
+
+.userBubble {
+  composes: kc-box from global;
+  align-self: flex-end;
+  max-width: 85%;
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font: var(--ts-text);
+  color: var(--ink);
+  /* What the operator typed, as they typed it: line breaks kept, `*` and `_`
+     left alone. Only vesta's own prose is read as markdown. */
+  white-space: pre-wrap;
+}
+
+.assistant {
+  align-self: flex-start;
+  max-width: 92%;
+  font: var(--ts-text);
+  color: var(--ink-soft);
+}
+
+/* A tool call or a gate's trace: a pill, its outcome as a mark, the words neutral. */
+.chip {
+  composes: kc-box from global;
+  align-self: flex-start;
+  max-width: 92%;
+  font: var(--ts-data);
+  font-size: 11px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  padding: 3px 10px;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mark {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.markOk {
+  background: var(--ok);
+}
+.markFail {
+  border: 1.5px solid var(--alert);
+}
+
+.errorRow {
+  align-self: flex-start;
+  max-width: 92%;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font: var(--ts-text);
+  color: var(--ink);
+}
+.errorRow::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--alert);
+}
+
+.screenshot {
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  margin-top: 4px;
+  display: block;
+}
+
+.empty {
+  color: var(--muted);
+  font: var(--ts-text);
+  margin: auto 0;
+  text-align: center;
+}
+
+/* Vesta's reasoning: present, closed, and quieter than anything it said. The
+   body is pre-wrapped rather than parsed as markdown — reasoning is a draft,
+   and half-formed `*`s in it are not emphasis. */
+.thinking {
+  align-self: flex-start;
+  max-width: 92%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--glass);
+}
+
+.thinkingSummary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--ts-label);
+  letter-spacing: var(--ts-label-ls);
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 6px 10px;
+  cursor: pointer;
+  list-style: none;
+  transition: color var(--dur-fast) var(--ease);
+}
+.thinkingSummary:hover {
+  color: var(--ink);
+}
+
+.thinkingSummary::-webkit-details-marker {
+  display: none;
+}
+
+.thinkingSummary::after {
+  content: '▸';
+  margin-left: 2px;
+}
+
+.thinking[open] .thinkingSummary::after {
+  content: '▾';
+}
+
+.thinking[open] .thinkingBody {
+  animation: nt-fade-in var(--dur-fast) var(--ease) both;
+}
+
+.liveDot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.thinkingBody {
+  padding: 0 10px 8px;
+  font: var(--ts-text);
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+
+/* The running indicator (ts-spinner) on a call the server has started and
+   not yet reported on. */
+.spinner {
+  display: inline-flex;
+  color: currentColor;
+}
+
+/* Sent, and nothing back yet. */
+.working {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--ts-small);
+  color: var(--muted);
+}
+
+/* The server's own note (a finished run), apart from the operator's bubble and vesta's prose. */
+.systemNote {
+  align-self: stretch;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font: var(--ts-data);
+  font-size: 11px;
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.systemNoteLabel {
+  composes: ts-label from global;
+  display: block;
+  margin-bottom: 4px;
+}
+
+/* Quick actions: one row per steward, title over its muted summary. */
+.quickActions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.quickActionsLabel {
+  composes: ts-label from global;
+}
+
+.quickAction {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: var(--ts-text);
+  color: var(--ink);
+  text-align: left;
+}
+.quickAction:hover {
+  border-color: var(--ink-soft);
+  background: var(--glass);
+}
+
+.quickActionSummary {
+  font: var(--ts-small);
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root > *,
+  .thinking[open] .thinkingBody {
+    animation: none;
+  }
+  .thinkingSummary {
+    transition: none;
+  }
+}

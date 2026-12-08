@@ -33,3 +33,25 @@
   display: flex;
   flex-direction: column;
 }
+
+.delta[data-hidden] {
+  visibility: hidden;
+}
+
+/* A phone: the four counts as a 2×2 grid without the stat dividers, and
+ * "New ticket" on its own row. */
+@media (max-width: 760px) {
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex: 1 1 100%;
+    column-gap: var(--space-5);
+  }
+  .stats > :global(.ts-stat) {
+    border-left: 0;
+    padding: 0;
+  }
+  .headEnd {
+    margin-left: 0;
+  }
+}

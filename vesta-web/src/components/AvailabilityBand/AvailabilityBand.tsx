@@ -55,7 +55,7 @@ function anchorAt(x: number): 'start' | 'middle' | 'end' {
 
 /**
  * The host page's availability timeline — hand-written inline SVG like
- * `Sparkline` and `Donut`, no charting library. One row of segments placed
+ * `Sparkline`, no charting library. One row of segments placed
  * by time (online / offline / unknown), a hatch over the stretch that was
  * reconstructed from telemetry rather than recorded, reboot ticks through
  * the band, and a day axis below. The server has already classified every
@@ -106,15 +106,15 @@ export default function AvailabilityBand({
   const totals = data?.totals
 
   return (
-    <section className={`${styles.panel}${className ? ` ${className}` : ''}`} aria-busy={stale || undefined}>
-      <div className={styles.head}>
-        <span className={styles.eyebrow}>AVAILABILITY · {days} DAYS</span>
-        <div className={styles.toggle} role="group" aria-label="Availability window">
+    <section className={`ts-panel ${styles.panel}${className ? ` ${className}` : ''}`} aria-busy={stale || undefined}>
+      <header className={`ts-panel__head ${styles.head}`}>
+        <h2 className="ts-panel__title">Availability · {days} days</h2>
+        <div className={`ts-seg ${styles.toggle}`} role="group" aria-label="Availability window">
           {dayOptions.map((d) => (
             <button
               key={d}
               type="button"
-              className={`${styles.toggleBtn}${d === days ? ` ${styles.toggleActive}` : ''}`}
+              className="ts-seg__opt"
               aria-pressed={d === days}
               onClick={() => d !== days && onDaysChange(d)}
             >
@@ -122,7 +122,8 @@ export default function AvailabilityBand({
             </button>
           ))}
         </div>
-      </div>
+      </header>
+      <div className={`ts-panel__body ${styles.body}`}>
 
       <div className={styles.summaryRow}>
         <div className={styles.figure}>
@@ -181,11 +182,11 @@ export default function AvailabilityBand({
             >
               <defs>
                 <pattern id={hatchId} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                  <line x1="0" y1="0" x2="0" y2="6" stroke="var(--surface-card)" strokeWidth="2" strokeOpacity="0.45" />
+                  <line x1="0" y1="0" x2="0" y2="6" stroke="var(--surface)" strokeWidth="2" strokeOpacity="0.45" />
                 </pattern>
               </defs>
 
-              <rect x="0" y={BAND_TOP} width="100%" height={BAND_H} fill="var(--surface-inset)" />
+              <rect x="0" y={BAND_TOP} width="100%" height={BAND_H} fill="var(--glass)" />
 
               {model.placed.map((p) => (
                 <g key={`${p.startMs}-${p.segment.state}`} data-state={p.segment.state} data-approx={p.segment.approx}>
@@ -227,7 +228,7 @@ export default function AvailabilityBand({
                     x2={`${t.x}%`}
                     y1={BAND_BOTTOM}
                     y2={BAND_BOTTOM + (t.labelled ? TICK_MAJOR : TICK_MINOR)}
-                    stroke="var(--border-mid)"
+                    stroke="var(--line-strong)"
                   />
                   {t.labelled && (
                     <text x={`${t.x}%`} y={AXIS_LABEL_Y} textAnchor={anchorAt(t.x)} className={styles.axisLabel}>
@@ -244,7 +245,7 @@ export default function AvailabilityBand({
                     x2={`${model.ledger.x}%`}
                     y1={LEDGER_LABEL_Y + 3}
                     y2={BAND_BOTTOM + TICK_MAJOR}
-                    stroke="var(--text-muted)"
+                    stroke="var(--muted)"
                     strokeDasharray="2 2"
                   />
                   <text
@@ -266,10 +267,10 @@ export default function AvailabilityBand({
                     x2={`${b.x}%`}
                     y1={BOOT_TOP}
                     y2={BAND_BOTTOM}
-                    stroke="var(--text-body)"
+                    stroke="var(--ink)"
                     strokeWidth="1.5"
                   />
-                  <circle cx={`${b.x}%`} cy={BOOT_TOP} r="2" fill="var(--text-body)" />
+                  <circle cx={`${b.x}%`} cy={BOOT_TOP} r="2" fill="var(--ink)" />
                 </g>
               ))}
 
@@ -279,7 +280,7 @@ export default function AvailabilityBand({
                   x2={`${hover.x}%`}
                   y1={BAND_TOP - 2}
                   y2={BAND_BOTTOM + 2}
-                  stroke="var(--text-body)"
+                  stroke="var(--ink)"
                   strokeOpacity="0.45"
                   pointerEvents="none"
                 />
@@ -309,6 +310,7 @@ export default function AvailabilityBand({
           )}
         </>
       )}
+      </div>
     </section>
   )
 }

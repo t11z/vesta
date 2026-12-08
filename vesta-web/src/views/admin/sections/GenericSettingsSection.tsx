@@ -1,6 +1,6 @@
 import type { AdminRow } from '../types'
 import EditableSettingRow from '../EditableSettingRow'
-import styles from './GenericSettingsSection.module.css'
+import shared from '../shared.module.css'
 
 export interface GenericSettingsSectionProps {
   rows: AdminRow[]
@@ -14,7 +14,7 @@ export interface GenericSettingsSectionProps {
  */
 export default function GenericSettingsSection({ rows }: GenericSettingsSectionProps) {
   return (
-    <div className={styles.rows}>
+    <div className={shared.rows}>
       {rows.map((row) => (
         <EditableSettingRow key={row.key} row={row} />
       ))}

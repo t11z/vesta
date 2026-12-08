@@ -2,11 +2,11 @@ import { stateWord } from '../../components/format'
 import type { ReactNode } from 'react'
 import type { HostSection } from '../../api/types'
 import Modal from '../../components/Modal/Modal'
-import { X, ICON_STROKE_WIDTH } from '../../components/icons'
-import { severityColor } from '../../components/tone'
+import { useRef } from 'react'
+import { severityTone } from '../../components/Status/Status'
 import { formatSince } from './format'
-import { sectionIcon, humanizeSectionName, isWebFilterSection, isAccountsSection, isReliabilitySection, isDiskSection, isHardwareErrorsSection, isGpuSection, isFansSection } from './sections'
-import { askKenny } from './askKenny'
+import { humanizeSectionName, isWebFilterSection, isAccountsSection, isReliabilitySection, isDiskSection, isHardwareErrorsSection, isGpuSection, isFansSection } from './sections'
+import { askVesta } from './askVesta'
 import { useHardwareTrends, useWebfilter } from './api'
 import RecommendationBlock from './RecommendationBlock'
 import WebFilterBody from './sections/WebFilterBody'
@@ -39,7 +39,11 @@ export interface SectionModalProps {
   onClose: () => void
 }
 
-export default function SectionModal({ agentId, section, snapshot, aiEnabled, onClose }: SectionModalProps) {
+export default function SectionModal({ agentId, section: current, snapshot, aiEnabled, onClose }: SectionModalProps) {
+  // Keep showing the last section while the modal plays its exit.
+  const last = useRef<HostSection | null>(current)
+  if (current) last.current = current
+  const section = current ?? last.current
   const isWebFilter = section !== null && isWebFilterSection(section.name)
   const webfilter = useWebfilter(agentId, isWebFilter)
   // The device history shares one cached `/trends` query with the forecast
@@ -55,12 +59,11 @@ export default function SectionModal({ agentId, section, snapshot, aiEnabled, on
 
   if (!section) return null
 
-  const Icon = sectionIcon(section.name)
-  const color = severityColor(section.status)
+  const tone = severityTone(section.status)
   const raw = snapshot?.[section.name]
 
   function remediate(prompt: string) {
-    if (prompt) askKenny(prompt, agentId)
+    if (prompt) askVesta(prompt, agentId)
     onClose()
   }
 
@@ -119,21 +122,28 @@ export default function SectionModal({ agentId, section, snapshot, aiEnabled, on
     body = raw ? <GenericBody data={raw} /> : <p className={styles.fallback}>No further telemetry recorded for this section yet.</p>
   }
 
+  const since = formatSince(section.age_seconds)
+
   return (
-    <Modal open onClose={onClose} labelledBy="section-modal-title" width={680}>
-      <div className={styles.header}>
-        <Icon width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} color={color} aria-hidden="true" />
-        <span id="section-modal-title" className={styles.title}>
-          {humanizeSectionName(section.name)} · {agentId}
+    <Modal
+      open={current !== null}
+      onClose={onClose}
+      width={680}
+      title={
+        <span className={styles.titleRow}>
+          <span className={`ts-status ts-status--${tone}`} aria-hidden="true">
+            <i className="ts-status__dot" />
+          </span>
+          <span>
+            {humanizeSectionName(section.name)} · {agentId}
+          </span>
         </span>
-        <span className={styles.rule} style={{ color }}>
-          {section.reason ? `${section.reason} ⇒ ${section.status}` : stateWord(section.status)}
-          {formatSince(section.age_seconds) && ` · ${formatSince(section.age_seconds)}`}
-        </span>
-        <button type="button" className={styles.close} onClick={onClose}>
-          <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-        </button>
-      </div>
+      }
+    >
+      <p className={`${styles.rule} kc-evidence`}>
+        {section.reason ? `${section.reason} ⇒ ${section.status}` : stateWord(section.status)}
+        {since && ` · ${since}`}
+      </p>
       <div className={styles.body}>
         <RecommendationBlock agentId={agentId} sectionName={section.name} aiEnabled={aiEnabled} onRemediate={remediate} />
         {body}

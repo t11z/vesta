@@ -303,7 +303,7 @@ describe('AdminView — the stewards deep link', () => {
     renderAdmin('/admin/stewards/patch')
 
     expect(await screen.findByRole('heading', { name: 'Package updates' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '← ALL STEWARDS' })).toHaveAttribute('href', '/admin/stewards')
+    expect(screen.getByRole('link', { name: '← All stewards' })).toHaveAttribute('href', '/admin/stewards')
   })
 })
 

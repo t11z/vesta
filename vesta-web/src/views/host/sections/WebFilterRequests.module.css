@@ -6,7 +6,8 @@
 
 .row {
   composes: kc-box from global;
-  border: 1px solid var(--border-line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   padding: 10px 12px;
 }
 
@@ -19,15 +20,14 @@
 }
 
 .title {
-  font-size: var(--text-sm);
+  font-size: 13px;
   font-weight: 600;
   min-width: 0;
 }
 
 .age {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--text-faint);
+  font: var(--ts-data);
+  color: var(--muted);
   white-space: nowrap;
   max-width: 100%;
   overflow: clip;
@@ -35,8 +35,8 @@
 }
 
 .summary {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
+  font-size: 12px;
+  color: var(--muted);
   margin: 0 0 8px;
   overflow-wrap: break-word;
 }
@@ -50,19 +50,20 @@
 .domainChip {
   font-family: var(--font-mono);
   font-size: 11px;
-  border: 1px solid var(--border-mid);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--text-body);
-  padding: 4px 8px;
+  color: var(--ink);
+  padding: 4px 10px;
 }
-.domainChip:hover {
-  border-color: var(--brass-500);
-  color: var(--brass-600);
+.domainChip:hover,
+.domainChip:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .empty {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
+  color: var(--muted);
+  font-size: 13px;
   padding: 4px 0;
 }

@@ -20,7 +20,7 @@ function entry(over: Partial<TimelineEntry>): TimelineEntry {
 }
 
 /**
- * A verdict's "MUTE ON THIS PC" button is a real mutation, so rendering one
+ * A verdict's "Mute on this PC" button is a real mutation, so rendering one
  * needs a client. The rest of the timeline does not — but one wrapper for the
  * whole file keeps the tests about what is rendered rather than about which
  * of them happens to need a provider.
@@ -47,7 +47,7 @@ describe('Timeline', () => {
       <Timeline entries={[entry({ actor: 'triage', text: VESTA_REPLY })]} />,
     )
     expect(container.querySelectorAll('ul li')).toHaveLength(2)
-    expect(container.textContent).toContain('VESTA · UNPROMPTED')
+    expect(container.textContent).toContain('vesta · unprompted')
   })
 
   it("leaves a person's own message unparsed, but keeps their line breaks", () => {

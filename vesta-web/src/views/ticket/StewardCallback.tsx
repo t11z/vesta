@@ -187,12 +187,17 @@ export default function StewardCallback({
 
       {!current?.live && data.can_arm && data.stewards.length > 0 && (
         <div className={styles.form}>
-          <label className={styles.check}>
+          <label className={`ts-check ${styles.check}`}>
             <input type="checkbox" checked={wanted} onChange={(e) => setWanted(e.target.checked)} />
+            <span className="ts-check__box">
+              <svg width="10" height="8" viewBox="0 0 10 8" fill="none" aria-hidden="true">
+                <path d="M1 4l2.6 2.6L9 1.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
             Let a steward fix {data.sections.join(', ')} when {host} is back
           </label>
           {wanted && (
-            <>
+            <div className={`${styles.form} kc-reveal`}>
               <select
                 className={`ts-input ${styles.select}`}
                 aria-label="Steward"
@@ -221,7 +226,7 @@ export default function StewardCallback({
                   Hand over
                 </button>
               </div>
-            </>
+            </div>
           )}
         </div>
       )}
@@ -236,7 +241,7 @@ export default function StewardCallback({
         </div>
       )}
 
-      {error && <div className={styles.error}>{error}</div>}
+      {error && <div className={`${styles.error} kc-reveal`}>{error}</div>}
       </div>
     </Panel>
   )

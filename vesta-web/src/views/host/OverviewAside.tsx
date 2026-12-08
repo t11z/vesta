@@ -31,6 +31,7 @@ export default function OverviewAside({ agentId, sections, onOpenSection }: Over
   return (
     <>
       <Panel
+        className="kc-swap"
         title="Changed since yesterday"
         flush
         actions={rows.length > 0 ? <span className="ts-label">{rows.length}</span> : undefined}
@@ -61,7 +62,7 @@ export default function OverviewAside({ agentId, sections, onOpenSection }: Over
       </Panel>
 
       {posture.length > 0 && (
-        <Panel title="Posture" flush actions={<span className="ts-label">{posture.length} standing</span>}>
+        <Panel className="kc-swap" title="Posture" flush actions={<span className="ts-label">{posture.length} standing</span>}>
           <ul className={styles.check}>
             {posture.map((s) => (
               <li key={s.name}>

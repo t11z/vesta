@@ -1,31 +1,27 @@
+/* Admin's section nav, drawn as Deep Field's SideNav: dot items, the current
+ * section tinted with accent at radius-xs. NavLink sets aria-current="page". */
 .nav {
   display: flex;
   flex-direction: column;
   gap: 2px;
   position: sticky;
   top: var(--space-4);
+  min-width: 0;
 }
 
 .item {
-  padding: 8px 12px;
-  font: 400 14px/20px var(--font-body);
-  color: var(--muted);
-  border-left: 2px solid transparent;
-  text-decoration: none;
+  composes: ts-sidenav__item from global;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.label {
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
-}
-
-.item:hover {
-  color: var(--ink);
-}
-
-.item.active {
-  color: var(--ink);
-  border-left-color: var(--accent);
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 
 @media (max-width: 760px) {
@@ -33,7 +29,22 @@
     flex-direction: row;
     position: static;
   }
-  .item.active {
-    border-bottom-color: var(--accent);
+  /* containment-exempt: on a phone the nav is a horizontal scroller
+     (.kc-adminnav); an item keeps its full label and the strip scrolls. */
+  .item {
+    flex: none;
+    width: auto;
+    padding: 0 12px;
+  }
+  /* containment-exempt: see .item above — the label never truncates here. */
+  .label {
+    overflow: visible;
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item {
+    transition: none;
   }
 }

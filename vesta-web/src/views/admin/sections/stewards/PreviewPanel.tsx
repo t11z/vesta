@@ -61,7 +61,7 @@ export default function PreviewPanel({ steward, onStarted }: PreviewPanelProps) 
       <h3 className={styles.heading} id={headingId}>
         Preview
       </h3>
-      <p className={shared.help} style={{ marginBottom: 12 }}>
+      <p className={`${shared.help} ${styles.lead}`}>
         A preview runs the steward once in <strong>shadow</strong>, whatever its mode: it reads, decides and reports, and
         every change it would make is only recorded as a recommendation. <strong>A preview never changes anything</strong>{' '}
         on any PC. It does spend model tokens.
@@ -92,12 +92,12 @@ export default function PreviewPanel({ steward, onStarted }: PreviewPanelProps) 
       )}
       <div aria-live="polite">
         {started && (
-          <div className={shared.okBox} style={{ marginTop: 12 }}>
+          <div className={`${shared.okBox} ${styles.notice} kc-reveal`}>
             {started}
           </div>
         )}
         {start.isError && (
-          <div className={shared.errorBox} role="alert" style={{ marginTop: 12 }}>
+          <div className={`${shared.errorBox} ${styles.notice}`} role="alert">
             {isUnsupported(start.error)
               ? 'This server does not offer preview runs yet. Update the server to start one from here.'
               : start.error instanceof ApiError && start.error.message

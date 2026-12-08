@@ -1,6 +1,7 @@
-import { useState, type KeyboardEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { composerKeyAction } from '../../preferences'
 import { ArrowUp, ICON_STROKE_WIDTH } from '../icons'
+import CheckMark from '../TicketDraftForm/CheckMark'
 import styles from './Composer.module.css'
 
 export interface ComposerProps {
@@ -31,6 +32,15 @@ export default function Composer({
   const [value, setValue] = useState('')
   const [mirror, setMirror] = useState(false)
   const locked = gateLocked || streaming || !!unavailable
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+
+  // Grow with the message up to the CSS max-height, then scroll inside.
+  useLayoutEffect(() => {
+    const el = inputRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight + 2}px`
+  }, [value])
 
   function submit() {
     const trimmed = value.trim()
@@ -48,9 +58,10 @@ export default function Composer({
   }
 
   return (
-    <>
+    <div className={styles.wrap}>
       <div className={styles.root}>
         <textarea
+          ref={inputRef}
           className={styles.input}
           rows={1}
           placeholder={
@@ -82,11 +93,14 @@ export default function Composer({
         // Off by default, deliberately: vesta's answer is on the ticket
         // either way, and putting it in the family's thread is a separate
         // choice made per answer.
-        <label className={styles.mirror}>
+        <label className={`ts-check ${styles.mirror}`}>
           <input type="checkbox" checked={mirror} onChange={(e) => setMirror(e.target.checked)} />
+          <span className="ts-check__box" aria-hidden="true">
+            <CheckMark />
+          </span>
           Also send to the Discord thread
         </label>
       )}
-    </>
+    </div>
   )
 }

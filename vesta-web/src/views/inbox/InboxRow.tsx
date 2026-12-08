@@ -25,7 +25,7 @@ export default function InboxRow({ item }: InboxRowProps) {
   const route = toRoutePath(item.target)
 
   return (
-    <div className={styles.row} data-shot="inbox-row">
+    <div className={`${styles.row} kc-stagger-row`} data-shot="inbox-row">
       <Status tone={item.priority === 'high' || item.priority === 'urgent' ? 'alert' : 'neutral'} className={styles.priority}>
         {PRIORITY_WORD[item.priority] ?? item.priority.charAt(0).toUpperCase() + item.priority.slice(1)}
       </Status>

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import GateCard from '../GateCard/GateCard'
+import styles from './PendingGateModal.module.css'
 import Modal from '../Modal/Modal'
 import type { PendingGate } from '../../chat/types'
 
@@ -20,11 +21,10 @@ export interface PendingGateModalProps {
  *   Escape/click-outside are already no-ops inside Modal for this prop.
  * - No `onDecideLater` is passed to GateCard, so it renders only the two
  *   buttons — there is no third "close without deciding" affordance here.
- * - Modal's own backdrop is a full-viewport `position:fixed` layer painted
- *   above Shell's drawer chrome (same z-index tier, later in paint order),
- *   so it already physically blocks clicks on Shell's header ✕ and its
- *   drawer backdrop — those aren't reachable by pointer while this is open,
- *   with no code in this file needing to know Shell exists.
+ * - Modal's own backdrop is a full-viewport `position:fixed` layer on a
+ *   z-index tier above Shell's drawer, so it physically blocks clicks on the
+ *   drawer's ✕ and its backdrop — those aren't reachable by pointer while
+ *   this is open, with no code in this file needing to know Shell exists.
  * - Escape is the one gap stacking alone doesn't close: Shell registers its
  *   own `chatOpen` Escape handler on `window` at Shell's mount, independent
  *   of this gate. A capture-phase listener added here, only while the gate
@@ -66,9 +66,11 @@ export default function PendingGateModal({ gate, onApprove, onDeny, busy }: Pend
   }, [])
 
   return (
-    <Modal open onClose={noop} dismissible={false} width={640}>
-      <div ref={panelRef} style={{ padding: 4 }}>
+    <Modal open onClose={noop} dismissible={false} width={640} labelledBy="pending-gate-title">
+      <div ref={panelRef} className={styles.panel}>
         <GateCard
+          titleId="pending-gate-title"
+          className={styles.card}
           tool={gate.tool}
           args={gate.args}
           agentId={gate.agentId}

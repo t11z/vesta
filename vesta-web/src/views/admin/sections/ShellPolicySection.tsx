@@ -5,6 +5,8 @@ import EmptyState from '../../../components/EmptyState/EmptyState'
 import GenericSettingsSection from './GenericSettingsSection'
 import type { AdminRow, PolicyRule, PolicyRulesResponse, ShellAllowResponse } from '../types'
 import shared from '../shared.module.css'
+import styles from './ShellPolicySection.module.css'
+import ConfirmModal from '../ConfirmModal'
 import Loading from '../../../components/Loading/Loading'
 
 export interface ShellPolicySectionProps {
@@ -109,6 +111,15 @@ export default function ShellPolicySection({ rows }: ShellPolicySectionProps) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'policy-rules'] }),
   })
 
+  const [confirmReset, setConfirmReset] = useState(false)
+  // Kept apart from `open` so the dialog's text stays put while it fades out.
+  const [confirmRemove, setConfirmRemove] = useState<{ open: boolean; kind: 'allow' | 'deny'; id: string }>({
+    open: false,
+    kind: 'allow',
+    id: '',
+  })
+  const removing = removeAllow.isPending || removeDeny.isPending
+
   if (allow.isLoading || deny.isLoading) return <Loading className={shared.loading}>Loading…</Loading>
   if (allow.isError || deny.isError) {
     return <EmptyState title="Could not load the shell policy" message="Something went wrong. Reload to try again." />
@@ -126,55 +137,47 @@ export default function ShellPolicySection({ rows }: ShellPolicySectionProps) {
     drift.removed ? `${drift.removed} removed` : '',
   ].filter(Boolean)
 
+
+  // Nothing to lose on an empty list; otherwise say exactly what goes first.
   const resetToDefaults = () => {
-    // Nothing to lose on an empty list; otherwise say exactly what goes.
-    if (
-      allowRules.length > 0 &&
-      !window.confirm(
-        `Replace all ${allowRules.length} allow rules with the ${defaultRules.length} shipped defaults? ` +
-          'Custom and changed rules are removed. This applies to every host.',
-      )
-    )
-      return
-    resetAllow.mutate()
+    if (allowRules.length > 0) setConfirmReset(true)
+    else resetAllow.mutate()
   }
 
   return (
     <div>
-      <p className={shared.help} style={{ marginBottom: 16 }}>
+      <p className={`${shared.help} ${styles.intro}`}>
         What <code className={shared.mono}>powershell_exec</code> and <code className={shared.mono}>shell_exec</code> may
         run on every managed host. Deny rules are checked first and always, so an allow rule can never lift one.
       </p>
 
       {rows.length > 0 ? (
-        <div style={{ marginBottom: 24 }}>
-          <GenericSettingsSection rows={rows} />
-        </div>
+        <GenericSettingsSection rows={rows} />
       ) : null}
 
       {mode === 'allowlist' && allowRules.length === 0 ? (
-        <div className={shared.warnBox} style={{ marginBottom: 24 }}>
+        <div className={`${shared.warnBox} ${shared.block}`}>
           Allowlist mode with an empty list blocks every shell call on every host. Load the shipped defaults, add a
           rule below, or set the mode back to unrestricted.
         </div>
       ) : null}
       {mode === 'off' ? (
-        <div className={shared.warnBox} style={{ marginBottom: 24 }}>
+        <div className={`${shared.warnBox} ${shared.block}`}>
           Shell execution is off fleet-wide. Every <code className={shared.mono}>powershell_exec</code> and{' '}
           <code className={shared.mono}>shell_exec</code> call is refused.
         </div>
       ) : null}
 
-      <div className={shared.cardTitle}>ALLOW RULES</div>
-      <p className={shared.help} style={{ marginBottom: 12 }}>
+      <h3 className={shared.cardTitle}>Allow rules</h3>
+      <p className={`${shared.help} ${styles.lead}`}>
         Used only in allowlist mode. A command must match a rule <strong>in full</strong> — a rule of{' '}
         <code className={shared.mono}>uname -a</code> does not admit <code className={shared.mono}>uname -a; rm -rf /</code>.
         Separate tokens with a literal space, not <code className={shared.mono}>\s</code>: it also matches a newline,
         and both shells run the next line as a command of its own.
       </p>
       {defaultRules.length > 0 ? (
-        <div className={shared.actions} style={{ marginTop: 0, marginBottom: 12, alignItems: 'center' }}>
-          <span className={shared.help} style={{ margin: 0 }}>
+        <div className={`${shared.actions} ${styles.syncRow}`}>
+          <span className={shared.help}>
             {inSync
               ? `Matches the shipped defaults (${defaultRules.length} rules): read-only diagnostics plus restarting a named service.`
               : `Differs from the shipped defaults: ${driftParts.join(', ')}.`}
@@ -186,7 +189,7 @@ export default function ShellPolicySection({ rows }: ShellPolicySectionProps) {
               onClick={resetToDefaults}
               disabled={resetAllow.isPending}
             >
-              {resetAllow.isPending ? 'RESETTING…' : 'RESET TO DEFAULTS'}
+              {resetAllow.isPending ? 'Resetting…' : 'Reset to defaults'}
             </button>
           )}
         </div>
@@ -200,10 +203,10 @@ export default function ShellPolicySection({ rows }: ShellPolicySectionProps) {
         <EmptyState
           title="No allow rules"
           message="Nothing is permitted while the mode is allowlist."
-          action={defaultRules.length > 0 ? { label: 'LOAD SHIPPED DEFAULTS', onClick: resetToDefaults } : undefined}
+          action={defaultRules.length > 0 ? { label: 'Load shipped defaults', onClick: resetToDefaults } : undefined}
         />
       ) : (
-        <div className={shared.table} style={{ marginBottom: 24 }}>
+        <div className={`${shared.table} ${shared.block}`}>
           {allowRules.map((r) => (
             <div key={r.id} className={shared.tableRow}>
               <div className={shared.tableMeta}>
@@ -219,10 +222,10 @@ export default function ShellPolicySection({ rows }: ShellPolicySectionProps) {
               <button
                 type="button"
                 className={shared.btnDanger}
-                onClick={() => removeAllow.mutate(r.id)}
-                disabled={removeAllow.isPending}
+                onClick={() => setConfirmRemove({ open: true, kind: 'allow', id: r.id })}
+                disabled={removing}
               >
-                REMOVE
+                Remove
               </button>
             </div>
           ))}
@@ -238,20 +241,18 @@ export default function ShellPolicySection({ rows }: ShellPolicySectionProps) {
         onChange={setAllowDraft}
         targets={ALLOW_TARGETS}
         pending={addAllow.isPending}
-        submitLabel="ADD ALLOW RULE"
+        submitLabel="Add allow rule"
         onSubmit={() => addAllow.mutate()}
       />
 
-      <div className={shared.cardTitle} style={{ marginTop: 32 }}>
-        DENY RULES
-      </div>
-      <p className={shared.help} style={{ marginBottom: 12 }}>
+      <h3 className={`${shared.cardTitle} ${styles.groupHead}`}>Deny rules</h3>
+      <p className={`${shared.help} ${styles.lead}`}>
         Checked in every mode. These match anywhere in the command, not just the whole of it.
       </p>
       {operatorRules.length === 0 ? (
         <EmptyState title="No operator deny rules" message="The built-in catalog below still applies." />
       ) : (
-        <div className={shared.table} style={{ marginBottom: 24 }}>
+        <div className={`${shared.table} ${shared.block}`}>
           {operatorRules.map((r) => (
             <div key={r.id} className={shared.tableRow}>
               <div className={shared.tableMeta}>
@@ -263,10 +264,10 @@ export default function ShellPolicySection({ rows }: ShellPolicySectionProps) {
               <button
                 type="button"
                 className={shared.btnDanger}
-                onClick={() => removeDeny.mutate(r.id)}
-                disabled={removeDeny.isPending}
+                onClick={() => setConfirmRemove({ open: true, kind: 'deny', id: r.id })}
+                disabled={removing}
               >
-                REMOVE
+                Remove
               </button>
             </div>
           ))}
@@ -282,19 +283,17 @@ export default function ShellPolicySection({ rows }: ShellPolicySectionProps) {
         onChange={setDenyDraft}
         targets={DENY_TARGETS}
         pending={addDeny.isPending}
-        submitLabel="ADD DENY RULE"
+        submitLabel="Add deny rule"
         onSubmit={() => addDeny.mutate()}
       />
 
-      <details style={{ marginTop: 32 }}>
-        <summary className={shared.cardTitle} style={{ cursor: 'pointer' }}>
-          BUILT-IN DENY RULES ({builtinRules.length})
-        </summary>
-        <p className={shared.help} style={{ margin: '12px 0' }}>
+      <details className={`ts-disc ${styles.builtin}`}>
+        <summary className={styles.summary}>Built-in deny rules ({builtinRules.length})</summary>
+        <p className={`${shared.help} ${styles.builtinLead} kc-reveal`}>
           Compiled into every agent and shipped with it. They cannot be edited or removed from here — they are the floor
           the rules above build on.
         </p>
-        <div className={shared.table}>
+        <div className={`${shared.table} kc-reveal`}>
           {builtinRules.map((r) => (
             <div key={r.id} className={shared.tableRow}>
               <div className={shared.tableMeta}>
@@ -307,31 +306,59 @@ export default function ShellPolicySection({ rows }: ShellPolicySectionProps) {
           ))}
         </div>
       </details>
+
+      <ConfirmModal
+        open={confirmReset}
+        title="Reset to shipped defaults"
+        confirmLabel={resetAllow.isPending ? 'Resetting…' : 'Replace allow rules'}
+        onConfirm={() => resetAllow.mutate(undefined, { onSettled: () => setConfirmReset(false) })}
+        onClose={() => setConfirmReset(false)}
+        busy={resetAllow.isPending}
+      >
+        <p className={styles.confirmText}>
+          Replace all {allowRules.length} allow rules with the {defaultRules.length} shipped defaults? Custom and changed
+          rules are removed. This applies to every host.
+        </p>
+      </ConfirmModal>
+      <ConfirmModal
+        open={confirmRemove.open}
+        title={confirmRemove.kind === 'allow' ? 'Remove allow rule' : 'Remove deny rule'}
+        confirmLabel={removing ? 'Removing…' : 'Remove rule'}
+        onConfirm={() => {
+          const done = { onSettled: () => setConfirmRemove((c) => ({ ...c, open: false })) }
+          if (confirmRemove.kind === 'allow') removeAllow.mutate(confirmRemove.id, done)
+          else removeDeny.mutate(confirmRemove.id, done)
+        }}
+        onClose={() => setConfirmRemove((c) => ({ ...c, open: false }))}
+        busy={removing}
+      >
+        <p className={styles.confirmText}>
+          <span className={shared.mono}>{confirmRemove.id}</span> is removed from the shell policy of every host.
+        </p>
+      </ConfirmModal>
     </div>
   )
 }
 
-/** DEFAULT or CHANGED beside a rule's id; a custom rule carries no tag. */
+/** "Default" or "Changed" beside a rule's id; a custom rule carries no tag. */
 function ProvenanceTag({ provenance }: { provenance: Provenance | undefined }) {
   if (provenance !== 'default' && provenance !== 'changed') return null
   return (
-    <span className={shared.tag} style={{ marginLeft: 8 }}>
-      {provenance === 'default' ? 'DEFAULT' : 'CHANGED'}
-    </span>
+    <span className={styles.provenance} data-provenance={provenance}>{provenance === 'default' ? 'Default' : 'Changed'}</span>
   )
 }
 
 /** The pattern itself: inline when short, folded when long (the shipped rules run to ~2 kB). */
 function PatternView({ pattern }: { pattern: string }) {
   const code = (
-    <code className={shared.mono} style={{ wordBreak: 'break-all' }}>
+    <code className={`${shared.mono} ${styles.pattern}`}>
       {pattern}
     </code>
   )
   if (pattern.length <= LONG_PATTERN) return <div className={shared.tableSub}>{code}</div>
   return (
     <details className={shared.tableSub}>
-      <summary style={{ cursor: 'pointer' }}>pattern · {pattern.length} characters</summary>
+      <summary className={styles.summary}>pattern · {pattern.length} characters</summary>
       {code}
     </details>
   )
@@ -350,8 +377,7 @@ interface RuleFormProps {
 function RuleForm({ draft, onChange, targets, pending, submitLabel, onSubmit }: RuleFormProps) {
   return (
     <form
-      className={shared.actions}
-      style={{ marginTop: 0, alignItems: 'flex-end' }}
+      className={`${shared.actions} ${styles.ruleForm}`}
       onSubmit={(e) => {
         e.preventDefault()
         onSubmit()
@@ -368,7 +394,7 @@ function RuleForm({ draft, onChange, targets, pending, submitLabel, onSubmit }: 
         />
       </label>
       <label className={shared.field}>
-        <span className={shared.fieldLabel}>APPLIES TO</span>
+        <span className={shared.fieldLabel}>Applies to</span>
         <select
           className={shared.input}
           value={draft.applies_to}
@@ -381,8 +407,8 @@ function RuleForm({ draft, onChange, targets, pending, submitLabel, onSubmit }: 
           ))}
         </select>
       </label>
-      <label className={shared.field} style={{ minWidth: 200 }}>
-        <span className={shared.fieldLabel}>PATTERN (REGEX)</span>
+      <label className={`${shared.field} ${styles.wPattern}`}>
+        <span className={shared.fieldLabel}>Pattern (regex)</span>
         <input
           type="text"
           className={`${shared.input} ${shared.mono}`}
@@ -391,8 +417,8 @@ function RuleForm({ draft, onChange, targets, pending, submitLabel, onSubmit }: 
           required
         />
       </label>
-      <label className={shared.field} style={{ minWidth: 160 }}>
-        <span className={shared.fieldLabel}>REASON</span>
+      <label className={`${shared.field} ${styles.wReason}`}>
+        <span className={shared.fieldLabel}>Reason</span>
         <input
           type="text"
           className={shared.input}
@@ -406,7 +432,7 @@ function RuleForm({ draft, onChange, targets, pending, submitLabel, onSubmit }: 
         className={shared.btnPrimary}
         disabled={pending || !draft.id || !draft.pattern || !draft.reason}
       >
-        {pending ? 'ADDING…' : submitLabel}
+        {pending ? 'Adding…' : submitLabel}
       </button>
     </form>
   )

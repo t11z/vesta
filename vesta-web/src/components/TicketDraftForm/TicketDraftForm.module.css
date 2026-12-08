@@ -1,7 +1,6 @@
 .label {
+  composes: ts-field__label from global;
   display: block;
-  font-size: var(--text-sm);
-  font-weight: 600;
   margin-bottom: 8px;
 }
 
@@ -12,59 +11,29 @@
   margin-bottom: 20px;
 }
 
+/* Host choices are Deep Field chips (ts-chip, selected = accent edge). */
 .hostPill {
-  padding: 8px 12px;
-  border: 1px solid var(--border-line);
-  background: transparent;
-  color: var(--text-body);
   font-family: var(--font-mono);
-  font-size: 12px;
-  min-height: 40px;
-}
-
-.hostPillActive {
-  border-color: var(--border-strong);
-  background: var(--surface-inset);
 }
 
 .input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 10px 12px;
-  border: 1px solid var(--border-line);
-  background: var(--paper-white);
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  color: var(--text-body);
+  composes: ts-input from global;
   margin-bottom: 20px;
+  font: var(--ts-text);
+  color: var(--ink);
 }
 
 .textarea {
-  width: 100%;
-  box-sizing: border-box;
+  composes: ts-input ts-input--area from global;
   min-height: 96px;
-  padding: 12px;
-  border: 1px solid var(--border-line);
-  background: var(--paper-white);
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  color: var(--text-body);
-  resize: vertical;
   margin-bottom: 8px;
+  font: var(--ts-text);
+  color: var(--ink);
+  resize: vertical;
 }
 
 .checkboxRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
   margin: 6px 0 20px;
-  min-height: 44px;
-}
-
-.checkbox {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--brass-500);
+  min-height: var(--ts-ctl-h);
+  color: var(--muted);
 }

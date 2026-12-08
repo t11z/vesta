@@ -1,7 +1,7 @@
 /* Presentational pieces shared by the hardware-health section bodies. */
 
 .eyebrow {
-  composes: ts-field__label from global;
+  composes: ts-label from global;
   margin: 20px 0 10px;
 }
 
@@ -17,8 +17,8 @@
 
 .card {
   composes: kc-box from global;
-  border: 1px solid var(--border-line);
-  border-radius: var(--radius-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   padding: 12px 14px;
 }
 
@@ -31,9 +31,8 @@
 }
 
 .title {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
+  font: var(--ts-data);
+  color: var(--ink);
   min-width: 0;
   overflow-wrap: break-word;
 }
@@ -41,29 +40,38 @@
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   font: var(--ts-small);
   flex: none;
-  color: var(--text-muted);
+  color: var(--muted);
 }
-.chip::before {
+
+/* A chip with a state carries Deep Field's mark: ok a filled dot, alert a
+   ring in alert, a warning a ring in neutral ink. A chip without a state is
+   plain metadata and carries no mark. */
+.chip[data-tone]::before {
   content: '';
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  border: 1.5px solid currentColor;
+  border: 1.5px solid var(--muted);
+  box-sizing: border-box;
   flex: none;
 }
-
-
-.chip[data-tone='ok'] {
-  color: var(--ok);
-}
-.chip[data-tone='warn'] {
-  color: var(--warn);
-}
+.chip[data-tone='ok'],
+.chip[data-tone='warn'],
 .chip[data-tone='alert'] {
-  color: var(--danger);
+  color: var(--ink-soft);
+}
+.chip[data-tone='ok']::before {
+  border-color: var(--ok);
+  background: var(--ok);
+}
+.chip[data-tone='warn']::before {
+  border-color: var(--ink-soft);
+}
+.chip[data-tone='alert']::before {
+  border-color: var(--alert);
 }
 
 .stats {
@@ -79,20 +87,20 @@
   gap: 10px;
   align-items: baseline;
   padding: 3px 0;
-  border-bottom: 1px solid var(--border-line);
+  border-bottom: 1px solid var(--line);
   min-width: 0;
 }
 
 .statLabel {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
+  font: var(--ts-small);
+  color: var(--muted);
   min-width: 0;
 }
 
 .statValue {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font: var(--ts-data);
+  color: var(--ink);
   text-align: right;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -101,34 +109,34 @@
 /* A non-zero error counter, or a value past its own threshold. Colour only, so
    a row of counters does not turn into a wall of alarms. */
 .statValue[data-tone='alert'] {
-  color: var(--danger);
+  color: var(--alert);
 }
 .statValue[data-tone='warn'] {
-  color: var(--warn);
+  color: var(--ink);
 }
 .statValue[data-tone='muted'] {
-  color: var(--text-faint);
+  color: var(--muted);
 }
 
 .note {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
+  font: var(--ts-small);
+  color: var(--muted);
   margin: 8px 0 0;
   overflow-wrap: break-word;
 }
 
 .note[data-tone='warn'] {
-  color: var(--warn);
+  color: var(--ink);
 }
 
 .empty {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
+  color: var(--muted);
+  font: var(--ts-text);
   padding: 4px 0 8px;
   margin: 0;
 }
 
 .subhead {
-  composes: ts-field__label from global;
+  composes: ts-label from global;
   margin: 12px 0 6px;
 }

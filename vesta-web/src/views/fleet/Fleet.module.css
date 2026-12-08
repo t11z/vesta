@@ -1,9 +1,8 @@
-/* A wash of the tint behind the fleet's numbers. Two classes, so it wins over
- * the shell's own header background wherever the stylesheets land. */
+/* A faint glow of the accent behind the fleet's numbers. Two classes, so it
+ * wins over the shell's own header background wherever the stylesheets land. */
 .wash.wash {
   background:
     radial-gradient(1100px 420px at 92% -30%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 68%),
-    radial-gradient(900px 380px at 0% -40%, color-mix(in srgb, var(--tint-o) 24%, transparent), transparent 70%),
     var(--void);
 }
 
@@ -17,8 +16,6 @@
 
 .stats {
   flex: 1;
-  flex-wrap: wrap;
-  row-gap: var(--space-4);
 }
 
 .headEnd {
@@ -67,7 +64,7 @@
 
 .selectedSummary {
   margin: var(--space-2) 0 0;
-  font: 400 14px/21px var(--font-body);
+  font: var(--ts-text);
   color: var(--ink);
 }
 
@@ -80,7 +77,7 @@
 
 .findings li {
   padding: 10px var(--ts-panel-pad);
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  border-bottom: 1px solid var(--line);
 }
 
 .findingName {
@@ -97,8 +94,13 @@
 
 .findingMeta {
   display: block;
-  font: var(--ts-data);
+  font: var(--ts-small);
   color: var(--muted);
+}
+
+.findingsLoading {
+  padding: 10px var(--ts-panel-pad);
+  border-top: 1px solid var(--line);
 }
 
 .facts {
@@ -109,4 +111,12 @@
 .openButton {
   flex: 1;
   justify-content: center;
+}
+
+/* Below about 900px the five numbers no longer fit one line (Deep Field's stat
+ * row never wraps): the 7-day figure, the least urgent, steps out. */
+@media (max-width: 900px) {
+  .statOptional {
+    display: none;
+  }
 }

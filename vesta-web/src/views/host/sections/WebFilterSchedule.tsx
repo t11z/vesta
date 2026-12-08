@@ -1,3 +1,4 @@
+import Status from '../../../components/Status/Status'
 import { useState, type FormEvent } from 'react'
 import type { WebfilterCategory, WebfilterScheduleState, WebfilterScheduleWindow } from '../types'
 import { useAddWebfilterWindow, useRemoveWebfilterWindow } from '../api'
@@ -50,8 +51,8 @@ function WindowRow({
       <div className={styles.windowMeta}>
         <div className={styles.windowHead}>
           <span className={styles.windowLabel}>{window.label || days}</span>
-          {active && <span className={styles.activeTag}>Active now</span>}
-          {!window.enabled && <span className={styles.offTag}>Disabled</span>}
+          {active && <Status tone="ok">Active now</Status>}
+          {!window.enabled && <Status tone="neutral">Disabled</Status>}
         </div>
         <div className={styles.windowDetail}>
           {days} · {window.start}–{window.end}
@@ -151,37 +152,38 @@ export default function WebFilterSchedule({ agentId, schedule, categories }: Web
 
       <form className={styles.form} onSubmit={onSubmit}>
         <div className={styles.formRow}>
-          <input
-            className={styles.input}
-            placeholder="label (optional)"
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-          />
-          <input
-            className={styles.input}
-            placeholder="timezone, e.g. Europe/Berlin"
-            value={tz}
-            onChange={(e) => setTz(e.target.value)}
-          />
+          <label className={styles.timeField}>
+            <span className="ts-field__label">Label</span>
+            <input className={`ts-input ${styles.input}`} placeholder="Optional" value={label} onChange={(e) => setLabel(e.target.value)} />
+          </label>
+          <label className={styles.timeField}>
+            <span className="ts-field__label">Time zone</span>
+            <input
+              className={`ts-input ${styles.input}`}
+              placeholder="e.g. Europe/Berlin"
+              value={tz}
+              onChange={(e) => setTz(e.target.value)}
+            />
+          </label>
         </div>
         <div className={styles.formRow}>
           <label className={styles.timeField}>
-            start
+            <span className="ts-field__label">Start</span>
             <input
               type="time"
-              className={styles.input}
+              className={`ts-input ${styles.input}`}
               value={start}
               onChange={(e) => setStart(e.target.value)}
               required
             />
           </label>
           <label className={styles.timeField}>
-            end
-            <input type="time" className={styles.input} value={end} onChange={(e) => setEnd(e.target.value)} required />
+            <span className="ts-field__label">End</span>
+            <input type="time" className={`ts-input ${styles.input}`} value={end} onChange={(e) => setEnd(e.target.value)} required />
           </label>
         </div>
 
-        <div className={styles.fieldLabel}>Days</div>
+        <div className={`ts-field__label ${styles.fieldLabel}`}>Days</div>
         <div className={styles.pickRow}>
           {DAY_OPTIONS.map((d) => (
             <label key={d.key} className={styles.pickChip}>
@@ -191,7 +193,7 @@ export default function WebFilterSchedule({ agentId, schedule, categories }: Web
           ))}
         </div>
 
-        <div className={styles.fieldLabel}>Adds these categories</div>
+        <div className={`ts-field__label ${styles.fieldLabel}`}>Adds these categories</div>
         <div className={styles.pickRow}>
           {categories.map((c) => (
             <label key={c.key} className={styles.pickChip}>

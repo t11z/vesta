@@ -1,4 +1,5 @@
 .row {
+  position: relative;
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr) minmax(0, 160px) 56px;
   gap: var(--space-4);
@@ -11,8 +12,34 @@
   border-bottom: 0;
 }
 
+.row {
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
 .row:hover {
   background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+/* The title link covers the whole row, so the hover wash is honest: a click
+ * anywhere on the row opens the ticket. */
+a.title::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+a.title:focus-visible {
+  outline: none;
+}
+a.title:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    transition: none;
+  }
 }
 
 .priority {

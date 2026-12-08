@@ -25,7 +25,7 @@ vi.mock('../../api/client', () => ({
 
 // Imported after the mocks above so chatStore picks up the mocked modules.
 const { chatStore } = await import('../../chat/chatStore')
-const { default: AskKennyDrawer } = await import('./AskKennyDrawer')
+const { default: AskVestaDrawer } = await import('./AskVestaDrawer')
 
 function sendMessage(text: string) {
   fireEvent.change(screen.getByLabelText('Message vesta'), { target: { value: text } })
@@ -39,13 +39,13 @@ beforeEach(() => {
   apiPostMock.mockReset()
 })
 
-describe('AskKennyDrawer — composer lock', () => {
+describe('AskVestaDrawer — composer lock', () => {
   it('locks the composer once a pending event arrives — the gate, not a client-side guess', async () => {
     streamChatEventsMock.mockImplementation(async function* () {
       yield { type: 'pending', tool: 'powershell_exec', args: { script: 'Move-Item C:\\Videos D:\\Videos' }, agent_id: '' }
     })
 
-    render(<AskKennyDrawer />)
+    render(<AskVestaDrawer />)
     sendMessage('free up disk space')
 
     const textarea = await screen.findByLabelText<HTMLTextAreaElement>('Message vesta')
@@ -60,7 +60,7 @@ describe('AskKennyDrawer — composer lock', () => {
       yield { type: 'done' }
     })
 
-    render(<AskKennyDrawer />)
+    render(<AskVestaDrawer />)
     sendMessage('what is using disk space?')
 
     await waitFor(() => expect(document.body.textContent).toContain('fs_disk_usage'))
@@ -68,13 +68,13 @@ describe('AskKennyDrawer — composer lock', () => {
   })
 })
 
-describe('AskKennyDrawer — agent_id', () => {
+describe('AskVestaDrawer — agent_id', () => {
   it('sends agent_id as "" (present, not omitted) when opened unscoped', async () => {
     streamChatEventsMock.mockImplementation(async function* () {
       yield { type: 'done' }
     })
 
-    render(<AskKennyDrawer />)
+    render(<AskVestaDrawer />)
     sendMessage('hello')
 
     await waitFor(() => expect(streamChatEventsMock).toHaveBeenCalled())
@@ -91,7 +91,7 @@ describe('AskKennyDrawer — agent_id', () => {
       yield { type: 'done' }
     })
 
-    render(<AskKennyDrawer />)
+    render(<AskVestaDrawer />)
     sendMessage('what is wrong with this pc?')
 
     await waitFor(() => expect(streamChatEventsMock).toHaveBeenCalled())
@@ -100,13 +100,13 @@ describe('AskKennyDrawer — agent_id', () => {
   })
 })
 
-describe('AskKennyDrawer — the confirm gate is non-dismissible', () => {
+describe('AskVestaDrawer — the confirm gate is non-dismissible', () => {
   it('does not close the gate modal on Escape', async () => {
     streamChatEventsMock.mockImplementation(async function* () {
       yield { type: 'pending', tool: 'powershell_exec', args: {}, agent_id: '' }
     })
 
-    render(<AskKennyDrawer />)
+    render(<AskVestaDrawer />)
     sendMessage('do the risky thing')
 
     await waitFor(() => expect(screen.getByText('Confirm & run')).toBeInTheDocument())
@@ -122,7 +122,7 @@ describe('AskKennyDrawer — the confirm gate is non-dismissible', () => {
       yield { type: 'pending', tool: 'powershell_exec', args: {}, agent_id: '' }
     })
 
-    render(<AskKennyDrawer />)
+    render(<AskVestaDrawer />)
     sendMessage('do the risky thing')
 
     await waitFor(() => expect(screen.getByText('Confirm & run')).toBeInTheDocument())
@@ -144,7 +144,7 @@ describe('AskKennyDrawer — the confirm gate is non-dismissible', () => {
       }
     })
 
-    render(<AskKennyDrawer />)
+    render(<AskVestaDrawer />)
     sendMessage('do the risky thing')
 
     await waitFor(() => expect(screen.getByText('Cancel')).toBeInTheDocument())
@@ -156,7 +156,7 @@ describe('AskKennyDrawer — the confirm gate is non-dismissible', () => {
   })
 })
 
-describe('AskKennyDrawer — a ticket is the second context, not a second drawer', () => {
+describe('AskVestaDrawer — a ticket is the second context, not a second drawer', () => {
   const TICKET = {
     id: 't-42',
     number: 76,
@@ -171,7 +171,7 @@ describe('AskKennyDrawer — a ticket is the second context, not a second drawer
     // The ticket page binds the target before the drawer is ever opened; the
     // drawer reads it and never fetches, which is why it needs no client.
     chatStore.openForTicket({ ...TICKET, ...over })
-    return render(<AskKennyDrawer />)
+    return render(<AskVestaDrawer />)
   }
 
   it('posts to the ticket, and sends no agent_id at all', async () => {
@@ -268,7 +268,7 @@ describe('AskKennyDrawer — a ticket is the second context, not a second drawer
     // durable gate a moment later, and then the card is the only copy.
     cleanup()
     chatStore.openForTicket({ ...TICKET, gate: GATE })
-    render(<AskKennyDrawer />)
+    render(<AskVestaDrawer />)
     expect(document.body.textContent).not.toContain('awaiting your decision')
     expect(screen.getByText('Confirm & run')).toBeInTheDocument()
   })
@@ -300,7 +300,7 @@ describe('AskKennyDrawer — a ticket is the second context, not a second drawer
     cleanup()
     chatStore.reset('')
     window.location.hash = '#/inbox/ticket/t-99'
-    render(<AskKennyDrawer />)
+    render(<AskVestaDrawer />)
 
     expect(screen.queryByLabelText('Message vesta')).not.toBeInTheDocument()
     expect(screen.getByText('opening this ticket…')).toBeInTheDocument()
@@ -308,7 +308,7 @@ describe('AskKennyDrawer — a ticket is the second context, not a second drawer
 })
 
 
-describe('AskKennyDrawer — a ticket drafted out of the conversation', () => {
+describe('AskVestaDrawer — a ticket drafted out of the conversation', () => {
   it('shows an editable card that files nothing until the operator opens it', async () => {
     streamChatEventsMock.mockImplementation(async function* () {
       yield { type: 'tool_result', tool: 'diag_services', ok: true, auto_run: true }
@@ -322,7 +322,7 @@ describe('AskKennyDrawer — a ticket drafted out of the conversation', () => {
     })
     apiPostMock.mockResolvedValue({ id: 'tk-9', number: 82 })
 
-    render(<AskKennyDrawer />)
+    render(<AskVestaDrawer />)
     sendMessage('make a ticket out of this')
 
     const open = await screen.findByRole('button', { name: 'Open ticket' })

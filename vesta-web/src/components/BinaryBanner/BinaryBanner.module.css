@@ -1,50 +1,31 @@
+/* A Deep Field callout (ts-callout) with a neutral ring and an action. */
 .banner {
   composes: kc-box from global;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 14px;
-  margin-bottom: 18px;
-  border: 1px solid var(--warn);
-  border-left-width: 3px;
-  border-radius: var(--radius-3);
+  align-items: center;
+  margin-bottom: var(--space-4);
+  border-color: var(--line-strong);
   animation: nt-fade-up var(--dur-med) var(--ease) both;
-  background: var(--surface-card);
-  font-size: var(--text-sm);
-  color: var(--text-body);
 }
 
 .icon {
-  flex: none;
-  margin-top: 1px;
-  color: var(--warn);
+  align-self: flex-start;
+  color: var(--ink-soft);
 }
 
 .text {
   flex: 1 1 auto;
-  line-height: 1.5;
-}
-
-.title {
-  font-weight: 600;
+  min-width: 0;
 }
 
 .reason {
-  color: var(--text-muted);
+  color: var(--muted);
 }
 
 .consequence {
-  margin-top: 4px;
-  font-size: var(--text-xs);
-  color: var(--text-muted);
+  margin-top: 2px;
+  font: var(--ts-small);
+  color: var(--muted);
 }
-
-.retry {
-  composes: ts-btn from global;
-  flex: none;
-}
-
-
 
 @media (prefers-reduced-motion: reduce) {
   .banner {

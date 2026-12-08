@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../../api/client'
 import Modal from '../../components/Modal/Modal'
-import { X, ICON_STROKE_WIDTH } from '../../components/icons'
 import type { TotpSetup } from './types'
 import shared from './shared.module.css'
 
@@ -69,13 +68,7 @@ export default function TotpModal({ open, onClose, enabled }: TotpModalProps) {
   }
 
   return (
-    <Modal open={open} onClose={handleClose} labelledBy="totp-modal-title" width={460}>
-      <div id="totp-modal-title" className={shared.header}>
-        Two-factor authentication
-        <button type="button" className={shared.closeBtn} onClick={handleClose} aria-label="Close">
-          <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} />
-        </button>
-      </div>
+    <Modal open={open} onClose={handleClose} title="Two-factor authentication" width={460}>
 
       {enabled ? (
         <form
@@ -104,11 +97,11 @@ export default function TotpModal({ open, onClose, enabled }: TotpModalProps) {
             </label>
           </div>
           <div className={shared.footer}>
+            <button type="button" className={shared.btnGhost} onClick={handleClose}>
+              Cancel
+            </button>
             <button type="submit" className={shared.btnDanger} disabled={!password || disable.isPending}>
               {disable.isPending ? 'Disabling…' : 'Disable two-factor'}
-            </button>
-            <button type="button" className={shared.btn} onClick={handleClose}>
-              Cancel
             </button>
           </div>
         </form>
@@ -134,7 +127,7 @@ export default function TotpModal({ open, onClose, enabled }: TotpModalProps) {
                   <input type="text" className={`${shared.input} ${shared.mono}`} value={setup.data.secret} readOnly />
                 </label>
                 <label className={shared.field}>
-                  <span className={shared.fieldLabel}>6-Digit code</span>
+                  <span className={shared.fieldLabel}>6-digit code</span>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -156,11 +149,11 @@ export default function TotpModal({ open, onClose, enabled }: TotpModalProps) {
             )}
           </div>
           <div className={shared.footer}>
+            <button type="button" className={shared.btnGhost} onClick={handleClose}>
+              Cancel
+            </button>
             <button type="submit" className={shared.btnPrimary} disabled={!setup.data || code.length < 6 || verify.isPending}>
               {verify.isPending ? 'Verifying…' : 'Verify & enable'}
-            </button>
-            <button type="button" className={shared.btn} onClick={handleClose}>
-              Cancel
             </button>
           </div>
         </form>

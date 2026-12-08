@@ -1,19 +1,18 @@
 /**
  * vesta console — global CSS.
  *
- * Load order matters: main.tsx imports Deep Field, then the bridge and the
- * console's own token files, before this file, so every var() reference
- * below resolves.
+ * Load order matters: main.tsx imports Deep Field and the console's motion
+ * tokens before this file, so every var() reference below resolves. Every
+ * colour, font and corner is a Deep Field token, named directly.
  *
  * This file also carries a small set of GLOBAL, unscoped class names
- * (`kc-*`). They exist because the prototype's single 760px breakpoint (see
- * "RESPONSIVE — MOBILE BREAKPOINT" below) has to reach into markup that many
- * independently-authored view components will render — CSS Modules are
- * scoped per file and cannot share a breakpoint rule across files. Any view
- * that wants the documented mobile behaviour for its header/content/rows
- * MUST use these exact class names (they can be combined with a module
- * class on the same element: `className={`${styles.kpis} kc-kpis`}`).
- * They are listed with the component/view that is expected to use each one.
+ * (`kc-*`): the motion vocabulary, the containment helpers and the hooks of
+ * the single 760px breakpoint (see "Responsive — mobile breakpoint" below).
+ * CSS Modules are scoped per file and cannot share a breakpoint rule across
+ * the independently written views, so a view that wants the documented
+ * mobile behaviour uses these exact class names, combined with its module
+ * class on the same element where needed
+ * (`className={`${styles.hero} kc-2col`}`).
  */
 
 *,
@@ -30,13 +29,21 @@
  * inline boot script in index.html), never OS-derived — see src/theme.
  *
  * The tint (`data-tint="k"`) and the register (`data-register="compact"`) sit
- * on <html> in index.html and nowhere else. The console's own token names
- * (`--text-body`, `--kc-btn-*`, `--kc-inv-*` …) are resolved against Deep
- * Field in styles/tokens/bridge.css.
+ * on <html> in index.html and nowhere else.
  */
 
 html {
-  background: var(--surface-page);
+  background: var(--void);
+}
+
+/* Native chrome (scrollbars, <select> popups, date pickers, checkboxes)
+ * follows the theme instead of staying light on the dark ground. */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+}
+[data-theme='light'] {
+  color-scheme: light;
 }
 
 /* ── Base element behaviour ────────────────────────────────────────────── */
@@ -49,7 +56,7 @@ body,
 
 button {
   cursor: pointer;
-  color: var(--text-body);
+  color: var(--ink);
   font: inherit;
 }
 
@@ -72,14 +79,14 @@ a {
     select,
     textarea
   ) {
-  border-radius: var(--radius-2);
+  border-radius: var(--radius-xs);
 }
 
-/* ── Double focus ring: 2px page gap + 2px focus ink ──────────────────── */
+/* ── Focus: a 2px solid ring in --focus, 2px off the element ───────────── */
 
 :focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 /* ── Long-string hardening ────────────────────────────────────────────────
@@ -90,7 +97,6 @@ a {
  * to one letter per line — that is what once stacked "DENY" vertically
  * down an approval button.
  */
-.kc-content,
 .kc-chat,
 .kc-modal {
   overflow-wrap: break-word;
@@ -148,8 +154,8 @@ a {
 /* Any bordered or filled surface: cards, panels, list rows, modal shells.
  * `clip`, not `hidden` — `hidden` makes the box a scroll container (and an
  * anchor for `position: sticky` descendants), `clip` only clips.
- * `overflow-clip-margin` leaves room for the 4px focus ring (--focus-ring) of
- * a child sitting flush against the padding edge. */
+ * `overflow-clip-margin` leaves room for the focus ring (2px offset + 2px
+ * ring) of a child sitting flush against the padding edge. */
 .kc-box {
   overflow: clip;
   overflow-clip-margin: 4px;
@@ -195,35 +201,54 @@ a {
 }
 
 /* ── Motion ─────────────────────────────────────────────────────────────
- * Nullthrone motion: one easing (--ease), 120ms hover / 200ms entrances /
- * 320ms progress, fades and small translates only — nothing springs, nothing
- * bounces, nothing glows. Keyframes live in tokens/motion.css. Every class
- * below is switched off under `prefers-reduced-motion`.
+ * Deep Field motion: slow and steady, fades and small translates only —
+ * nothing springs, bounces, scales or glows. One easing (--ease); 120ms for
+ * hover (--dur-fast), 200ms for entrances and exits (--dur-med), 320ms for
+ * progress and the drawer (--dur-slow). Keyframes live in tokens/motion.css
+ * and below. Every class here is switched off under
+ * `prefers-reduced-motion`, which leaves a single still frame.
  *
- * Entrances
- *   kc-view         each top-level view's root: fade-up on mount
- *   kc-backdrop     modal/drawer scrim: fade-in
- *   kc-chat         Ask vesta drawer: slides in from the right
- *   kc-modal        modal panel positioned translate(-50%,-50%): fade-up
- *   kc-stagger-row  a list row: fade-up, 50ms later than its previous sibling
- *   kc-stagger      a container: each direct child fades up, staggered the
- *                   same way — for card grids and KPI strips whose children
- *                   are not list rows
+ * Entrances and exits
+ *   kc-view          each top-level view's root: fade-up on mount
+ *   kc-backdrop      modal/drawer scrim: fade-in (kc-backdrop-out: fade-out)
+ *   kc-chat          Ask vesta drawer: fades in from 16px right (kc-chat-out)
+ *   kc-modal         modal panel positioned translate(-50%,-50%): fade-up
+ *                    (kc-modal-out: fade-down)
+ *   kc-swap          content replaced in place (tab panel, wizard step,
+ *                    filter result): key it on what it shows; cross-fades in
+ *   kc-reveal        content an action reveals (editor, expanded row): a
+ *                    short fade-up
+ *   kc-stagger-row   a list row: fade-up, 50ms later than its previous sibling
+ *   kc-stagger       a container: each direct child fades up, staggered the
+ *                    same way — for card grids and KPI strips whose children
+ *                    are not list rows
  * Progress
- *   kc-fill-x       a bar grows from its left edge to its value
- *   kc-rise         a column grows from its baseline (StepRule, bar charts)
- *   kc-draw         a hairline draws outward from its centre
+ *   kc-fill-x        a bar grows from its left edge to its value
+ *   kc-draw          a hairline draws outward from its centre
  * Activity
- *   kc-live         a status mark breathes (opacity only) while live
- *   kc-theme-fade   set briefly on <html> by ThemeProvider so a theme switch
- *                   cross-fades instead of snapping
+ *   kc-live          a status mark breathes (opacity only) while something
+ *                    is genuinely in progress — never for a steady state
+ *   kc-theme-fade    set briefly on <html> by ThemeProvider so a theme switch
+ *                    cross-fades instead of snapping
  */
-@keyframes kc-slide-left {
+@keyframes kc-chat-in {
   from {
-    transform: translateX(100%);
+    opacity: 0;
+    transform: translateX(16px);
   }
   to {
+    opacity: 1;
     transform: none;
+  }
+}
+@keyframes kc-chat-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(16px);
   }
 }
 @keyframes kc-modal-out {
@@ -284,7 +309,10 @@ a {
 }
 
 .kc-chat {
-  animation: kc-slide-left 240ms var(--ease) both;
+  animation: kc-chat-in var(--dur-slow) var(--ease) both;
+}
+.kc-chat-out {
+  animation: kc-chat-out var(--dur-slow) var(--ease) both;
 }
 
 /* Pair with a panel positioned `position:fixed; top:50%; left:50%;
@@ -329,11 +357,6 @@ a {
   animation: kc-fill-x var(--dur-slow) var(--ease) both;
 }
 
-.kc-rise {
-  transform-origin: center bottom;
-  animation: kc-rise var(--dur-slow) var(--ease) both;
-}
-
 .kc-draw {
   transform-origin: center;
   animation: kc-draw var(--dur-slow) var(--ease) both;
@@ -359,6 +382,7 @@ a {
   .kc-view,
   .kc-backdrop,
   .kc-chat,
+  .kc-chat-out,
   .kc-modal,
   .kc-backdrop-out,
   .kc-modal-out,
@@ -367,24 +391,40 @@ a {
   .kc-stagger-row,
   .kc-stagger > *,
   .kc-fill-x,
-  .kc-rise,
   .kc-draw,
   .kc-live {
     animation: none;
   }
   button,
   a,
+  .ts-chip,
+  .ts-seg__opt,
+  .ts-switch__track,
+  .ts-switch__track::after,
+  .ts-tip__bubble,
   .kc-theme-fade,
   .kc-theme-fade * {
     transition: none !important;
   }
 }
 
+/* Deep Field's chips, segmented options and quiet links change colour on
+ * hover and press without a transition of their own; they ease like every
+ * other control here. */
+.ts-chip,
+.ts-seg__opt,
+.ts-link {
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
 /* ── No zoom on focus ─────────────────────────────────────────────────────
  * WebKit on iOS zooms the whole page in when a text-entry control is focused
  * whose computed font-size is below 16px, and does not zoom back out. Every
- * control in this app is below that line: form controls are drawn at
- * --text-sm (13px) or smaller.
+ * control in this app is below that line: compact form controls are drawn
+ * at 13px or smaller.
  *
  * The 16px below is WebKit's threshold, not a step on the type scale, and is
  * deliberately NOT routed through a typography token — a token would let the
@@ -418,26 +458,23 @@ a {
 }
 
 /* ── Responsive — mobile breakpoint ───────────────────────────────────────
- * Transcribed exactly from the prototype's `@media (max-width:760px)` block
- * (lines 30-49). This is the ONE authoritative responsive spec: below
- * 760px the ink sidebar is replaced by MobileTabBar's fixed 5-tab bottom
- * bar, and the header collapses to logo + view title.
+ * The ONE authoritative responsive spec: below 760px the sidebar is replaced
+ * by MobileTabBar's fixed bottom bar, and the header collapses to the mark
+ * and the view title.
  *
- * Usage by class, for the next wave:
+ * Hooks, by class:
  *   kc-sidebar     — Shell's <aside> (hidden below 760px)
- *   kc-mobilebar   — MobileTabBar's bottom nav + the header's mobile logo/
+ *   kc-mobilebar   — MobileTabBar's bottom nav + the header's mobile mark/
  *                    title spans (`display:none` above 760px, shown below)
- *   kc-content     — every view's root padding container
  *   kc-header      — Shell's <header>
- *   kc-crumb       — Shell header's crumb label (hidden on mobile)
- *   kc-h1          — every view's <h1>
+ *   kc-crumb       — Shell header's breadcrumb trail (hidden on mobile)
+ *   kc-h1          — a view's <h1>
  *   kc-2col        — any two-column layout that must stack (Today's hero)
- *   kc-kpis        — Today's KPI strip (a hook only: its layout, mobile
- *                    included, is Today's own)
- *   kc-chat        — Ask Vesta drawer (full-viewport width on mobile)
- *   kc-online      — header's "N/N ONLINE" indicator (hidden on mobile)
- *   kc-askword     — the "ASK VESTA" text next to the ⌘K hint (hidden,
- *                    icon-only, on mobile)
+ *   kc-chat        — Ask vesta drawer (full-viewport width on mobile)
+ *   kc-online      — header's "N of N online" indicator (hidden on mobile)
+ *   kc-askword     — the "vesta" in the header's Ask vesta button (hidden on
+ *                    mobile)
+ *   kc-hoverhint   — a keyboard hint (⌘K) shown only with a hover pointer
  *   kc-hostactions — Fleet host's action button row (44px min touch target)
  *   kc-modal       — any modal panel (full-width minus 24px on mobile)
  *   kc-adminwrap   — Admin's nav+content grid (stacks on mobile)
@@ -447,6 +484,12 @@ a {
   display: none;
 }
 
+@media (hover: none) {
+  .kc-hoverhint {
+    display: none;
+  }
+}
+
 @media (max-width: 760px) {
   .kc-sidebar {
     display: none !important;
@@ -454,12 +497,9 @@ a {
   .kc-mobilebar {
     display: grid !important;
   }
-  .kc-content {
-    padding: 24px 16px 104px !important;
-  }
   .kc-header {
     padding: 0 16px !important;
-    height: 56px !important;
+    height: 52px !important;
   }
   .kc-crumb {
     display: none !important;
@@ -494,12 +534,15 @@ a {
     display: flex;
     overflow-x: auto;
     border-right: none !important;
-    border-bottom: 1px solid var(--border-line);
+    border-bottom: 1px solid var(--line);
     padding-bottom: 8px;
   }
   /* containment-exempt: .kc-adminnav is the horizontal scroller these tabs
      are meant to scroll inside; capping them would collapse the scroll. */
   .kc-adminnav a {
+    flex: none;
+    max-width: none;
+    overflow: visible;
     white-space: nowrap;
     border-left: none !important;
     border-bottom: 2px solid transparent;

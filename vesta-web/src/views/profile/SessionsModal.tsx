@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../../api/client'
 import Modal from '../../components/Modal/Modal'
-import { X, ICON_STROKE_WIDTH } from '../../components/icons'
+import Status from '../../components/Status/Status'
 import type { RevokeOthersResponse, SessionRow } from './types'
 import shared from './shared.module.css'
 
@@ -62,13 +62,7 @@ export default function SessionsModal({ open, onClose }: SessionsModalProps) {
   const others = rows.filter((s) => !s.current)
 
   return (
-    <Modal open={open} onClose={handleClose} labelledBy="sessions-modal-title" width={540}>
-      <div id="sessions-modal-title" className={shared.header}>
-        Sessions
-        <button type="button" className={shared.closeBtn} onClick={handleClose} aria-label="Close">
-          <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} />
-        </button>
-      </div>
+    <Modal open={open} onClose={handleClose} title="Sessions" width={540}>
       <div className={shared.body}>
         {sessions.isLoading && <p className={shared.help}>Loading sessions…</p>}
         {sessions.isError && <div className={shared.errorBox}>Could not load sessions. Reload to try again.</div>}
@@ -80,7 +74,11 @@ export default function SessionsModal({ open, onClose }: SessionsModalProps) {
                 <div className={shared.listMeta}>
                   <div className={shared.listLabel}>
                     {s.user_agent || 'unknown device'}
-                    {s.current && <span style={{ color: 'var(--ok)' }}> · this session</span>}
+                    {s.current && (
+                      <Status tone="ok" className={shared.current}>
+                        This session
+                      </Status>
+                    )}
                   </div>
                   <div className={shared.listSub}>
                     {s.ip || 'unknown ip'} · signed in {formatDateTime(s.created_at)} · expires {formatDateTime(s.expires_at)}
@@ -107,7 +105,7 @@ export default function SessionsModal({ open, onClose }: SessionsModalProps) {
           </div>
         )}
 
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className={shared.inlineActions}>
           <button
             type="button"
             className={shared.btnDanger}

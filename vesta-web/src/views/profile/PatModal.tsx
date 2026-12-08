@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../../api/client'
 import Modal from '../../components/Modal/Modal'
-import { X, Trash2, ICON_STROKE_WIDTH } from '../../components/icons'
+import Status from '../../components/Status/Status'
 import type { Pat, PatCreateResponse } from './types'
 import shared from './shared.module.css'
 
@@ -76,13 +76,7 @@ export default function PatModal({ open, onClose }: PatModalProps) {
   const revokedPats = pats.data?.pats.filter((p) => p.revoked) ?? []
 
   return (
-    <Modal open={open} onClose={handleClose} labelledBy="pat-modal-title" width={520}>
-      <div id="pat-modal-title" className={shared.header}>
-        MCP tokens
-        <button type="button" className={shared.closeBtn} onClick={handleClose} aria-label="Close">
-          <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} />
-        </button>
-      </div>
+    <Modal open={open} onClose={handleClose} title="MCP tokens" width={520}>
       <div className={shared.body}>
         {justCreated ? (
           <>
@@ -91,7 +85,7 @@ export default function PatModal({ open, onClose }: PatModalProps) {
               bearer token from.
             </div>
             <div className={shared.copyRow}>
-              <input type="text" readOnly className={shared.input} value={justCreated} onFocus={(e) => e.currentTarget.select()} />
+              <input type="text" readOnly className={`${shared.input} ${shared.mono}`} value={justCreated} onFocus={(e) => e.currentTarget.select()} />
               <button type="button" className={shared.btn} onClick={handleCopy}>
                 {copied ? 'Copied' : 'Copy'}
               </button>
@@ -141,7 +135,7 @@ export default function PatModal({ open, onClose }: PatModalProps) {
                   </div>
                 </div>
                 {p.revoked ? (
-                  <span className={shared.revokedTag}>Revoked</span>
+                  <Status tone="neutral" className={shared.revokedTag}>Revoked</Status>
                 ) : (
                   <button
                     type="button"
@@ -150,8 +144,7 @@ export default function PatModal({ open, onClose }: PatModalProps) {
                     disabled={revoke.isPending}
                     title="Revoke this token"
                   >
-                    <Trash2 width={14} height={14} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-                    &nbsp;REVOKE
+                    Revoke
                   </button>
                 )}
               </div>

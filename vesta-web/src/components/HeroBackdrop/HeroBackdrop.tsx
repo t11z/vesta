@@ -106,7 +106,7 @@ export default function HeroBackdrop() {
     }
 
     const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
     let seconds = STILL_SECONDS
     let lastFrame = 0
     let frame = 0

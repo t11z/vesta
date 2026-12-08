@@ -1,0 +1,9 @@
+/* The gate fills the modal: the modal's own edge is the card's edge. */
+.panel {
+  padding: 0;
+}
+
+.card {
+  border: 0;
+  background: transparent;
+}
