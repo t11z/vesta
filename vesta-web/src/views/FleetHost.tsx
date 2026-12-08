@@ -4,6 +4,7 @@ import EmptyState from '../components/EmptyState/EmptyState'
 import Loading from '../components/Loading/Loading'
 import Page from '../components/Page/Page'
 import Status, { SeverityStatus } from '../components/Status/Status'
+import Tabs, { tabPanelProps } from '../components/Tabs/Tabs'
 import { useAgentDetail } from './host/api'
 import ActionRow from './host/ActionRow'
 import ActivityTab from './host/ActivityTab'
@@ -63,14 +64,6 @@ export default function FleetHost() {
   const closeSection = () => setParam(SECTION_PARAM, null)
   const selectTab = (key: TabKey) => setParam(TAB_PARAM, key === 'overview' ? null : key)
 
-  function onTabKey(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
-    const at = TABS.findIndex((t) => t.key === tab)
-    const next = TABS[(at + (event.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length]
-    selectTab(next.key)
-    document.getElementById(`host-tab-${next.key}`)?.focus()
-  }
-
   if (isPending) {
     return (
       <Page header={<h1 className={`${styles.name} kc-h1`}>{agentId}</h1>}>
@@ -120,26 +113,13 @@ export default function FleetHost() {
         )}
       </dl>
       <ActionRow agentId={data.agent_id} os={data.os} arch={data.meta.arch} />
-      <div className={`ts-tabs ${styles.tabs}`}>
-        <div className="ts-tabs__list" role="tablist" aria-label="Machine" onKeyDown={onTabKey}>
-          {TABS.map((t) => (
-            <button
-              key={t.key}
-              id={`host-tab-${t.key}`}
-              type="button"
-              role="tab"
-              className="ts-tabs__tab"
-              aria-selected={tab === t.key}
-              aria-controls="host-tabpanel"
-              tabIndex={tab === t.key ? 0 : -1}
-              onClick={() => selectTab(t.key)}
-            >
-              {t.label}
-              {t.key === 'sections' && sections.length > 0 && ` · ${sections.length}`}
-            </button>
-          ))}
-        </div>
-      </div>
+      <Tabs
+        tabs={TABS.map((t) => (t.key === 'sections' ? { ...t, count: sections.length > 0 ? sections.length : null } : t))}
+        value={tab}
+        onChange={selectTab}
+        label="Machine"
+        idBase="host"
+      />
     </>
   )
 
@@ -151,7 +131,7 @@ export default function FleetHost() {
         tab === 'overview' ? <OverviewAside agentId={data.agent_id} sections={sections} onOpenSection={openSection} /> : undefined
       }
     >
-      <div id="host-tabpanel" role="tabpanel" aria-labelledby={`host-tab-${tab}`} className={styles.panel}>
+      <div {...tabPanelProps('host', tab)} className={styles.panel}>
         {tab === 'overview' && (
           <OverviewTab agentId={data.agent_id} sections={sections} aiEnabled={data.ai_enabled} onOpenSection={openSection} />
         )}

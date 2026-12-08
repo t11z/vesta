@@ -55,15 +55,6 @@
   margin: 0;
 }
 
-.tabs {
-  margin-top: var(--space-2);
-}
-
-.tabs :global(.ts-tabs__list) {
-  border-bottom: 0;
-  overflow-x: auto;
-}
-
 .panel {
   display: flex;
   flex-direction: column;
