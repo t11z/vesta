@@ -1,32 +1,34 @@
+import type { StatusTone } from '../../components/Status/Status'
 import type { Ticket } from './types'
 
-export interface StatusChip {
+export interface TicketStatus {
   label: string
-  color: string
+  tone: StatusTone
 }
 
 /**
- * The header status chip. `blocked_on` wins over `state` when both are
- * informative — an `in_progress` ticket that's actually sitting on a gate
- * reads as "AWAITING APPROVAL", matching the design's ticket #41 example,
- * not the less useful "IN PROGRESS".
+ * The header status: a mark and a word. `blocked_on` wins over `state` when
+ * both are informative: an `in_progress` ticket that is actually sitting on a
+ * gate reads as "Awaiting approval", not the less useful "In progress". A
+ * ticket waiting on an operator is the one that takes the alert colour; it is
+ * the state the Inbox counts under Needs you.
  */
-export function ticketStatusChip(ticket: Ticket): StatusChip {
-  if (ticket.blocked_on === 'approval') return { label: 'AWAITING APPROVAL', color: 'var(--brass-600)' }
-  if (ticket.blocked_on === 'operator') return { label: 'NEEDS OPERATOR', color: 'var(--warn)' }
-  if (ticket.blocked_on === 'user') return { label: 'WAITING ON REQUESTER', color: 'var(--warn)' }
+export function ticketStatusChip(ticket: Ticket): TicketStatus {
+  if (ticket.blocked_on === 'approval') return { label: 'Awaiting approval', tone: 'accent' }
+  if (ticket.blocked_on === 'operator') return { label: 'Needs operator', tone: 'alert' }
+  if (ticket.blocked_on === 'user') return { label: 'Waiting on requester', tone: 'neutral' }
   switch (ticket.state) {
     case 'new':
-      return { label: 'NEW', color: 'var(--text-muted)' }
+      return { label: 'New', tone: 'neutral' }
     case 'in_progress':
-      return { label: 'IN PROGRESS', color: 'var(--text-muted)' }
+      return { label: 'In progress', tone: 'neutral' }
     case 'resolved':
-      return { label: 'RESOLVED', color: 'var(--ok)' }
+      return { label: 'Resolved', tone: 'ok' }
     case 'closed':
-      return { label: 'CLOSED', color: 'var(--text-faint)' }
+      return { label: 'Closed', tone: 'neutral' }
     case 'cancelled':
-      return { label: 'CANCELLED', color: 'var(--text-faint)' }
+      return { label: 'Cancelled', tone: 'neutral' }
     default:
-      return { label: ticket.state.toUpperCase(), color: 'var(--text-muted)' }
+      return { label: ticket.state.charAt(0).toUpperCase() + ticket.state.slice(1).replace(/_/g, ' '), tone: 'neutral' }
   }
 }

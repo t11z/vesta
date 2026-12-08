@@ -44,7 +44,7 @@ function Verdict({ finding, agentId }: { finding: TriageFinding; agentId?: strin
             mute {suggestion.source} · #{suggestion.event_id}?
           </span>
           {addSuppression.isSuccess ? (
-            <span className={styles.done}>MUTED</span>
+            <span className={styles.done}>Muted</span>
           ) : (
             <button
               type="button"

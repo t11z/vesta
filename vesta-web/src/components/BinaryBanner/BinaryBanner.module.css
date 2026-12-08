@@ -40,27 +40,11 @@
 }
 
 .retry {
+  composes: ts-btn from global;
   flex: none;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--border-mid);
-  border-radius: var(--radius-2);
-  background: transparent;
-  font-family: var(--font-display);
-  font-size: 11px;
-  letter-spacing: var(--track-caps);
-  color: var(--text-body);
-  cursor: pointer;
 }
 
-.retry:hover:not(:disabled) {
-  border-color: var(--text-body);
-}
 
-.retry:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .banner {

@@ -1,3 +1,4 @@
+import { stateWord } from '../../components/format'
 import type { ReactNode } from 'react'
 import type { HostSection } from '../../api/types'
 import Modal from '../../components/Modal/Modal'
@@ -123,10 +124,10 @@ export default function SectionModal({ agentId, section, snapshot, aiEnabled, on
       <div className={styles.header}>
         <Icon width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} color={color} aria-hidden="true" />
         <span id="section-modal-title" className={styles.title}>
-          {humanizeSectionName(section.name).toUpperCase()} · {agentId.toUpperCase()}
+          {humanizeSectionName(section.name)} · {agentId}
         </span>
         <span className={styles.rule} style={{ color }}>
-          {section.reason ? `${section.reason} ⇒ ${section.status}` : section.status.toUpperCase()}
+          {section.reason ? `${section.reason} ⇒ ${section.status}` : stateWord(section.status)}
           {formatSince(section.age_seconds) && ` · ${formatSince(section.age_seconds)}`}
         </span>
         <button type="button" className={styles.close} onClick={onClose}>

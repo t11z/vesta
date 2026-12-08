@@ -92,7 +92,7 @@ export default function TotpModal({ open, onClose, enabled }: TotpModalProps) {
               </div>
             )}
             <label className={shared.field}>
-              <span className={shared.fieldLabel}>PASSWORD</span>
+              <span className={shared.fieldLabel}>Password</span>
               <input
                 type="password"
                 className={shared.input}
@@ -105,10 +105,10 @@ export default function TotpModal({ open, onClose, enabled }: TotpModalProps) {
           </div>
           <div className={shared.footer}>
             <button type="submit" className={shared.btnDanger} disabled={!password || disable.isPending}>
-              {disable.isPending ? 'DISABLING…' : 'DISABLE TWO-FACTOR'}
+              {disable.isPending ? 'Disabling…' : 'Disable two-factor'}
             </button>
             <button type="button" className={shared.btn} onClick={handleClose}>
-              CANCEL
+              Cancel
             </button>
           </div>
         </form>
@@ -126,15 +126,15 @@ export default function TotpModal({ open, onClose, enabled }: TotpModalProps) {
               <>
                 <p className={shared.help}>Add this to your authenticator app, then enter the 6-digit code it shows.</p>
                 <label className={shared.field}>
-                  <span className={shared.fieldLabel}>SETUP URI</span>
+                  <span className={shared.fieldLabel}>Setup URI</span>
                   <input type="text" className={`${shared.input} ${shared.mono}`} value={setup.data.uri} readOnly />
                 </label>
                 <label className={shared.field}>
-                  <span className={shared.fieldLabel}>SECRET (MANUAL ENTRY)</span>
+                  <span className={shared.fieldLabel}>Secret (manual entry)</span>
                   <input type="text" className={`${shared.input} ${shared.mono}`} value={setup.data.secret} readOnly />
                 </label>
                 <label className={shared.field}>
-                  <span className={shared.fieldLabel}>6-DIGIT CODE</span>
+                  <span className={shared.fieldLabel}>6-Digit code</span>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -157,10 +157,10 @@ export default function TotpModal({ open, onClose, enabled }: TotpModalProps) {
           </div>
           <div className={shared.footer}>
             <button type="submit" className={shared.btnPrimary} disabled={!setup.data || code.length < 6 || verify.isPending}>
-              {verify.isPending ? 'VERIFYING…' : 'VERIFY & ENABLE'}
+              {verify.isPending ? 'Verifying…' : 'Verify & enable'}
             </button>
             <button type="button" className={shared.btn} onClick={handleClose}>
-              CANCEL
+              Cancel
             </button>
           </div>
         </form>

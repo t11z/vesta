@@ -92,10 +92,10 @@ describe('verdictTone', () => {
   it('says what a verdict means, never what the server calls it', () => {
     // "PHANTOM" is this repository's word for it, and a reader who has to look
     // it up is reading the platform instead of their problem.
-    expect(verdictLabel('phantom')).toBe('NO PROBLEM FOUND')
-    expect(verdictLabel('benign_known')).toBe('KNOWN AND HARMLESS')
-    expect(verdictLabel('resolved_itself')).toBe('ALREADY OVER')
-    expect(verdictLabel('actionable')).toBe('NEEDS ACTION')
+    expect(verdictLabel('phantom')).toBe('No problem found')
+    expect(verdictLabel('benign_known')).toBe('Known and harmless')
+    expect(verdictLabel('resolved_itself')).toBe('Already over')
+    expect(verdictLabel('actionable')).toBe('Needs action')
     expect(verdictLabel('inconclusive')).toBe('UNCLEAR')
   })
 

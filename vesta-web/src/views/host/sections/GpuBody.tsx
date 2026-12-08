@@ -12,10 +12,10 @@ export interface GpuBodyProps {
 }
 
 const THROTTLE_LABELS: { key: keyof GpuThrottle; label: string; title: string }[] = [
-  { key: 'hw_slowdown', label: 'HW SLOWDOWN', title: 'The GPU slowed itself down in hardware (power or temperature protection).' },
-  { key: 'hw_thermal_slowdown', label: 'HW THERMAL SLOWDOWN', title: 'Hardware thermal protection reduced the clocks.' },
-  { key: 'hw_power_brake_slowdown', label: 'POWER BRAKE', title: 'An external power-brake signal slowed the GPU (a PSU or cable signal).' },
-  { key: 'sw_thermal_slowdown', label: 'SW THERMAL SLOWDOWN', title: 'The driver reduced the clocks to stay under the temperature limit.' },
+  { key: 'hw_slowdown', label: 'HW slowdown', title: 'The GPU slowed itself down in hardware (power or temperature protection).' },
+  { key: 'hw_thermal_slowdown', label: 'HW thermal slowdown', title: 'Hardware thermal protection reduced the clocks.' },
+  { key: 'hw_power_brake_slowdown', label: 'Power brake', title: 'An external power-brake signal slowed the GPU (a PSU or cable signal).' },
+  { key: 'sw_thermal_slowdown', label: 'SW thermal slowdown', title: 'The driver reduced the clocks to stay under the temperature limit.' },
 ]
 
 /** Reasons currently asserted. `null` when the driver reports none of them at all. */
@@ -81,7 +81,7 @@ function GpuHistory({ gpu, history }: { gpu: GpuCard; history?: HardwareTrends |
   const max = device.series.pcie_width_max
   return (
     <>
-      <Subhead>HISTORY</Subhead>
+      <Subhead>History</Subhead>
       <HistoryList>
         <HistorySpark
           label="PCIe width under load"
@@ -141,13 +141,13 @@ function GpuCardView({ gpu, history }: { gpu: GpuCard; history?: HardwareTrends 
       ) : null}
       {gpu.ecc && (
         <>
-          <Subhead>ECC / RETIRED PAGES</Subhead>
+          <Subhead>ECC / retired pages</Subhead>
           <StatList items={eccItems(gpu.ecc)} />
         </>
       )}
       {gpu.ras && Object.keys(gpu.ras).length > 0 && (
         <>
-          <Subhead>RAS ERROR COUNTS</Subhead>
+          <Subhead>RAS error counts</Subhead>
           <StatList items={rasItems(gpu.ras)} />
         </>
       )}
@@ -167,7 +167,7 @@ export default function GpuBody({ gpu, history }: GpuBodyProps) {
   const errors = gpu.errors ?? []
   return (
     <div>
-      <Eyebrow>GRAPHICS ADAPTERS · {cards.length}{gpu.truncated ? '+' : ''}</Eyebrow>
+      <Eyebrow>Graphics adapters · {cards.length}{gpu.truncated ? '+' : ''}</Eyebrow>
       {cards.length === 0 ? (
         <EmptyNote>No graphics adapter could be read on this host.</EmptyNote>
       ) : (
@@ -180,7 +180,7 @@ export default function GpuBody({ gpu, history }: GpuBodyProps) {
       {gpu.truncated && <Note>Only the first adapters are listed.</Note>}
       {errors.length > 0 && (
         <>
-          <Eyebrow>PROBE ERRORS</Eyebrow>
+          <Eyebrow>Probe errors</Eyebrow>
           <ul className={styles.errors}>
             {errors.map((e, i) => (
               <li key={i}>{e}</li>

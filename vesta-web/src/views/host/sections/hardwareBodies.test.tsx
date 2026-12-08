@@ -60,13 +60,13 @@ describe('DiskBody — physical disks (disk_smart)', () => {
   it('shows each fixture disk with identity, health, temperature and power-on time', () => {
     render(<DiskBody disk={disk} diskSmart={diskSmart} focus="physical" />)
 
-    expect(screen.getByText('PHYSICAL DISKS · 3')).toBeInTheDocument()
+    expect(screen.getByText('Physical disks · 3')).toBeInTheDocument()
     expect(screen.getByText('Samsung SSD 870 EVO 1TB')).toBeInTheDocument()
     expect(screen.getByText('S5Y2NX0T123456A')).toBeInTheDocument()
     expect(screen.getByText('SATA · SSD')).toBeInTheDocument()
     expect(screen.getByText('SATA · HDD')).toBeInTheDocument()
     expect(screen.getByText('NVMe · SSD')).toBeInTheDocument()
-    expect(screen.getAllByText('HEALTHY')).toHaveLength(3)
+    expect(screen.getAllByText('Healthy')).toHaveLength(3)
     expect(screen.getByText('34 °C (max 58 °C)')).toBeInTheDocument()
     expect(screen.getByText('8,123 h (338 d)')).toBeInTheDocument()
   })
@@ -103,7 +103,7 @@ describe('DiskBody — physical disks (disk_smart)', () => {
 
   it('shows the NVMe health log from the fixture, spare against its threshold', () => {
     render(<DiskBody diskSmart={LINUX.disk_smart as unknown as DiskSmartSection} focus="physical" />)
-    expect(screen.getByText('NVME HEALTH LOG')).toBeInTheDocument()
+    expect(screen.getByText('NVMe health log')).toBeInTheDocument()
     expect(screen.getByText('100% (threshold 10%)')).toBeInTheDocument()
     expect(screen.getByText('Endurance used').nextElementSibling).toHaveTextContent('4%')
     expect(screen.getByText('Media errors').nextElementSibling).toHaveTextContent('0')
@@ -125,8 +125,8 @@ describe('DiskBody — physical disks (disk_smart)', () => {
         focus="physical"
       />,
     )
-    expect(screen.getByText('PREDICTS FAILURE')).toBeInTheDocument()
-    expect(screen.getByText('UNHEALTHY')).toBeInTheDocument()
+    expect(screen.getByText('Predicts failure')).toBeInTheDocument()
+    expect(screen.getByText('Unhealthy')).toBeInTheDocument()
     expect(screen.getByText('Uncorrected read errors').nextElementSibling).toHaveAttribute('data-tone', 'alert')
     expect(screen.getByText('Media errors').nextElementSibling).toHaveAttribute('data-tone', 'alert')
     expect(screen.getByText('Critical warning').nextElementSibling).toHaveTextContent('spare below threshold')
@@ -144,8 +144,8 @@ describe('DiskBody — physical disks (disk_smart)', () => {
     const nvme = (LINUX.disk_smart as unknown as DiskSmartSection).disks![0]
     render(<DiskBody diskSmart={smart({ ...nvme, nvme: null, nvme_error: 'unsupported by driver', health_status: 'Unknown' })} focus="physical" />)
     expect(screen.getByText('health log unavailable: unsupported by driver')).toBeInTheDocument()
-    expect(screen.queryByText('NVME HEALTH LOG')).not.toBeInTheDocument()
-    expect(screen.queryByText('HEALTHY')).not.toBeInTheDocument()
+    expect(screen.queryByText('NVMe health log')).not.toBeInTheDocument()
+    expect(screen.queryByText('Healthy')).not.toBeInTheDocument()
   })
 
   it('notes that raw-disk reads are paused', () => {
@@ -158,7 +158,7 @@ describe('DiskBody — physical disks (disk_smart)', () => {
     expect(screen.getByText('Legacy')).toBeInTheDocument()
     expect(screen.getByText('Serial').nextElementSibling).toHaveTextContent('—')
     expect(screen.getByText('Temperature').nextElementSibling).toHaveTextContent('—')
-    expect(screen.queryByText('SMART ATTRIBUTES (RAW)')).not.toBeInTheDocument()
+    expect(screen.queryByText('SMART attributes (raw)')).not.toBeInTheDocument()
   })
 
   it('says so when no physical disk can be listed', () => {
@@ -175,8 +175,8 @@ describe('DiskBody — physical disks (disk_smart)', () => {
     )
     expect(screen.getByText('C:')).toBeInTheDocument()
     expect(screen.getByText('96 GB / 100 GB (96%)')).toBeInTheDocument()
-    expect(screen.getByText('LARGEST DIRECTORIES')).toBeInTheDocument()
-    expect(screen.getByText('PHYSICAL DISKS · 3')).toBeInTheDocument()
+    expect(screen.getByText('Largest directories')).toBeInTheDocument()
+    expect(screen.getByText('Physical disks · 3')).toBeInTheDocument()
   })
 
   it('falls back to the one-line SMART summary for a payload without rows', () => {
@@ -199,10 +199,10 @@ describe('HardwareErrorsBody', () => {
   it('lists the fixture groups with count, recency, active days and sample', () => {
     render(<HardwareErrorsBody hardware={windows} />)
 
-    expect(screen.getByText('EVENT GROUPS · 3')).toBeInTheDocument()
+    expect(screen.getByText('Event groups · 3')).toBeInTheDocument()
     const row = screen.getByText('Microsoft-Windows-WHEA-Logger').closest('tr') as HTMLElement
     expect(within(row).getByText('#19')).toBeInTheDocument()
-    expect(within(row).getByText('WARNING')).toBeInTheDocument()
+    expect(within(row).getByText('Warning')).toBeInTheDocument()
     expect(within(row).getByText('3×')).toBeInTheDocument()
     expect(within(row).getByText('3 days')).toBeInTheDocument()
     expect(within(row).getByText('A corrected hardware error has occurred.')).toBeInTheDocument()
@@ -214,7 +214,7 @@ describe('HardwareErrorsBody', () => {
     expect(screen.queryByText('error_source')).not.toBeInTheDocument()
 
     const row = screen.getByText('Microsoft-Windows-WHEA-Logger').closest('tr') as HTMLElement
-    const toggle = within(row).getByRole('button', { name: 'DETAILS' })
+    const toggle = within(row).getByRole('button', { name: 'Details' })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(toggle)
 
@@ -229,7 +229,7 @@ describe('HardwareErrorsBody', () => {
 
   it('summarises application crashes', () => {
     render(<HardwareErrorsBody hardware={windows} />)
-    expect(screen.getByText('APPLICATION CRASHES')).toBeInTheDocument()
+    expect(screen.getByText('Application crashes')).toBeInTheDocument()
     expect(screen.getByText('Distinct applications').nextElementSibling).toHaveTextContent('5')
     expect(screen.getByText('Days with crashes').nextElementSibling).toHaveTextContent('4')
     expect(screen.getByText(/0xc0000005/)).toBeInTheDocument()
@@ -237,20 +237,20 @@ describe('HardwareErrorsBody', () => {
 
   it('shows no EDAC or AER table when both lists are empty', () => {
     render(<HardwareErrorsBody hardware={windows} />)
-    expect(screen.queryByText('MEMORY CONTROLLERS (EDAC)')).not.toBeInTheDocument()
-    expect(screen.queryByText('PCIE ERRORS (AER)')).not.toBeInTheDocument()
+    expect(screen.queryByText('Memory controllers (EDAC)')).not.toBeInTheDocument()
+    expect(screen.queryByText('PCIe errors (AER)')).not.toBeInTheDocument()
   })
 
   it('shows the Linux EDAC and AER tables and a source-keyed group without an event id', () => {
     render(<HardwareErrorsBody hardware={linux} />)
-    expect(screen.getByText('MEMORY CONTROLLERS (EDAC)')).toBeInTheDocument()
+    expect(screen.getByText('Memory controllers (EDAC)')).toBeInTheDocument()
     expect(screen.getByText('mc0')).toBeInTheDocument()
-    expect(screen.getByText('PCIE ERRORS (AER)')).toBeInTheDocument()
+    expect(screen.getByText('PCIe errors (AER)')).toBeInTheDocument()
     expect(screen.getByText('0000:01:00.0')).toBeInTheDocument()
     expect(screen.getByText('nvrm_xid')).toBeInTheDocument()
     expect(screen.queryByText('#0')).not.toBeInTheDocument()
     // Linux has no application-crash aggregate.
-    expect(screen.queryByText('APPLICATION CRASHES')).not.toBeInTheDocument()
+    expect(screen.queryByText('Application crashes')).not.toBeInTheDocument()
   })
 
   it('flags an uncorrected EDAC count', () => {
@@ -284,7 +284,7 @@ describe('HardwareErrorsBody', () => {
         }}
       />,
     )
-    expect(screen.getByText('FINDINGS')).toBeInTheDocument()
+    expect(screen.getByText('Findings')).toBeInTheDocument()
     expect(screen.getByText('The graphics driver crashed and recovered 6× in 4 days')).toBeInTheDocument()
     expect(screen.getByText('GPU')).toBeInTheDocument()
     expect(screen.getByText('Retries on an internal disk')).toBeInTheDocument()
@@ -313,7 +313,7 @@ describe('HardwareErrorsBody', () => {
 
   it('has no findings block without verdict evidence', () => {
     render(<HardwareErrorsBody hardware={windows} details={undefined} />)
-    expect(screen.queryByText('FINDINGS')).not.toBeInTheDocument()
+    expect(screen.queryByText('Findings')).not.toBeInTheDocument()
     expect(readFindings({ findings: 'nope' })).toEqual([])
     expect(readFindings({ findings: [{ component: 'cpu' }, 7, null] })).toEqual([])
   })
@@ -327,9 +327,9 @@ describe('HardwareErrorsBody', () => {
         hardware={{ ...windows, truncated: true, truncated_count: 5, errors: ['Get-WinEvent timed out'] }}
       />,
     )
-    expect(screen.getByText('EVENT GROUPS · 3+')).toBeInTheDocument()
+    expect(screen.getByText('Event groups · 3+')).toBeInTheDocument()
     expect(screen.getByText(/5 more groups not reported/)).toBeInTheDocument()
-    expect(screen.getByText('PROBE ERRORS')).toBeInTheDocument()
+    expect(screen.getByText('Probe errors')).toBeInTheDocument()
     expect(screen.getByText('Get-WinEvent timed out')).toBeInTheDocument()
   })
 
@@ -346,7 +346,7 @@ describe('HardwareErrorsBody', () => {
     )
     expect(screen.getByText('0 days')).toBeInTheDocument()
     expect(screen.getByText('never')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'DETAILS' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Details' })).not.toBeInTheDocument()
   })
 })
 
@@ -357,7 +357,7 @@ describe('GpuBody', () => {
   it('shows the fixture card: identity, load, power, fan target and the PCIe link', () => {
     render(<GpuBody gpu={windows} />)
 
-    expect(screen.getByText('GRAPHICS ADAPTERS · 1')).toBeInTheDocument()
+    expect(screen.getByText('Graphics adapters · 1')).toBeInTheDocument()
     expect(screen.getByText('NVIDIA GeForce RTX 4080')).toBeInTheDocument()
     expect(screen.getByText('NVIDIA')).toBeInTheDocument()
     expect(screen.getByText('560.94')).toBeInTheDocument()
@@ -372,7 +372,7 @@ describe('GpuBody', () => {
   it('says no throttling when every reason is false, and shows no badge', () => {
     render(<GpuBody gpu={windows} />)
     expect(screen.getByText('No clock throttling reported.')).toBeInTheDocument()
-    expect(screen.queryByText('HW SLOWDOWN')).not.toBeInTheDocument()
+    expect(screen.queryByText('HW slowdown')).not.toBeInTheDocument()
   })
 
   it('shows a badge for each asserted throttle reason', () => {
@@ -382,9 +382,9 @@ describe('GpuBody', () => {
         gpu={{ ...windows, gpus: [{ ...card, throttle: { hw_slowdown: true, hw_thermal_slowdown: false, hw_power_brake_slowdown: true, sw_thermal_slowdown: false } }] }}
       />,
     )
-    expect(screen.getByText('HW SLOWDOWN')).toBeInTheDocument()
-    expect(screen.getByText('POWER BRAKE')).toBeInTheDocument()
-    expect(screen.queryByText('HW THERMAL SLOWDOWN')).not.toBeInTheDocument()
+    expect(screen.getByText('HW slowdown')).toBeInTheDocument()
+    expect(screen.getByText('Power brake')).toBeInTheDocument()
+    expect(screen.queryByText('HW thermal slowdown')).not.toBeInTheDocument()
     expect(screen.queryByText('No clock throttling reported.')).not.toBeInTheDocument()
   })
 
@@ -401,7 +401,7 @@ describe('GpuBody', () => {
     expect(screen.getByText('AMD Radeon RX 7800 XT')).toBeInTheDocument()
     expect(screen.getByText('Driver').nextElementSibling).toHaveTextContent('—')
     expect(screen.getByText('Fan').nextElementSibling).toHaveTextContent('—')
-    expect(screen.getByText('RAS ERROR COUNTS')).toBeInTheDocument()
+    expect(screen.getByText('RAS error counts')).toBeInTheDocument()
     expect(screen.getByText('UE 0 · CE 2')).toBeInTheDocument()
   })
 
@@ -412,7 +412,7 @@ describe('GpuBody', () => {
         gpu={{ ...windows, gpus: [{ ...card, ecc: { uncorrected_volatile: 3, retired_pages_pending: true, remapped_rows: { correctable: 1, uncorrectable: 0, pending: true, failure: false } } }] }}
       />,
     )
-    expect(screen.getByText('ECC / RETIRED PAGES')).toBeInTheDocument()
+    expect(screen.getByText('ECC / retired pages')).toBeInTheDocument()
     expect(screen.getByText('Uncorrected (volatile)').nextElementSibling).toHaveAttribute('data-tone', 'alert')
     expect(screen.getByText('Retired pages pending').nextElementSibling).toHaveTextContent('yes')
     expect(screen.getByText('Remapped rows (uncorrectable)').nextElementSibling).not.toHaveAttribute('data-tone')
@@ -445,7 +445,7 @@ describe('GpuBody', () => {
   it('shows no ECC block on a consumer card', () => {
     const card = windows.gpus![0]
     render(<GpuBody gpu={{ ...windows, gpus: [{ ...card, ecc: null }] }} />)
-    expect(screen.queryByText('ECC / RETIRED PAGES')).not.toBeInTheDocument()
+    expect(screen.queryByText('ECC / retired pages')).not.toBeInTheDocument()
   })
 
   it('has an empty state for a host without a readable GPU', () => {
@@ -467,7 +467,7 @@ describe('FansBody', () => {
   it('shows each fan with mean, min–max, duty, mode and a sparkline', () => {
     render(<FansBody fans={linux} />)
 
-    expect(screen.getByText('FANS · 3')).toBeInTheDocument()
+    expect(screen.getByText('Fans · 3')).toBeInTheDocument()
     const cpu = screen.getByText('CPU_FAN').closest('div')!.parentElement as HTMLElement
     expect(within(cpu).getByText('HWMON')).toBeInTheDocument()
     expect(within(cpu).getByText('nct6798.fan1')).toBeInTheDocument()
@@ -497,8 +497,8 @@ describe('FansBody', () => {
         }}
       />,
     )
-    expect(screen.getByText('FANS · 3')).toBeInTheDocument()
-    const unused = screen.getByText('UNUSED CHANNELS · 1').closest('details') as HTMLElement
+    expect(screen.getByText('Fans · 3')).toBeInTheDocument()
+    const unused = screen.getByText('Unused channels · 1').closest('details') as HTMLElement
     expect(unused).not.toHaveAttribute('open')
     expect(within(unused).getByText(/AIO_PUMP/)).toBeInTheDocument()
     // Not rendered as a fan card: no stat rows for it.

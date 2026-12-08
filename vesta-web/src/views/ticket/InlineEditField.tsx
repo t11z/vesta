@@ -48,13 +48,13 @@ export default function InlineEditField({
         <span className={styles.value}>{displayValue ?? value}</span>
         <button
           type="button"
-          className={styles.editBtn}
+          className={`ts-btn ts-btn--ghost ${styles.editBtn}`}
           onClick={() => {
             setDraft(value)
             setEditing(true)
           }}
         >
-          EDIT
+          Edit
         </button>
       </div>
     )
@@ -69,7 +69,7 @@ export default function InlineEditField({
     <div className={styles.row}>
       <span className={styles.label}>{label}</span>
       {options ? (
-        <select className={styles.select} value={draft} onChange={(e) => setDraft(e.target.value)} disabled={saving}>
+        <select className={`ts-input ${styles.select}`} value={draft} onChange={(e) => setDraft(e.target.value)} disabled={saving}>
           {options.map((o) => (
             <option key={o} value={o}>
               {o}
@@ -78,18 +78,18 @@ export default function InlineEditField({
         </select>
       ) : (
         <input
-          className={styles.input}
+          className={`ts-input ${styles.input}`}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           disabled={saving}
           autoFocus
         />
       )}
-      <button type="button" className={styles.saveBtn} onClick={commit} disabled={saving}>
-        SAVE
+      <button type="button" className="ts-btn ts-btn--primary" onClick={commit} disabled={saving}>
+        Save
       </button>
-      <button type="button" className={styles.cancelBtn} onClick={() => setEditing(false)} disabled={saving}>
-        CANCEL
+      <button type="button" className="ts-btn ts-btn--ghost" onClick={() => setEditing(false)} disabled={saving}>
+        Cancel
       </button>
     </div>
   )

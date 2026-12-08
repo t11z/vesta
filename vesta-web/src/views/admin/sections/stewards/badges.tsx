@@ -1,3 +1,4 @@
+import { stateWord } from '../../../../components/format'
 import type { StewardMode, StewardRunStatus, AuthorizationStatus, Steward, ToolTier } from '../../types'
 import styles from './stewards.module.css'
 
@@ -36,14 +37,14 @@ export function ModeBadge({ steward }: { steward: Pick<Steward, 'mode' | 'act_bo
   return (
     <span className={styles.badgeRow}>
       <span className={`${styles.tag} ${MODE_CLASS[steward.mode]}`} title={MODE_HELP[steward.mode]}>
-        {steward.mode.toUpperCase()}
+        {stateWord(steward.mode)}
       </span>
       {unbound && (
         <span
           className={`${styles.tag} ${styles.toneWarn}`}
           title="act was chosen for a version of this steward that no longer exists. Choose act again to bind it to what you see now."
         >
-          ACT UNBOUND
+          Act unbound
         </span>
       )}
     </span>
@@ -51,9 +52,9 @@ export function ModeBadge({ steward }: { steward: Pick<Steward, 'mode' | 'act_bo
 }
 
 const TIER_LABEL: Record<ToolTier, string> = {
-  read_only: 'READ-ONLY',
-  standard_change: 'STANDARD CHANGE',
-  normal_change: 'NORMAL CHANGE',
+  read_only: 'Read-only',
+  standard_change: 'Standard change',
+  normal_change: 'Normal change',
 }
 
 const TIER_CLASS: Record<ToolTier, string> = {
@@ -63,7 +64,7 @@ const TIER_CLASS: Record<ToolTier, string> = {
 }
 
 export function TierBadge({ tier }: { tier: ToolTier }) {
-  return <span className={`${styles.tag} ${TIER_CLASS[tier] ?? styles.toneMuted}`}>{TIER_LABEL[tier] ?? String(tier).toUpperCase()}</span>
+  return <span className={`${styles.tag} ${TIER_CLASS[tier] ?? styles.toneMuted}`}>{TIER_LABEL[tier] ?? stateWord(String(tier))}</span>
 }
 
 const RUN_CLASS: Record<StewardRunStatus, string> = {
@@ -74,7 +75,7 @@ const RUN_CLASS: Record<StewardRunStatus, string> = {
 }
 
 export function RunStatusTag({ status }: { status: StewardRunStatus }) {
-  return <span className={`${styles.tag} ${RUN_CLASS[status] ?? styles.toneMuted}`}>{status.toUpperCase()}</span>
+  return <span className={`${styles.tag} ${RUN_CLASS[status] ?? styles.toneMuted}`}>{stateWord(status)}</span>
 }
 
 const AUTH_CLASS: Record<AuthorizationStatus, string> = {
@@ -85,7 +86,7 @@ const AUTH_CLASS: Record<AuthorizationStatus, string> = {
 }
 
 export function AuthorizationStateTag({ status }: { status: AuthorizationStatus }) {
-  return <span className={`${styles.tag} ${AUTH_CLASS[status] ?? styles.toneMuted}`}>{status.toUpperCase()}</span>
+  return <span className={`${styles.tag} ${AUTH_CLASS[status] ?? styles.toneMuted}`}>{stateWord(status)}</span>
 }
 
 export function triggerLabel(steward: Pick<Steward, 'trigger'>): string {

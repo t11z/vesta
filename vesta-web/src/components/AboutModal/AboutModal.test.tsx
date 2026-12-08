@@ -71,8 +71,8 @@ describe('AboutModal', () => {
 
   /**
    * The reported bug from the operator's side: a server on 2.2.x showing a
-   * 2.1.0 agent. CI stamps one git tag into both `VESTA_SERVER_VERSION` and
-   * `VESTA_AGENT_VERSION`, so the dialog names the anomaly instead of leaving
+   * 2.1.0 agent. CI stamps one git tag into both `vesta_server_version` and
+   * `vesta_agent_version`, so the dialog names the anomaly instead of leaving
    * the operator to notice two numbers do not match.
    */
   it('flags a staged agent version that lags the server', async () => {
@@ -127,14 +127,14 @@ describe('AboutModal', () => {
   it('offers an operator the refresh right there', async () => {
     mockApi({ '/api/me': { user_id: 'u1', username: 'op', role: 'operator' } })
     renderModal()
-    expect(await screen.findByRole('button', { name: 'FETCH NOW' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Fetch now' })).toBeInTheDocument()
   })
 
   it('keeps the refresh out of a scoped user reach', async () => {
     mockApi()
     renderModal()
     await waitFor(() => expect(valueOf('server version')).toBe('2.2.0'))
-    expect(screen.queryByRole('button', { name: 'FETCH NOW' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Fetch now' })).not.toBeInTheDocument()
   })
 
   it('fetches nothing while closed, so opening the page never reaches GitHub', () => {

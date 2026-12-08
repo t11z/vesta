@@ -1,3 +1,4 @@
+import { stateWord } from '../../../components/format'
 import { useMemo, useState, type FormEvent } from 'react'
 import type { ReliabilityEvent, ReliabilityPattern, ReliabilitySection } from '../types'
 import { formatRelativeTime } from '../format'
@@ -36,10 +37,10 @@ function levelColor(level: string): string {
  * settled, not as a second alarm next to the first.
  */
 const SEVERITY_STYLE: Record<EventSeverity, { label: string; color: string }> = {
-  serious: { label: 'SERIOUS', color: 'var(--danger)' },
-  notable: { label: 'NOTABLE', color: 'var(--warn)' },
-  benign: { label: 'BENIGN', color: 'var(--ok)' },
-  unknown: { label: 'UNCLASSIFIED', color: 'var(--text-faint)' },
+  serious: { label: 'Serious', color: 'var(--danger)' },
+  notable: { label: 'Notable', color: 'var(--warn)' },
+  benign: { label: 'Benign', color: 'var(--ok)' },
+  unknown: { label: 'Unclassified', color: 'var(--text-faint)' },
 }
 
 /**
@@ -118,7 +119,7 @@ function EventCard({
       <div className={styles.eventHead}>
         <span className={styles.source}>{event.source}</span>
         <span className={styles.levelChip} style={{ color }}>
-          {event.level.toUpperCase()} · #{event.event_id}
+          {stateWord(event.level)} · #{event.event_id}
         </span>
         <span className={styles.severityChip} style={{ color: severity.color, borderColor: severity.color }}>
           {severity.label}
@@ -151,7 +152,7 @@ function EventCard({
                   removeSuppression.mutate(event.suppressed_by!.id)
                 }}
               >
-                UN-SUPPRESS
+                Un-suppress
               </button>
             )}
           </>
@@ -162,7 +163,7 @@ function EventCard({
             disabled={addSuppression.isPending}
             onClick={() => addSuppression.mutate({ event_id: event.event_id, source: event.source, agent_id: agentId })}
           >
-            SUPPRESS ON THIS HOST
+            Suppress on this host
           </button>
         )}
       </div>
@@ -285,14 +286,14 @@ export default function ReliabilityBody({ agentId, reliability, details }: Relia
         </>
       )}
 
-      <div className={styles.eyebrow}>SUPPRESSION RULES</div>
+      <div className={styles.eyebrow}>Suppression rules</div>
       {relevantRules.length === 0 ? (
         <p className={styles.empty}>No suppression rules apply here yet.</p>
       ) : (
         <div className={styles.rules}>
           {relevantRules.map((r) => (
             <div key={r.id} className={styles.ruleRow}>
-              <span className={styles.scopeChip}>{r.agent_id ? 'HOST' : 'FLEET'}</span>
+              <span className={styles.scopeChip}>{r.agent_id ? 'Host' : 'Fleet'}</span>
               <span className={styles.ruleText}>
                 {r.source || 'any source'} · #{r.event_id}
                 {r.note && <span className={styles.ruleNote}> — {r.note}</span>}
@@ -306,7 +307,7 @@ export default function ReliabilityBody({ agentId, reliability, details }: Relia
                   removeSuppression.mutate(r.id)
                 }}
               >
-                REMOVE
+                Remove
               </button>
             </div>
           ))}
@@ -334,7 +335,7 @@ export default function ReliabilityBody({ agentId, reliability, details }: Relia
           <option value="fleet">fleet-wide</option>
         </select>
         <button type="submit" className={styles.addButton} disabled={addSuppression.isPending || !eventId.trim()}>
-          ADD RULE
+          Add rule
         </button>
       </form>
       {addSuppression.isError && <p className={styles.error}>Could not add that rule.</p>}

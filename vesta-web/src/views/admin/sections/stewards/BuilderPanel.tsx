@@ -1,3 +1,4 @@
+import { stateWord } from '../../../../components/format'
 import { useId, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { ApiError } from '../../../../api/client'
 import type { BuilderCatalog, BuilderData, BuilderFieldError, BuilderSaved, BuilderTool } from '../../types'
@@ -27,9 +28,9 @@ import styles from './stewards.module.css'
 import b from './BuilderPanel.module.css'
 
 const TIER_TITLE: Record<string, string> = {
-  read_only: 'READ-ONLY TOOLS',
-  standard_change: 'STANDARD-CHANGE TOOLS',
-  normal_change: 'NORMAL-CHANGE TOOLS',
+  read_only: 'Read-only tools',
+  standard_change: 'Standard-change tools',
+  normal_change: 'Normal-change tools',
 }
 
 export interface BuilderPanelProps {
@@ -111,12 +112,12 @@ function ToolMeta({ tool }: { tool: BuilderTool }) {
       <TierBadge tier={tool.tier} />
       {tool.os && (
         <span className={`${styles.tag} ${styles.toneMuted}`} title={`Runs on ${tool.os.join(', ')} only`}>
-          {tool.os.map((o) => o.toUpperCase()).join(' / ')} ONLY
+          {tool.os.map(stateWord).join(' / ')} only
         </span>
       )}
       {tool.sensitive && (
         <span className={`${styles.tag} ${styles.toneWarn}`} title="Reads private data: needs sensitive_ok">
-          SENSITIVE
+          Sensitive
         </span>
       )}
       <span className={shared.help} style={{ display: 'inline' }}>
@@ -324,7 +325,7 @@ export default function BuilderPanel({
               <li key={r.key} className={b.constraintRow}>
                 <div className={b.constraintHead}>
                   <span className={styles.toolName}>{r.arg}</span>
-                  {required && <span className={`${styles.tag} ${styles.toneMuted}`}>REQUIRED</span>}
+                  {required && <span className={`${styles.tag} ${styles.toneMuted}`}>Required</span>}
                   {arg && <span className={shared.help} style={{ display: 'inline' }}>{arg.type}</span>}
                   <select
                     className={shared.input}
@@ -344,7 +345,7 @@ export default function BuilderPanel({
                       aria-label={`Remove the constraint on ${label}`}
                       onClick={() => patch({ constraints: form.constraints.filter((x) => x.key !== r.key) })}
                     >
-                      REMOVE
+                      Remove
                     </button>
                   )}
                 </div>
@@ -430,7 +431,7 @@ export default function BuilderPanel({
       )}
 
       <section className={shared.card} aria-label="Identity" style={{ marginBottom: 0 }}>
-        <h3 className={styles.heading}>WHAT IT IS</h3>
+        <h3 className={styles.heading}>What it is</h3>
         <div className={styles.form}>
           <Field
             id={`${uid}-id`}
@@ -461,7 +462,7 @@ export default function BuilderPanel({
           </Field>
           <Field
             id={`${uid}-title`}
-            label="TITLE"
+            label="Title"
             counter={<Counter value={form.title} max={limits.title_max} />}
             errors={at(region.title)}
           >
@@ -476,7 +477,7 @@ export default function BuilderPanel({
           </Field>
           <Field
             id={`${uid}-description`}
-            label="DESCRIPTION"
+            label="Description"
             counter={<Counter value={form.description} max={limits.description_max} />}
             errors={at(region.description)}
           >
@@ -491,7 +492,7 @@ export default function BuilderPanel({
           </Field>
           <Field
             id={`${uid}-prompt`}
-            label="PROMPT"
+            label="Prompt"
             counter={<Counter value={form.prompt} max={limits.prompt_max} />}
             help="What the steward is asked to do each run. The prompt is not the boundary: the tools, constraints and authorizations below are."
             errors={at(region.prompt)}
@@ -525,13 +526,13 @@ export default function BuilderPanel({
         )}
         {catalogGroups.map((g) => (
           <fieldset key={g.tier} className={styles.fieldset} style={{ marginBottom: 12 }}>
-            <legend className={styles.legend}>{TIER_TITLE[g.tier] ?? g.tier.toUpperCase()}</legend>
+            <legend className={styles.legend}>{TIER_TITLE[g.tier] ?? stateWord(g.tier)}</legend>
             <ul className={b.toolRows}>{g.tools.map(toolRow)}</ul>
           </fieldset>
         ))}
         {foreign.length > 0 && (
           <fieldset className={styles.fieldset} style={{ marginBottom: 12 }}>
-            <legend className={styles.legend}>NOT ALLOWED IN A BUILT STEWARD</legend>
+            <legend className={styles.legend}>Not allowed in a built steward</legend>
             <ul className={b.toolRows}>
               {foreign.map((name) => (
                 <li key={name} className={b.toolRow}>
@@ -563,7 +564,7 @@ export default function BuilderPanel({
       </section>
 
       <section className={shared.card} aria-label="Constraints" style={{ marginBottom: 0 }}>
-        <h3 className={styles.heading}>CONSTRAINTS</h3>
+        <h3 className={styles.heading}>Constraints</h3>
         <p className={shared.help} style={{ marginBottom: 12 }}>
           A tool that changes something only runs with every required argument bound: to literal values you list here, or to
           a list parameter a person sets on each install. An argument outside its values is refused.
@@ -577,7 +578,7 @@ export default function BuilderPanel({
       </section>
 
       <section className={shared.card} aria-label="Parameters" style={{ marginBottom: 0 }}>
-        <h3 className={styles.heading}>PARAMETERS</h3>
+        <h3 className={styles.heading}>Parameters</h3>
         <p className={shared.help} style={{ marginBottom: 10 }}>
           Values a person sets on each install after saving. A steward that works on PCs takes <code>hosts</code>; one that
           runs on a schedule takes a <code>window</code>.
@@ -588,14 +589,14 @@ export default function BuilderPanel({
             {form.params.map((p) => (
               <li key={p} className={b.chip}>
                 <span className={styles.toolName}>{p}</span>
-                <span className={`${styles.tag} ${styles.toneMuted}`}>{kindOf(p).toUpperCase()}</span>
+                <span className={`${styles.tag} ${styles.toneMuted}`}>{stateWord(kindOf(p))}</span>
                 <button
                   type="button"
                   className={styles.linkButton}
                   aria-label={`Remove parameter ${p}`}
                   onClick={() => removeParam(p)}
                 >
-                  REMOVE
+                  Remove
                 </button>
                 <FieldErrors errors={at(region.param(p))} />
               </li>
@@ -604,7 +605,7 @@ export default function BuilderPanel({
         )}
         <div className={styles.row} style={{ marginTop: 10 }}>
           <label className={shared.field}>
-            <span className={shared.fieldLabel}>ADD A PARAMETER</span>
+            <span className={shared.fieldLabel}>Add a parameter</span>
             <select
               className={shared.input}
               aria-label="Add a parameter"
@@ -626,7 +627,7 @@ export default function BuilderPanel({
           {ownParam !== null && (
             <>
               <label className={shared.field}>
-                <span className={shared.fieldLabel}>NAME OF THE LIST</span>
+                <span className={shared.fieldLabel}>Name of the list</span>
                 <input
                   className={`${shared.input} ${shared.mono}`}
                   value={ownParam}
@@ -645,7 +646,7 @@ export default function BuilderPanel({
                   setOwnParam(null)
                 }}
               >
-                ADD LIST
+                Add list
               </button>
             </>
           )}
@@ -656,7 +657,7 @@ export default function BuilderPanel({
               <>
                 This steward works on PCs but declares no <code>hosts</code>.{' '}
                 <button type="button" className={styles.linkButton} onClick={() => addParam('hosts')}>
-                  ADD HOSTS
+                  Add hosts
                 </button>{' '}
               </>
             )}
@@ -664,7 +665,7 @@ export default function BuilderPanel({
               <>
                 A schedule needs a <code>window</code>.{' '}
                 <button type="button" className={styles.linkButton} onClick={() => addParam('window')}>
-                  ADD WINDOW
+                  Add window
                 </button>
               </>
             )}
@@ -673,9 +674,9 @@ export default function BuilderPanel({
       </section>
 
       <section className={shared.card} aria-label="Triggers" style={{ marginBottom: 0 }}>
-        <h3 className={styles.heading}>WHAT MAY START IT</h3>
+        <h3 className={styles.heading}>What may start it</h3>
         <fieldset className={styles.fieldset}>
-          <legend className={styles.legend}>CEILING</legend>
+          <legend className={styles.legend}>Ceiling</legend>
           <div className={styles.checkGrid}>
             <label className={styles.check}>
               <input type="checkbox" checked={form.allowSchedule} onChange={(e) => patch({ allowSchedule: e.target.checked })} />
@@ -708,7 +709,7 @@ export default function BuilderPanel({
           <FieldErrors errors={at(region.ceiling)} />
         </fieldset>
         <fieldset className={styles.fieldset} style={{ marginTop: 12 }}>
-          <legend className={styles.legend}>STARTS BY DEFAULT</legend>
+          <legend className={styles.legend}>Starts by default</legend>
           <div className={styles.checkGrid} role="radiogroup" aria-label="Baseline trigger">
             <label className={styles.check}>
               <input
@@ -738,7 +739,7 @@ export default function BuilderPanel({
           </div>
           {form.triggerKind === 'schedule' ? (
             <label className={shared.field} style={{ marginTop: 10, maxWidth: 260 }}>
-              <span className={shared.fieldLabel}>EVERY N DAYS (OPTIONAL)</span>
+              <span className={shared.fieldLabel}>Every n days (optional)</span>
               <input
                 className={shared.input}
                 inputMode="numeric"
@@ -749,7 +750,7 @@ export default function BuilderPanel({
             </label>
           ) : (
             <label className={shared.field} style={{ marginTop: 10, maxWidth: 360 }}>
-              <span className={shared.fieldLabel}>EVENT</span>
+              <span className={shared.fieldLabel}>Event</span>
               <select
                 className={shared.input}
                 aria-label="Baseline event"
@@ -775,11 +776,11 @@ export default function BuilderPanel({
       </section>
 
       <section className={shared.card} aria-label="Budget and timeouts" style={{ marginBottom: 0 }}>
-        <h3 className={styles.heading}>BUDGET AND TIMEOUTS</h3>
+        <h3 className={styles.heading}>Budget and timeouts</h3>
         <div className={styles.row}>
           <Field
             id={`${uid}-budget`}
-            label={`MODEL ROUND-TRIPS PER RUN (${limits.max_iterations_min} TO ${limits.max_iterations_max})`}
+            label={`Model round-trips per run (${limits.max_iterations_min} To ${limits.max_iterations_max})`}
             errors={at(region.budget)}
           >
             <input
@@ -794,7 +795,7 @@ export default function BuilderPanel({
             />
           </Field>
         </div>
-        <h4 className={styles.sub}>TIMEOUT PER CHANGE TOOL (SECONDS, AT MOST {limits.timeout_max_s})</h4>
+        <h4 className={styles.sub}>Timeout per change tool (seconds, at most {limits.timeout_max_s})</h4>
         <FieldErrors errors={at(region.timeouts)} />
         {timeoutTools.length === 0 ? (
           <p className={shared.help}>No tool picked changes anything. Every call is bounded by the global ten minutes.</p>
@@ -819,7 +820,7 @@ export default function BuilderPanel({
       </section>
 
       <section className={shared.card} aria-label="Preconditions" style={{ marginBottom: 0 }}>
-        <h3 className={styles.heading}>PRECONDITIONS</h3>
+        <h3 className={styles.heading}>Preconditions</h3>
         <p className={shared.help} style={{ marginBottom: 10 }}>
           Checks the server makes before a run starts; one that fails skips the run. Only the ones this server registers.
         </p>
@@ -863,10 +864,10 @@ export default function BuilderPanel({
 
       <div className={shared.actions} style={{ marginTop: 0 }}>
         <button type="submit" className={shared.btnPrimary} disabled={save.isPending || sensitiveMissing}>
-          {save.isPending ? 'SAVING…' : mode === 'create' ? 'CREATE STEWARD IN SHADOW' : 'SAVE NEW VERSION'}
+          {save.isPending ? 'Saving…' : mode === 'create' ? 'Create steward in shadow' : 'Save new version'}
         </button>
         <button type="button" className={shared.btn} onClick={onCancel} disabled={save.isPending}>
-          CANCEL
+          Cancel
         </button>
       </div>
       {sensitiveMissing && (
@@ -880,7 +881,7 @@ export default function BuilderPanel({
             current definition; what you typed here is replaced.{' '}
             {onReload && (
               <button type="button" className={styles.linkButton} onClick={onReload}>
-                RELOAD
+                Reload
               </button>
             )}
           </div>

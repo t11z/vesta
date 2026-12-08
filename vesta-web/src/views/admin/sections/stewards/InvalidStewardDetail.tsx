@@ -33,7 +33,7 @@ export default function InvalidStewardDetail({ steward, canManage }: { steward: 
       <div className={styles.detailHead}>
         <h2 className={styles.detailTitle}>{steward.title}</h2>
         <span className={styles.badgeRow}>
-          <span className={`${styles.tag} ${styles.toneDanger}`}>INVALID</span>
+          <span className={`${styles.tag} ${styles.toneDanger}`}>Invalid</span>
           <ModeBadge steward={{ mode: steward.mode, act_bound: null }} />
         </span>
       </div>

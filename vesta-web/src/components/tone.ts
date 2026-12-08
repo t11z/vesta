@@ -1,3 +1,4 @@
+import { stateWord } from './format'
 import type { Severity } from '../api/types'
 
 /** `Severity` → the CSS custom property that colours it, matching the prototype's palette. */
@@ -52,5 +53,5 @@ export function priorityColor(priority: string): string {
 }
 
 export function priorityLabel(priority: string): string {
-  return (priority || 'normal').toUpperCase()
+  return stateWord(priority || 'normal')
 }

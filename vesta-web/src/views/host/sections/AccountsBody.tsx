@@ -1,3 +1,4 @@
+import { stateWord } from '../../../components/format'
 import { useState } from 'react'
 import Modal from '../../../components/Modal/Modal'
 import { X, ICON_STROKE_WIDTH } from '../../../components/icons'
@@ -70,9 +71,9 @@ function AccountCard({
       <div className={styles.head}>
         <span className={styles.name}>{account.name}</span>
         {account.display && account.display !== account.name && <span className={styles.display}>{account.display}</span>}
-        <span className={styles.kindChip}>{account.kind.toUpperCase()}</span>
-        {account.builtin_admin && <span className={styles.kindChip}>BUILT-IN ADMIN</span>}
-        {account.builtin_guest && <span className={styles.kindChip}>BUILT-IN GUEST</span>}
+        <span className={styles.kindChip}>{stateWord(account.kind)}</span>
+        {account.builtin_admin && <span className={styles.kindChip}>Built-in admin</span>}
+        {account.builtin_guest && <span className={styles.kindChip}>Built-in guest</span>}
         <span className={styles.spacer} />
         <span className={styles.meta}>
           last logon {account.last_logon ? formatRelativeTime(account.last_logon) : 'never'}
@@ -122,7 +123,7 @@ function AccountCard({
           disabled={pending || Boolean(unsupported.session_lock)}
           onClick={() => run(account.name, 'account_session_action', { action: 'lock' })}
         >
-          LOCK SESSION
+          Lock session
         </button>
         <button
           type="button"
@@ -130,7 +131,7 @@ function AccountCard({
           disabled={pending || Boolean(unsupported.session_logoff)}
           onClick={() => run(account.name, 'account_session_action', { action: 'logoff' })}
         >
-          LOG OFF
+          Log off
         </button>
         <button
           type="button"
@@ -138,7 +139,7 @@ function AccountCard({
           disabled={pending || Boolean(unsupported.delete)}
           onClick={() => setConfirmDelete(true)}
         >
-          REMOVE
+          Remove
         </button>
       </div>
 
@@ -150,7 +151,7 @@ function AccountCard({
       <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} labelledBy={`remove-${account.name}`} width={420}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid var(--border-line)' }}>
           <span id={`remove-${account.name}`} style={{ fontFamily: 'var(--font-display)', fontSize: 12, letterSpacing: 'var(--track-caps)' }}>
-            REMOVE {account.name.toUpperCase()}
+            Remove {account.name}
           </span>
           <button
             type="button"
@@ -175,7 +176,7 @@ function AccountCard({
               className={styles.actionButton}
               onClick={() => setConfirmDelete(false)}
             >
-              CANCEL
+              Cancel
             </button>
             <button
               type="button"
@@ -185,7 +186,7 @@ function AccountCard({
                 setConfirmDelete(false)
               }}
             >
-              REMOVE ACCOUNT
+              Remove account
             </button>
           </div>
         </div>

@@ -66,7 +66,7 @@ export default function ForecastPanel({ agentId }: ForecastPanelProps) {
   return (
     <div className={styles.panel}>
       <div className={styles.head}>
-        <span className={styles.eyebrow}>FORECAST</span>
+        <span className={styles.eyebrow}>Forecast</span>
         {generatedAt && <span className={styles.meta}>generated {generatedAt}{aiOn ? ' · AI' : ''}</span>}
       </div>
       <p className={styles.text}>
@@ -76,7 +76,7 @@ export default function ForecastPanel({ agentId }: ForecastPanelProps) {
       </p>
       {atRisk.length > 0 && (
         <div className={styles.risk}>
-          <span className={styles.eyebrow}>HARDWARE AT RISK</span>
+          <span className={styles.eyebrow}>Hardware at risk</span>
           <ul className={styles.riskList}>
             {atRisk.map((f) => {
               const when = formatDaysUntil(f.days_until)

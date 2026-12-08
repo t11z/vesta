@@ -109,7 +109,7 @@ export default function TicketDraftCard({
 
   return (
     <div className={styles.card}>
-      <p className={styles.heading}>DRAFT TICKET — nothing is filed until you open it</p>
+      <p className={styles.heading}>Draft ticket — nothing is filed until you open it</p>
       <TicketDraftForm
         idPrefix={`draft-${itemId}`}
         hosts={hosts}
@@ -126,7 +126,7 @@ export default function TicketDraftCard({
           disabled={busy}
           onClick={() => onDismiss(itemId)}
         >
-          DISCARD
+          Discard
         </button>
         <button
           type="button"
@@ -134,7 +134,7 @@ export default function TicketDraftCard({
           disabled={!canCreate}
           onClick={handleCreate}
         >
-          {busy ? 'OPENING…' : 'OPEN TICKET'}
+          {busy ? 'Opening…' : 'Open ticket'}
         </button>
       </div>
     </div>

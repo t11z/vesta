@@ -140,24 +140,24 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
           {/* Identity */}
           <div>
             <div className={shared.fieldLabel} style={{ marginBottom: 8 }}>
-              IDENTITY
+              Identity
             </div>
             {saveIdentity.isError && (
               <div className={shared.errorBox}>{saveIdentity.error instanceof ApiError ? saveIdentity.error.message : 'Could not save.'}</div>
             )}
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <label className={shared.field} style={{ flex: 1, minWidth: 140 }}>
-                <span className={shared.fieldLabel}>USERNAME</span>
+                <span className={shared.fieldLabel}>Username</span>
                 <input type="text" className={shared.input} value={username} onChange={(e) => setUsername(e.target.value)} />
               </label>
               <label className={shared.field} style={{ flex: 1, minWidth: 140 }}>
-                <span className={shared.fieldLabel}>EMAIL</span>
+                <span className={shared.fieldLabel}>Email</span>
                 <input type="email" className={shared.input} value={email} onChange={(e) => setEmail(e.target.value)} />
               </label>
             </div>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 10 }}>
               <label className={shared.field} style={{ minWidth: 140 }}>
-                <span className={shared.fieldLabel}>ROLE</span>
+                <span className={shared.fieldLabel}>Role</span>
                 <select className={shared.input} value={role} onChange={(e) => setRole(e.target.value as Role)}>
                   {ROLES.map((r) => (
                     <option key={r} value={r}>
@@ -195,7 +195,7 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
             )}
             <div className={shared.actions} style={{ marginTop: 10 }}>
               <button type="button" className={shared.btnSmall} onClick={() => saveIdentity.mutate()} disabled={saveIdentity.isPending}>
-                {saveIdentity.isPending ? 'SAVING…' : 'SAVE IDENTITY'}
+                {saveIdentity.isPending ? 'Saving…' : 'Save identity'}
               </button>
             </div>
           </div>
@@ -204,7 +204,7 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
           {toolClasses.data && (
             <div>
               <div className={shared.fieldLabel} style={{ marginBottom: 8 }}>
-                CAPABILITY PROFILE
+                Capability profile
               </div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                 <select className={shared.input} style={{ width: 220 }} value={profile} onChange={(e) => setProfile(e.target.value)}>
@@ -216,7 +216,7 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
                   ))}
                 </select>
                 <button type="button" className={shared.btnSmall} onClick={() => saveProfile.mutate()} disabled={saveProfile.isPending}>
-                  {saveProfile.isPending ? 'SAVING…' : 'SAVE'}
+                  {saveProfile.isPending ? 'Saving…' : 'Save'}
                 </button>
               </div>
             </div>
@@ -226,7 +226,7 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
           {role === 'user' && (
             <div>
               <div className={shared.fieldLabel} style={{ marginBottom: 8 }}>
-                HOST SCOPE
+                Host scope
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {fleet.data?.agents.map((a) => (
@@ -238,7 +238,7 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
               </div>
               <div className={shared.actions} style={{ marginTop: 8 }}>
                 <button type="button" className={shared.btnSmall} onClick={() => saveHosts.mutate()} disabled={saveHosts.isPending}>
-                  {saveHosts.isPending ? 'SAVING…' : 'SAVE HOST SCOPE'}
+                  {saveHosts.isPending ? 'Saving…' : 'Save host scope'}
                 </button>
               </div>
             </div>
@@ -247,7 +247,7 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
           {/* Password + 2FA */}
           <div>
             <div className={shared.fieldLabel} style={{ marginBottom: 8 }}>
-              PASSWORD & TWO-FACTOR
+              Password & two-factor
             </div>
             {resetPassword.isSuccess && <div className={shared.okBox}>Password reset.</div>}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -260,11 +260,11 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
                 onChange={(e) => setNewPassword(e.target.value)}
               />
               <button type="button" className={shared.btnSmall} onClick={() => resetPassword.mutate()} disabled={!newPassword || resetPassword.isPending}>
-                {resetPassword.isPending ? 'RESETTING…' : 'RESET PASSWORD'}
+                {resetPassword.isPending ? 'Resetting…' : 'Reset password'}
               </button>
               {detail.data.totp_enabled && (
                 <button type="button" className={shared.btnSmall} onClick={() => resetTotp.mutate()} disabled={resetTotp.isPending}>
-                  {resetTotp.isPending ? 'RESETTING…' : 'RESET TWO-FACTOR'}
+                  {resetTotp.isPending ? 'Resetting…' : 'Reset two-factor'}
                 </button>
               )}
             </div>
@@ -276,7 +276,7 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
           {/* PATs */}
           <div>
             <div className={shared.fieldLabel} style={{ marginBottom: 8 }}>
-              PERSONAL ACCESS TOKENS
+              Personal access tokens
             </div>
             {justCreatedToken ? (
               <>
@@ -284,7 +284,7 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
                 <input type="text" readOnly className={shared.input} value={justCreatedToken} onFocus={(e) => e.currentTarget.select()} />
                 <div className={shared.actions} style={{ marginTop: 8 }}>
                   <button type="button" className={shared.btnSmall} onClick={() => setJustCreatedToken(null)}>
-                    DONE
+                    Done
                   </button>
                 </div>
               </>
@@ -299,7 +299,7 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
                   onChange={(e) => setPatLabel(e.target.value)}
                 />
                 <button type="button" className={shared.btnSmall} onClick={() => createPat.mutate()} disabled={createPat.isPending}>
-                  {createPat.isPending ? 'CREATING…' : 'NEW TOKEN'}
+                  {createPat.isPending ? 'Creating…' : 'New token'}
                 </button>
               </div>
             )}
@@ -315,7 +315,7 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
                     </div>
                     {p.revoked ? (
                       <span className={shared.tag} style={{ color: 'var(--text-faint)' }}>
-                        REVOKED
+                        Revoked
                       </span>
                     ) : (
                       <button type="button" className={shared.btnDanger} onClick={() => revokePat.mutate(p.id)} disabled={revokePat.isPending}>
@@ -333,7 +333,7 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
           {userId !== ownId && (
             <div>
               <div className={shared.fieldLabel} style={{ marginBottom: 8, color: 'var(--danger)' }}>
-                DANGER
+                Danger
               </div>
               {deleteUser.isError && (
                 <div className={shared.errorBox}>{deleteUser.error instanceof ApiError ? deleteUser.error.message : 'Could not delete this user.'}</div>
@@ -341,15 +341,15 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
               {deleteArmed ? (
                 <div className={shared.actions} style={{ marginTop: 0 }}>
                   <button type="button" className={shared.btnDanger} onClick={() => deleteUser.mutate()} disabled={deleteUser.isPending}>
-                    {deleteUser.isPending ? 'DELETING…' : `CONFIRM DELETE ${detail.data.username}`}
+                    {deleteUser.isPending ? 'Deleting…' : `CONFIRM DELETE ${detail.data.username}`}
                   </button>
                   <button type="button" className={shared.btn} onClick={() => setDeleteArmed(false)}>
-                    CANCEL
+                    Cancel
                   </button>
                 </div>
               ) : (
                 <button type="button" className={shared.btnDanger} onClick={() => setDeleteArmed(true)}>
-                  DELETE USER
+                  Delete user
                 </button>
               )}
             </div>

@@ -35,14 +35,14 @@ export default function UsersSection() {
               </div>
             </div>
             <button type="button" className={shared.btnSmall} onClick={() => setDetailId(u.id)}>
-              MANAGE
+              Manage
             </button>
           </div>
         ))}
       </div>
       <div className={shared.actions}>
         <button type="button" className={shared.btnPrimary} onClick={() => setCreateOpen(true)}>
-          ADD USER
+          Add user
         </button>
       </div>
 

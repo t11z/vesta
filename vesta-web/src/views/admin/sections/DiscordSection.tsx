@@ -98,7 +98,7 @@ export default function DiscordSection({ rows }: DiscordSectionProps) {
       <GenericSettingsSection rows={rows} />
       {actionError && <div className={shared.errorBox}>{actionError}</div>}
       <div className={shared.card} style={{ marginTop: 24 }}>
-        <div className={shared.cardTitle}>STATUS</div>
+        <div className={shared.cardTitle}>Status</div>
         <div className={shared.help}>
           {status.data.connected ? 'connected' : 'not connected'}
           {status.data.model ? ` · model ${status.data.model}` : ''}
@@ -112,7 +112,7 @@ export default function DiscordSection({ rows }: DiscordSectionProps) {
         )}
       </div>
 
-      <div className={shared.cardTitle}>PENDING CLAIMS</div>
+      <div className={shared.cardTitle}>Pending claims</div>
       {(claims.data?.claims.length ?? 0) === 0 ? (
         <p className={shared.help}>No one has run <code className={shared.mono}>/link</code> waiting on confirmation.</p>
       ) : (
@@ -144,14 +144,14 @@ export default function DiscordSection({ rows }: DiscordSectionProps) {
                 disabled={!claimUserIds[c.code] || confirmClaim.isPending}
                 onClick={() => confirmClaim.mutate({ code: c.code, userId: Number(claimUserIds[c.code]) })}
               >
-                CONFIRM
+                Confirm
               </button>
             </div>
           ))}
         </div>
       )}
 
-      <div className={shared.cardTitle}>LINKED IDENTITIES</div>
+      <div className={shared.cardTitle}>Linked identities</div>
       {(identities.data?.identities.length ?? 0) === 0 ? (
         <p className={shared.help}>No Discord accounts linked yet.</p>
       ) : (
@@ -165,18 +165,18 @@ export default function DiscordSection({ rows }: DiscordSectionProps) {
                 </div>
               </div>
               <button type="button" className={shared.btnDanger} onClick={() => unlink.mutate(id.discord_user_id)} disabled={unlink.isPending}>
-                UNLINK
+                Unlink
               </button>
             </div>
           ))}
         </div>
       )}
 
-      <div className={shared.cardTitle}>LINK MANUALLY</div>
+      <div className={shared.cardTitle}>Link manually</div>
       {!membersLoaded && (
         <div className={shared.actions} style={{ marginTop: 0, marginBottom: 8 }}>
           <button type="button" className={shared.btnSmall} onClick={() => setMembersLoaded(true)}>
-            LOAD GUILD MEMBERS
+            Load guild members
           </button>
         </div>
       )}
@@ -215,7 +215,7 @@ export default function DiscordSection({ rows }: DiscordSectionProps) {
           ))}
         </select>
         <button type="submit" className={shared.btnSmall} disabled={!manualDiscordId.trim() || !manualUserId || manualLink.isPending}>
-          {manualLink.isPending ? 'LINKING…' : 'LINK'}
+          {manualLink.isPending ? 'Linking…' : 'Link'}
         </button>
       </form>
       {manualLink.isError && (

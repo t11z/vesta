@@ -30,7 +30,7 @@ describe('AlertsSection — test notification', () => {
     })
     renderSection()
 
-    fireEvent.click(screen.getByRole('button', { name: 'SEND TEST NOTIFICATION' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send test notification' }))
 
     expect(await screen.findByText('delivered')).toBeInTheDocument()
     expect(screen.getByText('failed · HTTP 500')).toBeInTheDocument()
@@ -41,7 +41,7 @@ describe('AlertsSection — test notification', () => {
     apiPostMock.mockResolvedValue({ results: [] })
     renderSection()
 
-    fireEvent.click(screen.getByRole('button', { name: 'SEND TEST NOTIFICATION' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send test notification' }))
 
     expect(await screen.findByText(/No channel is configured/)).toBeInTheDocument()
   })

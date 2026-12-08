@@ -58,7 +58,6 @@
   color: var(--text-body);
   font-family: var(--font-display);
   font-size: 10px;
-  letter-spacing: var(--track-caps);
   min-height: 36px;
 }
 .toggleBtn.active {
@@ -68,65 +67,30 @@
 }
 
 .saveBtn {
-  padding: 8px 14px;
-  background: var(--accent);
-  color: var(--on-accent);
-  border: none;
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 40px;
+  composes: ts-btn ts-btn--primary from global;
   white-space: nowrap;
   max-width: 100%;
   overflow: clip;
   text-overflow: ellipsis;
   flex-shrink: 0;
-}
-.saveBtn:hover:not(:disabled) {
-  background: var(--accent-hover);
-}
-.saveBtn:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 .cancelBtn {
-  padding: 8px 14px;
-  background: transparent;
-  border: 1px solid var(--border-mid);
-  color: var(--text-body);
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 40px;
+  composes: ts-btn from global;
   white-space: nowrap;
   max-width: 100%;
   overflow: clip;
   text-overflow: ellipsis;
   flex-shrink: 0;
-}
-.cancelBtn:hover {
-  background: var(--surface-inset);
 }
 
 .resetBtn {
-  padding: 8px 14px;
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 40px;
+  composes: ts-btn from global;
   white-space: nowrap;
   max-width: 100%;
   overflow: clip;
   text-overflow: ellipsis;
   flex-shrink: 0;
-  text-decoration: underline;
-}
-.resetBtn:hover {
-  color: var(--text-body);
 }
 
 .error {

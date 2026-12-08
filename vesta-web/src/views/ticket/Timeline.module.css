@@ -29,7 +29,6 @@
 .who {
   font-family: var(--font-display);
   font-size: 10px;
-  letter-spacing: var(--track-caps);
 }
 
 .time {
@@ -81,7 +80,6 @@
 .verdictChip {
   font-family: var(--font-display);
   font-size: 10px;
-  letter-spacing: var(--track-caps);
   color: var(--verdict-accent, var(--ink-300));
 }
 
@@ -132,30 +130,14 @@
 }
 
 .suggestButton {
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  background: none;
-  border: 1px solid var(--border-line);
-  color: var(--text-muted);
-  padding: 4px 10px;
-  cursor: pointer;
+  composes: ts-btn from global;
 }
 
-.suggestButton:hover:not(:disabled) {
-  color: var(--text-body);
-  border-color: var(--ink-300);
-}
 
-.suggestButton:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
 
 .done {
   font-family: var(--font-display);
   font-size: 10px;
-  letter-spacing: var(--track-caps);
   color: var(--text-faint);
 }
 
