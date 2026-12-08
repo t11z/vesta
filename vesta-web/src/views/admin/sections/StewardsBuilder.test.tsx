@@ -261,8 +261,8 @@ describe('the builder — a new steward', () => {
     expect(screen.getByRole('note')).toHaveTextContent(/starts in\s*shadow/)
 
     type('ID', 'custom_weekly')
-    type('TITLE', 'Weekly check')
-    type('PROMPT', 'Update the allowlisted packages.')
+    type('Title', 'Weekly check')
+    type('Prompt', 'Update the allowlisted packages.')
     pick('winget_list')
     pick('winget_update')
     // A change tool brings a row per required argument, bound by literal values here.
@@ -271,8 +271,8 @@ describe('the builder — a new steward', () => {
     })
     fireEvent.change(screen.getByLabelText('Timeout for winget_update'), { target: { value: '300' } })
     fireEvent.click(screen.getByRole('checkbox', { name: 'host_online' }))
-    type(/MODEL ROUND-TRIPS/, '5')
-    fireEvent.click(screen.getByRole('button', { name: 'CREATE STEWARD IN SHADOW' }))
+    type(/Model round-trips/, '5')
+    fireEvent.click(screen.getByRole('button', { name: 'Create steward in shadow' }))
 
     await waitFor(() => expect(apiPostMock).toHaveBeenCalledTimes(1))
     expect(apiPostMock).toHaveBeenCalledWith('/api/stewards/custom', {
@@ -302,21 +302,21 @@ describe('the builder — a new steward', () => {
     await screen.findByRole('form', { name: 'New steward' })
 
     fireEvent.change(screen.getByLabelText('Add a parameter'), { target: { value: '__own__' } })
-    fireEvent.change(screen.getByLabelText('NAME OF THE LIST'), { target: { value: 'packages' } })
-    fireEvent.click(screen.getByRole('button', { name: 'ADD LIST' }))
+    fireEvent.change(screen.getByLabelText('Name of the list'), { target: { value: 'packages' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add list' }))
     // A known name carries its kind from the catalog; any other name is a list.
     const params = screen.getByRole('list', { name: 'Declared parameters' })
-    expect(within(params).getByText('WINDOW', { selector: 'span' })).toBeInTheDocument()
+    expect(within(params).getByText('Window', { selector: 'span' })).toBeInTheDocument()
     // hosts (from the empty form) and packages.
-    expect(within(params).getAllByText('LIST').length).toBe(2)
+    expect(within(params).getAllByText('List').length).toBe(2)
 
     pick('winget_update')
     fireEvent.change(screen.getByLabelText('winget_update.id is bound by'), { target: { value: 'param' } })
     fireEvent.change(screen.getByLabelText('winget_update.id parameter'), { target: { value: 'packages' } })
     type('ID', 'custom_pk')
-    type('TITLE', 'Packages')
-    type('PROMPT', 'Go.')
-    fireEvent.click(screen.getByRole('button', { name: 'CREATE STEWARD IN SHADOW' }))
+    type('Title', 'Packages')
+    type('Prompt', 'Go.')
+    fireEvent.click(screen.getByRole('button', { name: 'Create steward in shadow' }))
 
     await waitFor(() => expect(apiPostMock).toHaveBeenCalled())
     const body = apiPostMock.mock.calls[0][1] as { spec: BuilderData }
@@ -330,12 +330,12 @@ describe('the builder — a new steward', () => {
     await screen.findByRole('form', { name: 'New steward' })
 
     const list = screen.getByRole('checkbox', { name: 'winget_list' }).closest('li') as HTMLElement
-    expect(within(list).getByText('READ-ONLY')).toBeInTheDocument()
-    expect(within(list).getByText('WINDOWS ONLY')).toBeInTheDocument()
+    expect(within(list).getByText('Read-only')).toBeInTheDocument()
+    expect(within(list).getByText('Windows only')).toBeInTheDocument()
     const install = screen.getByRole('checkbox', { name: 'winget_install' }).closest('li') as HTMLElement
-    expect(within(install).getByText('NORMAL CHANGE')).toBeInTheDocument()
+    expect(within(install).getByText('Normal change')).toBeInTheDocument()
     const shot = screen.getByRole('checkbox', { name: 'screen_capture' }).closest('li') as HTMLElement
-    expect(within(shot).getByText('SENSITIVE')).toBeInTheDocument()
+    expect(within(shot).getByText('Sensitive')).toBeInTheDocument()
   })
 
   it('will not save a sensitive tool until sensitive_ok is ticked, then sends the flag', async () => {
@@ -344,11 +344,11 @@ describe('the builder — a new steward', () => {
     renderSection('/admin/stewards/new', true)
     await screen.findByRole('form', { name: 'New steward' })
     type('ID', 'custom_eyes')
-    type('TITLE', 'Eyes')
-    type('PROMPT', 'Look.')
+    type('Title', 'Eyes')
+    type('Prompt', 'Look.')
 
     pick('screen_capture')
-    const save = screen.getByRole('button', { name: 'CREATE STEWARD IN SHADOW' })
+    const save = screen.getByRole('button', { name: 'Create steward in shadow' })
     expect(save).toBeDisabled()
     expect(screen.getAllByText(/reads private data/).length).toBeGreaterThan(0)
     fireEvent.submit(screen.getByRole('form', { name: 'New steward' }))
@@ -382,11 +382,11 @@ describe('the builder — a new steward', () => {
     pick('winget_update')
     fireEvent.change(screen.getByLabelText('winget_update.id is bound by'), { target: { value: 'param' } })
     fireEvent.change(screen.getByLabelText('Timeout for winget_update'), { target: { value: 'x' } })
-    fireEvent.click(screen.getByRole('button', { name: 'CREATE STEWARD IN SHADOW' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create steward in shadow' }))
 
     expect(await screen.findByText('is required')).toBeInTheDocument()
     // The title's error sits with the title, not in the summary.
-    const title = screen.getByLabelText('TITLE').closest('div') as HTMLElement
+    const title = screen.getByLabelText('Title').closest('div') as HTMLElement
     expect(within(title.parentElement as HTMLElement).getByText('is required')).toBeInTheDocument()
     // tools[1] is the second tool of the submitted list: winget_update.
     const row = screen.getByRole('checkbox', { name: 'winget_update' }).closest('li') as HTMLElement
@@ -408,9 +408,9 @@ describe('the builder — a new steward', () => {
     renderSection('/admin/stewards/new', true)
     await screen.findByRole('form', { name: 'New steward' })
     type('ID', 'custom_weekly')
-    type('TITLE', 'x')
-    type('PROMPT', 'x')
-    fireEvent.click(screen.getByRole('button', { name: 'CREATE STEWARD IN SHADOW' }))
+    type('Title', 'x')
+    type('Prompt', 'x')
+    fireEvent.click(screen.getByRole('button', { name: 'Create steward in shadow' }))
 
     expect(await screen.findByText('a steward custom_weekly already exists')).toBeInTheDocument()
   })
@@ -432,7 +432,7 @@ describe('the builder — a new steward', () => {
     renderSection('/admin/stewards/new?draft=1', true)
 
     expect(await screen.findByText(/Draft from Ask vesta — review before saving/)).toBeInTheDocument()
-    expect(screen.getByLabelText('TITLE')).toHaveValue('Drafted by Ask vesta')
+    expect(screen.getByLabelText('Title')).toHaveValue('Drafted by Ask vesta')
     expect(screen.getByLabelText('ID')).toHaveValue('custom_drafted')
     expect(screen.getByRole('checkbox', { name: 'winget_list' })).toBeChecked()
     // Taken once: a reload finds nothing.
@@ -440,7 +440,7 @@ describe('the builder — a new steward', () => {
     // Nothing is saved until the person presses save.
     expect(apiPostMock).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole('button', { name: 'CREATE STEWARD IN SHADOW' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create steward in shadow' }))
     await waitFor(() => expect(apiPostMock).toHaveBeenCalled())
     const body = apiPostMock.mock.calls[0][1] as { spec: BuilderData; source: string }
     expect(body.source).toBe('copilot')
@@ -471,10 +471,10 @@ describe('the builder — a new steward', () => {
     expect(screen.getByRole('checkbox', { name: 'screen_capture' })).toBeChecked()
     const consent = screen.getByRole('checkbox', { name: /I allow this steward to read private data/ })
     expect(consent).not.toBeChecked()
-    expect(screen.getByRole('button', { name: 'CREATE STEWARD IN SHADOW' })).toBeDisabled()
-    expect(screen.getByLabelText('EVERY N DAYS (OPTIONAL)')).toHaveValue('7')
+    expect(screen.getByRole('button', { name: 'Create steward in shadow' })).toBeDisabled()
+    expect(screen.getByLabelText('Every n days (optional)')).toHaveValue('7')
     fireEvent.click(consent)
-    fireEvent.click(screen.getByRole('button', { name: 'CREATE STEWARD IN SHADOW' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create steward in shadow' }))
     await waitFor(() => expect(apiPostMock).toHaveBeenCalled())
     const body = apiPostMock.mock.calls[0][1] as { spec: BuilderData }
     expect(body.spec.sensitive_ok).toBe(true)
@@ -488,7 +488,7 @@ describe('the builder — a new steward', () => {
 
     expect(await screen.findByText(/could not be read/)).toBeInTheDocument()
     expect(screen.queryByText(/Draft from Ask vesta — review/)).not.toBeInTheDocument()
-    expect(screen.getByLabelText('TITLE')).toHaveValue('')
+    expect(screen.getByLabelText('Title')).toHaveValue('')
     expect(sessionStorage.getItem('vesta.stewardDraft')).toBeNull()
   })
 
@@ -497,7 +497,7 @@ describe('the builder — a new steward', () => {
     sessionStorage.setItem('vesta.stewardDraft', JSON.stringify({ ...BUILT_DATA, title: 'Left behind' }))
     renderSection('/admin/stewards/new', true)
     await screen.findByRole('form', { name: 'New steward' })
-    expect(screen.getByLabelText('TITLE')).toHaveValue('')
+    expect(screen.getByLabelText('Title')).toHaveValue('')
     expect(sessionStorage.getItem('vesta.stewardDraft')).not.toBeNull()
   })
 
@@ -513,15 +513,15 @@ describe('the builder — a new steward', () => {
 })
 
 describe('the builder — entry points', () => {
-  it('offers NEW STEWARD to a superuser only', async () => {
+  it('offers New steward to a superuser only', async () => {
     mockApi()
     const { unmount } = renderSection('/admin/stewards', true)
-    expect(await screen.findByRole('link', { name: 'NEW STEWARD' })).toHaveAttribute('href', '/admin/stewards/new')
+    expect(await screen.findByRole('link', { name: 'New steward' })).toHaveAttribute('href', '/admin/stewards/new')
     unmount()
 
     renderSection('/admin/stewards', false)
     await screen.findByRole('link', { name: 'Package updates' })
-    expect(screen.queryByRole('link', { name: 'NEW STEWARD' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'New steward' })).not.toBeInTheDocument()
   })
 
   it('previews a clone with the errors the server names, and saves it as clone:<id>', async () => {
@@ -544,7 +544,7 @@ describe('the builder — entry points', () => {
     apiPostMock.mockRejectedValueOnce(field400([{ field: 'tools[0]', error: 'still wrong' }]))
     renderSection('/admin/stewards/patch', true)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'CLONE AS A NEW STEWARD' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Clone as a new steward' }))
     await screen.findByRole('form', { name: 'New steward' })
     expect(apiGetMock).toHaveBeenCalledWith('/api/stewards/builder/clone/patch?id=custom_patch')
 
@@ -562,7 +562,7 @@ describe('the builder — entry points', () => {
     fireEvent.change(screen.getByLabelText('winget_update.id allowed values'), { target: { value: '7zip.7zip' } })
     apiPostMock.mockReset()
     apiPostMock.mockResolvedValue({ steward_id: 'custom_patch', version: 1, mode: 'shadow', voided: 0 })
-    fireEvent.click(screen.getByRole('button', { name: 'CREATE STEWARD IN SHADOW' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create steward in shadow' }))
 
     await waitFor(() => expect(apiPostMock).toHaveBeenCalled())
     const [path, body] = apiPostMock.mock.calls[0] as [string, { spec: BuilderData; source: string }]
@@ -582,8 +582,8 @@ describe('the builder — entry points', () => {
     renderSection('/admin/stewards/custom_weekly', false)
     await screen.findByText('Weekly check')
     expect(screen.getByText(/Built in the dashboard \(blank\), version 2/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'EDIT' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'DELETE' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
   })
 })
 
@@ -593,15 +593,15 @@ describe('the builder — editing and deleting', () => {
     apiPutMock.mockResolvedValue({ steward_id: 'custom_weekly', version: 3, mode: 'shadow', voided: 2, effective_hash: 'x' })
     renderSection('/admin/stewards/custom_weekly', true)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'EDIT' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
     await screen.findByRole('form', { name: 'Edit custom_weekly' })
-    expect(screen.getByLabelText('TITLE')).toHaveValue('Weekly check')
+    expect(screen.getByLabelText('Title')).toHaveValue('Weekly check')
     // The id of a built steward is not editable.
     expect(screen.queryByRole('textbox', { name: 'ID' })).not.toBeInTheDocument()
     expect(screen.getByRole('note')).toHaveTextContent(/voided for good/)
 
-    type('TITLE', 'Weekly package check')
-    fireEvent.click(screen.getByRole('button', { name: 'SAVE NEW VERSION' }))
+    type('Title', 'Weekly package check')
+    fireEvent.click(screen.getByRole('button', { name: 'Save new version' }))
 
     await waitFor(() => expect(apiPutMock).toHaveBeenCalled())
     const [path, body] = apiPutMock.mock.calls[0] as [string, { spec: BuilderData; effective_hash: string }]
@@ -619,10 +619,10 @@ describe('the builder — editing and deleting', () => {
     apiPutMock.mockRejectedValue(new ApiError('steward custom_weekly changed since it was shown', 409))
     renderSection('/admin/stewards/custom_weekly', true)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'EDIT' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
     await screen.findByRole('form', { name: 'Edit custom_weekly' })
-    type('TITLE', 'My edit')
-    fireEvent.click(screen.getByRole('button', { name: 'SAVE NEW VERSION' }))
+    type('Title', 'My edit')
+    fireEvent.click(screen.getByRole('button', { name: 'Save new version' }))
 
     expect(await screen.findByText(/changed since you opened it .* so nothing was saved/)).toBeInTheDocument()
     const reads = apiGetMock.mock.calls.filter(([p]) => p === '/api/stewards/custom/custom_weekly').length
@@ -635,9 +635,9 @@ describe('the builder — editing and deleting', () => {
             ? Promise.resolve(CATALOG)
             : Promise.reject(new ApiError('404', 404)),
     )
-    fireEvent.click(screen.getByRole('button', { name: 'RELOAD' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
 
-    await waitFor(() => expect(screen.getByLabelText('TITLE')).toHaveValue('Changed elsewhere'))
+    await waitFor(() => expect(screen.getByLabelText('Title')).toHaveValue('Changed elsewhere'))
     expect(apiGetMock.mock.calls.filter(([p]) => p === '/api/stewards/custom/custom_weekly').length).toBeGreaterThan(reads)
   })
 
@@ -646,12 +646,12 @@ describe('the builder — editing and deleting', () => {
     apiDeleteMock.mockResolvedValue({ steward_id: 'custom_weekly', deleted: true, voided: 1 })
     renderSection('/admin/stewards/custom_weekly', true)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'DELETE' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
     await screen.findByText(/voided for good/)
     expect(screen.getByText(/revives none of it/)).toBeInTheDocument()
     expect(apiDeleteMock).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole('button', { name: 'DELETE STEWARD' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete steward' }))
     await waitFor(() => expect(apiDeleteMock).toHaveBeenCalledWith('/api/stewards/custom/custom_weekly'))
   })
 
@@ -659,10 +659,10 @@ describe('the builder — editing and deleting', () => {
     mockApi({ stewards: [BUILT] })
     renderSection('/admin/stewards/custom_weekly', true)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'DELETE' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'CANCEL' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
     expect(apiDeleteMock).not.toHaveBeenCalled()
-    expect(screen.queryByRole('button', { name: 'DELETE STEWARD' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete steward' })).not.toBeInTheDocument()
   })
 })
 
@@ -673,7 +673,7 @@ describe('the builder — an invalid built steward', () => {
 
     const link = await screen.findByRole('link', { name: 'Broken one' })
     const row = link.closest('li') as HTMLElement
-    expect(within(row).getByText('INVALID')).toBeInTheDocument()
+    expect(within(row).getByText('Invalid')).toBeInTheDocument()
     expect(within(row).getByText(/does not run: 1 problem/)).toBeInTheDocument()
     expect(within(row).getByText(/old_tool: vesta has no such tool/)).toBeInTheDocument()
   })
@@ -697,15 +697,15 @@ describe('the builder — an invalid built steward', () => {
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('This steward does not run.')
     expect(alert).toHaveTextContent('old_tool: vesta has no such tool')
-    expect(screen.getByText('INVALID')).toBeInTheDocument()
+    expect(screen.getByText('Invalid')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'EDIT' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
     await screen.findByRole('form', { name: 'Edit custom_broken' })
     // The withdrawn tool stays ticked, with the server's reason, so it can be unticked.
     const tool = screen.getByRole('checkbox', { name: 'old_tool' }).closest('li') as HTMLElement
     expect(within(tool).getByText(/vesta has no such tool/)).toBeInTheDocument()
     pick('old_tool')
-    fireEvent.click(screen.getByRole('button', { name: 'SAVE NEW VERSION' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save new version' }))
 
     await waitFor(() => expect(apiPutMock).toHaveBeenCalled())
     const [path, body] = apiPutMock.mock.calls[0] as [string, { spec: BuilderData; effective_hash: string }]
@@ -719,8 +719,8 @@ describe('the builder — an invalid built steward', () => {
     renderSection('/admin/stewards/custom_broken', false)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('old_tool: vesta has no such tool')
-    expect(screen.queryByRole('button', { name: 'EDIT' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'DELETE' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
   })
 })
 
@@ -738,7 +738,7 @@ describe('authorization limits come from the builder catalog', () => {
     })
     renderSection('/admin/stewards/patch', true)
 
-    expect(await screen.findByText('EXPIRES IN (DAYS, AT MOST 90)')).toBeInTheDocument()
+    expect(await screen.findByText('Expires in (days, at most 90)')).toBeInTheDocument()
     expect(screen.getByText(/shell_exec, powershell_exec, agent_update, screen_capture can never be authorized/)).toBeInTheDocument()
     // screen_capture is on the server's never-list, so it is not offered for a grant.
     const grant = screen.getByRole('form', { name: 'Grant a standing authorization' })
@@ -759,6 +759,6 @@ describe('authorization limits come from the builder catalog', () => {
     renderSection('/admin/stewards/patch', true)
 
     expect(await screen.findByText(/Could not read the limits from the server/)).toBeInTheDocument()
-    expect(screen.getByText('EXPIRES IN (DAYS, AT MOST 180)')).toBeInTheDocument()
+    expect(screen.getByText('Expires in (days, at most 180)')).toBeInTheDocument()
   })
 })

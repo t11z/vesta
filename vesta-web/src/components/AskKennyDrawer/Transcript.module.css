@@ -159,7 +159,6 @@
   display: block;
   font-family: var(--font-display);
   font-size: 10px;
-  letter-spacing: var(--track-caps);
   color: var(--text-faint);
 }
 
@@ -173,20 +172,11 @@
 .quickActionsLabel {
   font-family: var(--font-display);
   font-size: 10px;
-  letter-spacing: var(--track-caps);
   color: var(--text-muted);
 }
 
 .quickAction {
-  text-align: left;
-  border: 1px solid var(--border-mid);
-  background: transparent;
-  padding: 10px 12px;
-  font-size: var(--text-sm);
-  min-height: 44px;
-}
-.quickAction:hover {
-  background: var(--paper-white);
+  composes: ts-btn from global;
 }
 
 .quickActionSummary {

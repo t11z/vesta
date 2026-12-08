@@ -49,7 +49,7 @@ describe('GateCard', () => {
 
   it('hides the third action when onDecideLater is not provided', () => {
     render(<GateCard tool="winget_update" args={{}} onApprove={vi.fn()} onDeny={vi.fn()} />)
-    expect(screen.queryByText('DECIDE LATER')).not.toBeInTheDocument()
+    expect(screen.queryByText('Decide later')).not.toBeInTheDocument()
   })
 
   it('shows the third action, with a custom label, when onDecideLater is provided', () => {
@@ -60,17 +60,17 @@ describe('GateCard', () => {
         onApprove={vi.fn()}
         onDeny={vi.fn()}
         onDecideLater={vi.fn()}
-        decideLaterLabel="CANCEL"
+        decideLaterLabel="Cancel"
       />,
     )
-    expect(screen.getByText('CANCEL')).toBeInTheDocument()
+    expect(screen.getByText('Cancel')).toBeInTheDocument()
   })
 
   it('calls onApprove/onDeny with the labelled buttons', async () => {
     const onApprove = vi.fn()
     const onDeny = vi.fn()
     render(<GateCard tool="winget_update" args={{}} onApprove={onApprove} onDeny={onDeny} />)
-    screen.getByText('APPROVE & RUN').click()
+    screen.getByText('Approve & run').click()
     screen.getByText('DENY').click()
     expect(onApprove).toHaveBeenCalledTimes(1)
     expect(onDeny).toHaveBeenCalledTimes(1)
@@ -105,6 +105,6 @@ describe('GateCard', () => {
 
   it('adds no buttons beyond the actions (a Modal traps focus on buttons)', () => {
     render(<GateCard tool="powershell_exec" args={{ script: 'a\nb' }} onApprove={vi.fn()} onDeny={vi.fn()} />)
-    expect(Array.from(document.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['APPROVE & RUN', 'DENY'])
+    expect(Array.from(document.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Approve & run', 'DENY'])
   })
 })

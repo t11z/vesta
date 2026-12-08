@@ -7,10 +7,7 @@
 }
 
 .eyebrow {
-  font-family: var(--font-display);
-  font-size: 9px;
-  letter-spacing: var(--track-caps);
-  color: var(--amber-600);
+  composes: ts-field__label from global;
   margin-bottom: 10px;
 }
 
@@ -76,7 +73,6 @@
   border-bottom: 1px solid var(--border-mid);
   font-family: var(--font-display);
   font-size: 9px;
-  letter-spacing: var(--track-caps);
   text-transform: uppercase;
   color: var(--text-muted);
 }
@@ -176,7 +172,6 @@
   cursor: pointer;
   font-family: var(--font-display);
   font-size: 9px;
-  letter-spacing: var(--track-caps);
   color: var(--text-muted);
 }
 
@@ -198,14 +193,7 @@
 }
 
 .approve {
-  padding: 11px 18px;
-  background: var(--kc-btn-bg);
-  color: var(--kc-btn-fg);
-  border: none;
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 44px;
+  composes: ts-btn ts-btn--primary from global;
   white-space: nowrap;
   max-width: 100%;
   overflow: clip;
@@ -214,14 +202,7 @@
 }
 
 .deny {
-  padding: 11px 18px;
-  background: transparent;
-  border: 1px solid var(--danger);
-  color: var(--danger);
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 44px;
+  composes: ts-btn from global;
   white-space: nowrap;
   max-width: 100%;
   overflow: clip;
@@ -230,14 +211,7 @@
 }
 
 .decideLater {
-  padding: 11px 18px;
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 44px;
+  composes: ts-btn from global;
   white-space: nowrap;
   max-width: 100%;
   overflow: clip;
@@ -249,5 +223,5 @@
 .deny:disabled,
 .decideLater:disabled {
   opacity: 0.5;
-  cursor: default;
+  cursor: not-allowed;
 }

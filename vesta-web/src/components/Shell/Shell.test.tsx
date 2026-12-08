@@ -75,7 +75,7 @@ describe('Shell', () => {
     const trigger = await screen.findByRole('button', { name: /About vesta/ })
     fireEvent.click(trigger)
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
-    expect(screen.getByText('ABOUT VESTA')).toBeInTheDocument()
+    expect(screen.getByText('About vesta')).toBeInTheDocument()
   })
 
   /**

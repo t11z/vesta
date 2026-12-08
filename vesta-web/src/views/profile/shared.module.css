@@ -47,10 +47,7 @@
 }
 
 .fieldLabel {
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  color: var(--text-muted);
+  composes: ts-field__label from global;
 }
 
 .help {
@@ -82,7 +79,7 @@
 }
 
 .btnSmall {
-  composes: ts-btn ts-btn--ghost from global;
+  composes: ts-btn from global;
 }
 
 .btnPrimary {
@@ -149,7 +146,6 @@
 .revokedTag {
   font-family: var(--font-display);
   font-size: 9px;
-  letter-spacing: var(--track-caps);
   color: var(--text-faint);
   border: 1px solid var(--text-faint);
   border-radius: var(--radius-pill);

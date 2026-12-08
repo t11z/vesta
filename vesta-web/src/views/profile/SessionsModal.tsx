@@ -114,13 +114,13 @@ export default function SessionsModal({ open, onClose }: SessionsModalProps) {
             onClick={handleRevokeOthers}
             disabled={others.length === 0 || revokeOthers.isPending}
           >
-            {revokeOthers.isPending ? 'SIGNING OUT…' : 'SIGN OUT OTHER SESSIONS'}
+            {revokeOthers.isPending ? 'Signing out…' : 'Sign out other sessions'}
           </button>
         </div>
       </div>
       <div className={shared.footer}>
         <button type="button" className={shared.btn} onClick={handleClose}>
-          CLOSE
+          Close
         </button>
       </div>
     </Modal>

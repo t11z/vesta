@@ -69,11 +69,11 @@ describe('SectionModal body per section', () => {
   it('opens the physical-disk view for a flagged disk_smart, not the generic key/value dump', () => {
     open(section('disk_smart', { reason: 'WD_BLACK SN850X: spare capacity low ⇒ crit', status: 'crit' }), WINDOWS)
 
-    expect(screen.getByText('DISK HEALTH · PC-1')).toBeInTheDocument()
-    expect(screen.getByText('PHYSICAL DISKS · 3')).toBeInTheDocument()
+    expect(screen.getByText('Disk health · pc-1')).toBeInTheDocument()
+    expect(screen.getByText('Physical disks · 3')).toBeInTheDocument()
     expect(screen.getByText('WD_BLACK SN850X 2000GB')).toBeInTheDocument()
     // The two SATA drives in the fixture carry the ATA attribute table.
-    expect(screen.getAllByText('SMART ATTRIBUTES (RAW)')).toHaveLength(2)
+    expect(screen.getAllByText('SMART attributes (raw)')).toHaveLength(2)
   })
 
   it('opens the same body for disk, volumes first', () => {
@@ -82,7 +82,7 @@ describe('SectionModal body per section', () => {
       disk: { status: 'warn', summary: '', volumes: [{ mount: 'C:', total_bytes: 1000, free_bytes: 10, percent_used: 99 }], top_dirs: [] },
     })
     expect(screen.getByText('C:')).toBeInTheDocument()
-    expect(screen.getByText('PHYSICAL DISKS · 3')).toBeInTheDocument()
+    expect(screen.getByText('Physical disks · 3')).toBeInTheDocument()
   })
 
   it('opens disk_smart on a host that reports no volumes', () => {
@@ -100,23 +100,23 @@ describe('SectionModal body per section', () => {
       section('hardware_errors', { details: { findings: ['Graphics driver resets with hardware corroboration'] } }),
       WINDOWS,
     )
-    expect(screen.getByText('HARDWARE ERRORS · PC-1')).toBeInTheDocument()
-    expect(screen.getByText('EVENT GROUPS · 3')).toBeInTheDocument()
-    expect(screen.getByText('FINDINGS')).toBeInTheDocument()
+    expect(screen.getByText('Hardware errors · pc-1')).toBeInTheDocument()
+    expect(screen.getByText('Event groups · 3')).toBeInTheDocument()
+    expect(screen.getByText('Findings')).toBeInTheDocument()
     expect(screen.getByText('Graphics driver resets with hardware corroboration')).toBeInTheDocument()
     // The reliability body's suppression UI is not part of this section.
-    expect(screen.queryByText('SUPPRESSION RULES')).not.toBeInTheDocument()
+    expect(screen.queryByText('Suppression rules')).not.toBeInTheDocument()
   })
 
   it('routes gpu to its body', () => {
     open(section('gpu'), WINDOWS)
-    expect(screen.getByText('GPU · PC-1')).toBeInTheDocument()
+    expect(screen.getByText('GPU · pc-1')).toBeInTheDocument()
     expect(screen.getByText('NVIDIA GeForce RTX 4080')).toBeInTheDocument()
   })
 
   it('routes fans to its body, including the empty Windows case', () => {
     const { unmount } = open(section('fans'), LINUX)
-    expect(screen.getByText('FANS · PC-1')).toBeInTheDocument()
+    expect(screen.getByText('Fans · pc-1')).toBeInTheDocument()
     expect(screen.getByText('CPU_FAN')).toBeInTheDocument()
     unmount()
 
@@ -177,7 +177,7 @@ describe('SectionModal device history', () => {
     open(section('fans'), LINUX)
     expect(screen.getByText('CPU_FAN')).toBeInTheDocument()
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/api/agent/pc-1/trends'))
-    expect(screen.queryByText('HISTORY')).not.toBeInTheDocument()
+    expect(screen.queryByText('History')).not.toBeInTheDocument()
   })
 
   it('does not ask for trends on a section that has no history', () => {

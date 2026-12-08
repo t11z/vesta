@@ -5,24 +5,11 @@
 }
 
 .eyebrow {
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps-wide);
-  color: var(--text-muted);
+  composes: ts-field__label from global;
 }
 
 .recapture {
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  background: none;
-  border: none;
-  padding: 0;
-  color: var(--text-accent);
-}
-.recapture:disabled {
-  color: var(--text-faint);
-  cursor: default;
+  composes: ts-btn from global;
 }
 
 .frame {
@@ -65,7 +52,6 @@
 .modalTitle {
   font-family: var(--font-display);
   font-size: 12px;
-  letter-spacing: var(--track-caps);
   flex: 1;
   min-width: 0;
 }

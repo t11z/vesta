@@ -9,7 +9,6 @@
 .facts dt {
   font-family: var(--font-display);
   font-size: 10px;
-  letter-spacing: var(--track-caps);
   color: var(--text-muted);
   align-self: baseline;
 }

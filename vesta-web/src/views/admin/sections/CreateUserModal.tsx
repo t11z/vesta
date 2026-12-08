@@ -80,15 +80,15 @@ export default function CreateUserModal({ open, onClose }: CreateUserModalProps)
             <div className={shared.errorBox}>{create.error instanceof ApiError ? create.error.message : 'Could not create the user.'}</div>
           )}
           <label className={shared.field}>
-            <span className={shared.fieldLabel}>USERNAME</span>
+            <span className={shared.fieldLabel}>Username</span>
             <input type="text" className={shared.input} value={username} onChange={(e) => setUsername(e.target.value)} required />
           </label>
           <label className={shared.field}>
-            <span className={shared.fieldLabel}>PASSWORD</span>
+            <span className={shared.fieldLabel}>Password</span>
             <input type="password" className={shared.input} value={password} onChange={(e) => setPassword(e.target.value)} required />
           </label>
           <label className={shared.field}>
-            <span className={shared.fieldLabel}>ROLE</span>
+            <span className={shared.fieldLabel}>Role</span>
             <select className={shared.input} value={role} onChange={(e) => setRole(e.target.value as Role)}>
               {ROLES.map((r) => (
                 <option key={r} value={r}>
@@ -99,7 +99,7 @@ export default function CreateUserModal({ open, onClose }: CreateUserModalProps)
           </label>
           {role === 'user' && (
             <div className={shared.field}>
-              <span className={shared.fieldLabel}>HOST SCOPE</span>
+              <span className={shared.fieldLabel}>Host scope</span>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {fleet.data?.agents.map((a) => (
                   <label key={a.agent_id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--text-sm)' }}>
@@ -113,10 +113,10 @@ export default function CreateUserModal({ open, onClose }: CreateUserModalProps)
         </div>
         <div className={shared.actions} style={{ padding: '0 22px 20px' }}>
           <button type="submit" className={shared.btnPrimary} disabled={!username.trim() || !password || create.isPending}>
-            {create.isPending ? 'CREATING…' : 'CREATE USER'}
+            {create.isPending ? 'Creating…' : 'Create user'}
           </button>
           <button type="button" className={shared.btn} onClick={handleClose}>
-            CANCEL
+            Cancel
           </button>
         </div>
       </form>

@@ -46,7 +46,6 @@
   color: var(--text-body);
   font-family: var(--font-display);
   font-size: 10px;
-  letter-spacing: var(--track-caps);
   min-height: 40px;
 }
 .btn:hover:not(:disabled) {

@@ -42,7 +42,6 @@
   font-family: var(--font-display);
   font-size: 9px;
   font-weight: 400;
-  letter-spacing: var(--track-caps);
   color: var(--text-faint);
   padding: 8px 8px 6px 4px;
 }
@@ -88,7 +87,6 @@
 
 .level {
   font-family: var(--font-display);
-  letter-spacing: var(--track-caps);
 }
 .level[data-tone='warn'] {
   color: var(--warn);
@@ -112,7 +110,6 @@
   border: 1px solid var(--border-mid);
   font-family: var(--font-display);
   font-size: 9px;
-  letter-spacing: var(--track-caps);
   color: var(--text-body);
 }
 

@@ -77,9 +77,9 @@ export default function StewardDraftCard({ draft, reason, toolClasses, sensitive
 
   return (
     <div className={styles.card} data-testid="steward-draft-card">
-      <p className={styles.heading}>DRAFT STEWARD — nothing is saved until a superuser saves it in the editor</p>
+      <p className={styles.heading}>Draft steward — nothing is saved until a superuser saves it in the editor</p>
       <dl className={own.facts}>
-        <dt>TITLE</dt>
+        <dt>Title</dt>
         <dd>{draft.title}</dd>
         <dt>ID</dt>
         <dd>
@@ -87,11 +87,11 @@ export default function StewardDraftCard({ draft, reason, toolClasses, sensitive
         </dd>
         {draft.description && (
           <>
-            <dt>ABOUT</dt>
+            <dt>About</dt>
             <dd>{draft.description}</dd>
           </>
         )}
-        <dt>TOOLS</dt>
+        <dt>Tools</dt>
         <dd>
           <ul className={draftStyles.list}>
             {tiers.map((tier) => (
@@ -106,7 +106,7 @@ export default function StewardDraftCard({ draft, reason, toolClasses, sensitive
             ))}
           </ul>
         </dd>
-        <dt>CONSTRAINTS</dt>
+        <dt>Constraints</dt>
         <dd>
           {draft.constraints.length === 0 ? (
             'none'
@@ -120,29 +120,29 @@ export default function StewardDraftCard({ draft, reason, toolClasses, sensitive
         </dd>
         {(sensitive.length > 0 || draft.sensitive_ok) && (
           <>
-            <dt>PRIVATE DATA</dt>
+            <dt>Private data</dt>
             <dd>
               {sensitive.length > 0 ? `reads private data: ${sensitive.join(', ')}. ` : 'asks to read private data. '}
               The editor leaves <code>sensitive_ok</code> unticked; the consent is yours to give there.
             </dd>
           </>
         )}
-        <dt>STARTS</dt>
+        <dt>Starts</dt>
         <dd>{startText(draft.trigger)}</dd>
-        <dt>CAN BE STARTED BY</dt>
+        <dt>Can be started by</dt>
         <dd>{ceiling.length > 0 ? ceiling.join(' · ') : 'nothing yet — no trigger is allowed'}</dd>
-        <dt>BUDGET</dt>
+        <dt>Budget</dt>
         <dd>
           {draft.budget.max_iterations} model turns
           {draft.timeouts.length > 0 && <>; timeouts: {draft.timeouts.map((t) => `${t.tool} ${t.max_s} s`).join(', ')}</>}
         </dd>
-        <dt>PARAMETERS</dt>
+        <dt>Parameters</dt>
         <dd>{draft.params.length > 0 ? draft.params.join(', ') : 'none'}</dd>
-        <dt>PRECONDITIONS</dt>
+        <dt>Preconditions</dt>
         <dd>{draft.preconditions.length > 0 ? draft.preconditions.join(', ') : 'none'}</dd>
         {reason && (
           <>
-            <dt>VESTA SUGGESTS</dt>
+            <dt>vesta suggests</dt>
             <dd>
               <q className={own.suggested}>{reason}</q>
             </dd>
@@ -150,7 +150,7 @@ export default function StewardDraftCard({ draft, reason, toolClasses, sensitive
         )}
       </dl>
       <details className={draftStyles.prompt}>
-        <summary>PROMPT — what the steward is told to do</summary>
+        <summary>Prompt — what the steward is told to do</summary>
         <pre className={draftStyles.promptText}>{draft.prompt}</pre>
       </details>
       <p className={own.note}>

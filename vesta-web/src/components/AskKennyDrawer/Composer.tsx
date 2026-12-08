@@ -64,7 +64,7 @@ export default function Composer({
         />
         {streaming ? (
           <button type="button" className={styles.stop} onClick={onStop}>
-            STOP
+            Stop
           </button>
         ) : (
           <button

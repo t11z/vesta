@@ -60,14 +60,14 @@ describe('BinaryBanner', () => {
   it('offers the retry to an operator with no token configured', async () => {
     mockApi()
     renderBanner()
-    expect(await screen.findByRole('button', { name: 'RETRY GITHUB FETCH' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Retry GitHub fetch' })).toBeInTheDocument()
   })
 
   it('keeps the retry from a scoped user, who cannot run it server-side', async () => {
     mockApi({ '/api/me': { user_id: 'u2', username: 'kid', role: 'user' } })
     renderBanner()
     await waitFor(() => expect(screen.getByRole('status')).toBeInTheDocument())
-    expect(screen.queryByRole('button', { name: 'RETRY GITHUB FETCH' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Retry GitHub fetch' })).not.toBeInTheDocument()
   })
 
   it('names the repo it fetches from rather than a setting to configure', async () => {

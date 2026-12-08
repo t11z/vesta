@@ -89,7 +89,7 @@ describe('AiSection — the AI gateway', () => {
   it('names the gateway host, and needs no key behind it', async () => {
     renderWithStatus({ configured: true, source: 'none', gateway: 'gateway.example' })
     expect(await screen.findByText(/No key — the gateway authenticates · via gateway gateway\.example/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'TEST CONNECTION' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Test connection' })).toBeEnabled()
   })
 
   it('says calls go straight to Anthropic without one', async () => {
@@ -100,6 +100,6 @@ describe('AiSection — the AI gateway', () => {
   it('offers no test while neither a key nor a gateway is set', async () => {
     renderWithStatus({ configured: false, source: 'none', gateway: null })
     expect(await screen.findByText(/No API key or gateway is set/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'TEST CONNECTION' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Test connection' })).toBeDisabled()
   })
 })

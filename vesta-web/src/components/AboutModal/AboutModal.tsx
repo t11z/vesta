@@ -46,7 +46,7 @@ function formatPublished(iso: string | null): string {
 }
 
 /**
- * A clean `X.Y.Z`, i.e. a stable release build.
+ * A clean `X.y.z`, i.e. a stable release build.
  *
  * The guard for the mismatch hint below: a dev-channel server (`0.0.0-dev`) or
  * a dev agent (`X.Y.Z-dev.N`) legitimately differs from its counterpart, so
@@ -90,8 +90,8 @@ export default function AboutModal({ open, onClose }: AboutModalProps) {
   const refreshFailed = lastCheck ? !lastCheck.ok : lastFetch ? !lastFetch.ok : false
   const refreshMessage = lastCheck?.message ?? lastFetch?.message ?? ''
   /**
-   * CI stamps one git tag into both `VESTA_SERVER_VERSION` and
-   * `VESTA_AGENT_VERSION` (`.github/workflows/_release-artifacts.yml`), so for
+   * CI stamps one git tag into both `vesta_server_version` and
+   * `vesta_agent_version` (`.github/workflows/_release-artifacts.yml`), so for
    * two stable builds a difference is not a preference — it means the staged
    * binary has not been refreshed since an older release.
    */
@@ -128,7 +128,7 @@ export default function AboutModal({ open, onClose }: AboutModalProps) {
       <div className={styles.header}>
         <Info width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
         <span id="about-modal-title" className={styles.title}>
-          ABOUT VESTA
+          About vesta
         </span>
         <button type="button" className={styles.close} onClick={handleClose} aria-label="Close">
           <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
@@ -149,7 +149,7 @@ export default function AboutModal({ open, onClose }: AboutModalProps) {
           action={
             canRetry
               ? {
-                  label: retry.isPending ? 'FETCHING…' : 'FETCH NOW',
+                  label: retry.isPending ? 'Fetching…' : 'Fetch now',
                   onClick: () => retry.mutate(),
                 }
               : undefined
@@ -166,7 +166,7 @@ export default function AboutModal({ open, onClose }: AboutModalProps) {
         />
 
         <div className={styles.changelogBar}>
-          <div className={styles.groupLabel}>CHANGELOG</div>
+          <div className={styles.groupLabel}>Changelog</div>
           {releases.length > 0 && (
             <select
               className={styles.select}

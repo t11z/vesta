@@ -38,9 +38,9 @@ export default function ScreenshotCard({ agentId }: ScreenshotCardProps) {
   return (
     <div>
       <div className={styles.head}>
-        <span className={styles.eyebrow}>LAST SCREENSHOT</span>
+        <span className={styles.eyebrow}>Last screenshot</span>
         <button type="button" className={styles.recapture} onClick={recapture} disabled={capture.isPending}>
-          {capture.isPending ? 'CAPTURING…' : 'RECAPTURE'}
+          {capture.isPending ? 'Capturing…' : 'Recapture'}
         </button>
       </div>
       <div className={styles.frame}>
@@ -60,7 +60,7 @@ export default function ScreenshotCard({ agentId }: ScreenshotCardProps) {
       <Modal open={enlarged && !broken} onClose={() => setEnlarged(false)} labelledBy="screenshot-modal-title" width={1280}>
         <div className={styles.modalHeader}>
           <span id="screenshot-modal-title" className={styles.modalTitle}>
-            SCREENSHOT · {agentId.toUpperCase()}
+            Screenshot · {agentId}
           </span>
           <button type="button" className={styles.close} onClick={() => setEnlarged(false)} aria-label="Close">
             <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />

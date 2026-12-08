@@ -7,7 +7,6 @@
   cursor: pointer;
   font-family: var(--font-display);
   font-size: 10px;
-  letter-spacing: var(--track-caps);
   color: var(--text-muted);
   min-height: 24px;
 }
