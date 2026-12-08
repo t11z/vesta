@@ -33,7 +33,7 @@ Every view shares one frame: a sidebar on the left and a topbar above the page.
 - **Brand** — the vesta mark and name (top-left).
 - **Operate** — **Today · Fleet · Inbox · Log**, the daily work. The active destination
   carries a filled dot; **Inbox** carries a live count for however many items currently
-  need you, mirroring the **NEEDS YOU** group's count. Clicking the item always opens
+  need you, mirroring the **Needs you** group's count. Clicking the item always opens
   [the Inbox page](#inbox) itself; the count is informational, not a filter.
 - **Manage** — **Admin** and **Profile**. **Admin** only appears for an operator or
   superuser (see below).
@@ -461,25 +461,27 @@ machine rather than what was requested. See
 
 <figure markdown>
   ![The Inbox page](assets/screenshots/inbox.png)
-  <figcaption>Inbox: every ticket you can see, grouped by who it waits on.</figcaption>
+  <figcaption>Inbox: the queue counts in the header band, the open group below it.</figcaption>
 </figure>
 
 **Every row is a ticket**, grouped by **who the ball is with**:
 
 | Group | Meaning |
 |---|---|
-| **NEEDS YOU** | A ticket blocked on an approval or on an operator, or an alert-opened ticket nobody has looked at yet. |
-| **WAITING** | A ticket blocked on a reply — from the requester or from telemetry — that isn't yours to unblock yet. |
-| **WORKING** | Vesta (or an operator) is actively working it. |
-| **NEW** | Just opened by a person, and not started. |
-| **DONE** | Resolved; still visible until it auto-closes. |
+| **Needs you** | A ticket blocked on an approval or on an operator, or an alert-opened ticket nobody has looked at yet. |
+| **Waiting** | A ticket blocked on a reply — from the requester or from telemetry — that isn't yours to unblock yet. |
+| **In progress** | Vesta (or an operator) is actively working it. |
+| **New** | Just opened by a person, and not started. |
+| **Done** | Resolved; still visible until it auto-closes. |
 
 Each group is a chip with a live count; clicking one filters the list (`#/inbox/{group}`).
-The header's Inbox badge mirrors NEEDS YOU's count.
+The header band repeats the counts of Needs you, Waiting on a user, In progress and New;
+while Needs you is open it also gives the age of its oldest ticket. The sidebar's Inbox
+badge mirrors the Needs you count.
 
-A row shows the ticket's **priority** (`URGENT`, `HIGH`, `NORMAL`, `LOW`), its title, a
-one-line meta description — the ticket's ref, where it came from, and what it is waiting
-for — and an age. **Every row opens [ticket detail](#ticket-detail)**; no row in this
+A row shows the ticket's **priority** (Urgent, High, Normal, Low; Urgent and High carry
+the alert colour), its title, a one-line meta description — the ticket's ref, where it came
+from, and what it is waiting for — the host it concerns, and an age. **Every row opens [ticket detail](#ticket-detail)**; no row in this
 queue leads anywhere else.
 
 A ticket waiting for an approval says so; answering it is one click further on, in the
@@ -668,15 +670,18 @@ second, equally-gated chat surface rather than an extension of Ask vesta.
 
 <figure markdown>
   ![The Log page](assets/screenshots/log.png)
-  <figcaption>Log: every tool call, alert, and log line across the fleet — one stream, filtered.</figcaption>
+  <figcaption>Log: one stream, grouped by day, filtered by kind or text.</figcaption>
 </figure>
 
 Every tool call, alert, and server/agent log line across the fleet, unified into **one
 stream** — replacing the old separate audit log and events feed. Filter chips —
-**ALL / TOOLS / ALERTS / EVENTS** — narrow the `kind`, and a text filter searches by tool,
+**All / Tool calls / Alerts / Events** — narrow the `kind`, and a text filter searches by tool,
 host, or message. Filtering and paging happen **server-side** (`GET
-/api/log?kind=&q=&cursor=`), so the list stays fast regardless of fleet history size. Each
-row shows time, a tag, what happened plus a message, and the host it concerns. This is
+/api/log?kind=&q=&cursor=`), so the list stays fast regardless of fleet history size. Rows are
+grouped under the day they fall on (Today, Yesterday, then the date) and show the time
+(the full timestamp on hover), the kind as a mark and a word (only Alert takes the alert
+colour), the host it concerns, and what happened plus a message. **Older** at the foot
+loads the next page. This is
 where [alerts](alerting.md) land as an audit trail, and where the
 [tool-call audit](tools.md) is read.
 
@@ -714,9 +719,10 @@ or resetting it, needs a superuser signed in here, not an API token
 ([ADR-0072](adr/0072-standing-authorizations-consent-given-ahead.md)); switching either
 off works with any superuser credential.
 
-Every setting row shows its **label**, its **current value**, and a **source badge** —
-`DEFAULT`, `ENV`, or `CUSTOM` — telling you where that value came from. A value saved here
-is `CUSTOM` and wins over the environment; **reset to default** drops it, so the setting
+Every setting row shows its **label**, a description from the settings catalog, and its
+**current value**. A value that does not come from the built-in default carries its source:
+`ENV` when the server environment sets it, `CHANGED` when it was saved here. A value saved
+here wins over the environment; **reset to default** drops it, so the setting
 falls back to the environment or the built-in default. A secret shows only as *set* /
 *not set* and can be replaced but never read back. Settings apply immediately, except
 **Discord bot enabled**, which takes effect on the next server restart: its editor says so,
@@ -1524,7 +1530,7 @@ See [Accounts & roles](#accounts-roles-the-user-menu) above.
 
 <figure markdown>
   ![The Profile page](assets/screenshots/profile.png)
-  <figcaption>Profile: your own account, separate from fleet administration.</figcaption>
+  <figcaption>Profile: who you are in the header band, sign-in and access below it.</figcaption>
 </figure>
 
 `#/profile` — your account, reached from the

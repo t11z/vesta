@@ -3,6 +3,8 @@ import { Navigate, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import EmptyState from '../../components/EmptyState/EmptyState'
+import Page from '../../components/Page/Page'
+import Panel from '../../components/Panel/Panel'
 import type { ProfileMe } from '../profile/types'
 import type { RawSettingsResponse } from './types'
 import { mapSettingsGroups } from './settingsMap'
@@ -106,12 +108,10 @@ export default function AdminView() {
 
   if (me.isLoading || (isSuperuser && settings.isLoading)) {
     return (
-      <div className={`kc-content kc-view ${styles.root}`}>
-        <h1 className="kc-h1" style={{ fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 'var(--display-md)', margin: '0 0 24px' }}>
-          Admin
-        </h1>
+      <Page className={styles.root}>
+        <h1 className="ts-sr">Admin</h1>
         <Loading className={styles.loading}>Loading…</Loading>
-      </div>
+      </Page>
     )
   }
 
@@ -120,12 +120,10 @@ export default function AdminView() {
   // when the truth is we never learned what it is.
   if (me.isError || !me.data) {
     return (
-      <div className={`kc-content kc-view ${styles.root}`}>
-        <h1 className="kc-h1" style={{ fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 'var(--display-md)', margin: '0 0 24px' }}>
-          Admin
-        </h1>
+      <Page className={styles.root}>
+        <h1 className="ts-sr">Admin</h1>
         <EmptyState title="Could not read your account" message="Something went wrong. Reload to try again." />
-      </div>
+      </Page>
     )
   }
 
@@ -134,26 +132,22 @@ export default function AdminView() {
   // path — say so, rather than drawing a nav of sections that all 403.
   if (!isOperator) {
     return (
-      <div className={`kc-content kc-view ${styles.root}`}>
-        <h1 className="kc-h1" style={{ fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 'var(--display-md)', margin: '0 0 24px' }}>
-          Admin
-        </h1>
+      <Page className={styles.root}>
+        <h1 className="ts-sr">Admin</h1>
         <EmptyState
           title="Admin is for operators"
           message="Your account works its own tickets and the PCs assigned to it. Fleet administration needs an operator."
         />
-      </div>
+      </Page>
     )
   }
 
   if (isSuperuser && (settings.isError || !settings.data)) {
     return (
-      <div className={`kc-content kc-view ${styles.root}`}>
-        <h1 className="kc-h1" style={{ fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 'var(--display-md)', margin: '0 0 24px' }}>
-          Admin
-        </h1>
+      <Page className={styles.root}>
+        <h1 className="ts-sr">Admin</h1>
         <EmptyState title="Could not load the settings catalog" message="Something went wrong. Reload to try again." />
-      </div>
+      </Page>
     )
   }
 
@@ -181,14 +175,11 @@ export default function AdminView() {
   const title = activeGroup?.label ?? SYNTHETIC_LABELS[section] ?? section
 
   return (
-    <div className={`kc-content kc-view ${styles.root}`}>
-      <h1 className="kc-h1" style={{ fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 'var(--display-md)', margin: '0 0 24px' }}>
-        Admin
-      </h1>
+    <Page>
+      <h1 className="ts-sr">Admin</h1>
       <div className={`kc-adminwrap ${styles.wrap}`}>
         <AdminNav items={navItems} />
-        <div>
-          <div className={styles.sectionTitle}>{title.toUpperCase()}</div>
+        <Panel title={title} className={styles.section}>
           {section === 'alerts-notifications' ? (
             <AlertsSection rows={rows} />
           ) : section === 'ai' ? (
@@ -212,8 +203,8 @@ export default function AdminView() {
           ) : (
             <EmptyState title="Unknown section" message="This section does not exist. Pick one from the list on the left." />
           )}
-        </div>
+        </Panel>
       </div>
-    </div>
+    </Page>
   )
 }

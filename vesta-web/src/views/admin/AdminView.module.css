@@ -1,31 +1,22 @@
 .root {
-  flex: 1;
-  padding: 40px;
-  max-width: 1080px;
+  min-width: 0;
 }
 
 /* `minmax(0, 1fr)`, not `1fr`: a bare `1fr` track is `minmax(auto, 1fr)`, so
  * the content column grows to its widest descendant's min-content (a long
- * unbreakable setting value) and pushes the view past the viewport. With a zero
- * minimum the column takes its width from the grid, and `max-width: 100%` on
- * what it contains has a definite width to bind against. */
+ * unbreakable setting value) and pushes the view past the viewport. */
 .wrap {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 32px;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--ts-gap, 20px);
   align-items: start;
 }
 
-.sectionTitle {
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps-wide);
-  color: var(--text-accent);
-  margin-bottom: 16px;
+/* The section's rows run edge to edge of the panel; its own blocks pad themselves. */
+.section :global(.ts-panel__body) {
+  padding: 0;
 }
 
 .loading {
   padding: 24px 0;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
 }

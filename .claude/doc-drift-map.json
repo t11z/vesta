@@ -5,13 +5,35 @@
   "rules": [
     {
       "id": "dashboard-ui",
-      "why": "The single-page fleet console. Any visible change to tabs, widgets, KPI tiles, charts, action buttons, deep-link hashes, or themes drifts the widget-by-widget reference and its screenshots.",
-      "sources": ["vesta-server/vesta_server/webui/index.html"],
-      "docs": ["docs/dashboard.md"],
+      "why": "The web dashboard (vesta-web, React). Any visible change to a view, the shell, a filter, an action, a deep-link route or the theme drifts the view-by-view reference and its screenshots.",
+      "sources": [
+        "vesta-web/src/*"
+      ],
+      "docs": [
+        "docs/dashboard.md"
+      ],
       "screenshots": [
-        "header", "overview", "overview-light", "fleet-console", "agent-detail",
-        "drilldown", "flagged", "reliability", "screenshot-modal", "share-link",
-        "about", "chat-history"
+        "add-a-pc",
+        "admin",
+        "admin-backup",
+        "admin-steward-detail",
+        "admin-stewards",
+        "ask-kenny",
+        "chat-history",
+        "fleet",
+        "header",
+        "host",
+        "host-activity",
+        "host-sections",
+        "inbox",
+        "log",
+        "parental-controls",
+        "profile",
+        "reliability",
+        "ticket-detail",
+        "ticket-triage",
+        "today",
+        "today-light"
       ],
       "adr": "Pure UI-layout tweaks need no ADR - record them in the commit message (CLAUDE.md)."
     },
@@ -23,8 +45,18 @@
         "vesta-server/vesta_server/webui/inbox.py",
         "vesta-server/vesta_server/webui/tickets.py"
       ],
-      "docs": ["docs/dashboard.md", "docs/telemetry.md", "docs/itsm.md"],
-      "screenshots": ["overview", "agent-detail", "inbox", "ticket-detail"],
+      "docs": [
+        "docs/dashboard.md",
+        "docs/telemetry.md",
+        "docs/itsm.md"
+      ],
+      "screenshots": [
+        "today",
+        "fleet",
+        "host",
+        "inbox",
+        "ticket-detail"
+      ],
       "adr": "Route-shape changes are usually implementation detail; add an ADR only if a boundary moves."
     },
     {
@@ -34,8 +66,15 @@
         "vesta-server/vesta_server/health_rules.py",
         "vesta-server/vesta_server/reliability_suppression.py"
       ],
-      "docs": ["docs/telemetry.md", "docs/dashboard.md"],
-      "screenshots": ["overview", "reliability", "flagged"],
+      "docs": [
+        "docs/telemetry.md",
+        "docs/dashboard.md"
+      ],
+      "screenshots": [
+        "today",
+        "fleet",
+        "reliability"
+      ],
       "adr": "New health model / status semantics may warrant an ADR; a threshold tweak does not."
     },
     {
@@ -48,23 +87,42 @@
         "vesta-server/vesta_server/recommend.py",
         "vesta-server/vesta_server/diffs.py"
       ],
-      "docs": ["docs/dashboard.md", "docs/telemetry.md"],
-      "screenshots": ["overview", "agent-detail", "ai-recommendation"],
+      "docs": [
+        "docs/dashboard.md",
+        "docs/telemetry.md"
+      ],
+      "screenshots": [
+        "today",
+        "fleet",
+        "host"
+      ],
       "adr": "Add an ADR only if the analytics model (not the numbers) changes."
     },
     {
       "id": "parental-controls",
       "why": "Web activity, the per-host web filter, and screen time.",
-      "sources": ["vesta-server/vesta_server/webfilter*"],
-      "docs": ["docs/parental-controls.md"],
-      "screenshots": ["parental-controls"],
+      "sources": [
+        "vesta-server/vesta_server/webfilter*"
+      ],
+      "docs": [
+        "docs/parental-controls.md"
+      ],
+      "screenshots": [
+        "parental-controls"
+      ],
       "adr": "A change to the filter's trust/precedence model is architectural (see ADR-0024); the list editor UI is not."
     },
     {
       "id": "account-governance",
       "why": "Who may sign in to a PC: the account_* tools, the accounts panel, and the local_accounts/logon_failures sections behind them. Local and Microsoft accounts share one surface, so a change to what is possible for one changes the reference for both.",
-      "sources": ["vesta-server/vesta_server/webui/index.html", "vesta-server/vesta_server/tools.py"],
-      "docs": ["docs/account-governance.md"],
+      "sources": [
+        "vesta-web/src/views/admin/*",
+        "vesta-web/src/views/profile/*",
+        "vesta-server/vesta_server/tools.py"
+      ],
+      "docs": [
+        "docs/account-governance.md"
+      ],
       "screenshots": [],
       "adr": "Changing what kenny may do to an account, or the privacy line around naming accounts, is architectural (see ADR-0042); a panel-layout tweak is not."
     },
@@ -76,32 +134,53 @@
         "vesta-server/vesta_server/notify.py",
         "vesta-server/vesta_server/digest.py"
       ],
-      "docs": ["docs/alerting.md"],
-      "screenshots": ["activity-events"],
+      "docs": [
+        "docs/alerting.md"
+      ],
+      "screenshots": [
+        "log",
+        "host-activity"
+      ],
       "adr": "A change to the alert model (transitions/scopes) may warrant an ADR (see ADR-0027)."
     },
     {
       "id": "tool-catalog",
       "why": "The capability/orchestration tool catalog and the confirm-gate the tool reference documents.",
-      "sources": ["vesta-server/vesta_server/tools.py"],
-      "docs": ["docs/tools.md"],
-      "screenshots": ["copilot-confirm", "activity-audit"],
+      "sources": [
+        "vesta-server/vesta_server/tools.py"
+      ],
+      "docs": [
+        "docs/tools.md"
+      ],
+      "screenshots": [
+        "ask-kenny",
+        "log"
+      ],
       "adr": "Adding/renaming a tool is a CONTRACT change: change docs/protocol.md + docs/fixtures/ and run /contract-check first."
     },
     {
       "id": "runtime-settings",
       "why": "The runtime settings catalog exposed by the dashboard settings editor (ADR-0032) and documented in setup.",
-      "sources": ["vesta-server/vesta_server/config.py"],
-      "docs": ["docs/dashboard.md", "docs/setup.md"],
+      "sources": [
+        "vesta-server/vesta_server/config.py"
+      ],
+      "docs": [
+        "docs/dashboard.md",
+        "docs/setup.md"
+      ],
       "screenshots": [],
       "adr": "A new settings surface may warrant an ADR; adding one knob does not."
     }
   ],
   "adr_rule": {
     "why": "A record number is an address a reader follows from a code comment, so the set has to stay internally consistent: gap-free 0001..N numbering, an index that matches the directory, and citations that resolve.",
-    "sources": ["docs/adr/0*.md"],
+    "sources": [
+      "docs/adr/0*.md"
+    ],
     "index": "docs/adr/README.md",
-    "ignore": ["docs/adr/0000-template.md"],
+    "ignore": [
+      "docs/adr/0000-template.md"
+    ],
     "note": "Checked by .claude/hooks/doc-drift.py whenever a session touches a record, the index, or a file citing one: the numbering must be a gap-free 0001..N, every record must have an index row pointing at its real filename (and vice versa), and every ADR-NNNN citation or adr/NNNN- link anywhere in the repo must resolve. Implementation rationale belongs in the code it explains, never in a second kind of document."
   }
 }

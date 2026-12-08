@@ -1,67 +1,42 @@
-.root {
-  flex: 1;
-  padding: 40px;
-  max-width: 1040px;
-}
-
-.lead {
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  margin: 0 0 24px;
-}
-
 .filters {
   display: flex;
-  gap: 8px;
-  margin-bottom: 20px;
   flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .search {
-  flex: 1;
-  min-width: 180px;
-  padding: 9px 12px;
-  border: 1px solid var(--border-line);
-  background: var(--surface-card);
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  color: var(--text-body);
+  width: 240px;
+  max-width: 100%;
 }
 
-.list {
-  border-top: 1px solid var(--border-strong);
+.day + .day {
+  border-top: 1px solid var(--line-strong);
+}
+
+.dayHead {
+  margin: 0;
+  padding: 14px var(--ts-panel-pad, 20px) 6px;
 }
 
 .row {
-  position: relative;
   display: grid;
-  grid-template-columns: auto 72px 1fr auto;
-  gap: 14px;
+  grid-template-columns: 52px 92px minmax(0, 150px) minmax(0, 1fr);
+  gap: var(--space-4);
   align-items: baseline;
-  padding: 11px 4px;
-  border-bottom: 1px solid var(--border-line);
+  padding: 9px var(--ts-panel-pad, 20px);
+  border-top: 1px solid var(--line);
 }
 
 .time {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-faint);
+  font: 400 12px/18px var(--font-mono);
+  color: var(--muted);
   white-space: nowrap;
-  /* Each row is its own grid, so the column width is fixed at the timestamp's
-     length (16 chars) to keep every row aligned. */
-  min-width: 16ch;
-  max-width: 16ch;
+  max-width: 100%;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tag {
-  font-family: var(--font-display);
-  font-size: 9px;
-  letter-spacing: var(--track-caps);
-  border: 1px solid currentColor;
-  border-radius: var(--radius-pill);
-  padding: 2px 0;
-  text-align: center;
   white-space: nowrap;
   max-width: 100%;
   overflow: hidden;
@@ -121,40 +96,12 @@
 }
 
 .host {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-faint);
+  font: 400 12px/18px var(--font-mono);
+  color: var(--ink-soft);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 160px;
-}
-
-.olderWrap {
-  display: flex;
-  justify-content: center;
-  margin-top: 20px;
-}
-
-.olderBtn {
-  padding: 10px 20px;
-  background: transparent;
-  border: 1px solid var(--border-mid);
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 44px;
-  white-space: nowrap;
   max-width: 100%;
-  overflow: clip;
-  text-overflow: ellipsis;
-}
-.olderBtn:hover:not(:disabled) {
-  background: var(--surface-inset);
-}
-.olderBtn:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 .loading {
@@ -165,10 +112,12 @@
 
 /* On a phone the date stacks above the time instead of taking the message's width. */
 @media (max-width: 760px) {
-  .time {
-    white-space: normal;
-    min-width: 0;
-    max-width: 11ch;
+  .row {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  .tag,
+  .host {
+    display: none;
   }
 
   /* The line column is too narrow here: anchor the popover to the whole row. */
