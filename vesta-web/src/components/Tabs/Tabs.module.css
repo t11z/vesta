@@ -11,6 +11,7 @@
 }
 
 .list {
+  position: relative; /* contains the ts-sr labels, so a scrolled strip cannot widen the page */
   display: flex;
   gap: 4px;
   overflow-x: auto;
