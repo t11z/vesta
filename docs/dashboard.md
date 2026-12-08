@@ -263,7 +263,9 @@ A scoped `user` sees only refresh and remote help on its assigned hosts; the res
 operator+.
 
 Under the actions, four tabs: **Overview**, **Sections**, **Activity** and **Screenshot**.
-The URL carries the open tab (`#/fleet/{host}?tab=sections`); Overview is the bare URL.
+They are folder tabs on the lower edge of the header: the open one joins the content below,
+and **Sections** carries the number of reported sections as a badge. The arrow keys, Home
+and End move between them. The URL carries the open tab (`#/fleet/{host}?tab=sections`); Overview is the bare URL.
 
 ### Overview
 
