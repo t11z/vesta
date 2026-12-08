@@ -91,7 +91,7 @@ describe('LinkedAlerts content', () => {
     // Scoped to the findings half: the alert rows carry a severity chip too,
     // and "is it still true" is the question only this half answers.
     const current = screen.getByText('Current state').closest('section')!
-    expect(within(current).getByText('CRITICAL')).toBeInTheDocument()
+    expect(within(current).getByText('Critical')).toBeInTheDocument()
     expect(within(current).getByText('C: 98% full (>=95%)')).toBeInTheDocument()
   })
 
@@ -102,7 +102,7 @@ describe('LinkedAlerts content', () => {
     })
 
     const current = screen.getByText('Current state').closest('section')!
-    expect(within(current).getByText('HEALTHY')).toBeInTheDocument()
+    expect(within(current).getByText('Healthy')).toBeInTheDocument()
   })
 
   it('renders a status the console has no colour for as unknown rather than crashing', () => {
@@ -112,7 +112,7 @@ describe('LinkedAlerts content', () => {
     })
 
     const current = screen.getByText('Current state').closest('section')!
-    expect(within(current).getByText('UNKNOWN')).toBeInTheDocument()
+    expect(within(current).getByText('No data')).toBeInTheDocument()
   })
 
   it('renders nothing at all for a ticket with neither', () => {

@@ -1,68 +1,18 @@
 .wrap {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  margin-bottom: 28px;
+  align-items: flex-end;
+  gap: var(--space-2);
 }
 
 .row {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: wrap;
-  align-items: center;
-}
-
-.btn {
-  padding: 9px 14px;
-  background: transparent;
-  border: 1px solid var(--border-mid);
-  color: var(--text-body);
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 40px;
-}
-.btn:hover:not(:disabled) {
-  background: var(--surface-inset);
-}
-.btn:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-/* The one forward move. Filled, not merely outlined: on a page where every
-   other control is a correction or an exit, the difference has to be visible
-   without reading the labels. */
-.primary {
-  background: var(--brass-600);
-  border-color: var(--brass-600);
-  color: var(--surface-page);
-}
-.primary:hover:not(:disabled) {
-  filter: brightness(1.12);
-}
-
-/* Clearing a block: answering for the machine, not moving the ticket on. */
-.resume {
-  border-color: var(--amber-600);
-  color: var(--amber-600);
-}
-.resume:hover:not(:disabled) {
-  background: var(--warn-bg);
-}
-
-/* Cancelling is rare and irreversible, so it is quiet until reached for. */
-.danger {
-  border-color: transparent;
-  color: var(--text-muted);
-}
-.danger:hover:not(:disabled) {
-  background: transparent;
-  border-color: var(--danger);
-  color: var(--danger);
+  justify-content: flex-end;
 }
 
 .error {
-  font-size: var(--text-xs);
-  color: var(--danger);
+  font: 400 13px/19px var(--font-body);
+  color: var(--alert);
 }
