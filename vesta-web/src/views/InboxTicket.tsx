@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api/client'
 import { useAiFeature } from '../api/aiStatus'
 import type { Me } from '../api/types'
 import EmptyState from '../components/EmptyState/EmptyState'
-import { ScrollText } from '../components/icons'
+import Loading from '../components/Loading/Loading'
+import Page from '../components/Page/Page'
+import Panel from '../components/Panel/Panel'
+import Status from '../components/Status/Status'
 import AuditTrail from './ticket/AuditTrail'
 import InlineEditField from './ticket/InlineEditField'
 import LinkedAlerts, { type TicketAlertsResponse } from './ticket/LinkedAlerts'
@@ -189,22 +192,17 @@ export default function InboxTicket() {
 
   if (ticket.isError) {
     return (
-      <div className={`${styles.root} kc-content kc-view`}>
-        <Link to="/inbox" className={styles.back}>
-          ← INBOX
-        </Link>
-        <EmptyState icon={ScrollText} title="Could not load this ticket" message={(ticket.error as Error).message} />
-      </div>
+      <Page>
+        <EmptyState title="Could not load this ticket" message={(ticket.error as Error).message} />
+      </Page>
     )
   }
 
   if (!ticket.data) {
     return (
-      <div className={`${styles.root} kc-content kc-view`}>
-        <Link to="/inbox" className={styles.back}>
-          ← INBOX
-        </Link>
-      </div>
+      <Page>
+        <Loading>Loading the ticket…</Loading>
+      </Page>
     )
   }
 
@@ -217,128 +215,133 @@ export default function InboxTicket() {
       : actorLabel(`user:${t.requester_user_id}`, directory.data?.users)
   const requesterDisplayName = t.requester_user_id === null ? undefined : requesterLabel.toLowerCase()
 
-  return (
-    <div className={`${styles.root} kc-content kc-view`}>
-      <Link to="/inbox" className={styles.back}>
-        ← INBOX
-      </Link>
-      <div className={styles.headRow}>
-        <h1 className={`kc-h1 ${styles.title}`}>
-          Ticket #{t.number}
-        </h1>
-        <span className={styles.statusChip} style={{ color: status.color }}>
-          {status.label}
-        </span>
-        {t.resolved_by === 'triage' && (
-          // Said in the header, not only on the timeline where it scrolls: a
-          // ticket nobody looked at was still decided by something, and the
-          // reader has to know which before they read anything else. The
-          // reopen button below is the ordinary `resolved -> in_progress`
-          // affordance — no special case needed to disagree with it.
-          <span className={styles.autoChip} title="Resolved by an unprompted investigation">
-            RESOLVED BY VESTA
-          </span>
-        )}
-      </div>
-      <div className={styles.meta}>
-        opened {formatAge(createdAgeSeconds)} ago by {requesterLabel} via {t.origin}
-      </div>
-
-      <div className={styles.fields}>
-        <InlineEditField
-          label="TITLE"
-          value={t.title}
-          saving={patch.isPending}
-          onSave={(value) => patch.mutate({ title: value })}
-        />
-        <InlineEditField
-          label="PRIORITY"
-          value={t.priority}
-          displayValue={t.priority.toUpperCase()}
-          options={vocabulary.data?.priorities}
-          saving={patch.isPending}
-          onSave={(value) => patch.mutate({ priority: value })}
-        />
-        <InlineEditField
-          label="HOST"
-          value={t.agent_id ?? ''}
-          displayValue={t.agent_id ?? 'no host yet'}
-          saving={false}
-          readOnly
-        />
-        <InlineEditField
-          label="CATEGORY"
-          value={t.category ?? ''}
-          displayValue={t.category ?? 'uncategorised'}
-          options={vocabulary.data ? ['', ...vocabulary.data.categories] : undefined}
-          saving={patch.isPending}
-          onSave={(value) => patch.mutate({ category: value || null })}
-        />
-      </div>
-
-      <TicketActions ticket={t} onMutated={refetchTicket} />
-
-      {alerts.data && <LinkedAlerts data={alerts.data} />}
-
-      {isOperator && id && <StewardCallback ticketId={id} onMutated={refetchTicket} />}
-
-      <div className={styles.sectionGap}>
-        <div className={styles.tabs} role="tablist" aria-label="What happened on this ticket">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'analysis'}
-            className={`${styles.tab}${tab === 'analysis' ? ` ${styles.tabActive}` : ''}`}
-            onClick={() => setTab('analysis')}
-          >
-            ANALYSIS
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'audit'}
-            className={`${styles.tab}${tab === 'audit' ? ` ${styles.tabActive}` : ''}`}
-            onClick={() => setTab('audit')}
-          >
-            AUDIT
-          </button>
-          {tab === 'audit' && (
-            <span className={styles.tabNote}>every row, with the arguments it ran with</span>
+  const header = (
+    <div className={styles.head}>
+      <div className={styles.headText}>
+        <div className={styles.headLine}>
+          <span className={`ts-label ${styles.number}`}>Ticket #{t.number}</span>
+          <Status tone={status.tone}>{status.label}</Status>
+          {t.resolved_by === 'triage' && (
+            // Said in the header, not only on the timeline where it scrolls: a
+            // ticket nobody looked at was still decided by something, and the
+            // reader has to know which before they read anything else. The
+            // reopen button below is the ordinary `resolved -> in_progress`
+            // affordance — no special case needed to disagree with it.
+            <Status tone="accent" className={styles.auto}>
+              Resolved by vesta
+            </Status>
           )}
         </div>
-        {tab === 'analysis'
-          ? timeline.data && (
-              <Timeline
-                entries={timeline.data.entries}
-                directory={directory.data?.users}
-                agentId={t.agent_id}
-              />
-            )
-          : events.data && <AuditTrail events={events.data.events} directory={directory.data?.users} />}
+        <h1 className={styles.title}>{t.title}</h1>
+        <div className={styles.meta}>
+          opened {formatAge(createdAgeSeconds)} ago by {requesterLabel} via {t.origin}
+          {t.agent_id ? ` · ${t.agent_id}` : ''}
+        </div>
       </div>
+      <TicketActions ticket={t} onMutated={refetchTicket} />
+    </div>
+  )
 
+  const aside = (
+    <>
+      <Panel title="Details" flush>
+        <div className={styles.fields}>
+          <InlineEditField
+            label="Title"
+            value={t.title}
+            saving={patch.isPending}
+            onSave={(value) => patch.mutate({ title: value })}
+          />
+          <InlineEditField
+            label="Priority"
+            value={t.priority}
+            displayValue={t.priority.charAt(0).toUpperCase() + t.priority.slice(1)}
+            options={vocabulary.data?.priorities}
+            saving={patch.isPending}
+            onSave={(value) => patch.mutate({ priority: value })}
+          />
+          <InlineEditField
+            label="Host"
+            value={t.agent_id ?? ''}
+            displayValue={t.agent_id ?? 'no host yet'}
+            saving={false}
+            readOnly
+          />
+          <InlineEditField
+            label="Category"
+            value={t.category ?? ''}
+            displayValue={t.category ?? 'uncategorised'}
+            options={vocabulary.data ? ['', ...vocabulary.data.categories] : undefined}
+            saving={patch.isPending}
+            onSave={(value) => patch.mutate({ category: value || null })}
+          />
+        </div>
+      </Panel>
+      {alerts.data && <LinkedAlerts data={alerts.data} />}
+      {isOperator && id && <StewardCallback ticketId={id} onMutated={refetchTicket} />}
+    </>
+  )
+
+  return (
+    <Page header={header} headerClassName={styles.wash} aside={aside}>
       {openApproval && assistantOn && (
         // Said, not offered. The card that can answer this is in the drawer,
         // bound to this ticket by the effect above; this button only opens it,
         // which is why it is the one thing on the page that still points there.
-        <div className={styles.gateWrap}>
-          <div className={styles.waiting}>
-            <span>
-              Vesta is waiting on a decision before it can go on: <code>{openApproval.tool}</code>
-              {openApproval.agent_id ? ` on ${openApproval.agent_id}` : ''}.
-            </span>
-            <button
-              type="button"
-              className={styles.askButton}
-              onClick={() => window.dispatchEvent(new CustomEvent(ASK_KENNY_OPEN_EVENT))}
-            >
-              ANSWER IN ASK VESTA
-            </button>
-          </div>
+        <div className={`ts-callout ${styles.waiting}`}>
+          <span>
+            Waiting on a decision: <code>{openApproval.tool}</code>
+            {openApproval.agent_id ? ` on ${openApproval.agent_id}` : ''}
+          </span>
+          <button
+            type="button"
+            className="ts-btn"
+            onClick={() => window.dispatchEvent(new CustomEvent(ASK_KENNY_OPEN_EVENT))}
+          >
+            Answer in Ask vesta
+          </button>
         </div>
       )}
 
-      {isOperator && <NoteComposer ticketId={id} requesterLabel={requesterDisplayName} onPosted={refetchTicket} />}
-    </div>
+      <Panel
+        title="Activity"
+        flush
+        actions={
+          <div className="ts-tabs__list" role="tablist" aria-label="What happened on this ticket">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'analysis'}
+              className="ts-tabs__tab"
+              onClick={() => setTab('analysis')}
+            >
+              Analysis
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'audit'}
+              className="ts-tabs__tab"
+              onClick={() => setTab('audit')}
+            >
+              Audit
+            </button>
+          </div>
+        }
+        foot={
+          isOperator ? (
+            <NoteComposer ticketId={id} requesterLabel={requesterDisplayName} onPosted={refetchTicket} />
+          ) : undefined
+        }
+      >
+        <div className={styles.stream}>
+          {tab === 'analysis'
+            ? timeline.data && (
+                <Timeline entries={timeline.data.entries} directory={directory.data?.users} agentId={t.agent_id} />
+              )
+            : events.data && <AuditTrail events={events.data.events} directory={directory.data?.users} />}
+        </div>
+      </Panel>
+    </Page>
   )
 }

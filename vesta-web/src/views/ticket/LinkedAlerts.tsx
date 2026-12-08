@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Severity } from '../../api/types'
-import SeverityChip from '../../components/SeverityChip/SeverityChip'
+import Panel from '../../components/Panel/Panel'
+import { SeverityStatus } from '../../components/Status/Status'
 import { formatAge } from '../inbox/age'
 import styles from './LinkedAlerts.module.css'
 
@@ -74,8 +75,7 @@ export default function LinkedAlerts({ data }: { data: TicketAlertsResponse }) {
   return (
     <div className={styles.root} data-shot="linked-alerts">
       {data.findings.length > 0 && (
-        <section className={styles.block}>
-          <h2 className={`kc-caps ${styles.heading}`}>Current state</h2>
+        <Panel title="Current state" flush>
           <ul className={styles.list}>
             {data.findings.map((f) => {
               const key = `finding:${f.name}`
@@ -88,7 +88,7 @@ export default function LinkedAlerts({ data }: { data: TicketAlertsResponse }) {
                     aria-expanded={isOpen}
                     onClick={() => toggle(key)}
                   >
-                    <SeverityChip severity={asSeverity(f.status)} className={styles.chip} />
+                    <SeverityStatus severity={asSeverity(f.status)} className={styles.chip} />
                     <span className={styles.name}>{f.name.replace(/_/g, ' ')}</span>
                     <span className={styles.detail}>{f.reason || f.summary}</span>
                     {f.age_seconds > 0 && <span className={styles.age}>{formatAge(f.age_seconds)}</span>}
@@ -106,12 +106,11 @@ export default function LinkedAlerts({ data }: { data: TicketAlertsResponse }) {
               )
             })}
           </ul>
-        </section>
+        </Panel>
       )}
 
       {data.alerts.length > 0 && (
-        <section className={styles.block}>
-          <h2 className={`kc-caps ${styles.heading}`}>Alert history</h2>
+        <Panel title="Alert history" flush>
           <ul className={styles.list}>
             {data.alerts.map((a) => {
               const key = `alert:${a.id}`
@@ -124,7 +123,7 @@ export default function LinkedAlerts({ data }: { data: TicketAlertsResponse }) {
                     aria-expanded={isOpen}
                     onClick={() => toggle(key)}
                   >
-                    <SeverityChip
+                    <SeverityStatus
                       severity={a.level === 'crit' ? 'crit' : a.level === 'warn' ? 'warn' : 'ok'}
                       className={styles.chip}
                     />
@@ -145,7 +144,7 @@ export default function LinkedAlerts({ data }: { data: TicketAlertsResponse }) {
               )
             })}
           </ul>
-        </section>
+        </Panel>
       )}
     </div>
   )

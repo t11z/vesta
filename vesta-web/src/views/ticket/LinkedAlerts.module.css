@@ -1,104 +1,77 @@
 .root {
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  margin-top: 28px;
-}
-
-.block {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.heading {
-  font-family: var(--font-display);
-  font-size: 10px;
-  color: var(--text-muted);
-  margin: 0;
+  gap: var(--ts-gap, 20px);
 }
 
 .list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
 }
 
-.item {
-  border-top: 1px solid var(--border-line);
+.item + .item {
+  border-top: 1px solid var(--line);
 }
 
-.item:last-child {
-  border-bottom: 1px solid var(--border-line);
-}
-
+/* Two lines in the narrow column: state and subject, then the detail. */
 .entry {
   width: 100%;
   background: none;
   border: 0;
-  padding: 10px 0;
-  display: flex;
+  padding: 12px var(--ts-panel-pad, 20px);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  row-gap: 2px;
   align-items: baseline;
-  gap: 10px;
   text-align: left;
   cursor: pointer;
   color: inherit;
   font: inherit;
-  min-width: 0;
 }
 
-.entry:hover .detail {
-  color: var(--text-body);
+.entry:hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
 }
 
 .chip {
-  flex: none;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .name {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-muted);
-  flex: none;
+  font: 400 12px/18px var(--font-mono);
+  color: var(--ink-soft);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .detail {
-  font-size: 13px;
-  color: var(--text-muted);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-  flex: 1 1 auto;
+  grid-column: 1 / -1;
+  font: 400 14px/20px var(--font-body);
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 .age {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--text-faint);
-  flex: none;
+  font: 400 12px/18px var(--font-mono);
+  color: var(--muted);
 }
 
 .expanded {
-  padding: 0 0 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  padding: 0 var(--ts-panel-pad, 20px) 12px;
 }
 
 .body {
-  margin: 0;
-  font-size: 13px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  margin: 0 0 6px;
+  font: 400 14px/21px var(--font-body);
+  color: var(--ink-soft);
 }
 
 .faint {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--text-faint);
+  font: 400 12px/18px var(--font-mono);
+  color: var(--muted);
 }

@@ -1,25 +1,20 @@
 .root {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 28px;
+  min-width: 0;
 }
 
-.heading {
-  font-family: var(--font-display);
-  font-size: 10px;
-  color: var(--text-muted);
-  margin: 0;
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font: 400 14px/21px var(--font-body);
+  color: var(--ink);
 }
 
 .live,
 .form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  border-top: 1px solid var(--border-line);
-  border-bottom: 1px solid var(--border-line);
-  padding: 10px 0;
+  gap: var(--space-3);
 }
 
 .check {

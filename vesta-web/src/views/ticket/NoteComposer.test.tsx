@@ -30,7 +30,7 @@ describe('NoteComposer', () => {
   it('posts the note to the ticket', async () => {
     show()
     fireEvent.change(screen.getByLabelText('Add a note'), { target: { value: '  watched it overnight  ' } })
-    fireEvent.click(screen.getByText('POST'))
+    fireEvent.click(screen.getByText('Post'))
     await waitFor(() =>
       expect(apiPostMock).toHaveBeenCalledWith('/api/tickets/t-42/note', {
         summary: 'watched it overnight',

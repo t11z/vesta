@@ -46,23 +46,23 @@ beforeEach(() => {
 describe('TicketActions — one forward move', () => {
   it('promotes the move that carries the ticket onward, and names it for the state it leaves', () => {
     renderActions({ state: 'in_progress', allowed_transitions: ['resolved', 'cancelled'] })
-    expect(screen.getByText('MARK RESOLVED')).toBeInTheDocument()
+    expect(screen.getByText('Mark resolved')).toBeInTheDocument()
   })
 
-  it('calls a resolved ticket’s return to work REOPEN, not START WORK', () => {
+  it('calls a resolved ticket’s return to work Reopen, not Start work', () => {
     // Same destination as `new -> in_progress`, opposite meaning. Keying the
     // label on the destination alone is what had this button reading "START
     // WORK" on a ticket that had already been resolved once.
     renderActions({ state: 'resolved', allowed_transitions: ['closed', 'in_progress'] })
-    expect(screen.getByText('CLOSE NOW')).toBeInTheDocument()
-    expect(screen.getByText('REOPEN')).toBeInTheDocument()
-    expect(screen.queryByText('START WORK')).not.toBeInTheDocument()
+    expect(screen.getByText('Close now')).toBeInTheDocument()
+    expect(screen.getByText('Reopen')).toBeInTheDocument()
+    expect(screen.queryByText('Start work')).not.toBeInTheDocument()
   })
 
   it('posts the transition the button stands for', async () => {
     renderActions({ state: 'new', allowed_transitions: ['in_progress'] })
 
-    fireEvent.click(screen.getByText('START WORK'))
+    fireEvent.click(screen.getByText('Start work'))
 
     await waitFor(() =>
       expect(apiPostMock).toHaveBeenCalledWith('/api/tickets/tkt_1/transition', {
@@ -75,7 +75,7 @@ describe('TicketActions — one forward move', () => {
   it('closes through its own route, because closing settles the record', async () => {
     renderActions({ state: 'resolved', allowed_transitions: ['closed'] })
 
-    fireEvent.click(screen.getByText('CLOSE NOW'))
+    fireEvent.click(screen.getByText('Close now'))
 
     await waitFor(() => expect(apiPostMock).toHaveBeenCalledWith('/api/tickets/tkt_1/close', {}))
   })
@@ -89,12 +89,12 @@ describe('TicketActions — one forward move', () => {
 describe('TicketActions — clearing a block', () => {
   it('says what the click asserts, per reason', () => {
     renderActions({ blocked_on: 'user', can_unblock: true })
-    expect(screen.getByText('GOT AN ANSWER')).toBeInTheDocument()
+    expect(screen.getByText('Got an answer')).toBeInTheDocument()
   })
 
   it('offers to pick up an escalated ticket', () => {
     renderActions({ blocked_on: 'operator', can_unblock: true })
-    expect(screen.getByText('PICK THIS UP')).toBeInTheDocument()
+    expect(screen.getByText('Pick this up')).toBeInTheDocument()
   })
 
   it('offers nothing when the server says this principal may not', () => {
@@ -102,8 +102,8 @@ describe('TicketActions — clearing a block', () => {
     // `{"system"}`, so `can_unblock` is false and the way out is the decision
     // itself, made in the drawer beside the frozen call.
     renderActions({ blocked_on: 'approval', can_unblock: false, allowed_transitions: ['resolved'] })
-    expect(screen.queryByText('GOT AN ANSWER')).not.toBeInTheDocument()
-    expect(screen.queryByText('PICK THIS UP')).not.toBeInTheDocument()
+    expect(screen.queryByText('Got an answer')).not.toBeInTheDocument()
+    expect(screen.queryByText('Pick this up')).not.toBeInTheDocument()
   })
 })
 
