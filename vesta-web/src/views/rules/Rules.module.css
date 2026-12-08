@@ -1,0 +1,193 @@
+/* ── Head: verdict, facts and the type tabs on the band's lower edge ───── */
+
+.head.head {
+  padding-bottom: 0;
+}
+
+.title {
+  margin: 8px 0 10px;
+  font: 200 40px/46px var(--font-display);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.verdict {
+  max-width: 70ch;
+  margin: 0 0 12px;
+  font: 300 19px/28px var(--font-display);
+  color: var(--ink);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px var(--space-5);
+  margin: 0;
+  font: var(--ts-data);
+  color: var(--ink-soft);
+}
+
+.facts div {
+  display: flex;
+  gap: 6px;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-gap);
+  min-width: 0;
+}
+
+/* ── Tables ─────────────────────────────────────────────────────────── */
+
+.table {
+  width: 100%;
+  min-width: 640px;
+  table-layout: fixed;
+}
+
+.table td {
+  padding-top: 11px;
+  padding-bottom: 11px;
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.main {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.sub {
+  display: block;
+  margin-top: 1px;
+  font: var(--ts-data);
+  color: var(--muted);
+}
+
+.dim td,
+.dim .main {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.right {
+  text-align: right;
+}
+
+.scroll {
+  position: relative; /* contains the ts-sr labels, which are absolutely positioned */
+  overflow-x: auto;
+}
+
+.foot {
+  font: var(--ts-data);
+  color: var(--muted);
+}
+
+/* ── Needs you ──────────────────────────────────────────────────────── */
+
+.need {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.need li {
+  padding: 12px var(--ts-panel-pad) 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+}
+
+.need li:last-child {
+  border-bottom: 0;
+}
+
+.need b {
+  display: block;
+  margin: 4px 0 2px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.need p {
+  margin: 0 0 10px;
+  font: 400 13px/19px var(--font-body);
+  color: var(--ink-soft);
+}
+
+.needActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.empty {
+  margin: 0;
+  padding: var(--ts-panel-pad);
+  font: var(--ts-data);
+  color: var(--muted);
+}
+
+/* ── Add forms ──────────────────────────────────────────────────────── */
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  padding: var(--ts-panel-pad);
+}
+
+.field {
+  display: flex;
+  flex: 1 1 150px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field > span {
+  font: 500 10.5px/14px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.select,
+.text {
+  width: 100%;
+  min-width: 0;
+  height: var(--ts-ctl-h);
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--ts-ctl-font);
+}
+
+.grow {
+  flex: 2 1 200px;
+}
+
+.error {
+  margin: 0 var(--ts-panel-pad) var(--ts-panel-pad);
+  font: var(--ts-data);
+  color: var(--alert);
+}
+
+.notice {
+  margin: 0 var(--ts-panel-pad) var(--ts-panel-pad);
+  font: var(--ts-data);
+  color: var(--ink-soft);
+}

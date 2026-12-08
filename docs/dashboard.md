@@ -687,6 +687,63 @@ where [alerts](alerting.md) land as an audit trail, and where the
 
 ---
 
+## Rules
+
+<figure markdown>
+  ![The Rules page](assets/screenshots/rules.png)
+  <figcaption>Rules on the Web filter tab: the verdict, one tab per kind of rule, every machine that has a web filter, and what needs a decision.</figcaption>
+</figure>
+
+*(`#/rules/{kind}` — operator+; the Shell tab is superuser-only)*
+
+Rules are the standing decisions vesta applies without being asked. The page has one
+tab per kind, each with its own route, and reads the routes that own those rules; it
+adds nothing to the server.
+
+The header's **verdict** comes from the rules alone: how many are in effect, which web
+filters are not applied, and how many requests to allow a domain are waiting. Shell
+policy is a mode, not a countable rule, and stays out of the count. Beside it: when a
+rule last changed, and how many auto-ticket rules and suppressions are **unused**: no
+match in 90 tracked days, the same test the hygiene steward applies (`rule_hits.unused`).
+A tab carries its count as a badge, and a mark when something on it is open or not in
+effect.
+
+- **Web filter** (`#/rules/web-filter`) — one row per machine whose filter is on: its
+  enforcement, the categories it blocks at all times, its own domains, its schedule
+  windows, and whether the machine runs what the server would send now (*Applied*,
+  *Not applied*, *Apply failed*, *Too large to apply*). Machines without a filter are
+  named below the table. **Needs you** lists the waiting unblock requests and the
+  filters that are not applied. A machine's name opens its filter at
+  `#/rules/web-filter/{host}`: the same editor the host page's
+  [Web filter](#web-filter) section opens, so a change made in either place is the
+  same change.
+- **Auto-tickets** (`#/rules/auto-tickets`) — which alerts open a ticket: applies to,
+  event and section, decision, and when the rule last matched with its total. The last
+  row states the built-in defaults a rule deviates from (`ticket_rules.py`). Below, the
+  form that adds a rule; removing a rule for all machines asks first.
+- **Suppressions** (`#/rules/suppressions`) — reliability events that never count
+  against a machine's health (ADR-0041), with their state (*In effect* or *Unused 90 d*)
+  and last match. A machine's page still offers "suppress on this machine" from the
+  event itself.
+- **Shell** (`#/rules/shell`, superuser) — the shell policy: mode, allow rules and the
+  deny catalog (ADR-0020, ADR-0064).
+- **Steward authorizations** (`#/rules/steward-authorizations`) — what a steward may
+  change on its own (ADR-0072): tool, daily limit, expiry, scope and uses in the last
+  24 hours. Granting and revoking stay with the steward in
+  [Stewards](#stewards-view), where the spec an authorization is bound to is shown.
+
+On a phone Rules has no tab in the bottom bar; the bar's five destinations are taken.
+
+<figure markdown>
+  ![Auto-tickets](assets/screenshots/rules-auto-tickets.png)
+  <figcaption>The Auto-tickets tab: two rules, the built-in defaults as the last row, and the form that adds a rule.</figcaption>
+</figure>
+
+<figure markdown>
+  ![One machine's web filter](assets/screenshots/rules-web-filter-editor.png)
+  <figcaption>One machine's web filter under Rules.</figcaption>
+</figure>
+
 ## Admin
 
 <figure markdown>
