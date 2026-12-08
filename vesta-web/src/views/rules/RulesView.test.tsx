@@ -34,7 +34,20 @@ function routes(role: string) {
     if (path === '/api/ticket-rules/vocabulary') return Promise.resolve({ event_types: [], decisions: [], sections: {} })
     if (path === '/api/reliability/suppressions') return Promise.resolve({ rules: [] })
     if (path === '/api/stewards') return Promise.resolve({ enabled: true, stewards: [] })
-    if (path === '/api/settings') return Promise.resolve({ groups: [] })
+    if (path === '/api/settings')
+      return Promise.resolve({
+        groups: [
+          {
+            name: 'Shell policy',
+            slug: 'shell-policy',
+            settings: [
+              { key: 'VESTA_TEST_SHELL', group: 'shell-policy', type: 'int', label: 'row of shell-policy', help: '', lifecycle: 'live', source: 'default', value: 1, editable: true, sensitive: false },
+            ],
+          },
+        ],
+      })
+    if (path === '/api/policy/shell-allow') return Promise.resolve({ mode: 'unrestricted', allow: [] })
+    if (path === '/api/policy/rules') return Promise.resolve({ builtin: [], operator: [] })
     return Promise.reject(new Error(`unexpected ${path}`))
   }
 }
@@ -72,6 +85,13 @@ describe('RulesView', () => {
     expect(await screen.findByRole('tab', { name: /^Auto-tickets/ })).toHaveAttribute('aria-selected', 'true')
     expect(screen.queryByRole('tab', { name: 'Shell' })).not.toBeInTheDocument()
     expect(apiGetMock).not.toHaveBeenCalledWith('/api/settings')
+  })
+
+  it('draws the shell policy group, which Admin no longer does, with its rows editable', async () => {
+    apiGetMock.mockImplementation(routes('superuser'))
+    renderAt('/rules/shell')
+    expect(await screen.findByText('row of shell-policy')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Edit' }).length).toBeGreaterThan(0)
   })
 
   it('keeps a user out', async () => {

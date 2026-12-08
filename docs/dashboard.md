@@ -70,8 +70,8 @@ gate what each destination shows:
 
 - **Superuser** — everything, including Admin's **Users** section.
 - **Operator** — the whole fleet (all hosts, all fleet operations), the Inbox, the Log,
-  and Admin's **Updates** and **Alarm rules** sections — but not user management and
-  not the rest of Admin.
+  Rules (without the shell policy), and Admin's **Updates** and **Stewards** sections —
+  but not user management and not the rest of Admin.
 - **User** — only the hosts assigned to them: they see and can operate on those hosts on
   Fleet, and can open and work their own tickets in the Inbox, but cannot remove a host
   from inventory and never see Admin. The Log *is* theirs, narrowed to their own machines:
@@ -488,7 +488,7 @@ A ticket waiting for an approval says so; answering it is one click further on, 
 drawer, beside the frozen call it would run.
 
 A standing critical or warning finding reaches this queue only as the ticket an
-[auto-ticket rule](#alarm-rules) opened from it. A finding with no ticket — a rule
+[auto-ticket rule](#auto-tickets) opened from it. A finding with no ticket — a rule
 set to `never`, or a ticket somebody cancelled — is read where it is derived, on
 [Fleet](#the-host-page) and [Today](#today). The queue carries cases, not conditions
 (ADR-0059).
@@ -717,22 +717,72 @@ effect.
   `#/rules/web-filter/{host}`: the same editor the host page's
   [Web filter](#web-filter) section opens, so a change made in either place is the
   same change.
-- **Auto-tickets** (`#/rules/auto-tickets`) — which alerts open a ticket: applies to,
-  event and section, decision, and when the rule last matched with its total. The last
-  row states the built-in defaults a rule deviates from (`ticket_rules.py`). Below, the
-  form that adds a rule; removing a rule for all machines asks first.
-- **Suppressions** (`#/rules/suppressions`) — reliability events that never count
-  against a machine's health (ADR-0041), with their state (*In effect* or *Unused 90 d*)
-  and last match. A machine's page still offers "suppress on this machine" from the
-  event itself.
-- **Shell** (`#/rules/shell`, superuser) — the shell policy: mode, allow rules and the
-  deny catalog (ADR-0020, ADR-0064).
+- **Auto-tickets** — which alerts open a ticket, with when each rule last matched and
+  its total; the last row states the built-in defaults a rule deviates from
+  (`ticket_rules.py`). See [Auto-tickets](#auto-tickets).
+- **Suppressions** — reliability events that never count against a machine's health.
+  See [Suppressions](#suppressions).
+- **Shell** (superuser) — what the shell tools may run. See [Shell](#shell).
 - **Steward authorizations** (`#/rules/steward-authorizations`) — what a steward may
   change on its own (ADR-0072): tool, daily limit, expiry, scope and uses in the last
   24 hours. Granting and revoking stay with the steward in
   [Stewards](#stewards-view), where the spec an authorization is bound to is shown.
 
 On a phone Rules has no tab in the bottom bar; the bar's five destinations are taken.
+
+### Auto-tickets
+
+*(`#/rules/auto-tickets`, operator+)*
+
+ Which alerts open a ticket automatically is operator policy, not a
+fixed rule — see
+[Alerting → which events open a ticket is configurable](alerting.md#which-events-open-a-ticket-is-configurable).
+By default every genuine alert opens a ticket and nothing else does; each rule here either
+narrows that (`never` on a noisy offline PC) or widens it (`open_all` on an inventory
+change). A rule names a host (or all machines), an event type, an optional section, and a decision
+(**Open a ticket** / **Only when critical** / **Never**); rules are most-specific-wins. Removing a fleet-wide rule asks
+for confirmation, since it changes behaviour on every PC.
+
+### Suppressions
+
+*(`#/rules/suppressions`, operator+)*
+
+ Reliability event patterns that never count against a
+host's health, every rule in one list — fleet-wide and per host — each with its state
+(*In effect* or *Unused 90 d*), its last match and **Remove**.
+Removing a fleet-wide rule asks for confirmation, since it re-arms the alarm on every PC.
+**Add suppression** takes an **event id**, an optional **source** (empty matches any
+source), an optional **host** (empty means fleet-wide), and an optional note. The host
+page's [Reliability section](#reliability) suppresses a pattern from the event itself; see
+[Alarm suppression](telemetry.md#alarm-suppression) and
+[ADR-0041](adr/0041-reliability-alarm-suppression.md).
+
+### Shell
+
+*(`#/rules/shell`, superuser)*
+
+What `powershell_exec` and `shell_exec` may run across the whole fleet
+([ADR-0064](adr/0064-fleet-wide-shell-execution-mode.md)). Three things on one page:
+
+- The **mode** — `unrestricted` (the default), `allowlist`, or `off`.
+- The **allow rules**, used only in `allowlist` mode. A command must match one *in full*:
+  a rule of `uname -a` does not admit `uname -a; rm -rf /`. An empty list under this mode
+  blocks every shell call on every host, and the page says so rather than letting you find
+  out from a refusal.
+- The **shipped defaults** — the allow rules a new server starts with
+  (`docs/policy/shell_allow_defaults.json`): read-only diagnostics for both shells plus
+  restarting a named service, and nothing a dedicated tool with its own guard already covers,
+  such as reading files. Each rule is tagged `DEFAULT` or `CHANGED` against them, the page
+  says how far the list has drifted, and **Reset to defaults** replaces the whole list with
+  them after a confirmation. An existing database that already ran `allowlist` with an empty
+  list is not seeded behind the operator's back; it gets the button instead.
+- The **deny rules** — the operator's own, which you can add and remove here, and the
+  built-in catalog below them, read-only because every agent compiles it in. Deny is
+  checked first in every mode, so an allow rule can never lift one.
+
+Superuser-only, and deliberately: an account that can run a shell command must not also be
+able to widen what may be run.
+
 
 <figure markdown>
   ![Auto-tickets](assets/screenshots/rules-auto-tickets.png)
@@ -748,19 +798,19 @@ On a phone Rules has no tab in the bottom bar; the bar's five destinations are t
 
 <figure markdown>
   ![The Admin page](assets/screenshots/admin.png)
-  <figcaption>Admin with Alerts & notifications open; the section nav lists Alerts & notifications, Alarm rules, AI, Stewards, Tickets, Discord, Backup, Updates, Web filter, Shell policy, System, and Users.</figcaption>
+  <figcaption>Admin with Alerts & notifications open; the section nav lists Alerts & notifications, AI, Stewards, Tickets, Discord, Backup, Updates, Web filter, System, and Users.</figcaption>
 </figure>
 
 *(`#/admin/{section}` — a superuser sees every section; an operator sees only
-[Updates](#updates), [Alarm rules](#alarm-rules) and
-[Stewards](#stewards-view))*
+[Updates](#updates) and [Stewards](#stewards-view))*
 
-A left section nav picks one section at a time: **Alerts & notifications**, **Alarm
-rules**, **AI**, **Stewards**, **Tickets**, **Discord**, **Backup**,
-**Updates**, **Web filter**, **Shell policy**, **System**, and **Users**. Every section
-except Alarm rules, Stewards and Users is a group of `config.py`'s settings
-catalog, in the catalog's order; Alarm rules sits right after the alerts it governs and
-Stewards right after AI, whose settings hold the global switch for every steward.
+A left section nav picks one section at a time: **Alerts & notifications**, **AI**,
+**Stewards**, **Tickets**, **Discord**, **Backup**, **Updates**, **Web filter**,
+**System**, and **Users**. Every section except Stewards and Users is a group of
+`config.py`'s settings catalog, in the catalog's order; Stewards sits right after AI,
+whose settings hold the global switch for every steward. Auto-ticket rules,
+suppressions and the shell policy are in [Rules](#rules); their old Admin links lead
+there.
 
 **Everything Admin shows can be changed there.** `GET /api/settings` lists only the
 settings the dashboard can write. Bootstrap, network, auth and secret settings, and the
@@ -799,31 +849,6 @@ alert:
 - **Preview digest** (`GET /api/digest/preview`) renders the weekly digest as it would go
   out now, without sending it. The panel shows the plain-text version that ntfy and the
   webhook receive; the response also carries `markdown`, the linked rendering Discord gets.
-
-### Alarm rules
-
-*(operator+ — like Updates, this section has no settings-catalog group behind it, so it's
-the same for every operator+ role)*
-
-The two fleet policies on what an alarm leads to.
-
-**Auto-ticket rules.** Which alerts open a ticket automatically is operator policy, not a
-fixed rule — see
-[Alerting → which events open a ticket is configurable](alerting.md#which-events-open-a-ticket-is-configurable).
-By default every genuine alert opens a ticket and nothing else does; each rule here either
-narrows that (`never` on a noisy offline PC) or widens it (`open_all` on an inventory
-change). A rule names an event type, an optional section and host, and a decision (`open`
-/ `open if crit` / `never`); rules are most-specific-wins. Removing a fleet-wide rule asks
-for confirmation, since it changes behaviour on every PC.
-
-**Reliability suppressions.** Reliability event patterns that never count against a
-host's health, every rule in one list — fleet-wide and per host — each with **Remove**.
-Removing a fleet-wide rule asks for confirmation, since it re-arms the alarm on every PC.
-**Add suppression** takes an **event id**, an optional **source** (empty matches any
-source), an optional **host** (empty means fleet-wide), and an optional note. The host
-page's [Reliability section](#reliability) suppresses a pattern from the event itself; see
-[Alarm suppression](telemetry.md#alarm-suppression) and
-[ADR-0041](adr/0041-reliability-alarm-suppression.md).
 
 ### AI
 
@@ -1478,7 +1503,7 @@ for the full rationale.
 ### Updates
 
 *(operator+ — one of the two sections an operator's Admin nav shows, alongside
-[Alarm rules](#alarm-rules))*
+[Stewards](#stewards-view))*
 
 vesta checks for newer agent releases (GitHub Releases) and a newer server image (GHCR,
 read-only) on a schedule and shows both here — see
@@ -1541,30 +1566,6 @@ refresh, and **max block domains** — the budget the capped categories share pe
 
 Filtering itself is per host: turn it on, pick categories, and edit domains in the host's
 own [Web filter section](#web-filter) on [its page](#the-host-page).
-
-### Shell policy
-
-What `powershell_exec` and `shell_exec` may run across the whole fleet
-([ADR-0064](adr/0064-fleet-wide-shell-execution-mode.md)). Three things on one page:
-
-- The **mode** — `unrestricted` (the default), `allowlist`, or `off`.
-- The **allow rules**, used only in `allowlist` mode. A command must match one *in full*:
-  a rule of `uname -a` does not admit `uname -a; rm -rf /`. An empty list under this mode
-  blocks every shell call on every host, and the page says so rather than letting you find
-  out from a refusal.
-- The **shipped defaults** — the allow rules a new server starts with
-  (`docs/policy/shell_allow_defaults.json`): read-only diagnostics for both shells plus
-  restarting a named service, and nothing a dedicated tool with its own guard already covers,
-  such as reading files. Each rule is tagged `DEFAULT` or `CHANGED` against them, the page
-  says how far the list has drifted, and **Reset to defaults** replaces the whole list with
-  them after a confirmation. An existing database that already ran `allowlist` with an empty
-  list is not seeded behind the operator's back; it gets the button instead.
-- The **deny rules** — the operator's own, which you can add and remove here, and the
-  built-in catalog below them, read-only because every agent compiles it in. Deny is
-  checked first in every mode, so an allow rule can never lift one.
-
-Superuser-only, and deliberately: an account that can run a shell command must not also be
-able to widen what may be run.
 
 ### System
 
@@ -1786,7 +1787,8 @@ and the "see the dashboard" links vesta has already posted into Discord all keep
 | `#/tickets/{id}` | `#/inbox/ticket/{id}` |
 | `#/flagged`, `#/flagged/warn`, `#/flagged/crit` | `#/inbox` |
 | `#/settings`, `#/settings/{section}` | `#/admin`, `#/admin/{section}` — the section slug carries over |
-| `#/admin/ticket-rules`, `#/admin/auto-ticket-rules` | `#/admin/alarm-rules` |
+| `#/admin/alarm-rules`, `#/admin/ticket-rules`, `#/admin/auto-ticket-rules` | `#/rules/auto-tickets` |
+| `#/admin/shell-policy` | `#/rules/shell` |
 | `#/admin/alerting-digest` | `#/admin/alerts-notifications` |
 | `#/admin/chat-ai` | `#/admin/ai` |
 | `#/admin/discord-tickets` | `#/admin/discord` |

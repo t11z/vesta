@@ -458,10 +458,11 @@ export interface AdminSection {
  *   alerts-notifications · ai · tickets · discord · backup · updates ·
  *   web-filter · shell-policy · system
  *
- * Two further sections are synthetic — they are not config groups and have their
- * own endpoints:
- *   `alarm-rules` → /api/ticket-rules + /api/reliability/suppressions
- *   `users`       → /api/users (superuser only; hidden entirely otherwise)
+ * `shell-policy` is drawn in Rules (`#/rules/shell`), not in Admin. Two further
+ * sections are synthetic — they are not config groups and have their own
+ * endpoints:
+ *   `stewards` → /api/stewards
+ *   `users`    → /api/users (superuser only; hidden entirely otherwise)
  *
  * `#/admin` with no section resolves to the first section the role can see. Do
  * not invent a placeholder slug.
