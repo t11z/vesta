@@ -67,7 +67,7 @@ export interface MappedAdminSection extends AdminSection {
 export const CONFIG_SOURCE_COLOR: Record<ConfigSource, string> = {
   default: 'var(--text-faint)',
   env: 'var(--text-muted)',
-  db: 'var(--brass-600)',
+  db: 'var(--accent)',
 }
 
 /**
@@ -78,8 +78,8 @@ export const CONFIG_SOURCE_COLOR: Record<ConfigSource, string> = {
  */
 export const CONFIG_SOURCE_LABEL: Record<ConfigSource, string> = {
   default: 'DEFAULT',
-  env: 'ENV',
-  db: 'CUSTOM',
+  env: 'Env',
+  db: 'Changed',
 }
 
 /* ── Backup ──────────────────────────────────────────────────────────────── */

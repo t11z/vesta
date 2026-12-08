@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api/client'
+import Page from '../../components/Page/Page'
+import Panel from '../../components/Panel/Panel'
 import KeyValueRow from '../../components/KeyValueRow/KeyValueRow'
 import EmptyState from '../../components/EmptyState/EmptyState'
 import { initialsOf, roleLabel } from '../../components/format'
@@ -56,11 +58,32 @@ export default function ProfileView() {
   })
 
   return (
-    <div className={`kc-content kc-view ${styles.root}`}>
-      <h1 className="kc-h1" style={{ fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 'var(--display-md)', margin: '0 0 6px' }}>
-        Profile
-      </h1>
-      <p className={styles.lead}>Your account — separate from fleet administration.</p>
+    <Page
+      header={
+        me.data ? (
+          <div className={styles.identity}>
+            <div className={styles.avatar}>
+              {me.data.avatar ? <img src={`/assets/${me.data.avatar}.png`} alt="" /> : initialsOf(me.data.username)}
+            </div>
+            <div className={styles.identityText}>
+              <h1 className={styles.username}>{me.data.username}</h1>
+              <div className={styles.meta}>
+                {roleLabel(me.data.role)} · {scopeLabel(me.data)}
+                {sinceLabel(me.data.created_at) ? ` · ${sinceLabel(me.data.created_at)}` : ''}
+              </div>
+            </div>
+            {!me.data.is_shared_token && (
+              <button type="button" className="ts-btn" onClick={() => setOpenModal('edit')}>
+                Edit profile
+              </button>
+            )}
+          </div>
+        ) : (
+          <h1 className="ts-sr">Profile</h1>
+        )
+      }
+      headerClassName={styles.wash}
+    >
 
       {me.isLoading && <Loading className={styles.loading}>Loading…</Loading>}
 
@@ -70,78 +93,57 @@ export default function ProfileView() {
 
       {me.data && (
         <>
-          <div className={styles.identity}>
-            <div className={styles.avatar}>
-              {me.data.avatar ? <img src={`/assets/${me.data.avatar}.png`} alt="" /> : initialsOf(me.data.username)}
-            </div>
-            <div className={styles.identityText}>
-              <div className={styles.username}>{me.data.username}</div>
-              <div className={styles.meta}>
-                {roleLabel(me.data.role)} · {scopeLabel(me.data)}
-                {sinceLabel(me.data.created_at) ? ` · ${sinceLabel(me.data.created_at)?.toUpperCase()}` : ''}
-              </div>
-            </div>
-            {!me.data.is_shared_token && (
-              <button type="button" className={styles.editBtn} onClick={() => setOpenModal('edit')}>
-                EDIT PROFILE
-              </button>
-            )}
-          </div>
-
           {me.data.is_shared_token ? (
             <div className={styles.sharedNotice}>
               You are signed in with a legacy shared token, which has no editable account. Password, two-factor and personal
               access tokens are managed per user account, not for this identity.
             </div>
           ) : (
-            <div className={styles.rows}>
+            <Panel title="Sign-in and access" flush>
               <KeyValueRow
                 label="Password"
-                help="Change your password"
                 value={<span style={{ color: 'var(--text-muted)' }}>••••••••</span>}
-                action={{ label: 'CHANGE', onClick: () => setOpenModal('password') }}
+                action={{ label: 'Change', onClick: () => setOpenModal('password') }}
               />
               <KeyValueRow
-                label="Two-factor auth"
-                help="TOTP app · adds a second step to sign-in"
+                label="Two-factor"
+                help="TOTP app"
                 value={
                   <span style={{ color: me.data.totp_enabled ? 'var(--ok)' : 'var(--text-muted)' }}>
                     {me.data.totp_enabled ? 'enabled' : 'disabled'}
                   </span>
                 }
-                action={{ label: 'MANAGE', onClick: () => setOpenModal('totp') }}
+                action={{ label: 'Manage', onClick: () => setOpenModal('totp') }}
               />
               <KeyValueRow
-                label="MCP token"
-                help="Personal access tokens — usable as a bearer token by an MCP client or the API"
+                label="MCP tokens"
+                help="Personal access tokens for MCP clients and the API"
                 value={
                   <span style={{ color: 'var(--text-muted)' }}>
                     {pats.data ? `${pats.data.pats.filter((p) => !p.revoked).length} active` : '…'}
                   </span>
                 }
-                action={{ label: 'MANAGE', onClick: () => setOpenModal('pats') }}
+                action={{ label: 'Manage', onClick: () => setOpenModal('pats') }}
               />
               <KeyValueRow
                 label="Sessions"
-                help="Where this account is signed in — this browser, and any others"
                 value={
                   <span style={{ color: 'var(--text-muted)' }}>
                     {sessions.data ? `${sessions.data.sessions.length} active` : '…'}
                   </span>
                 }
-                action={{ label: 'MANAGE', onClick: () => setOpenModal('sessions') }}
+                action={{ label: 'Manage', onClick: () => setOpenModal('sessions') }}
               />
               <KeyValueRow
                 label="Discord"
-                help="Linked Discord account — used for support requests in chat"
                 value={
                   <span style={{ color: discord.data?.linked ? 'var(--ok)' : 'var(--text-muted)' }}>
                     {discord.data ? (discord.data.linked ? 'linked' : 'not linked') : '…'}
                   </span>
                 }
-                action={{ label: 'MANAGE', onClick: () => setOpenModal('discord') }}
+                action={{ label: 'Manage', onClick: () => setOpenModal('discord') }}
               />
-            </div>
+            </Panel>
           )}
         </>
       )}
@@ -156,6 +158,6 @@ export default function ProfileView() {
           <DiscordModal open={openModal === 'discord'} onClose={() => setOpenModal(null)} />
         </>
       )}
-    </div>
+    </Page>
   )
 }

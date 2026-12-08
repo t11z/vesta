@@ -1,80 +1,35 @@
-.root {
-  flex: 1;
-  padding: 40px;
-  max-width: 980px;
+/* The same wash as Fleet's band: the queue's numbers sit on the tint. */
+.wash.wash {
+  background:
+    radial-gradient(1100px 420px at 92% -30%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 68%),
+    var(--void);
 }
 
-.headerRow {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.title {
-  font-family: var(--font-display);
-  font-weight: var(--weight-display);
-  font-size: var(--display-md);
-  margin: 0 0 6px;
-}
-
-.newTicket {
-  padding: 10px 16px;
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  border: 1px solid var(--border-mid);
-  background: transparent;
-  color: var(--text-body);
-  min-height: 44px;
-}
-.newTicket:hover {
-  background: var(--surface-inset);
-}
-
-.lede {
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  margin: 0 0 24px;
-}
-
-.banner {
-  composes: kc-box from global;
+.head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
-  margin-bottom: 20px;
-  border: 1px solid var(--border-mid);
-  background: var(--surface-inset);
-  font-size: var(--text-sm);
+  gap: var(--space-5);
+  flex-wrap: wrap;
 }
 
-.bannerWarn {
-  border-color: var(--amber-600);
-  background: var(--warn-bg);
-  color: var(--amber-600);
+.stats {
+  flex: 1;
+  flex-wrap: wrap;
+  row-gap: var(--space-4);
 }
 
-.bannerDismiss {
-  background: none;
-  border: none;
-  color: inherit;
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  flex-shrink: 0;
+.headEnd {
+  margin-left: auto;
 }
 
 .groups {
   display: flex;
-  gap: 8px;
-  margin-bottom: 20px;
   flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .list {
-  border-top: 1px solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
 }

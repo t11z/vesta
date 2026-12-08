@@ -10,29 +10,29 @@
   margin: 0 0 28px;
 }
 
+.wash.wash {
+  background:
+    radial-gradient(900px 380px at 0% -40%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    var(--void);
+}
+
 .identity {
-  composes: kc-box from global;
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 20px;
-  background: var(--surface-card);
-  border: 1px solid var(--border-line);
-  margin-bottom: 24px;
+  gap: var(--space-4);
   flex-wrap: wrap;
 }
 
 .avatar {
-  width: 48px;
-  height: 48px;
+  width: 56px;
+  height: 56px;
   flex-shrink: 0;
-  background: var(--brass-500);
-  color: var(--on-accent);
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  color: var(--accent);
   display: grid;
   place-items: center;
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 600;
+  font: 500 20px/1 var(--font-display);
   overflow: hidden;
 }
 .avatar img {
@@ -47,35 +47,15 @@
 }
 
 .username {
-  font-size: var(--text-md);
-  font-weight: 600;
+  margin: 0;
+  font: 400 32px/40px var(--font-display);
+  color: var(--ink);
 }
 
 .meta {
-  font-family: var(--font-display);
-  font-size: 9px;
-  letter-spacing: var(--track-caps-wide);
-  color: var(--text-muted);
+  font: 400 12px/18px var(--font-mono);
+  color: var(--muted);
   margin-top: 2px;
-}
-
-.editBtn {
-  padding: 9px 14px;
-  background: transparent;
-  border: 1px solid var(--border-mid);
-  color: var(--text-body);
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 44px;
-  white-space: nowrap;
-  max-width: 100%;
-  overflow: clip;
-  text-overflow: ellipsis;
-  flex-shrink: 0;
-}
-.editBtn:hover {
-  background: var(--surface-inset);
 }
 
 .rows {

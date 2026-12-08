@@ -35,51 +35,19 @@
 }
 
 .btn {
-  padding: 10px 18px;
-  background: transparent;
-  border: 1px solid var(--border-mid);
-  color: var(--text-body);
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 44px;
-  white-space: nowrap;
-  max-width: 100%;
-  overflow: clip;
-  text-overflow: ellipsis;
-  flex-shrink: 0;
-}
-.btn:hover:not(:disabled) {
-  background: var(--surface-inset);
-}
-.btn:disabled {
-  opacity: 0.5;
-  cursor: default;
+  composes: ts-btn from global;
 }
 
 .btnSmall {
-  composes: btn;
-  padding: 8px 14px;
-  min-height: 40px;
+  composes: ts-btn ts-btn--ghost from global;
 }
 
 .btnPrimary {
-  composes: btn;
-  background: var(--accent);
-  color: var(--on-accent);
-  border: none;
-}
-.btnPrimary:hover:not(:disabled) {
-  background: var(--accent-hover);
+  composes: ts-btn ts-btn--primary from global;
 }
 
 .btnDanger {
-  composes: btn;
-  border-color: var(--danger);
-  color: var(--danger);
-}
-.btnDanger:hover:not(:disabled) {
-  background: var(--danger-bg);
+  composes: ts-btn ts-btn--danger from global;
 }
 
 .errorBox {

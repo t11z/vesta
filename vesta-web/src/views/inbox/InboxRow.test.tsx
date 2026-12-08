@@ -66,10 +66,10 @@ describe('InboxRow offers no decision', () => {
 /** The badge is the row's priority, and an unknown value must render dully. */
 describe('InboxRow priority badge', () => {
   it.each([
-    ['urgent', 'URGENT'],
-    ['high', 'HIGH'],
-    ['normal', 'NORMAL'],
-    ['low', 'LOW'],
+    ['urgent', 'Urgent'],
+    ['high', 'High'],
+    ['normal', 'Normal'],
+    ['low', 'Low'],
   ])('renders %s as %s', (priority, label) => {
     renderRow({ ...base, priority: priority as InboxItem['priority'] })
 
@@ -79,6 +79,6 @@ describe('InboxRow priority badge', () => {
   it('renders a priority the console has no colour for rather than crashing', () => {
     renderRow({ ...base, priority: 'catastrophic' as InboxItem['priority'] })
 
-    expect(screen.getByText('CATASTROPHIC')).toBeInTheDocument()
+    expect(screen.getByText('Catastrophic')).toBeInTheDocument()
   })
 })
