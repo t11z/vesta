@@ -206,10 +206,10 @@ hits appear in the section detail with **domain, category, matched entry, and la
 
 ## The list editor
 
-Open a PC's [host page](dashboard.md#the-host-page), then click its **Web filter** card or
-checklist entry to open the section modal.
+Open a PC's [host page](dashboard.md#the-host-page), switch to **Sections**, then click
+the **Web filter** tile to open the section modal.
 
-![The Web filter section modal on a host page — flagged domains, observed domains, and the per-host parental-controls list editor.](assets/screenshots/host.png)
+![The Web filter section modal on a host page — flagged domains, observed domains, and the per-host parental-controls list editor.](assets/screenshots/parental-controls.png)
 
 The modal shows three things:
 

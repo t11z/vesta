@@ -109,6 +109,9 @@ async def seed_app(app: Any, base: datetime | None = None) -> SeedResult:
     # the hardware forecasts exist (ADR-0070).
     await hardware_history.rollup_all(state.store, state.hw_history, now=base)
 
+    if getattr(state, "presence", None) is not None:
+        await _seed_presence(state.presence, hosts, base)
+
     await _seed_activity(state.event_store, base)
     await _seed_chat_history(state.chat_history_store, base)
     if getattr(state, "tickets", None) is not None:
@@ -267,6 +270,55 @@ async def _seed_webfilter(store: Any, agent_id: str, wf: dict[str, Any]) -> None
     await store.set_applied_state(
         agent_id, "seedhash00000000", (datetime.now(timezone.utc)).isoformat(), True
     )
+
+
+#: Hours each demo host was switched off, as ``(hours ago it went off, hours it
+#: stayed off)``. A host not listed here held its tunnel for the whole window.
+_DEMO_OUTAGES: dict[str, tuple[tuple[int, int], ...]] = {
+    # A laptop that sleeps at night.
+    "mama-laptop": tuple((24 * day + 14, 8) for day in range(30)),
+    # Shut down every evening.
+    "grandpa-pc": tuple((24 * day + 16, 13) for day in range(30)),
+    # Bedtime, plus a weekend away.
+    "kid-pc": (*((24 * day + 12, 9) for day in range(30)), (130, 40)),
+    # One long outage: the afternoon the power strip was off.
+    "living-room-pc": ((75, 6),),
+}
+
+#: Days of presence the demo carries: the availability band's widest window.
+_PRESENCE_DAYS = 30
+
+
+async def _seed_presence(presence: Any, hosts: list[Any], base: datetime) -> None:
+    """Give the demo fleet a presence record, so availability reads as a fleet in use.
+
+    Without one the ledger begins when the demo server started a second ago, every
+    earlier hour is reconstructed from the once-a-day demo snapshots, and each host
+    reads as offline for its whole history. The run is opened in the past and
+    touched at ``base``; each online host then holds a tunnel session across it,
+    broken by the outages above.
+    """
+
+    start = base - timedelta(days=_PRESENCE_DAYS)
+    await presence.start_run(now=start)
+    await presence.touch_run(now=base)
+    for host in hosts:
+        if not host.online:
+            continue
+        outages = sorted(
+            (base - timedelta(hours=ago), base - timedelta(hours=ago - length))
+            for ago, length in _DEMO_OUTAGES.get(host.agent_id, ())
+        )
+        connected = start
+        for off, on in outages:
+            if off <= connected:
+                connected = max(connected, on)
+                continue
+            session = await presence.open_session(host.agent_id, now=connected)
+            await presence.close_session(session, "heartbeat_timeout", now=off)
+            connected = on
+        # Left open: the host is connected now.
+        await presence.open_session(host.agent_id, now=connected)
 
 
 async def _seed_activity(event_store: Any, base: datetime) -> None:

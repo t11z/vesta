@@ -15,7 +15,7 @@ driver runs before capturing. Actions are a tiny vocabulary interpreted by
 * ``{"sleep": <ms>}``         — fixed settle delay (the 200ms view fade-up,
   a modal's 200ms scale-in, a stream settling).
 
-Selector strategy (Nullthrone is CSS Modules — no hand-written class names):
+Selector strategy (the dashboard is CSS Modules — no hand-written class names):
 
 * Prefer the global ``kc-*`` hooks from ``vesta-web/src/styles/global.css``
   (``kc-header``, ``kc-hostactions``, ``kc-adminnav``, ``kc-kpis``, ``kc-chat``,
@@ -59,7 +59,7 @@ class Shot:
     # floating over a half-lit page, which is not what an operator ever sees.
     mode: str = "full_page"
     selector: str | None = None
-    theme: str = "light"  # "dark" | "light" — Nullthrone is light-by-default.
+    theme: str = "dark"  # "dark" | "light" — the dashboard opens dark.
     actions: list[dict[str, Any]] = field(default_factory=list)
     # Optional per-shot note surfaced in the run report.
     note: str = ""
@@ -104,7 +104,7 @@ _WIZARD_NAME_JS = (
 _OPEN_ASK_KENNY_HISTORY: list[dict[str, Any]] = [
     {"wait_for": ".kc-hostactions"},
     {"sleep": 200},
-    _click_button("ASK KENNY"),
+    _click_button("Ask vesta"),
     {"wait_for": ".kc-chat"},
     {"sleep": 200},
     {"eval": "document.querySelector('[title=History]').click()"},
@@ -118,23 +118,21 @@ MANIFEST: list[Shot] = [
         name="today",
         hash="#/today",
         mode="full_page",
-        theme="light",
         actions=[{"wait_for": ".kc-kpis"}, {"sleep": SETTLE_MS}],
     ),
     Shot(
-        name="today-dark",
+        name="today-light",
         hash="#/today",
         mode="full_page",
-        theme="dark",
+        theme="light",
         actions=[{"wait_for": ".kc-kpis"}, {"sleep": SETTLE_MS}],
-        note="the alternate theme — Nullthrone is light-by-default (today.png).",
+        note="the alternate theme; the dashboard opens dark (today.png).",
     ),
     Shot(
         name="header",
         hash="#/today",
         mode="element",
         selector=".kc-header",
-        theme="light",
         actions=[{"wait_for": ".kc-kpis"}, {"sleep": 300}],
     ),
     # -- Fleet ----------------------------------------------------------------
@@ -142,25 +140,34 @@ MANIFEST: list[Shot] = [
         name="fleet",
         hash="#/fleet",
         mode="full_page",
-        theme="light",
         actions=[{"wait_for": ".kc-stagger-row"}, {"sleep": SETTLE_MS}],
     ),
     Shot(
         name="host",
         hash="#/fleet/study-pc",
         mode="full_page",
-        theme="light",
         actions=[{"wait_for": ".kc-hostactions"}, {"sleep": SETTLE_MS}],
     ),
     Shot(
+        name="host-sections",
+        hash="#/fleet/study-pc?tab=sections",
+        mode="full_page",
+        actions=[{"wait_for": ".kc-hostactions"}, {"sleep": SETTLE_MS}],
+        note="the lookup tab: every section the machine reports, findings first.",
+    ),
+    Shot(
+        name="host-activity",
+        hash="#/fleet/study-pc?tab=activity",
+        mode="full_page",
+        actions=[{"wait_for": ".kc-hostactions"}, {"sleep": SETTLE_MS}],
+        note="availability, health per day and the machine's log rows.",
+    ),
+    Shot(
         name="reliability",
-        hash="#/fleet/grandpa-pc",
+        hash="#/fleet/grandpa-pc?section=reliability",
         mode="viewport",
-        theme="light",
         actions=[
             {"wait_for": ".kc-hostactions"},
-            {"sleep": 200},
-            _click_button("Reliability"),
             {"wait_for": "[role=dialog]"},
             {"sleep": SETTLE_MS},
         ],
@@ -168,13 +175,10 @@ MANIFEST: list[Shot] = [
     ),
     Shot(
         name="parental-controls",
-        hash="#/fleet/kid-pc",
+        hash="#/fleet/kid-pc?section=web_activity",
         mode="viewport",
-        theme="light",
         actions=[
             {"wait_for": ".kc-hostactions"},
-            {"sleep": 200},
-            _click_button("Web filter"),
             {"wait_for": "[role=dialog]"},
             {"sleep": SETTLE_MS},
         ],
@@ -185,14 +189,12 @@ MANIFEST: list[Shot] = [
         hash="#/fleet/study-pc",
         mode="element",
         selector=".kc-chat",
-        theme="light",
         actions=[*_OPEN_ASK_KENNY_HISTORY, {"sleep": SETTLE_MS}],
     ),
     Shot(
         name="ask-kenny",
         hash="#/fleet/study-pc",
         mode="viewport",
-        theme="light",
         actions=[
             *_OPEN_ASK_KENNY_HISTORY,
             {"eval": "document.querySelector('[data-shot=history-row-conv-study-disk]').click()"},
@@ -205,7 +207,6 @@ MANIFEST: list[Shot] = [
         name="inbox",
         hash="#/inbox",
         mode="full_page",
-        theme="light",
         note="default NEEDS YOU group — one row per ticket, badged by priority.",
         actions=[{"wait_for": "[data-shot=inbox-row]"}, {"sleep": SETTLE_MS}],
     ),
@@ -213,7 +214,6 @@ MANIFEST: list[Shot] = [
         name="ticket-detail",
         hash="#/inbox/ticket/demo-tkt-flush",
         mode="full_page",
-        theme="light",
         note="the grandpa-pc Wi-Fi ticket, read as a story: what was asked, what kenny looked at and changed, the gate somebody answered, the resolution.",
         actions=[{"wait_for": "[data-shot=ticket-timeline]"}, {"sleep": SETTLE_MS}],
     ),
@@ -221,7 +221,6 @@ MANIFEST: list[Shot] = [
         name="ticket-triage",
         hash="#/inbox/ticket/demo-tkt-phantom",
         mode="full_page",
-        theme="light",
         note=(
             "an alert kenny investigated unprompted and closed out: the linked alerts "
             "and whether they still hold, the verdict, what it checked, and the "
@@ -234,7 +233,6 @@ MANIFEST: list[Shot] = [
         name="log",
         hash="#/log",
         mode="full_page",
-        theme="light",
         actions=[{"wait_for": ".kc-logline"}, {"sleep": 300}],
     ),
     # -- Admin ----------------------------------------------------------------
@@ -242,21 +240,18 @@ MANIFEST: list[Shot] = [
         name="admin",
         hash="#/admin/alerts-notifications",
         mode="full_page",
-        theme="light",
         actions=[{"wait_for": ".kc-adminnav a"}, {"sleep": 500}],
     ),
     Shot(
         name="admin-backup",
         hash="#/admin/backup",
         mode="full_page",
-        theme="light",
         actions=[{"wait_for": ".kc-adminnav a"}, {"sleep": 700}],
     ),
     Shot(
         name="admin-stewards",
         hash="#/admin/stewards",
         mode="full_page",
-        theme="light",
         note="the stewards: mode badge, effective hash and latest run per steward (ADR-0071).",
         actions=[{"wait_for": "text=Package updates"}, {"sleep": SETTLE_MS}],
     ),
@@ -264,7 +259,6 @@ MANIFEST: list[Shot] = [
         name="admin-steward-detail",
         hash="#/admin/stewards/patch",
         mode="full_page",
-        theme="light",
         note="one steward: its tools, the parameters editor and a run record opened from the runs list.",
         actions=[
             {"wait_for": "text=SAVE PARAMETERS"},
@@ -279,7 +273,6 @@ MANIFEST: list[Shot] = [
         name="profile",
         hash="#/profile",
         mode="full_page",
-        theme="light",
         note="signed in as the seeded 'thomas' superuser — a real account, not the legacy shared token.",
         actions=[{"wait_for": "text=SESSION"}, {"sleep": 300}],
     ),
@@ -292,11 +285,10 @@ MANIFEST: list[Shot] = [
         hash="#/fleet",
         mode="element",
         selector="[role=dialog]",
-        theme="light",
         note="drives all 3 wizard steps to the minted share-link result.",
         actions=[
             {"wait_for": ".kc-stagger-row"},
-            _click_button("ADD A PC"),
+            _click_button("Add a PC"),
             {"wait_for": "[role=dialog]"},
             {"eval": _WIZARD_NAME_JS},
             _click_button("NEXT"),

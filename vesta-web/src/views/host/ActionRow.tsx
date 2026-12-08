@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import type { Me } from '../../api/types'
 import Modal from '../../components/Modal/Modal'
-import { RefreshCw, LifeBuoy, Package, Link as LinkIcon, ArrowUpCircle, Trash2, X, ICON_STROKE_WIDTH } from '../../components/icons'
+import { X, ICON_STROKE_WIDTH } from '../../components/icons'
 import { useRefreshAgent, useRemoteHelp, useUpdateAgent, useRemoveAgent, useShareLink } from './api'
 import { toShareOs } from './format'
 import type { ShareLinkResult } from './types'
@@ -22,11 +22,11 @@ export interface ActionRowProps {
 }
 
 /**
- * The host action button row: REFRESH, REMOTE HELP, REINSTALL, RE-SHARE,
- * UPDATE AGENT and REMOVE. The release channel is set in Admin → Updates, not
+ * The host action button row: Refresh, Remote help, Reinstall, Re-share,
+ * Update agent and Remove. The release channel is set in Admin → Updates, not
  * here: it is a fleet-operations setting, not a per-host action.
  *
- * Only REFRESH and REMOTE HELP floor at `user` server-side
+ * Only Refresh and Remote help floor at `user` server-side
  * (`/api/agent/{id}/refresh`, `/api/agent/{id}/remotehelp`, both `scoped`).
  * Everything else is operator+: `/api/agents/{id}/installer` and
  * `/api/agents/share-link` (`distribution.py`), `/api/agents/{id}/update`
@@ -34,7 +34,7 @@ export interface ActionRowProps {
  * So a scoped `user` sees the first two and nothing else — this list mirrors
  * those `min_role` values, and `ActionRow.test.tsx` fails if the two drift.
  * Hiding is a courtesy, not the boundary: the server refuses regardless. But a
- * REMOVE button that offers to purge a host and is guaranteed to 403 is worse
+ * Remove button that offers to purge a host and is guaranteed to 403 is worse
  * than no button at all.
  */
 export default function ActionRow({ agentId, os, arch }: ActionRowProps) {
@@ -126,36 +126,30 @@ export default function ActionRow({ agentId, os, arch }: ActionRowProps) {
   return (
     <div>
       <div className={`${styles.row} kc-hostactions`}>
-        <button type="button" className={styles.button} onClick={doRefresh} disabled={refresh.isPending}>
-          <RefreshCw width={13} height={13} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-          {refresh.isPending ? 'REFRESHING…' : 'REFRESH'}
+        <button type="button" className="ts-btn" onClick={doRefresh} disabled={refresh.isPending}>
+          {refresh.isPending ? 'Refreshing…' : 'Refresh'}
         </button>
-        <button type="button" className={styles.button} onClick={doRemoteHelp} disabled={remoteHelp.isPending}>
-          <LifeBuoy width={13} height={13} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-          {remoteHelp.isPending ? 'STARTING…' : 'REMOTE HELP'}
+        <button type="button" className="ts-btn" onClick={doRemoteHelp} disabled={remoteHelp.isPending}>
+          {remoteHelp.isPending ? 'Starting…' : 'Remote help'}
         </button>
         {isOperator && (
-          <button type="button" className={styles.button} onClick={doReinstall}>
-            <Package width={13} height={13} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-            REINSTALL
+          <button type="button" className="ts-btn" onClick={doReinstall}>
+            Reinstall
           </button>
         )}
         {isOperator && (
-          <button type="button" className={styles.button} onClick={requestShare}>
-            <LinkIcon width={13} height={13} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-            RE-SHARE
+          <button type="button" className="ts-btn" onClick={requestShare}>
+            Re-share
           </button>
         )}
         {isOperator && (
-          <button type="button" className={styles.button} onClick={doUpdate} disabled={update.isPending}>
-            <ArrowUpCircle width={13} height={13} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-            {update.isPending ? 'UPDATING…' : 'UPDATE AGENT'}
+          <button type="button" className="ts-btn" onClick={doUpdate} disabled={update.isPending}>
+            {update.isPending ? 'Updating…' : 'Update agent'}
           </button>
         )}
         {isOperator && (
-          <button type="button" className={`${styles.button} ${styles.remove}`} onClick={() => setConfirmRemove(true)}>
-            <Trash2 width={13} height={13} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-            REMOVE
+          <button type="button" className="ts-btn ts-btn--ghost" onClick={() => setConfirmRemove(true)}>
+            Remove
           </button>
         )}
       </div>

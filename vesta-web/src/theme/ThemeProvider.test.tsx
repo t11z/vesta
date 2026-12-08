@@ -16,8 +16,8 @@ function Probe() {
     <>
       <span data-testid="theme">{theme}</span>
       <button onClick={toggleTheme}>toggle</button>
-      <button onClick={() => setTheme('dark')}>set dark</button>
-      <button onClick={() => adoptTheme('dark')}>adopt dark</button>
+      <button onClick={() => setTheme('light')}>set light</button>
+      <button onClick={() => adoptTheme('light')}>adopt light</button>
     </>
   )
 }
@@ -32,7 +32,7 @@ function renderProbe() {
 
 beforeEach(() => {
   apiPutMock.mockReset()
-  apiPutMock.mockResolvedValue({ theme: 'dark', stored: true })
+  apiPutMock.mockResolvedValue({ theme: 'light', stored: true })
   localStorage.clear()
   document.documentElement.removeAttribute('data-theme')
 })
@@ -50,18 +50,18 @@ describe('ThemeProvider — persisting to the account', () => {
 
     act(() => screen.getByText('toggle').click())
 
-    expect(screen.getByTestId('theme')).toHaveTextContent('dark')
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark')
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
-    await waitFor(() => expect(apiPutMock).toHaveBeenCalledWith('/api/me/theme', { theme: 'dark' }))
+    expect(screen.getByTestId('theme')).toHaveTextContent('light')
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+    await waitFor(() => expect(apiPutMock).toHaveBeenCalledWith('/api/me/theme', { theme: 'light' }))
   })
 
   it('persists an explicit setTheme the same way', async () => {
     renderProbe()
 
-    act(() => screen.getByText('set dark').click())
+    act(() => screen.getByText('set light').click())
 
-    await waitFor(() => expect(apiPutMock).toHaveBeenCalledWith('/api/me/theme', { theme: 'dark' }))
+    await waitFor(() => expect(apiPutMock).toHaveBeenCalledWith('/api/me/theme', { theme: 'light' }))
   })
 
   /**
@@ -76,8 +76,8 @@ describe('ThemeProvider — persisting to the account', () => {
     act(() => screen.getByText('toggle').click())
 
     await waitFor(() => expect(apiPutMock).toHaveBeenCalled())
-    expect(screen.getByTestId('theme')).toHaveTextContent('dark')
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    expect(screen.getByTestId('theme')).toHaveTextContent('light')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
   })
 
   /**
@@ -88,10 +88,10 @@ describe('ThemeProvider — persisting to the account', () => {
   it('does not write back a theme it adopted from the account', async () => {
     renderProbe()
 
-    act(() => screen.getByText('adopt dark').click())
+    act(() => screen.getByText('adopt light').click())
 
-    expect(screen.getByTestId('theme')).toHaveTextContent('dark')
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    expect(screen.getByTestId('theme')).toHaveTextContent('light')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
     expect(apiPutMock).not.toHaveBeenCalled()
   })
 })

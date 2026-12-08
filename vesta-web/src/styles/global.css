@@ -1,10 +1,9 @@
 /**
  * vesta console — global CSS.
  *
- * Load order matters: main.tsx imports the token files (fonts, colors,
- * typography, spacing, effects, motion, base — in that order, matching the
- * prototype's <helmet>) before this file, so every var() reference below
- * resolves.
+ * Load order matters: main.tsx imports Deep Field, then the bridge and the
+ * console's own token files, before this file, so every var() reference
+ * below resolves.
  *
  * This file also carries a small set of GLOBAL, unscoped class names
  * (`kc-*`). They exist because the prototype's single 760px breakpoint (see
@@ -13,7 +12,7 @@
  * scoped per file and cannot share a breakpoint rule across files. Any view
  * that wants the documented mobile behaviour for its header/content/rows
  * MUST use these exact class names (they can be combined with a module
- * class on the same element: `className={`${styles.row} kc-todayrow`}`).
+ * class on the same element: `className={`${styles.kpis} kc-kpis`}`).
  * They are listed with the component/view that is expected to use each one.
  */
 
@@ -24,50 +23,17 @@
 }
 
 /* ── Theme polarity ──────────────────────────────────────────────────────
- * Light is the default: tokens/colors.css's bare :root IS the light palette.
- * Dark is the primitive inversion declared under [data-theme='dark'] in that
- * same file — no semantic overrides live here. There is no
+ * Dark is the default: Deep Field's bare :root IS the dark palette, and
+ * [data-theme='light'] is its light counterpart. There is no
  * `prefers-color-scheme` handling: theme is explicit-only (localStorage
  * `vesta-theme`, applied as `data-theme` on <html> by ThemeProvider / the
  * inline boot script in index.html), never OS-derived — see src/theme.
  *
- * Two families of console-specific tokens sit on top:
- *
- * --kc-btn-*  The inverted button (Ask vesta, active toggles): an ink fill in
- *             light, a cream fill in dark. It follows the inversion, so it is
- *             expressed through primitives.
- * --kc-inv-*  The ink panels — sidebar, mobile tab bar, chat header, forecast
- *             and availability bands. They stay ink in BOTH themes (a
- *             monumental moment, not a themed surface), so their palette is
- *             fixed literals rather than primitives that would invert. In dark
- *             the ground sinks below the page instead of rising above it:
- *             elevation in dark is shadow, never a lighter plane.
+ * The tint (`data-tint="k"`) and the register (`data-register="compact"`) sit
+ * on <html> in index.html and nowhere else. The console's own token names
+ * (`--text-body`, `--kc-btn-*`, `--kc-inv-*` …) are resolved against Deep
+ * Field in styles/tokens/bridge.css.
  */
-:root,
-[data-theme] {
-  --kc-btn-bg: var(--ink-950);
-  --kc-btn-fg: var(--paper);
-  --kc-btn-hover: var(--ink-700);
-}
-
-:root,
-[data-theme='light'] {
-  --kc-inv-bg: #1d1a16;
-  --kc-inv-raised: #27231e;
-  --kc-inv-fg: #f6f0e4;
-  --kc-inv-soft: #bdb3a2;
-  --kc-inv-muted: #968b7c;
-  --kc-inv-faint: #7d7366;
-  --kc-inv-line: #463f36;
-  --kc-inv-accent: #c09a4b;
-}
-
-[data-theme='dark'] {
-  --kc-inv-bg: #12100d;
-  --kc-inv-raised: #221f1a;
-  --kc-inv-fg: #f1ece2;
-  --kc-inv-line: #36322b;
-}
 
 html {
   background: var(--surface-page);
@@ -109,7 +75,7 @@ a {
   border-radius: var(--radius-2);
 }
 
-/* ── Nullthrone double focus ring: 2px paper gap + 2px brass ──────────── */
+/* ── Double focus ring: 2px page gap + 2px focus ink ──────────────────── */
 
 :focus-visible {
   outline: none;
@@ -423,11 +389,9 @@ a {
  *   kc-header      — Shell's <header>
  *   kc-crumb       — Shell header's crumb label (hidden on mobile)
  *   kc-h1          — every view's <h1>
- *   kc-2col        — any two-column layout that must stack (Today's health
- *                    summary, Fleet host's health/screenshot pair)
- *   kc-todayrow    — Today's per-item row grid
- *   kc-rowaction   — the action label inside a kc-todayrow
- *   kc-kpis        — Today's KPI strip
+ *   kc-2col        — any two-column layout that must stack (Today's hero)
+ *   kc-kpis        — Today's KPI strip (a hook only: its layout, mobile
+ *                    included, is Today's own)
  *   kc-chat        — Ask Vesta drawer (full-viewport width on mobile)
  *   kc-online      — header's "N/N ONLINE" indicator (hidden on mobile)
  *   kc-askword     — the "ASK VESTA" text next to the ⌘K hint (hidden,
@@ -463,16 +427,6 @@ a {
   }
   .kc-2col {
     grid-template-columns: 1fr !important;
-  }
-  .kc-todayrow {
-    grid-template-columns: 64px 1fr !important;
-  }
-  .kc-todayrow .kc-rowaction {
-    grid-column: 2;
-  }
-  .kc-kpis {
-    flex-wrap: wrap;
-    gap: 20px !important;
   }
   .kc-chat {
     width: 100vw !important;

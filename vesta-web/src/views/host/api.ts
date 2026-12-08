@@ -17,6 +17,7 @@ import {
   type WebfilterRequestsResponse,
   type WebfilterScheduleWindow,
 } from './types'
+import { normalizeChanges, normalizeDiskTrends, type AgentChanges, type DiskTrend } from './overview'
 
 export const agentQueryKey = (agentId: string) => ['agent', agentId] as const
 
@@ -61,6 +62,32 @@ export function useHardwareTrends(agentId: string, enabled = true) {
     queryFn: () => api.get<AgentTrends>(`/api/agent/${encodeURIComponent(agentId)}/trends`),
     select: (trends): HardwareTrends | null => normalizeHardwareTrends(trends),
     enabled: enabled && Boolean(agentId),
+  })
+}
+
+/**
+ * Per-volume fill history with the server's forecast, from the same `/trends`
+ * response `useHardwareTrends` reads: one request, two readings of it.
+ */
+export function useDiskTrends(agentId: string) {
+  return useQuery({
+    queryKey: [...agentQueryKey(agentId), 'trends'] as const,
+    queryFn: () => api.get<AgentTrends>(`/api/agent/${encodeURIComponent(agentId)}/trends`),
+    select: (trends): DiskTrend[] => normalizeDiskTrends(trends),
+    enabled: Boolean(agentId),
+  })
+}
+
+/**
+ * What changed in the host's inventory since the snapshot `days` ago
+ * (`diffs.py`). Keyed under `agentQueryKey`, so a refresh re-pulls it.
+ */
+export function useAgentChanges(agentId: string, days = 1) {
+  return useQuery({
+    queryKey: [...agentQueryKey(agentId), 'changes', days] as const,
+    queryFn: () => api.get<unknown>(`/api/agent/${encodeURIComponent(agentId)}/changes?days=${days}`),
+    select: (raw): AgentChanges => normalizeChanges(raw),
+    enabled: Boolean(agentId),
   })
 }
 
