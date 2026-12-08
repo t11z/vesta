@@ -77,7 +77,7 @@ export interface TranscriptProps {
  * Renders the folded event stream. Read-only tool calls are collapsed
  * one-line "auto-run" chips (never a decision UI — they already ran). A
  * `gate` row is a trace of what the confirm gate did, not the gate itself:
- * the actual CONFIRM & RUN / CANCEL decision only ever happens in
+ * the actual Confirm & run / Cancel decision only ever happens in
  * `PendingGateModal`, so this never renders a second set of action buttons.
  *
  * Reasoning is rendered as a closed disclosure. It is shown because a reader
@@ -185,7 +185,7 @@ export default function Transcript({
                   ? `${styles.gateTrace} ${styles.gateTraceDenied}`
                   : styles.gateTrace
             // 'running' is the answer to the operator's first question after
-            // clicking CONFIRM & RUN — the decision took effect and the call is
+            // clicking Confirm & run — the decision took effect and the call is
             // under way. Without it the row still read "awaiting your decision"
             // for as long as the tool ran.
             const running = item.resolution === 'running'
@@ -259,7 +259,7 @@ export default function Transcript({
             // conversation. Its own row: not the operator's bubble, not vesta's prose.
             return (
               <div key={item.id} className={styles.systemNote} data-testid="system-note">
-                <span className={styles.systemNoteLabel}>SERVER NOTE · STEWARD RUN RESULT</span>
+                <span className={styles.systemNoteLabel}>Server note · steward run result</span>
                 {item.text}
               </div>
             )

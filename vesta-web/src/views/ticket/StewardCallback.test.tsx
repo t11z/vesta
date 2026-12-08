@@ -68,7 +68,7 @@ describe('StewardCallback', () => {
     const onMutated = renderIt()
     fireEvent.click(await screen.findByRole('checkbox'))
     expect(screen.getByText(/at most 3 times within 14 days/)).toBeInTheDocument()
-    fireEvent.click(screen.getByText('HAND OVER'))
+    fireEvent.click(screen.getByText('Hand over'))
     await waitFor(() =>
       expect(apiPostMock).toHaveBeenCalledWith('/api/tickets/tkt_1/callback', {
         steward_id: 'fixer',
@@ -117,7 +117,7 @@ describe('StewardCallback', () => {
     expect(await screen.findByText(/waiting for the machine/)).toBeInTheDocument()
     expect(screen.getByText(/Attempt 1 of/)).toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByText('WITHDRAW'))
+    fireEvent.click(screen.getByText('Withdraw'))
     await waitFor(() => expect(apiDeleteMock).toHaveBeenCalledWith('/api/tickets/tkt_1/callback'))
   })
 
@@ -126,7 +126,7 @@ describe('StewardCallback', () => {
     apiPostMock.mockRejectedValue(new ApiError('stale', 409, 'hash_stale'))
     renderIt()
     fireEvent.click(await screen.findByRole('checkbox'))
-    fireEvent.click(screen.getByText('HAND OVER'))
+    fireEvent.click(screen.getByText('Hand over'))
     expect(await screen.findByText(/The steward changed/)).toBeInTheDocument()
   })
 })

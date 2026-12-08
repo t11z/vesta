@@ -36,10 +36,10 @@ export default function AlertsSection({ rows }: AlertsSectionProps) {
 
       <div className={shared.actions}>
         <button type="button" className={shared.btn} onClick={() => test.mutate()} disabled={test.isPending}>
-          {test.isPending ? 'SENDING…' : 'SEND TEST NOTIFICATION'}
+          {test.isPending ? 'Sending…' : 'Send test notification'}
         </button>
         <button type="button" className={shared.btn} onClick={() => preview.mutate()} disabled={preview.isPending}>
-          {preview.isPending ? 'RENDERING…' : 'PREVIEW DIGEST'}
+          {preview.isPending ? 'Rendering…' : 'Preview digest'}
         </button>
       </div>
 

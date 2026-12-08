@@ -222,7 +222,7 @@ Every key in this table except the bot token and the two `VESTA_TICKET_SWEEP_*` 
 - **Admin → Alerts & notifications** — `VESTA_DISCORD_WEBHOOK_URL`.
 
 A change applies immediately, except `VESTA_DISCORD_ENABLED`, which applies on the next
-restart; the dashboard marks a stored change that waits for one as **RESTART PENDING**.
+restart; the dashboard marks a stored change that waits for one as **Restart pending**.
 
 > **Security:** if `VESTA_OPERATOR_TOKEN` is unset the server uses a loud, insecure dev token. Always
 > set real tokens and serve over `wss`/`https` for anything non-local. See

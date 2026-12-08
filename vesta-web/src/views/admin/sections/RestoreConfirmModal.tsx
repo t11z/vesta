@@ -52,7 +52,7 @@ export default function RestoreConfirmModal({ backup, onClose, onConfirm, busy, 
         </div>
         {error && <div className={shared.errorBox}>{error}</div>}
         <label className={shared.field} style={{ marginTop: 4 }}>
-          <span className={shared.fieldLabel}>TYPE RESTORE TO CONFIRM</span>
+          <span className={shared.fieldLabel}>Type restore to confirm</span>
           <input
             type="text"
             className={shared.input}
@@ -65,10 +65,10 @@ export default function RestoreConfirmModal({ backup, onClose, onConfirm, busy, 
       </div>
       <div className={shared.actions} style={{ padding: '0 22px 20px' }}>
         <button type="button" className={shared.btnDanger} onClick={onConfirm} disabled={!confirmed || busy}>
-          {busy ? 'RESTORING…' : 'RESTORE — OVERWRITE LIVE DATABASE'}
+          {busy ? 'Restoring…' : 'Restore — overwrite live database'}
         </button>
         <button type="button" className={shared.btn} onClick={handleClose} disabled={busy}>
-          CANCEL
+          Cancel
         </button>
       </div>
     </Modal>

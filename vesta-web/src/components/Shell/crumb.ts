@@ -24,7 +24,7 @@ export function deriveCrumbs(pathname: string): CrumbInfo {
     return { crumbs: [{ label: 'Fleet' }], mobileTitle: 'Fleet' }
   }
   if (segments[0] === 'inbox' && segments[1] === 'ticket' && segments[2]) {
-    return { crumbs: [{ label: 'Inbox', to: '/inbox' }, { label: `Ticket #${segments[2]}` }], mobileTitle: 'Inbox' }
+    return { crumbs: [{ label: 'Inbox', to: '/inbox' }, { label: 'Ticket' }], mobileTitle: 'Inbox' }
   }
   if (segments[0] === 'inbox') {
     return { crumbs: [{ label: 'Inbox' }], mobileTitle: 'Inbox' }

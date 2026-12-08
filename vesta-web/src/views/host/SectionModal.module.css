@@ -9,7 +9,6 @@
 .title {
   font-family: var(--font-display);
   font-size: 12px;
-  letter-spacing: var(--track-caps);
   flex: 1;
   min-width: 0;
 }

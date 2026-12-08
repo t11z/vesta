@@ -1,10 +1,7 @@
 /* Presentational pieces shared by the hardware-health section bodies. */
 
 .eyebrow {
-  font-family: var(--font-display);
-  font-size: 9px;
-  letter-spacing: var(--track-caps-wide);
-  color: var(--text-muted);
+  composes: ts-field__label from global;
   margin: 20px 0 10px;
 }
 
@@ -42,15 +39,22 @@
 }
 
 .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--ts-small);
   flex: none;
-  padding: 1px 6px;
-  border: 1px solid currentColor;
-  border-radius: var(--radius-1);
-  font-family: var(--font-display);
-  font-size: 9px;
-  letter-spacing: var(--track-caps);
   color: var(--text-muted);
 }
+.chip::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  flex: none;
+}
+
 
 .chip[data-tone='ok'] {
   color: var(--ok);
@@ -125,9 +129,6 @@
 }
 
 .subhead {
-  font-family: var(--font-display);
-  font-size: 9px;
-  letter-spacing: var(--track-caps);
-  color: var(--text-faint);
+  composes: ts-field__label from global;
   margin: 12px 0 6px;
 }

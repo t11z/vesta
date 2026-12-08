@@ -14,7 +14,7 @@ const { default: EditableSettingRow } = await import('./EditableSettingRow')
 /** One row exactly as `config.py::Settings.describe` puts it on the wire. */
 function wireRow(over: Partial<RawSettingRow> = {}): RawSettingRow {
   return {
-    key: 'VESTA_DISCORD_ENABLED',
+    key: 'VESTA_DISCORD_Enabled',
     group: 'Discord & Tickets',
     type: 'bool',
     label: 'Discord bot enabled',
@@ -75,12 +75,12 @@ describe('EditableSettingRow — long values', () => {
 describe('EditableSettingRow — restart settings', () => {
   it('marks a stored change the server is not running with yet', () => {
     renderWire(wireRow({ pending_restart: true }))
-    expect(screen.getByText('RESTART PENDING')).toBeInTheDocument()
+    expect(screen.getByText('Restart pending')).toBeInTheDocument()
   })
 
   it('shows no marker once the running value is the stored one', () => {
     renderWire(wireRow({ pending_restart: false }))
-    expect(screen.queryByText('RESTART PENDING')).not.toBeInTheDocument()
+    expect(screen.queryByText('Restart pending')).not.toBeInTheDocument()
   })
 
   it('says in the editor that a restart setting applies on restart', () => {
@@ -90,7 +90,7 @@ describe('EditableSettingRow — restart settings', () => {
   })
 
   it('does not warn about a restart for a live setting', () => {
-    renderWire(wireRow({ key: 'VESTA_TRIAGE_ENABLED', lifecycle: 'live', label: 'Triage' }))
+    renderWire(wireRow({ key: 'VESTA_TRIAGE_Enabled', lifecycle: 'live', label: 'Triage' }))
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
     expect(screen.queryByText('Takes effect after the server restarts.')).not.toBeInTheDocument()
   })

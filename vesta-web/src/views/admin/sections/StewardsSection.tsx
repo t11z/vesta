@@ -40,8 +40,8 @@ function InvalidRow({ steward }: { steward: InvalidSteward }) {
       </div>
       <div className={styles.rowSide}>
         <span className={styles.badgeRow}>
-          <span className={`${styles.tag} ${styles.toneDanger}`}>INVALID</span>
-          <span className={`${styles.tag} ${styles.toneMuted}`}>BUILT</span>
+          <span className={`${styles.tag} ${styles.toneDanger}`}>Invalid</span>
+          <span className={`${styles.tag} ${styles.toneMuted}`}>Built</span>
         </span>
       </div>
     </li>
@@ -76,7 +76,7 @@ function StewardRow({ steward }: { steward: Steward }) {
       </div>
       <div className={styles.rowSide}>
         <span className={styles.badgeRow}>
-          {steward.builtin && <span className={`${styles.tag} ${styles.toneMuted}`}>BUILT</span>}
+          {steward.builtin && <span className={`${styles.tag} ${styles.toneMuted}`}>Built</span>}
           <ModeBadge steward={steward} />
         </span>
         {latest && <RunStatusTag status={latest.status} />}
@@ -156,7 +156,7 @@ export default function StewardsSection({ canManage }: StewardsSectionProps) {
       {canManage && (
         <div className={shared.actions} style={{ marginTop: 0, marginBottom: 16 }}>
           <Link to={`/admin/stewards/${NEW_ID}`} className={shared.btnPrimary} style={{ textDecoration: 'none' }}>
-            NEW STEWARD
+            New steward
           </Link>
         </div>
       )}

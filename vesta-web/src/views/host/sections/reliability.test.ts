@@ -181,29 +181,29 @@ describe('patternByKey', () => {
 describe('activityLabel', () => {
   it('names an active, recurring pattern with its persistence over the window', () => {
     expect(activityLabel(pattern({ active: true, recurring: true, active_days: 5 }), 7)).toEqual({
-      label: 'ACTIVE · 5/7 DAYS',
+      label: 'Active · 5/7 days',
       tone: 'active',
     })
   })
 
   it('calls a pattern seen recently but only once so far new, not active', () => {
-    expect(activityLabel(pattern({ active: true, recurring: false }), 7)).toEqual({ label: 'NEW', tone: 'active' })
+    expect(activityLabel(pattern({ active: true, recurring: false }), 7)).toEqual({ label: 'New', tone: 'active' })
   })
 
   it('dates a burst and a one-off by the day they happened', () => {
     expect(activityLabel(pattern({ active: false, recurring: true, burst: true, last_day: '2026-06-21' }), 7)).toEqual({
-      label: 'BURST · 06-21',
+      label: 'Burst · 06-21',
       tone: 'quiet',
     })
     expect(activityLabel(pattern({ active: false, recurring: false, last_day: '2026-06-24' }), 7)).toEqual({
-      label: 'ONE-OFF · 06-24',
+      label: 'One-off · 06-24',
       tone: 'quiet',
     })
   })
 
   it('says since when a recurring pattern has been quiet', () => {
     expect(activityLabel(pattern({ active: false, recurring: true, burst: false, last_day: '2026-06-25' }), 7)).toEqual({
-      label: 'QUIET SINCE · 06-25',
+      label: 'Quiet since · 06-25',
       tone: 'quiet',
     })
   })

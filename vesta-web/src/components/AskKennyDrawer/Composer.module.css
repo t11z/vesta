@@ -43,14 +43,7 @@
 }
 
 .stop {
-  padding: 0 16px;
-  background: transparent;
-  border: 1px solid var(--danger);
-  color: var(--danger);
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 44px;
+  composes: ts-btn from global;
   flex: none;
   white-space: nowrap;
   max-width: 100%;

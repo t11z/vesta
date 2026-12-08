@@ -9,7 +9,6 @@
 .heading {
   font-family: var(--font-display);
   font-size: 10px;
-  letter-spacing: var(--track-caps);
   color: var(--text-muted);
   margin: 0 0 16px;
 }
@@ -39,32 +38,9 @@
 }
 
 .dismiss {
-  padding: 10px 16px;
-  background: transparent;
-  border: 1px solid var(--border-mid);
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 44px;
-}
-.dismiss:hover {
-  background: var(--paper-white);
+  composes: ts-btn from global;
 }
 
 .create {
-  padding: 10px 20px;
-  background: var(--accent);
-  color: var(--on-accent);
-  border: none;
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 44px;
-}
-.create:hover:not(:disabled) {
-  background: var(--accent-hover);
-}
-.create:disabled {
-  opacity: 0.5;
-  cursor: default;
+  composes: ts-btn ts-btn--primary from global;
 }

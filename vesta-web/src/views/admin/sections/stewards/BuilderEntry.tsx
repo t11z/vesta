@@ -121,7 +121,7 @@ export function CloneEditor({ steward, onCancel }: { steward: Steward; onCancel:
   return (
     <div>
       <button type="button" className={styles.back} style={{ background: 'transparent', border: 'none', padding: 0 }} onClick={onCancel}>
-        ← BACK TO {steward.title.toUpperCase()}
+        ← Back to {steward.title}
       </button>
       <div className={styles.detailHead}>
         <h2 className={styles.detailTitle}>Copy of {steward.title}</h2>
@@ -176,7 +176,7 @@ export function EditEditor({
   return (
     <div>
       <button type="button" className={styles.back} style={{ background: 'transparent', border: 'none', padding: 0 }} onClick={onCancel}>
-        ← BACK TO {title.toUpperCase()}
+        ← Back to {title}
       </button>
       <div className={styles.detailHead}>
         <h2 className={styles.detailTitle}>Edit {title}</h2>
@@ -259,10 +259,10 @@ export function DeleteBuiltModal({
           disabled={del.isPending}
           onClick={() => del.mutate(undefined, { onSuccess: () => navigate('/admin/stewards') })}
         >
-          {del.isPending ? 'DELETING…' : 'DELETE STEWARD'}
+          {del.isPending ? 'Deleting…' : 'Delete steward'}
         </button>
         <button type="button" className={shared.btn} onClick={onClose} disabled={del.isPending}>
-          CANCEL
+          Cancel
         </button>
       </div>
     </Modal>
@@ -286,15 +286,15 @@ export function BuilderActions({
       {builtin ? (
         <>
           <button type="button" className={shared.btn} onClick={onEdit}>
-            EDIT
+            Edit
           </button>
           <button type="button" className={shared.btnDanger} onClick={onDelete}>
-            DELETE
+            Delete
           </button>
         </>
       ) : (
         <button type="button" className={shared.btn} onClick={onClone}>
-          CLONE AS A NEW STEWARD
+          Clone as a new steward
         </button>
       )}
     </div>

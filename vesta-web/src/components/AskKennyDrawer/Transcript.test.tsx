@@ -97,7 +97,7 @@ describe('Transcript — the server’s note', () => {
     const { container, getByTestId } = render(<Transcript items={items} />)
 
     const note = getByTestId('system-note')
-    expect(note.textContent).toContain('SERVER NOTE')
+    expect(note.textContent).toContain('Server note')
     expect(note.textContent).toContain('bytes freed: 4096')
     expect(container.querySelectorAll('[class*="userBubble"]')).toHaveLength(1)
     expect(container.querySelector('[class*="userBubble"]')!.textContent).not.toContain('bytes freed')

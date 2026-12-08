@@ -77,7 +77,7 @@ export default function NewTicketModal({ open, onClose, onCreated }: NewTicketMo
     <Modal open={open} onClose={handleClose} labelledBy="new-ticket-title" width={520}>
       <div className={styles.header}>
         <span id="new-ticket-title" className={styles.headerTitle}>
-          NEW TICKET
+          New ticket
         </span>
         <button type="button" onClick={handleClose} className={styles.close} aria-label="Close">
           <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
@@ -99,7 +99,7 @@ export default function NewTicketModal({ open, onClose, onCreated }: NewTicketMo
 
         <div className={`${styles.footer} kc-actions`}>
           <button type="button" onClick={handleClose} className={`${styles.cancel} kc-btn`}>
-            CANCEL
+            Cancel
           </button>
           <button
             type="button"
@@ -107,7 +107,7 @@ export default function NewTicketModal({ open, onClose, onCreated }: NewTicketMo
             disabled={!canCreate}
             className={`${styles.create} kc-btn`}
           >
-            {create.isPending ? 'CREATING…' : 'CREATE TICKET'}
+            {create.isPending ? 'Creating…' : 'Create ticket'}
           </button>
         </div>
       </div>

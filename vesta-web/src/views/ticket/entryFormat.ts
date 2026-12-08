@@ -28,10 +28,10 @@ export function verdictTone(verdict: string): 'settled' | 'attention' | 'unclear
  * can be read is a label that teaches the machinery instead of the problem.
  */
 const VERDICT_LABELS: Record<string, string> = {
-  phantom: 'NO PROBLEM FOUND',
-  benign_known: 'KNOWN AND HARMLESS',
-  resolved_itself: 'ALREADY OVER',
-  actionable: 'NEEDS ACTION',
+  phantom: 'No problem found',
+  benign_known: 'Known and harmless',
+  resolved_itself: 'Already over',
+  actionable: 'Needs action',
   inconclusive: 'UNCLEAR',
 }
 

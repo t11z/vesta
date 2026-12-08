@@ -18,10 +18,7 @@
 
 /* Same eyebrow as the host page's "HEALTH · 30 DAYS". */
 .eyebrow {
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps-wide);
-  color: var(--text-muted);
+  composes: ts-field__label from global;
 }
 
 .toggle {

@@ -36,7 +36,7 @@ function MasterSwitch({ row }: { row: AdminRow }) {
     <>
       <div className={styles.master}>
         <div className={styles.masterText}>
-          <div className={styles.masterLabel}>{row.label.toUpperCase()}</div>
+          <div className={styles.masterLabel}>{row.label}</div>
           <p className={shared.help}>
             {on
               ? 'On — each feature below follows its own switch.'
@@ -49,7 +49,7 @@ function MasterSwitch({ row }: { row: AdminRow }) {
           </span>
           {row.source === 'db' && (
             <button type="button" className={shared.btnSmall} onClick={() => reset.mutate()} disabled={busy}>
-              RESET
+              Reset
             </button>
           )}
           <button
@@ -123,7 +123,7 @@ export default function AiSection({ rows }: AiSectionProps) {
 
       <div className={shared.actions} style={{ marginTop: 0, marginBottom: 16 }}>
         <button type="button" className={shared.btn} onClick={() => test.mutate()} disabled={test.isPending || !configured}>
-          {test.isPending ? 'TESTING…' : 'TEST CONNECTION'}
+          {test.isPending ? 'Testing…' : 'Test connection'}
         </button>
       </div>
       {test.data &&

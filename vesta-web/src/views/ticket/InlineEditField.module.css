@@ -1,54 +1,46 @@
 .row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: 10px var(--ts-panel-pad, 20px);
+  border-bottom: 1px solid var(--line);
+  min-height: 52px;
+}
+
+.row:last-child {
+  border-bottom: 0;
 }
 
 .label {
-  font-family: var(--font-display);
-  font-size: 9px;
-  letter-spacing: var(--track-caps);
-  color: var(--text-muted);
+  font: 500 11px/16px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
 .value {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text-body);
+  font: 400 14px/20px var(--font-body);
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 .editBtn {
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  font-family: var(--font-display);
-  font-size: 9px;
-  letter-spacing: var(--track-caps);
-  min-height: 28px;
-}
-.editBtn:hover {
-  color: var(--text-accent);
+  justify-self: end;
 }
 
 .input,
 .select {
-  padding: 6px 8px;
-  border: 1px solid var(--border-line);
-  background: var(--surface-card);
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  color: var(--text-body);
-  min-height: 32px;
+  min-width: 0;
 }
 
-.saveBtn,
-.cancelBtn {
-  padding: 6px 10px;
-  background: transparent;
-  border: 1px solid var(--border-mid);
-  font-family: var(--font-display);
-  font-size: 9px;
-  letter-spacing: var(--track-caps);
-  min-height: 32px;
+/* Editing: the control takes the value's column, the two buttons wrap under it. */
+.row:has(.input),
+.row:has(.select) {
+  grid-template-columns: 76px minmax(0, 1fr);
+}
+.row:has(.input) > button,
+.row:has(.select) > button {
+  grid-column: 2;
+  justify-self: start;
 }

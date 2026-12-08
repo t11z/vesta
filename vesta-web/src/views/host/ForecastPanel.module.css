@@ -15,10 +15,7 @@
 }
 
 .eyebrow {
-  font: var(--ts-label);
-  letter-spacing: var(--ts-label-ls);
-  text-transform: uppercase;
-  color: var(--muted);
+  composes: ts-field__label from global;
 }
 
 .meta {

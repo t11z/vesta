@@ -59,7 +59,7 @@ export default function PreviewPanel({ steward, onStarted }: PreviewPanelProps) 
   return (
     <section className={shared.card} aria-labelledby={headingId}>
       <h3 className={styles.heading} id={headingId}>
-        PREVIEW
+        Preview
       </h3>
       <p className={shared.help} style={{ marginBottom: 12 }}>
         A preview runs the steward once in <strong>shadow</strong>, whatever its mode: it reads, decides and reports, and
@@ -86,7 +86,7 @@ export default function PreviewPanel({ steward, onStarted }: PreviewPanelProps) 
             </label>
           )}
           <button type="submit" className={shared.btnPrimary} disabled={start.isPending || params.isLoading || (hostBound && !hostId)}>
-            {start.isPending ? 'STARTING…' : 'RUN PREVIEW'}
+            {start.isPending ? 'Starting…' : 'Run preview'}
           </button>
         </form>
       )}
