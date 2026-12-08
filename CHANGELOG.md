@@ -1,5 +1,30 @@
 # Changelog
 
+## [2.10.0](https://github.com/t11z/vesta/compare/v2.9.0...v2.10.0) (2026-12-08)
+
+
+### Features
+
+* **server:** put the sign-in pages on Deep Field with the core scene ([b79ea08](https://github.com/t11z/vesta/commit/b79ea08db9839585b1f6fb1500e987e8006b2211))
+* **server:** put the sign-in pages on Deep Field with the core scene ([5df1ab3](https://github.com/t11z/vesta/commit/5df1ab33eb0abf3f56936d1c631cdd9b45d26e03))
+* **web:** bring section modals, wizard and admin sections onto Deep Field ([0254232](https://github.com/t11z/vesta/commit/0254232f4ab1d9c87a7bdbf6bf1091a24487eb06))
+* **web:** folder tabs as a shared component, first on the host page ([afb77a8](https://github.com/t11z/vesta/commit/afb77a844cf1240546daeecebf1eca18148332a4))
+* **web:** folder tabs as a shared component, first on the host page ([166b17f](https://github.com/t11z/vesta/commit/166b17ffc58dd63aa1660a87f12f633d02131227))
+* **web:** move alarm rules and the shell policy out of Admin into Rules ([d40468c](https://github.com/t11z/vesta/commit/d40468c62dc869a1b0b329b8b328c023c6784429))
+* **web:** move alarm rules and the shell policy out of Admin into Rules ([300a66e](https://github.com/t11z/vesta/commit/300a66e9c587f56b052d255a5b628abd6edfce54))
+* **web:** move the ticket's Analysis/Audit switch onto the shared tab strip ([45e716d](https://github.com/t11z/vesta/commit/45e716d34ab2c8051c4351fb987f7c612e06f935))
+* **web:** rebuild Inbox, Log and Profile on Deep Field and frame Admin ([14e2a8b](https://github.com/t11z/vesta/commit/14e2a8be1d91e430e63aa5adfd8cfd34aa18fafc))
+* **web:** rebuild Inbox, Log and Profile on Deep Field and frame Admin ([f17b098](https://github.com/t11z/vesta/commit/f17b098cb254a23c2074856cbb1ee3d334304b31))
+* **web:** rebuild the ticket page and bring modals and admin sections onto Deep Field ([a679dd1](https://github.com/t11z/vesta/commit/a679dd1aa643ba94426c1d489d674dc39523507a))
+* **web:** rebuild the ticket page on Deep Field ([e96d826](https://github.com/t11z/vesta/commit/e96d826c18cc64bba4770c5fedad213c7bb2747c))
+* **web:** Rules, one place for the standing decisions vesta applies ([db96f58](https://github.com/t11z/vesta/commit/db96f588ae0e865aec43343b5833d81e9822c82a))
+* **web:** Rules, one place for the standing decisions vesta applies ([254af61](https://github.com/t11z/vesta/commit/254af615f215685770d8280f40e303912755ab04))
+
+
+### Bug Fixes
+
+* **web:** keep a scrolled tab strip from widening the page ([b1d63bc](https://github.com/t11z/vesta/commit/b1d63bc57cb9083bdc2275de9ffdb783227a58b3))
+
 ## [2.9.0](https://github.com/t11z/vesta/compare/v2.8.0...v2.9.0) (2026-12-08)
 
 
