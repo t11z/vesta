@@ -21,6 +21,16 @@ needs no second theme definition.
 Upgrading is manual: replace the file, update the version above, check the Overview in
 both themes.
 
+## `three.min.js` — three.js r158, MIT; `deepfield-scene.js` — Deep Field 1.1.0, MIT
+
+The animated core behind the sign-in form. `deepfield-scene.js` is the design
+system's `standalone/scene.js` (t11z/deepfield, release 1.1.0) and needs three.js
+r158 loaded first, the build that ships with Deep Field's reference runtime. Only
+the login page loads them; the console itself does not. Same rule as ECharts: never
+from a CDN. Without WebGL the page keeps the scene's static glow.
+
+Upgrading means taking both files from the same Deep Field release.
+
 ## `dog-*.png` — selectable profile avatars
 
 `avatars/dog-*.svg` is the source; the sibling `dog-*.png` is what the browser gets.
