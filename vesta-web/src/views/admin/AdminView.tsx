@@ -13,21 +13,31 @@ import GenericSettingsSection from './sections/GenericSettingsSection'
 import AlertsSection from './sections/AlertsSection'
 import AiSection from './sections/AiSection'
 import StewardsSection from './sections/StewardsSection'
-import AlarmRulesSection from './sections/AlarmRulesSection'
 import BackupSection from './sections/BackupSection'
 import UpdatesSection from './sections/UpdatesSection'
 import DiscordSection from './sections/DiscordSection'
 import UsersSection from './sections/UsersSection'
-import ShellPolicySection from './sections/ShellPolicySection'
 import styles from './AdminView.module.css'
 import Loading from '../../components/Loading/Loading'
 
 /** Sections with no settings group of their own behind them. */
 const SYNTHETIC_LABELS: Record<string, string> = {
   updates: 'Updates',
-  'alarm-rules': 'Alarm rules',
   stewards: 'Stewards',
   users: 'Users',
+}
+
+/**
+ * Sections that left Admin for Rules (`views/rules/RulesView.tsx`), mapped to
+ * the tab that holds them now, so an old Admin link or `#/settings/…` bookmark
+ * still opens the rules it used to. The shell policy keeps its settings group
+ * in the server catalog; Admin just no longer draws it.
+ */
+const MOVED_TO_RULES: Record<string, string> = {
+  'alarm-rules': '/rules/auto-tickets',
+  'ticket-rules': '/rules/auto-tickets',
+  'auto-ticket-rules': '/rules/auto-tickets',
+  'shell-policy': '/rules/shell',
 }
 
 /**
@@ -39,8 +49,6 @@ const SYNTHETIC_LABELS: Record<string, string> = {
  * section, like any other unknown one.
  */
 const SLUG_ALIASES: Record<string, string> = {
-  'ticket-rules': 'alarm-rules',
-  'auto-ticket-rules': 'alarm-rules',
   'alerting-digest': 'alerts-notifications',
   'chat-ai': 'ai',
   'discord-tickets': 'discord',
@@ -59,12 +67,11 @@ const SLUG_ALIASES: Record<string, string> = {
  *
  * What the nav holds depends on the role, because `GET /api/settings` is
  * superuser-only (`webui/__init__.py`). A superuser gets every catalog group
- * (`groups[].slug`, in the server's order) plus **Alarm rules** (right after the
- * alerts it governs) and **Users**.
+ * (`groups[].slug`, in the server's order) except the shell policy, which lives
+ * in Rules, plus **Stewards** and **Users**.
  *
- * An operator gets **Updates**, **Alarm rules** and **Stewards** — the
- * sections whose own routes floor at `operator` (`/api/updates`,
- * `/api/ticket-rules`, `/api/reliability/suppressions`, `/api/stewards`).
+ * An operator gets **Updates** and **Stewards** — the sections whose own
+ * routes floor at `operator` (`/api/updates`, `/api/stewards`).
  * They render without `/api/settings` ever being requested: asking for it would
  * 403 and take the whole page down with it. **Stewards** is the one
  * section a superuser and an operator see differently: the write controls (mode,
@@ -88,23 +95,25 @@ export default function AdminView() {
 
   const navItems: AdminNavItem[] = useMemo(() => {
     if (!isOperator) return []
-    const alarmRules = { key: 'alarm-rules', label: SYNTHETIC_LABELS['alarm-rules'] }
     const stewards = { key: 'stewards', label: SYNTHETIC_LABELS.stewards }
     if (!isSuperuser) {
-      return [{ key: 'updates', label: SYNTHETIC_LABELS.updates }, alarmRules, stewards]
+      return [{ key: 'updates', label: SYNTHETIC_LABELS.updates }, stewards]
     }
     const items: AdminNavItem[] = []
     for (const g of groups) {
+      if (g.key in MOVED_TO_RULES) continue
       items.push({ key: g.key, label: g.label })
-      if (g.key === 'alerts-notifications') items.push(alarmRules)
       // Right after the AI group, which holds the global switch for every steward.
       if (g.key === 'ai') items.push(stewards)
     }
-    if (!items.includes(alarmRules)) items.push(alarmRules)
     if (!items.includes(stewards)) items.push(stewards)
     items.push({ key: 'users', label: SYNTHETIC_LABELS.users })
     return items
   }, [groups, isOperator, isSuperuser])
+
+  if (rawSection && rawSection in MOVED_TO_RULES) {
+    return <Navigate to={MOVED_TO_RULES[rawSection]} replace />
+  }
 
   if (me.isLoading || (isSuperuser && settings.isLoading)) {
     return (
@@ -184,8 +193,6 @@ export default function AdminView() {
             <AlertsSection rows={rows} />
           ) : section === 'ai' ? (
             <AiSection rows={rows} />
-          ) : section === 'alarm-rules' ? (
-            <AlarmRulesSection />
           ) : section === 'stewards' ? (
             <StewardsSection canManage={isSuperuser} />
           ) : section === 'backup' ? (
@@ -194,8 +201,6 @@ export default function AdminView() {
             <UpdatesSection rows={rows} />
           ) : section === 'discord' ? (
             <DiscordSection rows={rows} />
-          ) : section === 'shell-policy' ? (
-            <ShellPolicySection rows={rows} />
           ) : section === 'users' ? (
             <UsersSection />
           ) : activeGroup ? (
