@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/kenny-mark-64.png" alt="vesta" width="72" height="72" />
+<img src="docs/assets/vesta-mark.svg" alt="vesta" width="72" height="72" />
 
 # 🐕 vesta
 
