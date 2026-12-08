@@ -103,8 +103,8 @@ export default function EditableSettingRow({ row }: EditableSettingRowProps) {
         value={row.value === null || row.value === '' ? <span style={{ color: 'var(--text-faint)' }}>not set</span> : displayValue(String(row.value))}
         wrapValue
         flag={row.pendingRestart ? { label: 'RESTART PENDING', color: 'var(--warn)' } : undefined}
-        sourceBadge={{ label: CONFIG_SOURCE_LABEL[row.source], color: CONFIG_SOURCE_COLOR[row.source] }}
-        action={row.editable ? { label: 'EDIT', onClick: openEditor } : undefined}
+        sourceBadge={row.source === 'default' ? undefined : { label: CONFIG_SOURCE_LABEL[row.source], color: CONFIG_SOURCE_COLOR[row.source] }}
+        action={row.editable ? { label: 'Edit', onClick: openEditor } : undefined}
       />
     )
   }

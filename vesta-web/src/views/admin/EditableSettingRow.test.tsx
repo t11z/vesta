@@ -85,13 +85,13 @@ describe('EditableSettingRow — restart settings', () => {
 
   it('says in the editor that a restart setting applies on restart', () => {
     renderWire(wireRow())
-    fireEvent.click(screen.getByRole('button', { name: 'EDIT' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
     expect(screen.getByText('Takes effect after the server restarts.')).toBeInTheDocument()
   })
 
   it('does not warn about a restart for a live setting', () => {
     renderWire(wireRow({ key: 'VESTA_TRIAGE_ENABLED', lifecycle: 'live', label: 'Triage' }))
-    fireEvent.click(screen.getByRole('button', { name: 'EDIT' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
     expect(screen.queryByText('Takes effect after the server restarts.')).not.toBeInTheDocument()
   })
 })

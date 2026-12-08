@@ -20,7 +20,7 @@ export default function AdminNav({ items }: AdminNavProps) {
           to={`/admin/${item.key}`}
           className={({ isActive }) => `${styles.item}${isActive ? ` ${styles.active}` : ''}`}
         >
-          {item.label.toUpperCase()}
+          {item.label}
         </NavLink>
       ))}
     </nav>

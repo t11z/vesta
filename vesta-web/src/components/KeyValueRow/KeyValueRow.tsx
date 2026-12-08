@@ -49,7 +49,7 @@ export default function KeyValueRow({ label, help, value, wrapValue, action, sou
         </span>
       )}
       {action && (
-        <button type="button" className={`${styles.action} kc-btn`} onClick={action.onClick}>
+        <button type="button" className={`ts-btn ts-btn--ghost ${styles.action}`} onClick={action.onClick}>
           {action.label}
         </button>
       )}

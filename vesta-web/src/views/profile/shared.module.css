@@ -78,42 +78,19 @@
 }
 
 .btn {
-  padding: 10px 18px;
-  background: transparent;
-  border: 1px solid var(--border-mid);
-  color: var(--text-body);
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 44px;
-  white-space: nowrap;
-  max-width: 100%;
-  overflow: clip;
-  text-overflow: ellipsis;
-  flex-shrink: 0;
+  composes: ts-btn from global;
 }
-.btn:hover:not(:disabled) {
-  background: var(--surface-inset);
-}
-.btn:disabled {
-  opacity: 0.5;
-  cursor: default;
+
+.btnSmall {
+  composes: ts-btn ts-btn--ghost from global;
 }
 
 .btnPrimary {
-  composes: btn;
-  background: var(--kc-btn-bg);
-  color: var(--kc-btn-fg);
-  border: none;
-}
-.btnPrimary:hover:not(:disabled) {
-  opacity: 0.9;
+  composes: ts-btn ts-btn--primary from global;
 }
 
 .btnDanger {
-  composes: btn;
-  border-color: var(--danger);
-  color: var(--danger);
+  composes: ts-btn ts-btn--danger from global;
 }
 
 .errorBox {
