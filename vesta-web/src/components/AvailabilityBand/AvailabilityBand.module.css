@@ -1,55 +1,19 @@
+/* A compact Deep Field panel (ts-panel): edge, no shadow, the page's own gap
+ * spaces it from its neighbours. */
 .panel {
   composes: kc-box from global;
-  background: var(--surface-card);
-  border-radius: var(--radius-3);
-  border: 1px solid var(--border-line);
-  box-shadow: var(--shadow-1);
-  padding: 20px 24px 16px;
-  margin-bottom: 28px;
 }
 
 .head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
-}
-
-/* Same eyebrow as the host page's "HEALTH · 30 DAYS". */
-.eyebrow {
-  composes: ts-field__label from global;
+  gap: var(--space-3);
 }
 
 .toggle {
-  display: flex;
   flex: none;
 }
 
-.toggleBtn {
-  padding: 0 10px;
-  min-height: var(--control-h-sm);
-  border: 1px solid var(--border-mid);
-  background: transparent;
-  color: var(--text-muted);
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-}
-.toggleBtn + .toggleBtn {
-  margin-left: -1px;
-}
-.toggleBtn:hover {
-  background: var(--surface-inset);
-  color: var(--text-body);
-}
-.toggleActive,
-.toggleActive:hover {
-  position: relative;
-  background: var(--kc-btn-bg);
-  border-color: var(--kc-btn-bg);
-  color: var(--kc-btn-fg);
-  cursor: default;
+.body {
+  min-width: 0;
 }
 
 .summaryRow {
@@ -68,16 +32,14 @@
 }
 
 .pct {
-  font-family: var(--font-display);
-  font-size: var(--display-sm);
-  font-weight: var(--weight-display);
+  font: 400 20px/1.15 var(--font-display);
   font-variant-numeric: tabular-nums;
-  color: var(--text-body);
+  color: var(--ink);
 }
 
 .pctCaption {
-  font-size: var(--text-xs);
-  color: var(--text-faint);
+  font: var(--ts-small);
+  color: var(--muted);
 }
 
 .legend {
@@ -87,8 +49,8 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--text-xs);
-  color: var(--text-muted);
+  font: var(--ts-small);
+  color: var(--muted);
 }
 .legend li {
   display: flex;
@@ -96,27 +58,26 @@
   gap: 6px;
 }
 
+/* Legend marks are dots, Deep Field's orbit shapes. */
 .swatch {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   flex: none;
+  border-radius: 50%;
 }
 
-/* The band's approx. hatch (card-coloured stripes over the state colour),
+/* The band's approx. hatch (surface-coloured stripes over the state colour),
    shown over a neutral base since it applies to every state. */
 .swatchApprox {
-  background: repeating-linear-gradient(
-    45deg,
-    var(--text-muted) 0 2px,
-    var(--surface-card) 2px 3.5px
-  );
+  background: repeating-linear-gradient(45deg, var(--muted) 0 2px, var(--surface) 2px 3.5px);
 }
 
 .swatchBoot {
   width: 2px;
   height: 12px;
   flex: none;
-  background: var(--text-body);
+  border-radius: 1px;
+  background: var(--ink);
 }
 
 .plot {
@@ -138,11 +99,7 @@
 .ledgerLabel {
   font-family: var(--font-mono);
   font-size: 10px;
-  fill: var(--text-faint);
-}
-
-.ledgerLabel {
-  fill: var(--text-muted);
+  fill: var(--muted);
 }
 
 /* Drops over the day axis (its `top` is set from the plot geometry), so the
@@ -153,30 +110,28 @@
   width: max-content;
   max-width: 100%;
   padding: 5px 9px;
-  background: var(--kc-inv-bg);
-  color: var(--kc-inv-fg);
-  /* In dark the ink panel sits close to the page ground; the rule is what lifts it. */
-  border: 1px solid var(--border-mid);
-  border-radius: var(--radius-2);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xs);
   animation: nt-fade-in var(--dur-fast) var(--ease) both;
   font-family: var(--font-mono);
   font-size: 11px;
   line-height: 1.4;
-  box-shadow: var(--shadow-2);
   pointer-events: none;
   z-index: 1;
 }
 
 .note {
   margin: 8px 0 4px;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
+  font: var(--ts-text);
+  color: var(--muted);
 }
 
 .caption {
   margin: 6px 0 0;
-  font-size: var(--text-xs);
-  color: var(--text-faint);
+  font: var(--ts-small);
+  color: var(--muted);
 }
 
 @media (prefers-reduced-motion: reduce) {

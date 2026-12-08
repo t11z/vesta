@@ -2,7 +2,7 @@ import type { HostSection } from '../../api/types'
 import Panel from '../../components/Panel/Panel'
 import { SeverityStatus } from '../../components/Status/Status'
 import { useDiskTrends } from './api'
-import { askKenny } from './askKenny'
+import { askVesta } from './askVesta'
 import DiskTrendChart from './DiskTrendChart'
 import FindingCard from './FindingCard'
 import ForecastPanel from './ForecastPanel'
@@ -40,7 +40,7 @@ export default function OverviewTab({ agentId, sections, aiEnabled, onOpenSectio
               agentId={agentId}
               sectionName={first.name}
               aiEnabled={aiEnabled}
-              onRemediate={(prompt) => prompt && askKenny(prompt, agentId)}
+              onRemediate={(prompt) => prompt && askVesta(prompt, agentId)}
             />
           }
           onReview={() => onOpenSection(first)}

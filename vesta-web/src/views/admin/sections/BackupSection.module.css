@@ -1,25 +1,21 @@
+.createRow {
+  margin-top: var(--space-4);
+  margin-bottom: 16px;
+}
+
 .sectionHeading {
-  font-family: var(--font-display);
-  font-size: 11px;
-  color: var(--text-muted);
+  composes: ts-label from global;
+  display: block;
   margin: 28px 0 4px;
 }
 
 .sizeHint {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-faint);
+  font: var(--ts-data);
+  color: var(--muted);
 }
 
 .download {
-  display: inline-flex;
-  align-items: center;
-  padding: 8px 14px;
-  border: 1px solid var(--border-mid);
-  color: var(--text-body);
-  font-family: var(--font-display);
-  font-size: 10px;
-  min-height: 40px;
+  composes: ts-btn from global;
   text-decoration: none;
   white-space: nowrap;
   max-width: 100%;
@@ -27,12 +23,12 @@
   text-overflow: ellipsis;
   flex-shrink: 0;
 }
-.download:hover {
-  background: var(--surface-inset);
-}
 
 .resultInline {
   width: 100%;
-  font-size: var(--text-xs);
   margin-top: 4px;
+}
+
+.confirmText {
+  margin: 0;
 }

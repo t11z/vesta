@@ -1,62 +1,15 @@
-/* Header follows SectionModal (icon + title + close); body/footer follow the
-   Profile modals. The rules are transcribed rather than imported:
-   views/profile/shared.module.css is view-scoped, and a component reaching into
-   a view's stylesheet inverts the layering. */
-.header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 24px;
-  border-bottom: 1px solid var(--border-line);
-  color: var(--text-body);
-}
-
-.title {
-  font-family: var(--font-display);
-  font-size: 12px;
-  flex: 1;
-  min-width: 0;
-}
-
-.close {
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  min-width: 44px;
-  min-height: 44px;
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-.close:hover {
-  color: var(--text-body);
-}
-
-.body {
-  padding: 24px;
-}
-
-.footer {
-  padding: 14px 24px;
-  border-top: 1px solid var(--border-line);
-}
-
+/* Head and foot come from Modal (title / actions); this styles the body. */
 .errorBox {
-  margin-bottom: 14px;
-  padding: 10px 12px;
-  border: 1px solid var(--danger);
-  background: var(--surface-inset);
-  color: var(--text-body);
-  font-size: var(--text-sm);
+  margin-bottom: var(--space-3);
 }
 
 .link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--text-accent);
+  color: var(--accent);
   text-decoration: none;
-  font-size: var(--text-sm);
+  font: var(--ts-text);
 }
 .link:hover {
   text-decoration: underline;
@@ -70,39 +23,25 @@
   margin: 20px 0 8px;
 }
 
-.groupLabel {
-  font-family: var(--font-display);
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
 .select {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text-body);
-  background: var(--surface-card);
-  border: 1px solid var(--border-line);
-  border-radius: var(--radius-1);
-  padding: 4px 6px;
+  composes: ts-input from global;
+  min-height: var(--ts-ctl-h);
+  font: var(--ts-data);
   flex: none;
   width: auto;
-}
-.select:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
 }
 
 .changelog {
   max-height: 320px;
   overflow-y: auto;
-  border: 1px solid var(--border-line);
-  border-radius: var(--radius-1);
-  background: var(--surface-inset);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--glass);
 }
 
 .entry {
   padding: 10px 13px;
-  border-bottom: 1px solid var(--border-line);
+  border-bottom: 1px solid var(--line);
 }
 .entry:last-child {
   border-bottom: 0;
@@ -117,13 +56,14 @@
 }
 
 .entryVersion {
-  font-weight: 700;
-  font-size: var(--text-sm);
+  font: var(--ts-text);
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .entryDate {
-  font-size: 12px;
-  color: var(--text-muted);
+  font: var(--ts-data);
+  color: var(--muted);
   white-space: nowrap;
   max-width: 100%;
   overflow: clip;
@@ -131,17 +71,16 @@
 }
 
 /* Markdown deliberately sets no type scale of its own — the call site supplies
-   it. Wrapping is left to `.kc-modal`'s overflow-wrap:break-word; the legacy
-   rule used `anywhere`, which global.css warns broke a control once. */
+   it. Wrapping is left to `.kc-modal`'s overflow-wrap:break-word; `anywhere`
+   once broke a control (see global.css). */
 .entryBody {
-  font-size: var(--text-sm);
-  line-height: var(--leading-body);
-  color: var(--text-body);
+  font: var(--ts-text);
+  color: var(--ink-soft);
 }
 
 .fallback {
   margin: 0;
   padding: 12px 13px;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
+  font: var(--ts-text);
+  color: var(--muted);
 }

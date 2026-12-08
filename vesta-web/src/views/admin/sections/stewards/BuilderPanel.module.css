@@ -11,20 +11,20 @@
 
 .counter {
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--text-muted);
+  font: var(--ts-small);
+  color: var(--muted);
 }
 .counterOver {
   composes: counter;
-  color: var(--danger);
+  color: var(--alert);
 }
 
 .fieldErrors {
   list-style: none;
   margin: 4px 0 0;
   padding: 0;
-  font-size: var(--text-xs);
-  color: var(--danger);
+  font: var(--ts-small);
+  color: var(--alert);
 }
 .fieldErrors li + li {
   margin-top: 2px;
@@ -55,8 +55,8 @@ p.fieldErrors {
 
 .toolDesc {
   margin: 2px 0 0 26px;
-  font-size: var(--text-xs);
-  color: var(--text-muted);
+  font: var(--ts-small);
+  color: var(--muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -66,11 +66,11 @@ p.fieldErrors {
 
 .verdictRow {
   margin: 0 0 12px;
-  font-size: var(--text-sm);
+  font: var(--ts-text);
 }
 
 .constraintGroup {
-  border: 1px solid var(--border-line);
+  border: 1px solid var(--line);
   padding: 10px 12px 12px;
   margin-bottom: 12px;
   min-width: 0;
@@ -114,7 +114,7 @@ p.fieldErrors {
   align-items: center;
   gap: 6px 8px;
   padding: 6px 10px;
-  border: 1px solid var(--border-line);
+  border: 1px solid var(--line);
   border-radius: var(--radius-pill);
 }
 

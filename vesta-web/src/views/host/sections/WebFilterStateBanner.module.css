@@ -1,42 +1,29 @@
+/* Deep Field's callout: ring mark, a bold statement, the explaining sentence.
+ * The tone lives in the mark and the word: alert is the alert ring with an
+ * alert edge; the stricter list is a filled neutral dot (something is on);
+ * the base list is the plain neutral ring. Tints never mark a state. */
 .banner {
-  composes: kc-box from global;
-  border: 1px solid var(--border-mid);
-  padding: 14px 16px;
-  margin-bottom: 20px;
+  margin-bottom: var(--space-5);
 }
 
-.label {
-  font-family: var(--font-display);
-  font-size: 10px;
-  margin-bottom: 6px;
+.mark {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  border: 1.5px solid var(--muted);
+  box-sizing: border-box;
+}
+.markOn {
+  border-color: var(--ink-soft);
+  background: var(--ink-soft);
+}
+.markAlert {
+  border-color: var(--alert);
 }
 
 .text {
-  font-size: var(--text-sm);
-  color: var(--text-body);
   margin: 0;
-}
-
-.base {
-  border-color: var(--border-mid);
-}
-.base .label {
-  color: var(--text-muted);
-}
-
-.stricter {
-  border-color: var(--brass-600);
-  background: var(--surface-inset);
-}
-.stricter .label {
-  color: var(--brass-600);
-}
-
-.danger {
-  border-color: var(--danger);
-  background: var(--danger-bg);
-}
-.danger .label,
-.danger .text {
-  color: var(--danger);
+  min-width: 0;
 }

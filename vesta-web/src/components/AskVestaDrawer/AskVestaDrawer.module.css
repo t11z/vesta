@@ -1,0 +1,63 @@
+/* Cancels Shell's `.chatBody` padding (20px, fixed CSS we don't own) so the
+ * transcript/composer can lay out edge-to-edge exactly like the design,
+ * with the composer pinned below a scrolling transcript rather than
+ * scrolling away with it. See AskVestaDrawer.tsx's top comment. */
+.root {
+  margin: -20px;
+  height: calc(100% + 40px);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.scopeRow {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* The scope reads as a chip, sized to its text; the actions sit at the end. */
+.scopeChip {
+  flex: 0 1 auto;
+  margin-right: auto;
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  font: var(--ts-data);
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scopeActions {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+
+/* Deep Field's round ghost icon button. */
+.iconButton {
+  composes: ts-iconbtn ts-btn--ghost from global;
+  color: var(--muted);
+}
+.iconButton:hover {
+  color: var(--ink);
+}
+.iconButtonActive,
+.iconButtonActive:hover {
+  color: var(--accent);
+}
+
+/* The ticket's own gate, decided here. Sits directly above the composer it
+   locks, so what vesta is waiting for and the field it will not let you use
+   are one glance apart. Inset like the transcript and composer. */
+.ticketGate {
+  margin: 0 20px 10px;
+}
+

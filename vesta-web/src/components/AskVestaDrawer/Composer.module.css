@@ -1,0 +1,68 @@
+.wrap {
+  flex: none;
+  border-top: 1px solid var(--line);
+}
+
+.root {
+  padding: 12px 20px;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+/* Deep Field's input look; grows with its text (Composer.tsx) up to six lines. */
+.input {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: var(--ts-ctl-h);
+  max-height: 140px;
+  padding: 5px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  font: var(--ts-text);
+  line-height: 18px;
+  color: var(--ink);
+  resize: none;
+  overflow-y: auto;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+.input::placeholder {
+  color: var(--muted);
+}
+.input:disabled {
+  color: var(--muted);
+  opacity: 0.6;
+}
+.input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* The primary action, round: Deep Field's icon button filled in accent. */
+.send {
+  composes: ts-iconbtn ts-btn--primary from global;
+  flex: none;
+}
+
+.stop {
+  composes: ts-btn from global;
+  flex: none;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: clip;
+  text-overflow: ellipsis;
+}
+
+.mirror {
+  margin: -4px 20px 12px;
+  font: var(--ts-small);
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .input {
+    transition: none;
+  }
+}

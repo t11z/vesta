@@ -3,7 +3,7 @@
 The rule this enforces: every control WebKit zooms for -- text entry of any
 kind, and ``<select>`` -- computes at least 16px on a touch-primary device.
 Below that, Safari on iOS zooms the whole page in on focus and does not zoom
-back out, which is what an operator reports as "the Ask Kenny panel jumps when
+back out, which is what an operator reports as "the Ask vesta panel jumps when
 I tap the box".
 
 It is the half of the invariant that ``vesta-web/src/styles/noZoom.test.ts``
@@ -18,7 +18,7 @@ a computed font-size is the same number in a fallback face, so a missing
 webfont cannot make this audit lie.
 
 Known gap, stated rather than hidden: a control only reaches the DOM when its
-view renders it. The Ask Kenny drawer is opened explicitly below because it is
+view renders it. The Ask vesta drawer is opened explicitly below because it is
 the field this audit was written for, but controls inside modals that are not
 open (``CreateUserModal``, ``PatModal``, ``TotpModal``, ...) are not measured.
 The rule under test is a selector on element types and knows nothing about
@@ -73,7 +73,7 @@ DEVICE = {
 TOUCH_QUERY = "(hover: none) and (pointer: coarse)"
 
 # The drawer's visible state lives in Shell; this is the event "Fix via Ask
-# kenny" already uses to raise it (Shell.tsx's `vesta:ask-vesta-open`
+# vesta" already uses to raise it (Shell.tsx's `vesta:ask-vesta-open`
 # listener), so the audit opens it the same way the app does instead of
 # depending on the trigger button's markup.
 OPEN_DRAWER_JS = "() => window.dispatchEvent(new Event('vesta:ask-vesta-open'))"

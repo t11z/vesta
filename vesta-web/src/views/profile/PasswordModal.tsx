@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { api, ApiError } from '../../api/client'
 import Modal from '../../components/Modal/Modal'
-import { X, ICON_STROKE_WIDTH } from '../../components/icons'
 import shared from './shared.module.css'
 
 export interface PasswordModalProps {
@@ -38,13 +37,7 @@ export default function PasswordModal({ open, onClose }: PasswordModalProps) {
   const canSubmit = current.length > 0 && next.length > 0 && !mismatch
 
   return (
-    <Modal open={open} onClose={handleClose} labelledBy="password-modal-title" width={420}>
-      <div id="password-modal-title" className={shared.header}>
-        Change password
-        <button type="button" className={shared.closeBtn} onClick={handleClose} aria-label="Close">
-          <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} />
-        </button>
-      </div>
+    <Modal open={open} onClose={handleClose} title="Change password" width={420}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -94,11 +87,11 @@ export default function PasswordModal({ open, onClose }: PasswordModalProps) {
           <p className={shared.help}>Changing your password signs out every other session — this browser stays signed in.</p>
         </div>
         <div className={shared.footer}>
+          <button type="button" className={shared.btnGhost} onClick={handleClose}>
+            Cancel
+          </button>
           <button type="submit" className={shared.btnPrimary} disabled={!canSubmit || mutation.isPending}>
             {mutation.isPending ? 'Saving…' : 'Save password'}
-          </button>
-          <button type="button" className={shared.btn} onClick={handleClose}>
-            Cancel
           </button>
         </div>
       </form>

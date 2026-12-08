@@ -70,7 +70,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
-  padding: 22px 22px 20px;
+  padding: var(--ts-panel-pad);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -82,17 +82,6 @@
 
 .findingAlert {
   border-color: color-mix(in srgb, var(--alert) 55%, var(--line));
-}
-
-.findingAlert::before {
-  content: '';
-  position: absolute;
-  left: 22px;
-  right: 22px;
-  top: 0;
-  height: 2px;
-  border-radius: 0 0 2px 2px;
-  background: var(--alert);
 }
 
 .findingMain {
@@ -109,8 +98,8 @@
 
 .findingTitle {
   margin: 10px 0 8px;
-  font: 300 24px/30px var(--font-display);
-  letter-spacing: -0.01em;
+  font: var(--ts-title);
+  letter-spacing: var(--ts-title-ls);
   color: var(--ink);
 }
 
@@ -195,6 +184,7 @@
 }
 
 .chartLine {
+  animation: nt-fade-in var(--dur-slow) var(--ease) both;
   fill: none;
   stroke: var(--ink);
   stroke-width: 2;
@@ -302,7 +292,7 @@
 
 .checkDetail {
   display: block;
-  font: var(--ts-data);
+  font: var(--ts-small);
   color: var(--muted);
   overflow-wrap: anywhere;
 }
@@ -351,7 +341,7 @@
   min-height: 64px;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-sm);
   background: var(--surface);
   text-align: left;
   cursor: pointer;
@@ -371,7 +361,23 @@
   border-color: color-mix(in srgb, var(--alert) 60%, transparent);
 }
 
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.sectionWord {
+  flex: none;
+  font: var(--ts-small);
+  color: var(--muted);
+}
+
 .sectionName {
+  min-width: 0;
+  white-space: normal;
   font: 600 13px/18px var(--font-body);
   color: var(--ink);
 }
@@ -391,8 +397,11 @@
   height: 22px;
 }
 
+/* A day reads like a status mark: ok and warning are filled (warning in
+ * neutral ink), critical is the alert ring, a day without data is a dashed
+ * outline in line. */
 .days i {
-  border-radius: 1.5px;
+  border-radius: var(--radius-xs);
   box-sizing: border-box;
 }
 
@@ -402,16 +411,35 @@
 }
 
 .day_neutral {
-  box-shadow: inset 0 0 0 1px var(--ink-soft);
+  background: var(--ink-soft);
+  opacity: 0.45;
 }
 
 .day_alert {
-  box-shadow: inset 0 0 0 1px var(--alert);
+  border: 1px solid var(--alert);
 }
 
 .day_unknown {
-  background: var(--line-strong);
-  opacity: 0.5;
+  border: 1px dashed var(--line);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--ts-small);
+  color: var(--ink-soft);
+}
+.legendItem i {
+  width: 8px;
+  height: 12px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-3);
 }
 
 .scroll {
@@ -452,5 +480,8 @@
 @media (prefers-reduced-motion: reduce) {
   .section {
     transition: none;
+  }
+  .chartLine {
+    animation: none;
   }
 }

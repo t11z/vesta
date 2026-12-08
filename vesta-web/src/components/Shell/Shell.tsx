@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { api } from '../../api/client'
@@ -11,12 +11,44 @@ import { NAV_GROUPS, activeNavKey, navItemsFor, type NavKey } from '../navItems'
 import { X, ICON_STROKE_WIDTH } from '../icons'
 import { initialsOf, roleLabel } from '../format'
 import { deriveCrumbs } from './crumb'
-import AskKennyDrawer from '../AskKennyDrawer/AskKennyDrawer'
+import AskVestaDrawer from '../AskVestaDrawer/AskVestaDrawer'
 import { ticketFromHash } from '../../chat/scope'
 import AboutModal from '../AboutModal/AboutModal'
 import FetchBar from '../FetchBar/FetchBar'
 import { useAbout } from '../AboutModal/api'
 import styles from './Shell.module.css'
+
+/** How long the drawer's exit plays; matches --dur-slow. */
+const DRAWER_EXIT_MS = 320
+
+/**
+ * Keep an overlay mounted through its exit: `mounted` stays true for one
+ * exit after `open` turns false, while `closing` is set. Under reduced
+ * motion there is no exit to wait for.
+ */
+function useExit(open: boolean, ms = DRAWER_EXIT_MS): { mounted: boolean; closing: boolean } {
+  const [mounted, setMounted] = useState(open)
+  const [closing, setClosing] = useState(false)
+  useEffect(() => {
+    if (open) {
+      setMounted(true)
+      setClosing(false)
+      return
+    }
+    if (!mounted) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setMounted(false)
+      return
+    }
+    setClosing(true)
+    const t = window.setTimeout(() => {
+      setMounted(false)
+      setClosing(false)
+    }, ms)
+    return () => window.clearTimeout(t)
+  }, [open, mounted, ms])
+  return { mounted, closing }
+}
 
 /**
  * The app shell, on Deep Field's `ts-shell`: a sidebar (desktop) /
@@ -48,6 +80,7 @@ export default function Shell() {
   const location = useLocation()
   const { theme, toggleTheme, adoptTheme } = useTheme()
   const [chatOpen, setChatOpen] = useState(false)
+  const chat = useExit(chatOpen)
   const [aboutOpen, setAboutOpen] = useState(false)
 
   const me = useQuery({ queryKey: ['me'], queryFn: () => api.get<Me>('/api/me') })
@@ -89,11 +122,18 @@ export default function Shell() {
    * `adoptTheme` deliberately does not write back: this is the server's value
    * arriving, not a choice being made. A shared-token identity reports
    * `theme: null` and keeps the browser copy.
+   *
+   * Adopted once, on the first arrival of `/api/me`: the cached `me` keeps the
+   * value it was fetched with, so comparing it on every render would revert
+   * each toggle the operator makes afterwards.
    */
   const accountTheme = me.data?.theme ?? null
+  const adoptedAccountTheme = useRef(false)
   useEffect(() => {
+    if (!me.data || adoptedAccountTheme.current) return
+    adoptedAccountTheme.current = true
     if (accountTheme && accountTheme !== theme) adoptTheme(accountTheme)
-  }, [accountTheme, theme, adoptTheme])
+  }, [me.data, accountTheme, theme, adoptTheme])
 
   useEffect(() => {
     function onKeydown(e: KeyboardEvent) {
@@ -221,7 +261,7 @@ export default function Shell() {
           </nav>
           <div className="ts-topbar__end">
             <span className={`ts-status ${allOnline ? 'ts-status--ok' : 'ts-status--neutral'} kc-online`}>
-              <i className={`ts-status__dot ${online ? 'kc-live' : ''}`} aria-hidden="true" />
+              <i className="ts-status__dot" aria-hidden="true" />
               {online !== null && fleetTotal !== null ? `${online} of ${fleetTotal} online` : '— online'}
             </span>
             <button
@@ -237,7 +277,7 @@ export default function Shell() {
                 <span>
                   Ask<span className="kc-askword"> vesta</span>
                 </span>
-                <kbd className="ts-kbd">⌘K</kbd>
+                <kbd className="ts-kbd kc-hoverhint">⌘K</kbd>
               </button>
             )}
           </div>
@@ -247,22 +287,37 @@ export default function Shell() {
         <Outlet />
       </main>
 
-      <MobileTabBar role={role} navBadges={navBadges} />
+      <MobileTabBar role={role} navBadges={navBadges} onAbout={() => setAboutOpen(true)} />
 
       <AboutModal open={aboutOpen} onClose={() => setAboutOpen(false)} />
 
-      {chatOpen && canAsk && (
+      {chat.mounted && canAsk && (
         <>
-          <div className={`${styles.backdrop} kc-backdrop`} onClick={() => setChatOpen(false)} />
-          <div className={`${styles.chatPanel} kc-chat`}>
+          <div
+            className={`${styles.backdrop} ${chat.closing ? 'kc-backdrop-out' : 'kc-backdrop'}`}
+            onClick={chat.closing ? undefined : () => setChatOpen(false)}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ask-vesta-title"
+            className={`${styles.chatPanel} ${chat.closing ? 'kc-chat-out' : 'kc-chat'}`}
+          >
             <div className={styles.chatHeader}>
-              <span className={styles.chatTitle}>Ask vesta</span>
-              <button type="button" onClick={() => setChatOpen(false)} className={`${styles.chatClose} kc-btn`}>
+              <h2 id="ask-vesta-title" className={styles.chatTitle}>
+                Ask vesta
+              </h2>
+              <button
+                type="button"
+                onClick={() => setChatOpen(false)}
+                className="ts-iconbtn ts-btn--ghost"
+                aria-label="Close Ask vesta"
+              >
                 <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
               </button>
             </div>
             <div className={styles.chatBody}>
-              <AskKennyDrawer />
+              <AskVestaDrawer />
             </div>
           </div>
         </>

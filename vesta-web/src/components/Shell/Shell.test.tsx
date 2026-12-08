@@ -172,6 +172,19 @@ describe('Shell — the account theme', () => {
     expect(apiPutMock).not.toHaveBeenCalled()
   })
 
+  it('lets the operator switch away from the adopted theme', async () => {
+    apiPutMock.mockResolvedValue({ theme: 'dark', stored: true })
+    mockApi({ '/api/me': { ...ME, theme: 'light' } })
+    renderShell()
+
+    await waitFor(() => expect(document.documentElement.getAttribute('data-theme')).toBe('light'))
+    fireEvent.click(screen.getByRole('button', { name: 'Dark' }))
+    await waitFor(() => expect(apiPutMock).toHaveBeenCalledWith('/api/me/theme', { theme: 'dark' }))
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    await new Promise((r) => setTimeout(r, 50))
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+  })
+
   it('keeps the browser copy for an identity with nothing stored', async () => {
     mockApi({ '/api/me': { ...ME, theme: null, is_shared_token: true } })
     renderShell()
@@ -215,7 +228,7 @@ describe('Shell — Ask vesta follows the AI switch', () => {
 
 /**
  * On a ticket the drawer is that ticket's assistant, never the fleet copilot
- * (AskKennyDrawer), so the button there follows the ticket assistant's switch.
+ * (AskVestaDrawer), so the button there follows the ticket assistant's switch.
  * Gating it on Ask vesta instead left an open approval unanswerable whenever Ask
  * vesta was off, and offered a dead drawer whenever the assistant was.
  */

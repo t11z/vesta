@@ -33,7 +33,7 @@ function InvalidRow({ steward }: { steward: InvalidSteward }) {
           {steward.title}
         </Link>
         <p className={styles.desc}>{steward.description}</p>
-        <p className={styles.desc} style={{ color: 'var(--danger)' }}>
+        <p className={`${styles.desc} ${styles.toneDanger}`}>
           It no longer validates and does not run: {steward.errors.length} problem
           {steward.errors.length === 1 ? '' : 's'}. {steward.errors[0] ? `${steward.errors[0].field}: ${steward.errors[0].error}` : ''}
         </p>
@@ -41,7 +41,7 @@ function InvalidRow({ steward }: { steward: InvalidSteward }) {
       <div className={styles.rowSide}>
         <span className={styles.badgeRow}>
           <span className={`${styles.tag} ${styles.toneDanger}`}>Invalid</span>
-          <span className={`${styles.tag} ${styles.toneMuted}`}>Built</span>
+          <span className={`${styles.tag} ${styles.toneNeutral}`}>Built</span>
         </span>
       </div>
     </li>
@@ -76,7 +76,7 @@ function StewardRow({ steward }: { steward: Steward }) {
       </div>
       <div className={styles.rowSide}>
         <span className={styles.badgeRow}>
-          {steward.builtin && <span className={`${styles.tag} ${styles.toneMuted}`}>Built</span>}
+          {steward.builtin && <span className={`${styles.tag} ${styles.toneNeutral}`}>Built</span>}
           <ModeBadge steward={steward} />
         </span>
         {latest && <RunStatusTag status={latest.status} />}
@@ -117,7 +117,7 @@ export default function StewardsSection({ canManage }: StewardsSectionProps) {
 
   if (detail === NEW_ID) {
     return (
-      <div>
+      <div key={NEW_ID} className="kc-swap">
         {banner}
         <NewStewardPage canManage={canManage} />
       </div>
@@ -127,7 +127,7 @@ export default function StewardsSection({ canManage }: StewardsSectionProps) {
   if (detail) {
     const steward = stewards.find((a) => a.id === detail)
     return (
-      <div>
+      <div key={detail} className="kc-swap">
         {banner}
         {steward && steward.invalid === true ? (
           <InvalidStewardDetail steward={steward} canManage={canManage} />
@@ -136,7 +136,7 @@ export default function StewardsSection({ canManage }: StewardsSectionProps) {
         ) : (
           <>
             <Link to="/admin/stewards" className={styles.back}>
-              ← ALL STEWARDS
+              ← All stewards
             </Link>
             <EmptyState title="Unknown steward" message={`There is no steward called ${detail}.`} />
           </>
@@ -146,16 +146,16 @@ export default function StewardsSection({ canManage }: StewardsSectionProps) {
   }
 
   return (
-    <div>
+    <div key="list" className="kc-swap">
       {banner}
-      <p className={shared.help} style={{ marginBottom: 12 }}>
-        Stewards are tasks vesta runs on its own, each with a closed set of tools. In <strong>shadow</strong> an
+      <p className={`${shared.help} ${styles.banner}`}>
+        Stewards are tasks vesta runs on its own, each with a closed set of tools. In <strong>shadow</strong> a
         steward does the whole job but every change is only recorded as a recommendation; in <strong>act</strong>{' '}
         it makes the changes its limits allow.
       </p>
       {canManage && (
-        <div className={shared.actions} style={{ marginTop: 0, marginBottom: 16 }}>
-          <Link to={`/admin/stewards/${NEW_ID}`} className={shared.btnPrimary} style={{ textDecoration: 'none' }}>
+        <div className={`${shared.actions} ${shared.flushTop} ${styles.banner}`}>
+          <Link to={`/admin/stewards/${NEW_ID}`} className={`${shared.btnPrimary} ${styles.linkBtn}`}>
             New steward
           </Link>
         </div>
@@ -163,7 +163,7 @@ export default function StewardsSection({ canManage }: StewardsSectionProps) {
       {stewards.length === 0 ? (
         <EmptyState title="No stewards" message="This server ships none." />
       ) : (
-        <ul className={shared.table} style={{ listStyle: 'none', margin: 0, padding: 0 }} aria-label="Stewards">
+        <ul className={`${shared.table} ${styles.list} kc-stagger`} aria-label="Stewards">
           {stewards.map((a) =>
             a.invalid === true ? <InvalidRow key={a.id} steward={a} /> : <StewardRow key={a.id} steward={a} />,
           )}

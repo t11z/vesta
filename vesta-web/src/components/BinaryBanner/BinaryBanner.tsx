@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import { useAgentBinary, useRetryAgentBinaryFetch } from '../../api/agentBinary'
 import type { Me } from '../../api/types'
-import { AlertTriangle, ICON_STROKE_WIDTH } from '../icons'
 import styles from './BinaryBanner.module.css'
 
 /**
@@ -40,11 +39,17 @@ export default function BinaryBanner() {
   const attempt = status.last_check?.message ?? status.last_fetch?.message ?? ''
 
   return (
-    <div className={styles.banner} role="status">
-      <AlertTriangle width={15} height={15} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" className={styles.icon} />
+    <div className={`ts-callout ${styles.banner}`} role="status">
+      {/* Deep Field's callout mark: a hollow ring, in neutral ink — a missing
+          installer is a warning, and a warning has no colour of its own. */}
+      <span className={`ts-callout__icon ${styles.icon}`}>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="8" cy="8" r="7" stroke="currentColor" />
+        </svg>
+      </span>
       <div className={styles.text}>
-        <strong className={styles.title}>No agent installer is staged.</strong>{' '}
-        {`kenny fetches it from ${status.repo ?? 'GitHub'} releases. `}
+        <b className="ts-callout__title">No agent installer is staged.</b>
+        {`vesta fetches it from ${status.repo ?? 'GitHub'} releases. `}
         {/*
           The durable row (`last_check`) leads: `last_fetch` lives on the server
           process, so after a restart it is null while a refresh has in fact
@@ -58,7 +63,7 @@ export default function BinaryBanner() {
         </div>
       </div>
       {canRetry && (
-        <button type="button" className={styles.retry} onClick={() => retry.mutate()} disabled={retry.isPending}>
+        <button type="button" className="ts-btn" onClick={() => retry.mutate()} disabled={retry.isPending}>
           {retry.isPending ? 'Fetching…' : 'Retry GitHub fetch'}
         </button>
       )}

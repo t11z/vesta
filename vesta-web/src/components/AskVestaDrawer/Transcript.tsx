@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { TranscriptItem } from '../../chat/types'
 import type { TicketDraftCardProps } from './TicketDraftCard'
-import { Check, X, ICON_STROKE_WIDTH } from '../icons'
 import Markdown from '../Markdown/Markdown'
 import TicketDraftCard from './TicketDraftCard'
 import StewardDraftCard from './StewardDraftCard'
 import StewardRunProposalCard, { type StewardRunProposalCardProps } from './StewardRunProposalCard'
 import styles from './Transcript.module.css'
-import BarPulse from '../BarPulse/BarPulse'
 
 /**
  * The spinner and elapsed-seconds counter on a call that is still running.
@@ -36,13 +34,33 @@ function Running() {
 
   return (
     <>
-      {/* Bars, not a progress fill: it says "still going", never how far
+      {/* An orbit, not a progress fill: it says "still going", never how far
           along — a tool's progress is not something the server knows. */}
-      <BarPulse size="sm" tone="current" decorative className={styles.spinner} />
+      <Orbit className={styles.spinner} />
       running…{seconds > 0 ? ` ${seconds}s` : ''}
     </>
   )
 }
+
+/** Deep Field's spinner: a dot orbiting a faint ring (`ts-spinner`). */
+function Orbit({ className }: { className?: string }) {
+  return (
+    <span className={`ts-spinner${className ? ` ${className}` : ''}`} aria-hidden="true">
+      <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+        <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeOpacity=".3" />
+        <circle cx="8" cy="1.5" r="1.5" fill="currentColor" />
+      </svg>
+    </span>
+  )
+}
+
+/** A call's outcome as Deep Field marks it: ok a filled dot, a failure a hollow alert ring. */
+function Outcome({ ok }: { ok: boolean }) {
+  return <i className={`${styles.mark} ${ok ? styles.markOk : styles.markFail}`} aria-hidden="true" />
+}
+
+/** Distance from the bottom, in px, inside which the transcript follows new output. */
+const FOLLOW_SLACK = 40
 
 export interface TranscriptProps {
   items: TranscriptItem[]
@@ -71,6 +89,10 @@ export interface TranscriptProps {
   onDismissStewardRun?: StewardRunProposalCardProps['onDismiss']
   /** Shown under the empty conversation's text (the drawer's quick actions). */
   emptyExtra?: ReactNode
+  /** The PC the conversation is scoped to, if any; the empty state names it. */
+  hostId?: string | null
+  /** A message is sent and nothing has come back yet: show that vesta is at it. */
+  working?: boolean
 }
 
 /**
@@ -96,25 +118,38 @@ export default function Transcript({
   onStewardRunFinished,
   onDismissStewardRun,
   emptyExtra,
+  hostId = null,
+  working = false,
 }: TranscriptProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  // Follow new output only while the reader is at the bottom: someone who
+  // scrolled up to read an earlier answer is not pulled down by every delta.
+  const following = useRef(true)
 
   useEffect(() => {
     const el = scrollRef.current
-    if (el) el.scrollTop = el.scrollHeight
-  }, [items])
+    if (el && following.current) el.scrollTop = el.scrollHeight
+  }, [items, working])
+
+  function onScroll() {
+    const el = scrollRef.current
+    if (el) following.current = el.scrollHeight - el.scrollTop - el.clientHeight <= FOLLOW_SLACK
+  }
 
   if (items.length === 0) {
     return (
-      <div className={styles.root} ref={scrollRef} data-shot="ask-kenny-transcript">
-        <p className={styles.empty}>Ask vesta anything about this fleet — read-only checks run right away; anything that changes a machine waits for your confirmation.</p>
+      <div className={`${styles.root} kc-swap`} ref={scrollRef} data-shot="ask-vesta-transcript">
+        <p className={styles.empty}>
+          Ask vesta anything about {hostId || 'this fleet'} — read-only checks run right away; anything that changes a
+          machine waits for your confirmation.
+        </p>
         {emptyExtra}
       </div>
     )
   }
 
   return (
-    <div className={styles.root} ref={scrollRef} data-shot="ask-kenny-transcript">
+    <div className={`${styles.root} kc-swap`} ref={scrollRef} onScroll={onScroll} data-shot="ask-vesta-transcript">
       {items.map((item) => {
         switch (item.kind) {
           case 'user':
@@ -138,6 +173,7 @@ export default function Transcript({
               // the next delta lands must not have it snapped shut again.
               <details key={item.id} className={styles.thinking}>
                 <summary className={styles.thinkingSummary}>
+                  {item.id === openThinkingId && <i className={`${styles.liveDot} kc-live`} aria-hidden="true" />}
                   {item.id === openThinkingId ? 'Vesta is thinking…' : 'Vesta thought about this'}
                 </summary>
                 <div className={styles.thinkingBody}>{item.text}</div>
@@ -154,11 +190,7 @@ export default function Transcript({
             return (
               <div key={item.id}>
                 <div className={styles.chip}>
-                  {unresolved ? null : item.ok ? (
-                    <Check width={11} height={11} strokeWidth={ICON_STROKE_WIDTH} className={styles.chipOk} aria-hidden="true" />
-                  ) : (
-                    <X width={11} height={11} strokeWidth={ICON_STROKE_WIDTH} className={styles.chipFail} aria-hidden="true" />
-                  )}
+                  {unresolved ? null : <Outcome ok={!!item.ok} />}
                   {item.tool} ·{' '}
                   {live ? <Running /> : unresolved ? 'no result' : 'auto-run'}
                 </div>
@@ -178,12 +210,6 @@ export default function Transcript({
             // that can answer it. Once decided this row comes back, as the
             // trace of what was decided and how it went.
             if (item.id === pendingGateItemId && item.resolution === 'pending') return null
-            const cls =
-              item.resolution === 'approved'
-                ? `${styles.gateTrace} ${styles.gateTraceApproved}`
-                : item.resolution === 'denied'
-                  ? `${styles.gateTrace} ${styles.gateTraceDenied}`
-                  : styles.gateTrace
             // 'running' is the answer to the operator's first question after
             // clicking Confirm & run — the decision took effect and the call is
             // under way. Without it the row still read "awaiting your decision"
@@ -198,13 +224,9 @@ export default function Transcript({
                     ? `${item.tool} · confirmed · `
                     : `${item.tool} · denied`
             return (
-              <div key={item.id} className={cls}>
-                {item.resolution === 'approved' && item.ok !== false && (
-                  <Check width={11} height={11} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-                )}
-                {(item.resolution === 'denied' || item.ok === false) && (
-                  <X width={11} height={11} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-                )}
+              <div key={item.id} className={styles.chip}>
+                {item.resolution === 'approved' && item.ok !== false && <Outcome ok />}
+                {(item.resolution === 'denied' || item.ok === false) && <Outcome ok={false} />}
                 {label}
                 {running && (item.id === openToolItemId ? <Running /> : 'no result')}
               </div>
@@ -267,7 +289,7 @@ export default function Transcript({
           case 'denied':
             return (
               <div key={item.id} className={styles.chip}>
-                <X width={11} height={11} strokeWidth={ICON_STROKE_WIDTH} className={styles.chipFail} aria-hidden="true" />
+                <Outcome ok={false} />
                 denied {item.tool}
                 {item.message ? ` · ${item.message}` : ''}
               </div>
@@ -284,6 +306,12 @@ export default function Transcript({
             return null
         }
       })}
+      {working && (
+        <div className={styles.working} role="status">
+          <Orbit />
+          vesta is working…
+        </div>
+      )}
     </div>
   )
 }

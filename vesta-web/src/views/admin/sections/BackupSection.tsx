@@ -2,14 +2,15 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../../../api/client'
 import EmptyState from '../../../components/EmptyState/EmptyState'
-import { Download, ICON_STROKE_WIDTH } from '../../../components/icons'
 import type { AdminRow, BackupEntry, BackupsResponse, BackupTarget, BackupVerifyResult } from '../types'
 import GenericSettingsSection from './GenericSettingsSection'
 import shared from '../shared.module.css'
 import styles from './BackupSection.module.css'
 import RestoreConfirmModal from './RestoreConfirmModal'
 import BackupTargetModal from './BackupTargetModal'
+import ConfirmModal from '../ConfirmModal'
 import Loading from '../../../components/Loading/Loading'
+import Status from '../../../components/Status/Status'
 
 function formatSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
@@ -27,6 +28,9 @@ export default function BackupSection({ rows }: BackupSectionProps) {
   const [restoreTarget, setRestoreTarget] = useState<BackupEntry | null>(null)
   const [restoreError, setRestoreError] = useState<string | null>(null)
   const [verifyResults, setVerifyResults] = useState<Record<string, BackupVerifyResult>>({})
+  // Kept apart from `open` so the dialog's text stays put while it fades out.
+  const [confirmDelete, setConfirmDelete] = useState<{ open: boolean; name: string }>({ open: false, name: '' })
+  const [confirmRemove, setConfirmRemove] = useState<{ open: boolean; target: BackupTarget | null }>({ open: false, target: null })
   const [targetModal, setTargetModal] = useState<{ open: boolean; target: BackupTarget | null }>({ open: false, target: null })
 
   const query = useQuery({ queryKey: ['admin', 'backups'], queryFn: () => api.get<BackupsResponse>('/api/backups') })
@@ -47,7 +51,10 @@ export default function BackupSection({ rows }: BackupSectionProps) {
 
   const del = useMutation({
     mutationFn: (name: string) => api.delete<{ ok: boolean }>(`/api/backups/${name}`),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      invalidate()
+      setConfirmDelete((c) => ({ ...c, open: false }))
+    },
   })
 
   const restore = useMutation({
@@ -65,7 +72,10 @@ export default function BackupSection({ rows }: BackupSectionProps) {
 
   const deleteTarget = useMutation({
     mutationFn: (id: string) => api.delete<{ ok: boolean }>(`/api/backup-targets/${id}`),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      invalidate()
+      setConfirmRemove((c) => ({ ...c, open: false }))
+    },
   })
 
   if (query.isLoading) return <Loading className={shared.loading}>Loading…</Loading>
@@ -82,7 +92,7 @@ export default function BackupSection({ rows }: BackupSectionProps) {
       <GenericSettingsSection rows={rows} />
 
       {actionError && <div className={shared.errorBox}>{actionError}</div>}
-      <div className={shared.actions} style={{ marginBottom: 16 }}>
+      <div className={`${shared.actions} ${styles.createRow}`}>
         <button type="button" className={shared.btnPrimary} onClick={() => create.mutate()} disabled={create.isPending}>
           {create.isPending ? 'Creating…' : 'Create backup now'}
         </button>
@@ -103,14 +113,13 @@ export default function BackupSection({ rows }: BackupSectionProps) {
                     {b.trigger} · {b.targets.map((t) => t.target).join(', ') || 'local'}
                   </div>
                   {result && (
-                    <div className={styles.resultInline} style={{ color: result.ok ? 'var(--ok)' : 'var(--danger)' }}>
-                      {result.ok ? 'verified ok' : `verify failed${result.error ? `: ${result.error}` : ''}`}
-                    </div>
+                    <Status tone={result.ok ? 'ok' : 'alert'} className={`${styles.resultInline} kc-reveal`}>
+                      {result.ok ? 'Verified' : `Verify failed${result.error ? `: ${result.error}` : ''}`}
+                    </Status>
                   )}
                 </div>
                 <a className={styles.download} href={`/api/backups/${b.name}/download?source=local`}>
-                  <Download width={14} height={14} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-                  &nbsp;DOWNLOAD
+                  Download
                 </a>
                 <button type="button" className={shared.btnSmall} onClick={() => verify.mutate(b.name)} disabled={verify.isPending}>
                   Verify
@@ -125,7 +134,12 @@ export default function BackupSection({ rows }: BackupSectionProps) {
                 >
                   Restore
                 </button>
-                <button type="button" className={shared.btnSmall} onClick={() => del.mutate(b.name)} disabled={del.isPending}>
+                <button
+                  type="button"
+                  className={shared.btnDanger}
+                  onClick={() => setConfirmDelete({ open: true, name: b.name })}
+                  disabled={del.isPending}
+                >
                   Delete
                 </button>
               </div>
@@ -151,13 +165,18 @@ export default function BackupSection({ rows }: BackupSectionProps) {
               <button type="button" className={shared.btnSmall} onClick={() => setTargetModal({ open: true, target: t })}>
                 Edit
               </button>
-              <button type="button" className={shared.btnDanger} onClick={() => deleteTarget.mutate(t.id)} disabled={deleteTarget.isPending}>
+              <button
+                type="button"
+                className={shared.btnDanger}
+                onClick={() => setConfirmRemove({ open: true, target: t })}
+                disabled={deleteTarget.isPending}
+              >
                 Remove
               </button>
               {testTarget.data && testTarget.variables === t.id && (
-                <div className={styles.resultInline} style={{ color: testTarget.data.ok ? 'var(--ok)' : 'var(--danger)' }}>
-                  {testTarget.data.ok ? 'connection ok' : `failed${testTarget.data.error ? `: ${testTarget.data.error}` : ''}`}
-                </div>
+                <Status tone={testTarget.data.ok ? 'ok' : 'alert'} className={`${styles.resultInline} kc-reveal`}>
+                  {testTarget.data.ok ? 'Connection works' : `Failed${testTarget.data.error ? `: ${testTarget.data.error}` : ''}`}
+                </Status>
               )}
             </div>
           ))}
@@ -179,6 +198,32 @@ export default function BackupSection({ rows }: BackupSectionProps) {
         busy={restore.isPending}
         error={restoreError}
       />
+      <ConfirmModal
+        open={confirmDelete.open}
+        title="Delete backup"
+        confirmLabel={del.isPending ? 'Deleting…' : 'Delete backup'}
+        onConfirm={() => del.mutate(confirmDelete.name)}
+        onClose={() => setConfirmDelete((c) => ({ ...c, open: false }))}
+        busy={del.isPending}
+      >
+        <p className={styles.confirmText}>
+          <span className={shared.mono}>{confirmDelete.name}</span> is removed from this server. Copies already pushed to a
+          remote target stay there.
+        </p>
+      </ConfirmModal>
+      <ConfirmModal
+        open={confirmRemove.open}
+        title="Remove target"
+        confirmLabel={deleteTarget.isPending ? 'Removing…' : 'Remove target'}
+        onConfirm={() => confirmRemove.target && deleteTarget.mutate(confirmRemove.target.id)}
+        onClose={() => setConfirmRemove((c) => ({ ...c, open: false }))}
+        busy={deleteTarget.isPending}
+      >
+        <p className={styles.confirmText}>
+          Backups stop being pushed to {confirmRemove.target?.label ?? 'this target'}. What is already stored there is not
+          deleted.
+        </p>
+      </ConfirmModal>
       <BackupTargetModal
         open={targetModal.open}
         target={targetModal.target}

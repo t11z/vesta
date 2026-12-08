@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { api, ApiError } from '../../../api/client'
 import type { AdminRow } from '../types'
 import GenericSettingsSection from './GenericSettingsSection'
+import Status from '../../../components/Status/Status'
 import shared from '../shared.module.css'
 
 interface ChannelResult {
@@ -49,12 +50,14 @@ export default function AlertsSection({ rows }: AlertsSectionProps) {
         (test.data.results.length === 0 ? (
           <div className={shared.warnBox}>No channel is configured — set an ntfy topic or a webhook above.</div>
         ) : (
-          <div className={shared.table}>
+          <div className={`${shared.table} kc-reveal`}>
             {test.data.results.map((r) => (
               <div key={r.channel} className={shared.tableRow}>
                 <div className={shared.tableMeta}>
                   <div className={shared.tableLabel}>{r.channel}</div>
-                  <div className={shared.tableSub}>{r.ok ? 'delivered' : `failed · ${r.error ?? 'unknown error'}`}</div>
+                  <Status tone={r.ok ? 'ok' : 'alert'} className={shared.tableSub}>
+                    {r.ok ? 'Delivered' : `Failed · ${r.error ?? 'unknown error'}`}
+                  </Status>
                 </div>
               </div>
             ))}
@@ -62,9 +65,9 @@ export default function AlertsSection({ rows }: AlertsSectionProps) {
         ))}
 
       {preview.data && (
-        <div className={shared.card}>
+        <div className={`${shared.card} kc-reveal`}>
           <div className={shared.cardTitle}>{preview.data.title}</div>
-          <pre className={shared.mono} style={{ whiteSpace: 'pre-wrap', margin: 0 }}>
+          <pre className={shared.pre}>
             {preview.data.body}
           </pre>
         </div>

@@ -9,7 +9,7 @@
   flex: 1;
   min-width: 0;
   resize: vertical;
-  min-height: 44px;
-  font: 400 14px/20px var(--font-body);
+  min-height: var(--ts-ctl-h);
+  font: var(--ts-text);
   color: var(--ink);
 }

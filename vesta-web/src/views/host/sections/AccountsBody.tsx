@@ -1,7 +1,6 @@
 import { stateWord } from '../../../components/format'
 import { useState } from 'react'
 import Modal from '../../../components/Modal/Modal'
-import { X, ICON_STROKE_WIDTH } from '../../../components/icons'
 import type { LocalAccount, LocalAccountsSection } from '../types'
 import { describeActionError } from '../errors'
 import { formatRelativeTime } from '../format'
@@ -144,38 +143,18 @@ function AccountCard({
       </div>
 
       {Object.keys(unsupported).length > 0 && (
-        <div className={styles.unsupportedNote}>not available: {Object.keys(unsupported).join(', ')}</div>
+        <div className={styles.unsupportedNote}>Not available: {Object.keys(unsupported).join(', ')}</div>
       )}
       {error && <div className={styles.error}>{error}</div>}
 
-      <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} labelledBy={`remove-${account.name}`} width={420}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid var(--border-line)' }}>
-          <span id={`remove-${account.name}`} style={{ fontFamily: 'var(--font-display)', fontSize: 12, letterSpacing: 'var(--track-caps)' }}>
-            Remove {account.name}
-          </span>
-          <button
-            type="button"
-            onClick={() => setConfirmDelete(false)}
-            style={{ background: 'none', border: 'none', color: 'var(--text-muted)', minWidth: 44, minHeight: 44, display: 'grid', placeItems: 'center' }}
-          >
-            <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-          </button>
-        </div>
-        <div style={{ padding: 20 }}>
-          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)', margin: '0 0 14px' }}>
-            Removes the account entry on {agentId}. A Microsoft-account-backed entry is unlinked from this PC only —
-            the cloud account is untouched.
-          </p>
-          <label className={styles.toggle} style={{ marginBottom: 18 }}>
-            <input type="checkbox" checked={removeProfile} onChange={(e) => setRemoveProfile(e.target.checked)} />
-            also delete the profile and home directory
-          </label>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, borderTop: '1px solid var(--border-line)', paddingTop: 14 }}>
-            <button
-              type="button"
-              className={styles.actionButton}
-              onClick={() => setConfirmDelete(false)}
-            >
+      <Modal
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        width={420}
+        title={`Remove ${account.name}`}
+        actions={
+          <>
+            <button type="button" className="ts-btn ts-btn--ghost" onClick={() => setConfirmDelete(false)}>
               Cancel
             </button>
             <button
@@ -188,8 +167,17 @@ function AccountCard({
             >
               Remove account
             </button>
-          </div>
-        </div>
+          </>
+        }
+      >
+        <p className={styles.confirmText}>
+          Removes the account entry on {agentId}. A Microsoft-account-backed entry is unlinked from this PC only —
+          the cloud account is untouched.
+        </p>
+        <label className={styles.toggle}>
+          <input type="checkbox" checked={removeProfile} onChange={(e) => setRemoveProfile(e.target.checked)} />
+          Also delete the profile and home directory
+        </label>
       </Modal>
     </div>
   )

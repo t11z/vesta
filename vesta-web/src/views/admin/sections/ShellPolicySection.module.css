@@ -1,0 +1,55 @@
+.intro {
+  margin-bottom: 16px;
+}
+
+.lead {
+  margin-bottom: 12px;
+}
+
+.groupHead {
+  margin-top: 32px;
+}
+
+.syncRow {
+  margin-top: 0;
+  margin-bottom: 12px;
+  align-items: center;
+}
+
+.provenance {
+  composes: ts-label from global;
+  margin: 0 0 0 8px;
+}
+
+.pattern {
+  word-break: break-all;
+}
+
+.summary {
+  cursor: pointer;
+}
+
+.builtin {
+  margin-top: 32px;
+}
+
+.builtinLead {
+  margin: 12px 0;
+}
+
+.ruleForm {
+  margin-top: 0;
+  align-items: flex-end;
+}
+
+.wPattern {
+  min-width: 200px;
+}
+
+.wReason {
+  min-width: 160px;
+}
+
+.confirmText {
+  margin: 0;
+}

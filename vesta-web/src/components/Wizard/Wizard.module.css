@@ -1,91 +1,90 @@
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 18px 24px;
-  border-bottom: 1px solid var(--border-line);
-}
+/* The Add a PC wizard, in the compact register inside the standard Modal head. */
 
-.title {
-  font-family: var(--font-display);
-  font-size: 12px;
-}
-
-.close {
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  min-width: 44px;
-  min-height: 44px;
-  display: grid;
-  place-items: center;
-}
-.close:hover {
-  color: var(--text-body);
-}
-
+/* Step indicator: a dot per step and its label; the current step's dot is
+   filled with the accent, done steps are filled ink, the rest are rings. */
 .steps {
   display: flex;
-  gap: 0;
-  padding: 20px 24px 0;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0 var(--space-5) var(--space-3);
+  list-style: none;
+  border-bottom: 1px solid var(--line);
 }
 
 .step {
-  flex: 1;
-  border-top: 2px solid var(--border-line);
-  padding-top: 8px;
-  font-family: var(--font-display);
-  font-size: 9px;
-  color: var(--text-faint);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font: var(--ts-label);
+  letter-spacing: var(--ts-label-ls);
+  text-transform: uppercase;
+  color: var(--muted);
+  transition: color var(--dur-med) var(--ease);
+}
+.stepDot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid var(--muted);
+  box-sizing: border-box;
+  transition:
+    background-color var(--dur-med) var(--ease),
+    border-color var(--dur-med) var(--ease);
 }
 .stepActive {
-  border-top-color: var(--brass-500);
-  color: var(--text-body);
+  color: var(--ink);
+}
+.stepActive .stepDot {
+  background: var(--accent);
+  border-color: var(--accent);
 }
 .stepDone {
-  border-top-color: var(--brass-500);
-  color: var(--text-muted);
+  color: var(--ink-soft);
+}
+.stepDone .stepDot {
+  background: var(--ink-soft);
+  border-color: var(--ink-soft);
 }
 
 .body {
-  padding: 20px 24px 24px;
+  padding: var(--space-4) var(--space-5) var(--space-5);
 }
 
 .label {
   display: block;
-  font-size: var(--text-sm);
+  font: var(--ts-text);
   font-weight: 600;
+  color: var(--ink);
   margin-bottom: 8px;
+}
+.labelSpaced {
+  margin-top: 18px;
 }
 
 .hint {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
+  font: var(--ts-small);
+  color: var(--muted);
   margin: 0 0 20px;
 }
 
-.nameInput {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 12px;
-  border: 1px solid var(--border-line);
-  background: var(--paper-white);
-  font-family: var(--font-mono);
-  font-size: 13px;
+.field {
   margin-bottom: 8px;
-  color: var(--text-body);
 }
-.nameInput:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
+
+.mono {
+  font: var(--ts-data);
 }
 
 .nameError {
-  font-size: var(--text-xs);
-  color: var(--danger);
+  font: var(--ts-small);
+  color: var(--alert);
   margin: 0 0 20px;
 }
 
+/* Choices are selectable surfaces: an edge in line-strong, ink on hover,
+   the accent edge once chosen. */
 .osGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -94,22 +93,27 @@
 }
 
 .osOption {
-  padding: 20px;
-  border: 1px solid var(--border-line);
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
   background: transparent;
-  font-family: var(--font-display);
-  font-size: 11px;
+  font: var(--ts-text);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  color: var(--text-muted);
+  color: var(--ink-soft);
 }
-.osOptionActive {
-  border-color: var(--border-strong);
-  background: var(--surface-inset);
-  color: var(--text-body);
+.osOption:hover {
+  border-color: var(--ink-soft);
+  color: var(--ink);
+}
+.osOptionActive,
+.osOptionActive:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--ink);
 }
 
 .handoverList {
@@ -123,16 +127,21 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid var(--border-line);
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
   background: transparent;
   text-align: left;
   min-height: 44px;
-  color: var(--text-body);
+  color: var(--ink);
 }
-.handoverOptionActive {
-  border-color: var(--border-strong);
-  background: var(--surface-inset);
+.handoverOption:hover:not(:disabled) {
+  border-color: var(--ink-soft);
+}
+.handoverOptionActive,
+.handoverOptionActive:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 .handoverOption:disabled {
   opacity: 0.5;
@@ -141,20 +150,21 @@
 
 .handoverTitle {
   display: block;
-  font-size: var(--text-sm);
+  font: var(--ts-text);
   font-weight: 600;
 }
 
 .handoverDetail {
   display: block;
-  font-size: var(--text-xs);
-  color: var(--text-muted);
+  font: var(--ts-small);
+  color: var(--muted);
 }
 
 .handoverResult {
-  border: 1px solid var(--border-line);
-  background: var(--surface-inset);
-  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--glass);
+  padding: 12px 14px;
   margin: -2px 0 20px;
   display: flex;
   flex-direction: column;
@@ -166,15 +176,9 @@
   gap: 8px;
 }
 
-.linkInput {
+.linkField {
   flex: 1;
   min-width: 0;
-  padding: 10px;
-  border: 1px solid var(--border-line);
-  background: var(--paper-white);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text-body);
 }
 
 .copyButton {
@@ -187,53 +191,50 @@
 }
 
 .handoverMeta {
-  font-family: var(--font-mono);
+  font: var(--ts-data);
   font-size: 11px;
-  color: var(--text-muted);
+  color: var(--muted);
 }
 
 .handoverError {
-  font-size: var(--text-xs);
-  color: var(--danger);
+  font: var(--ts-small);
+  color: var(--alert);
 }
 
 .footer {
   display: flex;
   justify-content: space-between;
-  border-top: 1px solid var(--border-line);
+  border-top: 1px solid var(--line);
   padding-top: 16px;
   gap: 8px;
 }
 
 .back {
-  composes: ts-btn from global;
+  composes: ts-btn ts-btn--ghost from global;
 }
 
 .next {
   composes: ts-btn ts-btn--primary from global;
 }
 
-.archSelect {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--border-line);
-  border-radius: var(--radius-2);
-  background: var(--paper-white);
-  color: var(--text-body);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-}
-
-.archSelect:focus-visible {
-  outline: 2px solid var(--brass-400);
-  outline-offset: 1px;
-}
-
 .unavailable {
   margin: 16px 0 0;
-  padding: 10px 12px;
-  border-left: 2px solid var(--warn);
-  font-size: var(--text-xs);
-  line-height: 1.55;
-  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step,
+  .stepDot {
+    transition: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .steps {
+    gap: var(--space-3);
+  }
+  /* Only the current step keeps its label on a phone; the dots carry the rest. */
+  .step:not(.stepActive) {
+    font-size: 0;
+    letter-spacing: 0;
+  }
 }

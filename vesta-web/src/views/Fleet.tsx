@@ -65,7 +65,9 @@ export default function Fleet() {
           <Stat label="Critical" value={critical.length} note={nameList(critical)} alert />
           <Stat label="Warning" value={warning.length} note={nameList(warning)} />
           <Stat label="Healthy" value={counts.ok} unit={`of ${agents.length}`} />
-          {availability !== null && <Stat label="Online, 7 days" value={formatAvailabilityPct(availability)} />}
+          {availability !== null && (
+            <Stat label="Online, 7 days" value={formatAvailabilityPct(availability)} className={styles.statOptional} />
+          )}
         </div>
       )}
       <div className={styles.headEnd}>
@@ -108,7 +110,11 @@ export default function Fleet() {
                     aria-pressed={filter === f.key}
                     onClick={() => setFilter(f.key)}
                   >
-                    {f.label}
+                    {f.key === 'all' ? (
+                      f.label
+                    ) : (
+                      <Status tone={f.key === 'ok' ? 'ok' : f.key === 'crit' || f.key === 'offline' ? 'alert' : 'neutral'}>{f.label}</Status>
+                    )}
                     <span className="ts-chip__count">{counts[f.key]}</span>
                   </button>
                 ))}
@@ -130,7 +136,7 @@ export default function Fleet() {
           }
         >
           {layout === 'cards' ? (
-            <div className={styles.grid}>
+            <div key={`cards-${filter}`} className={`${styles.grid} kc-swap`}>
               {shown.map((m) => (
                 <MachineCard
                   key={m.agent_id}
@@ -143,6 +149,7 @@ export default function Fleet() {
             </div>
           ) : (
             <MachineTable
+              key={`table-${filter}`}
               machines={shown}
               selectedId={selected?.agent_id ?? null}
               onSelect={stacked ? undefined : setSelectedId}
@@ -160,15 +167,17 @@ function Stat({
   unit,
   note,
   alert,
+  className,
 }: {
   label: string
   value: number | string
   unit?: string
   note?: string
   alert?: boolean
+  className?: string
 }) {
   return (
-    <div className="ts-stat">
+    <div className={`ts-stat${className ? ` ${className}` : ''}`}>
       <div className="ts-label">{label}</div>
       <div className="ts-stat__value">
         {value}
@@ -189,7 +198,7 @@ function MachineTable({
   onSelect?: (agentId: string) => void
 }) {
   return (
-    <div className={styles.scroll}>
+    <div className={`${styles.scroll} kc-swap`}>
       <table className={`ts-table${onSelect ? ' ts-table--selectable' : ''}`}>
         <caption className="ts-sr">Machines, worst first</caption>
         <thead>
@@ -211,6 +220,7 @@ function MachineTable({
           {machines.map((m) => (
             <tr
               key={m.agent_id}
+              className="kc-stagger-row"
               aria-selected={onSelect ? selectedId === m.agent_id : undefined}
               onClick={onSelect ? () => onSelect(m.agent_id) : undefined}
             >

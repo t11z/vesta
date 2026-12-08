@@ -13,19 +13,29 @@
   position: absolute;
   top: 0;
   bottom: 0;
+  left: 0;
   width: 35%;
-  background: var(--brass-500);
-  animation: nt-indeterminate 1.4s var(--ease) infinite;
+  background: var(--accent);
+  animation: kc-indeterminate 1.4s var(--ease) infinite;
 }
 
-/* Reduced motion: a steady brass edge still says "fetching". */
+@keyframes kc-indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(286%);
+  }
+}
+
+/* Reduced motion: a steady accent edge still says "fetching". It keeps the
+   300ms delay as a single step, so a quick background poll does not flash it. */
 @media (prefers-reduced-motion: reduce) {
   .track {
-    animation: none;
+    animation: nt-fade-in 1ms linear 300ms both;
   }
   .bar {
     animation: none;
-    left: 0;
     width: 100%;
     opacity: 0.5;
   }

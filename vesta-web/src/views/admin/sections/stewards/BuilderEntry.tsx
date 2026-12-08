@@ -51,7 +51,7 @@ export function NewStewardPage({ canManage }: { canManage: boolean }) {
 
   const back = (
     <Link to="/admin/stewards" className={styles.back}>
-      ← ALL STEWARDS
+      ← All stewards
     </Link>
   )
 
@@ -73,7 +73,7 @@ export function NewStewardPage({ canManage }: { canManage: boolean }) {
       <div className={styles.detailHead}>
         <h2 className={styles.detailTitle}>New steward</h2>
       </div>
-      <p className={shared.help} style={{ marginBottom: 20 }}>
+      <p className={`${shared.help} ${styles.intro}`}>
         A steward you define runs through the same runner and gate as a shipped one. It only chooses among and narrows what
         the server provides.
       </p>
@@ -84,13 +84,13 @@ export function NewStewardPage({ canManage }: { canManage: boolean }) {
           let banner = null
           if (fromDraft) {
             banner = (
-              <div className={shared.warnBox} role="status" style={{ marginBottom: 0 }}>
+              <div className={shared.warnBox} role="status">
                 Draft from Ask vesta — review before saving. Nothing is saved until you press create.
               </div>
             )
           } else if (wantsDraft) {
             banner = (
-              <div className={shared.warnBox} role="status" style={{ marginBottom: 0 }}>
+              <div className={shared.warnBox} role="status">
                 {draft === 'none'
                   ? 'There is no draft from Ask vesta to open (it may already have been opened). Starting from an empty form.'
                   : 'The draft from Ask vesta could not be read. Starting from an empty form.'}
@@ -120,7 +120,7 @@ export function CloneEditor({ steward, onCancel }: { steward: Steward; onCancel:
   const preview = useCloneDraft(steward.id, `custom_${steward.id}`)
   return (
     <div>
-      <button type="button" className={styles.back} style={{ background: 'transparent', border: 'none', padding: 0 }} onClick={onCancel}>
+      <button type="button" className={styles.backButton} onClick={onCancel}>
         ← Back to {steward.title}
       </button>
       <div className={styles.detailHead}>
@@ -142,7 +142,7 @@ export function CloneEditor({ steward, onCancel }: { steward: Steward; onCancel:
               initialErrors={errors}
               source={preview.data.source}
               banner={
-                <div className={errors.length > 0 ? shared.warnBox : shared.okBox} role="status" style={{ marginBottom: 0 }}>
+                <div className={errors.length > 0 ? shared.warnBox : shared.okBox} role="status">
                   An unsaved copy of {steward.title}, as a steward you define.{' '}
                   {errors.length > 0
                     ? `${errors.length} thing${errors.length === 1 ? '' : 's'} in it a built steward may not keep ${errors.length === 1 ? 'is' : 'are'} marked below; fix ${errors.length === 1 ? 'it' : 'them'} to save.`
@@ -175,7 +175,7 @@ export function EditEditor({
   const query = useBuiltSteward(stewardId)
   return (
     <div>
-      <button type="button" className={styles.back} style={{ background: 'transparent', border: 'none', padding: 0 }} onClick={onCancel}>
+      <button type="button" className={styles.backButton} onClick={onCancel}>
         ← Back to {title}
       </button>
       <div className={styles.detailHead}>
@@ -200,7 +200,7 @@ export function EditEditor({
               effectiveHash={record.effective_hash}
               banner={
                 record.invalid ? (
-                  <div className={shared.warnBox} role="status" style={{ marginBottom: 0 }}>
+                  <div className={shared.warnBox} role="status">
                     This steward no longer validates on this server, so it does not run. Fix what is marked and save; it then
                     runs again, in shadow.
                   </div>
@@ -234,37 +234,38 @@ export function DeleteBuiltModal({
 }) {
   const navigate = useNavigate()
   const del = useDeleteBuilt(steward.id)
-  const titleId = `delete-${steward.id}`
   return (
-    <Modal open onClose={onClose} labelledBy={titleId} width={480}>
-      <div id={titleId} className={shared.cardTitle} style={{ padding: '20px 22px 0', color: 'var(--danger)' }}>
-        Delete {steward.title}
+    <Modal
+      open
+      onClose={onClose}
+      title={`Delete ${steward.title}`}
+      width={480}
+      actions={
+        <>
+          <button type="button" className={shared.btnGhost} onClick={onClose} disabled={del.isPending}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className={shared.btnDanger}
+            disabled={del.isPending}
+            onClick={() => del.mutate(undefined, { onSuccess: () => navigate('/admin/stewards') })}
+          >
+            {del.isPending ? 'Deleting…' : 'Delete steward'}
+          </button>
+        </>
+      }
+    >
+      <div className={shared.warnBox}>
+        This removes <strong className={shared.mono}>{steward.id}</strong> from the catalog at once. Every standing
+        authorization it has is <strong>voided for good</strong>, its act setting, parameters and triggers are removed, and a
+        run in flight stops acting. Creating a steward with the same id later revives none of it.
       </div>
-      <div style={{ padding: '16px 22px' }}>
-        <div className={shared.warnBox}>
-          This removes <strong className={shared.mono}>{steward.id}</strong> from the catalog at once. Every standing
-          authorization it has is <strong>voided for good</strong>, its act setting, parameters and triggers are removed, and a
-          run in flight stops acting. Creating a steward with the same id later revives none of it.
+      {del.isError && (
+        <div className={shared.errorBox} role="alert">
+          {consentErrorMessage(del.error, 'Could not delete the steward.')}
         </div>
-        {del.isError && (
-          <div className={shared.errorBox} role="alert">
-            {consentErrorMessage(del.error, 'Could not delete the steward.')}
-          </div>
-        )}
-      </div>
-      <div className={shared.actions} style={{ padding: '0 22px 20px' }}>
-        <button
-          type="button"
-          className={shared.btnDanger}
-          disabled={del.isPending}
-          onClick={() => del.mutate(undefined, { onSuccess: () => navigate('/admin/stewards') })}
-        >
-          {del.isPending ? 'Deleting…' : 'Delete steward'}
-        </button>
-        <button type="button" className={shared.btn} onClick={onClose} disabled={del.isPending}>
-          Cancel
-        </button>
-      </div>
+      )}
     </Modal>
   )
 }
@@ -282,7 +283,7 @@ export function BuilderActions({
   onDelete: () => void
 }) {
   return (
-    <div className={shared.actions} style={{ marginTop: 0, marginBottom: 16 }}>
+    <div className={`${shared.actions} ${styles.banner}`}>
       {builtin ? (
         <>
           <button type="button" className={shared.btn} onClick={onEdit}>

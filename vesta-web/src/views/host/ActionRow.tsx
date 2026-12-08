@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import type { Me } from '../../api/types'
 import Modal from '../../components/Modal/Modal'
-import { X, ICON_STROKE_WIDTH } from '../../components/icons'
 import { useRefreshAgent, useRemoteHelp, useUpdateAgent, useRemoveAgent, useShareLink } from './api'
 import { toShareOs } from './format'
 import type { ShareLinkResult } from './types'
@@ -154,59 +153,52 @@ export default function ActionRow({ agentId, os, arch }: ActionRowProps) {
         )}
       </div>
 
-      {message && <p className={`${styles.message}${message.error ? ` ${styles.messageError}` : ''}`}>{message.text}</p>}
+      {message && (
+        <p role="status" aria-live="polite" key={message.text} className={`${styles.message}${message.error ? ` ${styles.messageError}` : ''} kc-reveal`}>
+          {message.text}
+        </p>
+      )}
 
-      <Modal open={confirmRemove} onClose={() => setConfirmRemove(false)} labelledBy="remove-host-title" width={440}>
-        <div className={styles.modalHeader}>
-          <span id="remove-host-title" className={styles.modalTitle}>
-            Remove host
-          </span>
-          <button type="button" className={styles.cancelButton} style={{ minHeight: 44, minWidth: 44, padding: 0, border: 'none' }} onClick={() => setConfirmRemove(false)}>
-            <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-          </button>
-        </div>
-        <div className={styles.confirmBody}>
-          <p className={styles.confirmText}>
-            This purges every record of <strong>{agentId}</strong> — telemetry, screenshots, and history. The agent
-            itself keeps running and can be re-added later. This cannot be undone.
-          </p>
-          <div className={styles.confirmActions}>
-            <button type="button" className={styles.cancelButton} onClick={() => setConfirmRemove(false)}>
+      <Modal
+        open={confirmRemove}
+        onClose={() => setConfirmRemove(false)}
+        width={440}
+        title="Remove host"
+        actions={
+          <>
+            <button type="button" className="ts-btn ts-btn--ghost" onClick={() => setConfirmRemove(false)}>
               Cancel
             </button>
-            <button type="button" className={styles.confirmRemoveButton} onClick={doRemove} disabled={remove.isPending}>
+            <button type="button" className="ts-btn ts-btn--danger" onClick={doRemove} disabled={remove.isPending}>
               {remove.isPending ? 'Removing…' : 'Remove host'}
             </button>
-          </div>
-        </div>
+          </>
+        }
+      >
+        <p className={styles.confirmText}>
+          This purges every record of <strong>{agentId}</strong> — telemetry, screenshots, and history. The agent
+          itself keeps running and can be re-added later. This cannot be undone.
+        </p>
       </Modal>
 
-      <Modal open={shareOpen} onClose={() => setShareOpen(false)} labelledBy="reshare-title" width={480}>
-        <div className={styles.modalHeader}>
-          <span id="reshare-title" className={styles.modalTitle}>
-            Re-share link
-          </span>
-          <button type="button" className={styles.cancelButton} style={{ minHeight: 44, minWidth: 44, padding: 0, border: 'none' }} onClick={() => setShareOpen(false)}>
-            <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-          </button>
-        </div>
+      <Modal open={shareOpen} onClose={() => setShareOpen(false)} width={480} title="Re-share link">
         <div className={styles.shareBody}>
           {shareState.status === 'loading' && <p className={styles.shareMeta}>Minting a link…</p>}
 
           {shareState.status === 'error' && (
             <>
               <p className={styles.shareError}>Could not create the link: {shareState.message}.</p>
-              <button type="button" className={styles.cancelButton} onClick={requestShare}>
+              <button type="button" className={`ts-btn ${styles.retry}`} onClick={requestShare}>
                 Try again
               </button>
             </>
           )}
 
           {shareState.status === 'done' && (
-            <>
+            <div className={`${styles.shareBody} kc-reveal`}>
               <div className={styles.linkRow}>
                 <input
-                  className={styles.linkInput}
+                  className={`ts-input ${styles.linkInput}`}
                   readOnly
                   value={shareState.link.url}
                   onFocus={(e) => e.target.select()}
@@ -219,7 +211,7 @@ export default function ActionRow({ agentId, os, arch }: ActionRowProps) {
               {shareState.link.oneliner && (
                 <div className={styles.linkRow}>
                   <input
-                    className={styles.linkInput}
+                    className={`ts-input ${styles.linkInput}`}
                     readOnly
                     value={shareState.link.oneliner}
                     onFocus={(e) => e.target.select()}
@@ -237,7 +229,7 @@ export default function ActionRow({ agentId, os, arch }: ActionRowProps) {
               <p className={styles.shareMeta}>
                 Works once — expires {new Date(shareState.link.expires_at).toLocaleString()}.
               </p>
-            </>
+            </div>
           )}
         </div>
       </Modal>

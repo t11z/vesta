@@ -1,0 +1,74 @@
+.root {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 20px 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+.status {
+  color: var(--muted);
+  font: var(--ts-text);
+  padding: 16px 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.row:hover {
+  background: var(--glass);
+}
+
+/* A full-width structural row: square, not the global control corner. */
+.select {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 4px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+  color: inherit;
+}
+.select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.rowTitle {
+  font: var(--ts-text);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.rowMeta {
+  font: var(--ts-data);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.delete {
+  composes: ts-iconbtn ts-btn--ghost from global;
+  color: var(--muted);
+}
+.delete:hover {
+  color: var(--alert);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    transition: none;
+  }
+}

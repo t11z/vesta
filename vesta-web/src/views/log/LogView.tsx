@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import type { LogKind, LogResponse, LogRow } from '../../api/types'
 import Page from '../../components/Page/Page'
@@ -51,7 +51,8 @@ export default function LogView() {
   const [queryText, setQueryText] = useState('')
   const q = useDebounced(queryText, 300)
 
-  const { data, isLoading, isError, error, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
+  const { data, isLoading, isError, error, fetchNextPage, hasNextPage, isFetchingNextPage, isFetching, isPlaceholderData } =
+    useInfiniteQuery({
     queryKey: ['log', kind, q],
     queryFn: ({ pageParam }) => {
       const params = new URLSearchParams()
@@ -63,6 +64,9 @@ export default function LogView() {
     },
     initialPageParam: '' as string,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
+    // A filter change keeps the current rows on screen until the new ones
+    // arrive, so the panel never collapses to "Loading…" and back.
+    placeholderData: keepPreviousData,
   })
 
   const rows: LogRow[] = useMemo(() => data?.pages.flatMap((page) => page.rows) ?? [], [data])
@@ -119,6 +123,11 @@ export default function LogView() {
 
         {!isLoading && !isError && rows.length === 0 && <EmptyState title="No rows match this filter" />}
 
+        <div
+          key={`${kind ?? 'all'}|${q}`}
+          className={`kc-swap ${styles.results}${isFetching && isPlaceholderData ? ` ${styles.stale}` : ''}`}
+          aria-busy={isFetching && isPlaceholderData}
+        >
         {days.map((day) => (
           <section key={day.key} className={styles.day}>
             <h3 className={`ts-label ${styles.dayHead}`}>{day.label}</h3>
@@ -139,6 +148,7 @@ export default function LogView() {
             })}
           </section>
         ))}
+        </div>
       </Panel>
     </Page>
   )

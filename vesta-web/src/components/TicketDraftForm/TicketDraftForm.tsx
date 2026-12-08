@@ -1,3 +1,4 @@
+import CheckMark from './CheckMark'
 import styles from './TicketDraftForm.module.css'
 
 /** What both surfaces collect before a ticket is opened. */
@@ -64,7 +65,7 @@ export default function TicketDraftForm({
             type="button"
             disabled={disabled}
             aria-pressed={value.host === host}
-            className={`${styles.hostPill} kc-btn${value.host === host ? ` ${styles.hostPillActive}` : ''}`}
+            className={`ts-chip kc-btn${value.host === host ? ' ts-chip--selected' : ''} ${styles.hostPill}`}
             onClick={() => set({ host })}
           >
             {host}
@@ -74,7 +75,7 @@ export default function TicketDraftForm({
           type="button"
           disabled={disabled}
           aria-pressed={value.host === null}
-          className={`${styles.hostPill} kc-btn${value.host === null ? ` ${styles.hostPillActive}` : ''}`}
+          className={`ts-chip kc-btn${value.host === null ? ' ts-chip--selected' : ''} ${styles.hostPill}`}
           onClick={() => set({ host: null })}
         >
           No PC yet
@@ -107,14 +108,16 @@ export default function TicketDraftForm({
         disabled={disabled}
         onChange={(e) => set({ description: e.target.value })}
       />
-      <label className={styles.checkboxRow}>
+      <label className={`ts-check${disabled ? ' ts-check--disabled' : ''} ${styles.checkboxRow}`}>
         <input
           type="checkbox"
-          className={styles.checkbox}
           checked={value.startImmediately}
           disabled={disabled}
           onChange={(e) => set({ startImmediately: e.target.checked })}
         />
+        <span className="ts-check__box" aria-hidden="true">
+          <CheckMark />
+        </span>
         Start working immediately (read-only steps only until I approve)
       </label>
     </>

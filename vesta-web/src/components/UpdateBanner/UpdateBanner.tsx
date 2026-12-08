@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import { useOutdatedAgents, useUpdateOutdated } from '../../api/agentUpdates'
 import type { Me, UpdateOutdatedResult } from '../../api/types'
-import { ArrowUp, ICON_STROKE_WIDTH } from '../icons'
+import Panel from '../Panel/Panel'
 import styles from './UpdateBanner.module.css'
 
 /**
@@ -41,19 +41,22 @@ export default function UpdateBanner() {
 
   return (
     <div className={styles.banner} role="status" aria-label="Agent updates available">
+      <Panel
+        title="Agent updates"
+        flush
+        actions={
+          online.length > 1 && (
+            <button type="button" className="ts-btn" onClick={updateAll} disabled={update.isPending}>
+              {update.isPending ? 'Updating…' : `Update all online (${online.length})`}
+            </button>
+          )
+        }
+      >
       <div className={styles.head}>
-        <ArrowUp width={15} height={15} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" className={styles.icon} />
-        <div className={styles.text}>
-          <strong className={styles.title}>
-            {agents.length === 1 ? '1 PC runs' : `${agents.length} PCs run`} an older agent than the staged {staged}.
-          </strong>
-          <div className={styles.sub}>Each PC downloads the staged build and restarts its agent.</div>
-        </div>
-        {online.length > 1 && (
-          <button type="button" className={styles.btn} onClick={updateAll} disabled={update.isPending}>
-            {update.isPending ? 'Updating…' : `Update all online (${online.length})`}
-          </button>
-        )}
+        <p className={styles.title}>
+          {agents.length === 1 ? '1 PC runs' : `${agents.length} PCs run`} an older agent than the staged {staged}.
+        </p>
+        <p className={`ts-field__hint ${styles.sub}`}>Each PC downloads the staged build and restarts its agent.</p>
       </div>
       <ul className={styles.list}>
         {agents.map((a) => (
@@ -65,7 +68,7 @@ export default function UpdateBanner() {
             {a.online ? (
               <button
                 type="button"
-                className={styles.btn}
+                className="ts-btn"
                 onClick={() => update.mutate([a.agent_id])}
                 disabled={update.isPending}
               >
@@ -90,6 +93,7 @@ export default function UpdateBanner() {
           )}
         </div>
       )}
+      </Panel>
     </div>
   )
 }

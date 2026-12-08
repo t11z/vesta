@@ -9,13 +9,14 @@ import GenericSettingsSection from './GenericSettingsSection'
 import shared from '../shared.module.css'
 import styles from './UpdatesSection.module.css'
 import Loading from '../../../components/Loading/Loading'
+import Status, { type StatusTone } from '../../../components/Status/Status'
 
 type Channel = 'stable' | 'dev'
 
-function statusChipColor(status: UpdateCampaign['status']): string {
-  if (status === 'active') return 'var(--brass-600)'
-  if (status === 'suspended') return 'var(--warn)'
-  return 'var(--text-faint)'
+/** A campaign's state is a word on the neutral ring: running is not a colour. */
+function campaignTone(status: UpdateCampaign['status']): StatusTone {
+  if (status === 'completed') return 'ok'
+  return 'neutral'
 }
 
 /**
@@ -30,33 +31,33 @@ function hostStatus(
   row: UpdateAgentRow,
   campaignVersion: string,
   rolloutOnConnect: boolean,
-): { label: string; pct: number; color: string } {
-  if (row.updated) return { label: campaignVersion, pct: 100, color: 'var(--ok)' }
-  if (row.held) return { label: 'HELD', pct: 40, color: 'var(--danger)' }
+): { label: string; pct: number; tone: StatusTone } {
+  if (row.updated) return { label: campaignVersion, pct: 100, tone: 'ok' }
+  if (row.held) return { label: 'Held', pct: 40, tone: 'alert' }
   // Not eligible is an arch/channel mismatch, never a connection state — the
   // agent is skipped without penalty (`update_manager._apply_to_agent`).
-  if (!row.eligible) return { label: 'Not eligible', pct: 0, color: 'var(--text-faint)' }
+  if (!row.eligible) return { label: 'Not eligible', pct: 0, tone: 'neutral' }
   if (!row.online) {
     return rolloutOnConnect
-      ? { label: 'On connect', pct: 0, color: 'var(--text-faint)' }
-      : { label: 'Offline', pct: 0, color: 'var(--text-faint)' }
+      ? { label: 'On connect', pct: 0, tone: 'neutral' }
+      : { label: 'Offline', pct: 0, tone: 'neutral' }
   }
-  if (row.attempts > 0) return { label: 'Updating', pct: 60, color: 'var(--brass-600)' }
-  return { label: 'Queued', pct: 0, color: 'var(--text-faint)' }
+  if (row.attempts > 0) return { label: 'Updating', pct: 60, tone: 'neutral' }
+  return { label: 'Queued', pct: 0, tone: 'neutral' }
 }
 
 /**
  * Admin → Updates. The rollout card from the design, wired to
  * `/api/updates/campaigns`. The campaign lifecycle
  * (`update_manager.py`) is `active` → `suspended` → `active` again, or
- * → `revoked`/`expired`/`completed` (terminal). SUSPEND stops both the
+ * → `revoked`/`expired`/`completed` (terminal). Suspend stops both the
  * on-connect push and `apply-now` without discarding pinned artifacts or
- * per-agent attempt history; RESUME reactivates the same campaign exactly
- * where it left off. REVOKE is the terminal, non-reversible stop.
+ * per-agent attempt history; Resume reactivates the same campaign exactly
+ * where it left off. Revoke is the terminal, non-reversible stop.
  *
  * A suspended campaign is no longer `active_campaign` (the server only
  * ever reports one *active* campaign there) — it drops into the history
- * list with `status: "suspended"`, so RESUME renders on its history row,
+ * list with `status: "suspended"`, so Resume renders on its history row,
  * not on the rollout card.
  *
  * The per-agent table only renders under an active campaign because
@@ -157,9 +158,8 @@ export default function UpdatesSection({ rows = [] }: UpdatesSectionProps) {
       ? 'Rolling out'
       : stateWord(activeCampaign.status)
     : availability?.version
-      ? `${availability.version} AVAILABLE`
+      ? `${availability.version} available`
       : 'No known version'
-  const stateColor = activeCampaign?.status === 'active' ? 'var(--brass-600)' : availability?.version ? 'var(--warn)' : 'var(--text-faint)'
 
   const doneCount = agents.filter((a) => a.updated).length
 
@@ -167,14 +167,9 @@ export default function UpdatesSection({ rows = [] }: UpdatesSectionProps) {
 
   return (
     <div>
-      <div className={styles.channelTabs}>
+      <div className={`ts-seg ${styles.channelTabs}`} role="group" aria-label="Release channel">
         {(['stable', 'dev'] as const).map((c) => (
-          <button
-            key={c}
-            type="button"
-            className={`${styles.channelTab}${channel === c ? ` ${styles.active}` : ''}`}
-            onClick={() => setChannel(c)}
-          >
+          <button key={c} type="button" className="ts-seg__opt" aria-pressed={channel === c} onClick={() => setChannel(c)}>
             {stateWord(c)}
           </button>
         ))}
@@ -186,14 +181,10 @@ export default function UpdatesSection({ rows = [] }: UpdatesSectionProps) {
         </div>
       )}
 
-      <div className={shared.card}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, flexWrap: 'wrap', marginBottom: 6 }}>
-          <span className={shared.cardTitle} style={{ marginBottom: 0 }}>
-            Agent rollout
-          </span>
-          <span className={shared.tag} style={{ color: stateColor }}>
-            {stateLabel}
-          </span>
+      <div key={channel} className={`${shared.card} kc-swap`}>
+        <div className={styles.cardHead}>
+          <span className={`${shared.cardTitle} ${styles.cardHeadTitle}`}>Agent rollout</span>
+          <Status tone="neutral">{stateLabel}</Status>
         </div>
         <div className={styles.line}>
           {agents.length} agent{agents.length === 1 ? '' : 's'} on {channel}
@@ -204,22 +195,21 @@ export default function UpdatesSection({ rows = [] }: UpdatesSectionProps) {
             the update check has stalled — without it a stale availability
             version reads as the newest release there is. */}
         <dl className={styles.stateList}>
-          <dt>latest known</dt>
+          <dt>Latest known</dt>
           <dd className={shared.mono}>
             {availability?.version || '—'}
             {availability?.checked_at ? (
               <span className={styles.stateNote}> · checked {formatRelativeTime(availability.checked_at)}</span>
             ) : null}
           </dd>
-          <dt>auto-apply on connect</dt>
+          <dt>Auto-apply on connect</dt>
           <dd>
             {rolloutOnConnect ? 'on' : 'off'}
             {!rolloutOnConnect ? <span className={styles.stateNote}> · offline agents wait for Apply now</span> : null}
             {canSwitchOnConnect && (
               <button
                 type="button"
-                className={shared.btnSmall}
-                style={{ marginLeft: 8 }}
+                className={`${shared.btnSmall} ${styles.inlineBtn}`}
                 onClick={() => switchOnConnect.mutate(!rolloutOnConnect)}
                 disabled={switchOnConnect.isPending}
               >
@@ -229,9 +219,9 @@ export default function UpdatesSection({ rows = [] }: UpdatesSectionProps) {
           </dd>
           {activeCampaign ? (
             <>
-              <dt>campaign on-connect</dt>
+              <dt>Campaign on-connect</dt>
               <dd>{activeCampaign.on_connect ? 'on' : 'off (apply now only)'}</dd>
-              <dt>expires</dt>
+              <dt>Expires</dt>
               <dd>{activeCampaign.expires_at ? formatRelativeTime(activeCampaign.expires_at) : 'never'}</dd>
             </>
           ) : null}
@@ -240,12 +230,12 @@ export default function UpdatesSection({ rows = [] }: UpdatesSectionProps) {
         {activeCampaign && agents.length > 0 && (
           <div className={styles.hostList}>
             <div className={`${styles.hostRow} ${styles.hostHead}`}>
-              <span>agent</span>
-              <span>os / arch</span>
-              <span>current</span>
+              <span>Agent</span>
+              <span>OS / arch</span>
+              <span>Current</span>
               <span />
-              <span>channel (built / desired)</span>
-              <span className={styles.hostStatus}>status</span>
+              <span>Channel (built / desired)</span>
+              <span className={styles.hostStatus}>Status</span>
             </div>
             {agents.map((a) => {
               const s = hostStatus(a, activeCampaign.version, rolloutOnConnect)
@@ -253,8 +243,7 @@ export default function UpdatesSection({ rows = [] }: UpdatesSectionProps) {
                 <div key={a.agent_id} className={styles.hostRow}>
                   <span className={styles.hostName}>
                     <span
-                      className={styles.dot}
-                      style={{ background: a.online ? 'var(--ok)' : 'var(--text-faint)' }}
+                      className={`${styles.dot}${a.online ? ` ${styles.dotOn}` : ''}`}
                       title={a.online ? 'online' : 'offline'}
                     />
                     {a.agent_id}
@@ -264,7 +253,7 @@ export default function UpdatesSection({ rows = [] }: UpdatesSectionProps) {
                   </span>
                   <span className={`${styles.hostMeta} ${shared.mono}`}>{a.current_version || '?'}</span>
                   <span className={styles.bar}>
-                    <span className={`${styles.barFill} kc-fill-x`} style={{ width: `${s.pct}%`, background: s.color }} />
+                    <span className={`${styles.barFill} ${styles[`fill_${s.tone}`]} kc-fill-x`} style={{ width: `${s.pct}%` }} />
                   </span>
                   <span className={styles.channelCell}>
                     <span className={styles.builtBadge}>{a.channel || 'stable'}</span>
@@ -281,16 +270,16 @@ export default function UpdatesSection({ rows = [] }: UpdatesSectionProps) {
                       <option value="dev">desired: dev</option>
                     </select>
                   </span>
-                  <span className={styles.hostStatus} style={{ color: s.color }}>
+                  <Status tone={s.tone} className={styles.hostStatus}>
                     {s.label}
-                  </span>
+                  </Status>
                 </div>
               )
             })}
           </div>
         )}
 
-        <div className={shared.actions} style={{ marginTop: 0 }}>
+        <div className={`${shared.actions} ${shared.flushTop}`}>
           {!activeCampaign && availability?.version && (
             <>
               <button type="button" className={shared.btnPrimary} onClick={() => approve.mutate(approveOnConnect)} disabled={approve.isPending}>
@@ -344,9 +333,7 @@ export default function UpdatesSection({ rows = [] }: UpdatesSectionProps) {
                   <div className={`${shared.tableLabel} ${shared.mono}`}>{c.version}</div>
                   <div className={shared.tableSub}>{new Date(c.created_at).toLocaleString()}</div>
                 </div>
-                <span className={shared.tag} style={{ color: statusChipColor(c.status) }}>
-                  {stateWord(c.status)}
-                </span>
+                <Status tone={campaignTone(c.status)}>{stateWord(c.status)}</Status>
                 {c.status === 'suspended' && (
                   <button type="button" className={shared.btnSmall} onClick={() => resume.mutate(c.id)} disabled={resume.isPending}>
                     {resume.isPending ? 'Resuming…' : 'Resume'}

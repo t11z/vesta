@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../api/client', () => ({
@@ -18,7 +18,7 @@ function renderCard() {
 }
 
 describe('ScreenshotCard enlarge', () => {
-  it('opens the uncropped image in a dialog and closes it again', () => {
+  it('opens the uncropped image in a dialog and closes it again', async () => {
     renderCard()
     expect(screen.queryByRole('dialog')).toBeNull()
 
@@ -27,13 +27,13 @@ describe('ScreenshotCard enlarge', () => {
     expect(dialog.querySelector('img')?.getAttribute('src')).toMatch(/^\/api\/agent\/oma-pc\/screenshot\?t=\d+$/)
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
-  it('closes on Escape', () => {
+  it('closes on Escape', async () => {
     renderCard()
     fireEvent.click(screen.getByRole('button', { name: 'Enlarge screenshot' }))
     fireEvent.keyDown(window, { key: 'Escape' })
-    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 })

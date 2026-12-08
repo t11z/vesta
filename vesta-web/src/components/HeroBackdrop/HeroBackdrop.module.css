@@ -5,3 +5,15 @@
   width: 100%;
   height: 100%;
 }
+
+/* The field fades in over the hero's gradient instead of popping in on its
+ * first frame. */
+.canvas {
+  animation: nt-fade-in var(--dur-slow) var(--ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas {
+    animation: none;
+  }
+}

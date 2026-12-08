@@ -131,7 +131,7 @@ export default function FleetHost() {
         tab === 'overview' ? <OverviewAside agentId={data.agent_id} sections={sections} onOpenSection={openSection} /> : undefined
       }
     >
-      <div {...tabPanelProps('host', tab)} className={styles.panel}>
+      <div key={tab} {...tabPanelProps('host', tab)} className={`${styles.panel} kc-swap`}>
         {tab === 'overview' && (
           <OverviewTab agentId={data.agent_id} sections={sections} aiEnabled={data.ai_enabled} onOpenSection={openSection} />
         )}

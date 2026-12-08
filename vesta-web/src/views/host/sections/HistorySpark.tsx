@@ -30,7 +30,7 @@ export function HistorySpark({ label, points, reference, tone, format = formatCo
         values={points.map((p) => p.value)}
         height={32}
         viewBoxWidth={200}
-        color={tone === 'alert' ? 'var(--danger)' : undefined}
+        color={tone === 'alert' ? 'var(--alert)' : 'var(--ink-soft)'}
         reference={reference}
         label={caption}
       />

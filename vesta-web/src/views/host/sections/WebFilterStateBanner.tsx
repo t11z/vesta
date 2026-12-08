@@ -42,9 +42,10 @@ export default function WebFilterStateBanner({
 }: WebFilterStateBannerProps) {
   if (oversize) {
     return (
-      <div className={`${styles.banner} ${styles.danger}`}>
-        <div className={styles.label}>Filter too large to enforce</div>
+      <div className={`ts-callout ts-callout--alert ${styles.banner}`} role="status">
+        <i className={`${styles.mark} ${styles.markAlert}`} aria-hidden="true" />
         <p className={styles.text}>
+          <span className="ts-callout__title">Filter too large to enforce.</span>
           {oversize.count.toLocaleString()} domains — {oversize.over_by.toLocaleString()} over the{' '}
           {oversize.cap.toLocaleString()}-domain cap. Too large to push to this host. Monitoring continues: matching still
           flags every domain on the list, only the block itself did not go out.{' '}
@@ -60,9 +61,10 @@ export default function WebFilterStateBanner({
     const clock = formatClockTime(schedule.next_change_local)
     const countdown = formatCountdown(schedule.reverts_at)
     return (
-      <div className={`${styles.banner} ${styles.stricter}`}>
-        <div className={styles.label}>Stricter list in force</div>
+      <div className={`ts-callout ${styles.banner}`} role="status">
+        <i className={`${styles.mark} ${styles.markOn}`} aria-hidden="true" />
         <p className={styles.text}>
+          <span className="ts-callout__title">Stricter list in force.</span>
           Reverts at {clock} ({schedule.timezone}) — {countdown ? `in ${countdown}` : 'shortly'}. Extra:{' '}
           {schedule.extra_categories.join(', ')}.
           {enforcementNote(enforcement)}
@@ -76,9 +78,10 @@ export default function WebFilterStateBanner({
   const nextCountdown = formatCountdown(schedule.next_change_at)
 
   return (
-    <div className={`${styles.banner} ${styles.base}`}>
-      <div className={styles.label}>Base list in force</div>
+    <div className={`ts-callout ${styles.banner}`} role="status">
+      <i className={styles.mark} aria-hidden="true" />
       <p className={styles.text}>
+        <span className="ts-callout__title">Base list in force.</span>
         {hasWindows
           ? `No schedule window is open right now.${
               schedule.next_change_at ? ` Next window opens at ${nextClock} — in ${nextCountdown}.` : ''

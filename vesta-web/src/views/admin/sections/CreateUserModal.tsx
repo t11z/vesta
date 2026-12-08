@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../../../api/client'
 import Modal from '../../../components/Modal/Modal'
-import { X, ICON_STROKE_WIDTH } from '../../../components/icons'
 import type { FleetResponse, Role } from '../../../api/types'
 import type { AdminUser } from '../types'
 import shared from '../shared.module.css'
@@ -57,68 +56,69 @@ export default function CreateUserModal({ open, onClose }: CreateUserModalProps)
   }
 
   return (
-    <Modal open={open} onClose={handleClose} labelledBy="create-user-title" width={460}>
-      <div id="create-user-title" className={shared.cardTitle} style={{ padding: '20px 22px 0' }}>
-        Add user
-        <button
-          type="button"
-          onClick={handleClose}
-          style={{ float: 'right', background: 'transparent', border: 'none', color: 'var(--text-muted)' }}
-          aria-label="Close"
-        >
-          <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} />
-        </button>
-      </div>
+    <Modal
+      open={open}
+      onClose={handleClose}
+      title="Add user"
+      width={460}
+      actions={
+        <>
+          <button type="button" className="ts-btn ts-btn--ghost" onClick={handleClose}>
+            Cancel
+          </button>
+          <button
+            type="submit"
+            form="create-user-form"
+            className={shared.btnPrimary}
+            disabled={!username.trim() || !password || create.isPending}
+          >
+            {create.isPending ? 'Creating…' : 'Create user'}
+          </button>
+        </>
+      }
+    >
       <form
+        id="create-user-form"
+        className={shared.formBody}
         onSubmit={(e) => {
           e.preventDefault()
           create.mutate()
         }}
       >
-        <div style={{ padding: '16px 22px', display: 'flex', flexDirection: 'column', gap: 14, maxHeight: '60vh', overflowY: 'auto' }}>
-          {create.isError && (
-            <div className={shared.errorBox}>{create.error instanceof ApiError ? create.error.message : 'Could not create the user.'}</div>
-          )}
-          <label className={shared.field}>
-            <span className={shared.fieldLabel}>Username</span>
-            <input type="text" className={shared.input} value={username} onChange={(e) => setUsername(e.target.value)} required />
-          </label>
-          <label className={shared.field}>
-            <span className={shared.fieldLabel}>Password</span>
-            <input type="password" className={shared.input} value={password} onChange={(e) => setPassword(e.target.value)} required />
-          </label>
-          <label className={shared.field}>
-            <span className={shared.fieldLabel}>Role</span>
-            <select className={shared.input} value={role} onChange={(e) => setRole(e.target.value as Role)}>
-              {ROLES.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
+        {create.isError && (
+          <div className={shared.errorBox}>{create.error instanceof ApiError ? create.error.message : 'Could not create the user.'}</div>
+        )}
+        <label className={shared.field}>
+          <span className={shared.fieldLabel}>Username</span>
+          <input type="text" className={shared.input} value={username} onChange={(e) => setUsername(e.target.value)} required />
+        </label>
+        <label className={shared.field}>
+          <span className={shared.fieldLabel}>Password</span>
+          <input type="password" className={shared.input} value={password} onChange={(e) => setPassword(e.target.value)} required />
+        </label>
+        <label className={shared.field}>
+          <span className={shared.fieldLabel}>Role</span>
+          <select className={shared.input} value={role} onChange={(e) => setRole(e.target.value as Role)}>
+            {ROLES.map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
+          </select>
+        </label>
+        {role === 'user' && (
+          <div className={`${shared.field} kc-reveal`}>
+            <span className={shared.fieldLabel}>Host scope</span>
+            <div className={shared.checkList}>
+              {fleet.data?.agents.map((a) => (
+                <label key={a.agent_id} className={shared.check}>
+                  <input type="checkbox" checked={hosts.includes(a.agent_id)} onChange={() => toggleHost(a.agent_id)} />
+                  {a.agent_id}
+                </label>
               ))}
-            </select>
-          </label>
-          {role === 'user' && (
-            <div className={shared.field}>
-              <span className={shared.fieldLabel}>Host scope</span>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                {fleet.data?.agents.map((a) => (
-                  <label key={a.agent_id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--text-sm)' }}>
-                    <input type="checkbox" checked={hosts.includes(a.agent_id)} onChange={() => toggleHost(a.agent_id)} />
-                    {a.agent_id}
-                  </label>
-                ))}
-              </div>
             </div>
-          )}
-        </div>
-        <div className={shared.actions} style={{ padding: '0 22px 20px' }}>
-          <button type="submit" className={shared.btnPrimary} disabled={!username.trim() || !password || create.isPending}>
-            {create.isPending ? 'Creating…' : 'Create user'}
-          </button>
-          <button type="button" className={shared.btn} onClick={handleClose}>
-            Cancel
-          </button>
-        </div>
+          </div>
+        )}
       </form>
     </Modal>
   )

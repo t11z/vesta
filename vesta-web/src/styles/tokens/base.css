@@ -1,6 +1,7 @@
-body{font-family:var(--font-body);font-size:var(--text-md);line-height:var(--leading-body);color:var(--text-body);background:var(--surface-page);margin:0;-webkit-font-smoothing:antialiased}
-h1,h2,h3,h4{font-family:var(--font-display);font-weight:var(--weight-display);line-height:var(--leading-tight);letter-spacing:var(--track-display);margin:0}
+/* Element defaults. Views set their own register type; these are the floor. */
+body{font-family:var(--font-body);font-size:15px;line-height:1.5;color:var(--ink);background:var(--void);margin:0;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--font-display);font-weight:400;line-height:1.15;letter-spacing:-0.01em;margin:0}
 code,pre{font-family:var(--font-mono)}
-a{color:var(--text-body);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px;transition:color var(--dur-fast) var(--ease)}
+a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px;transition:color var(--dur-fast) var(--ease)}
 a:hover{color:var(--accent)}
-::selection{background:var(--brass-200)}
+::selection{background:color-mix(in srgb,var(--accent) 28%,transparent)}

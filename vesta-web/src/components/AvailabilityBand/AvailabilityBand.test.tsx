@@ -74,7 +74,7 @@ describe('AvailabilityBand geometry', () => {
     const [approx, offline, unknown, online] = segmentRects(container)
     expect(new Set([approx.fill, offline.fill, unknown.fill]).size).toBe(3)
     expect(online.fill).toBe(approx.fill)
-    expect(unknown.fill).toBe('var(--border-mid)')
+    expect(unknown.fill).toBe('var(--line-strong)')
     expect(approx).toMatchObject({ approx: true, hatched: true })
     expect([offline, unknown, online].every((r) => !r.hatched)).toBe(true)
     // The hatch references this instance's own pattern.
@@ -113,7 +113,7 @@ describe('AvailabilityBand geometry', () => {
 describe('AvailabilityBand header', () => {
   it('names the window and the percentage, and summarises the band for a screen reader', () => {
     renderBand()
-    expect(screen.getByText('AVAILABILITY · 30 DAYS')).toBeInTheDocument()
+    expect(screen.getByText('Availability · 30 days')).toBeInTheDocument()
     expect(screen.getByTestId('availability-pct')).toHaveTextContent('82.4 %')
     expect(screen.getByRole('img', { name: 'Availability over 30 days: 82.4 %, 1 outage, 1 reboot' })).toBeInTheDocument()
   })

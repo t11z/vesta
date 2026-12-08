@@ -63,5 +63,6 @@ describe('osLabel', () => {
     expect(osLabel('windows')).toBe('Windows')
     expect(osLabel('LINUX')).toBe('Linux')
     expect(osLabel('')).toBe('Unknown')
+    expect(osLabel('windows 10 pro 22h2')).toBe('Windows 10 pro 22h2')
   })
 })

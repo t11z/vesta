@@ -8,7 +8,7 @@ import HistoryPanel from './HistoryPanel'
 import PendingGateModal from './PendingGateModal'
 import StewardQuickActions from './StewardQuickActions'
 import Transcript from './Transcript'
-import styles from './AskKennyDrawer.module.css'
+import styles from './AskVestaDrawer.module.css'
 
 /**
  * Mounted by Shell inside the drawer chrome's placeholder region (the
@@ -39,7 +39,7 @@ import styles from './AskKennyDrawer.module.css'
  * decided, and there is exactly one place in the console where that decision
  * can be made.
  */
-export default function AskKennyDrawer() {
+export default function AskVestaDrawer() {
   const [route] = useState(() => ({
     agentId: hostFromHash(window.location.hash),
     ticketId: ticketFromHash(window.location.hash),
@@ -149,6 +149,8 @@ export default function AskKennyDrawer() {
             // On a host page the empty conversation offers that PC's stewards.
             // The drawer's host is the conversation's committed scope, not
             // the URL read again: it is what the chip says.
+            hostId={state.agentId || null}
+            working={state.streaming && state.items[state.items.length - 1]?.kind === 'user'}
             emptyExtra={
               !ticket && state.agentId ? (
                 <StewardQuickActions hostId={state.agentId} onPick={proposeStewardRun} />

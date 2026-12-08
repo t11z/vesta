@@ -10,11 +10,12 @@ export interface TicketStatus {
  * The header status: a mark and a word. `blocked_on` wins over `state` when
  * both are informative: an `in_progress` ticket that is actually sitting on a
  * gate reads as "Awaiting approval", not the less useful "In progress". A
- * ticket waiting on an operator is the one that takes the alert colour; it is
- * the state the Inbox counts under Needs you.
+ * ticket waiting on an operator — for a decision or for anything else — takes
+ * the alert ring; it is what the Inbox counts under Needs you. The project
+ * accent is never a state.
  */
 export function ticketStatusChip(ticket: Ticket): TicketStatus {
-  if (ticket.blocked_on === 'approval') return { label: 'Awaiting approval', tone: 'accent' }
+  if (ticket.blocked_on === 'approval') return { label: 'Awaiting approval', tone: 'alert' }
   if (ticket.blocked_on === 'operator') return { label: 'Needs operator', tone: 'alert' }
   if (ticket.blocked_on === 'user') return { label: 'Waiting on requester', tone: 'neutral' }
   switch (ticket.state) {

@@ -1,9 +1,10 @@
+/* Deep Field's compact metric bar: 4px, pill ends. */
 .strip {
-  height: 6px;
+  height: 4px;
   margin-top: 14px;
-  border-radius: var(--radius-1);
+  border-radius: var(--radius-pill);
   overflow: clip;
-  background: var(--surface-inset);
+  background: var(--glass);
 }
 
 .svg {

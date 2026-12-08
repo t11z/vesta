@@ -32,8 +32,8 @@ describe('AlertsSection — test notification', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Send test notification' }))
 
-    expect(await screen.findByText('delivered')).toBeInTheDocument()
-    expect(screen.getByText('failed · HTTP 500')).toBeInTheDocument()
+    expect(await screen.findByText('Delivered')).toBeInTheDocument()
+    expect(screen.getByText('Failed · HTTP 500')).toBeInTheDocument()
     expect(apiPostMock).toHaveBeenCalledWith('/api/notify/test')
   })
 

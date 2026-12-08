@@ -1,6 +1,6 @@
 .summary {
-  font-size: var(--text-sm);
-  color: var(--text-muted);
+  font-size: 13px;
+  color: var(--muted);
   margin: 0 0 12px;
 }
 
@@ -18,7 +18,7 @@
   align-items: baseline;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: var(--text-sm);
+  font-size: 13px;
   overflow-wrap: break-word;
   min-width: 0;
 }
@@ -27,94 +27,105 @@
    rather than making the whole dialog scroll sideways. */
 .tableWrap {
   overflow-x: auto;
-  border-top: 1px solid var(--border-strong);
+  border-top: 1px solid var(--line-strong);
 }
 
+/* Deep Field's compact table: uppercase mono heads, 36px rows. */
 .table {
   width: 100%;
   min-width: 440px;
   border-collapse: collapse;
-  font-size: var(--text-xs);
+  font: var(--ts-text);
 }
 
 .table th {
   text-align: left;
-  font-family: var(--font-display);
-  font-size: 9px;
-  font-weight: 400;
-  color: var(--text-faint);
-  padding: 8px 8px 6px 4px;
+  height: 32px;
+  font: var(--ts-label);
+  letter-spacing: var(--ts-label-ls);
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 0 8px 0 4px;
 }
 
 .table td {
   vertical-align: top;
-  padding: 9px 8px 9px 4px;
-  border-top: 1px solid var(--border-line);
-  color: var(--text-muted);
+  height: var(--ts-row);
+  padding: 8px 8px 8px 4px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+}
+
+/* "Last seen" keeps its relative time on one line by width, not nowrap. */
+.table td:nth-child(3) {
+  min-width: 92px;
 }
 
 .table tr:first-child td {
   border-top: none;
 }
 
-.num {
+.table .num {
   text-align: right;
-  font-family: var(--font-mono);
+  font: var(--ts-data);
 }
 
 .table td[data-tone='warn'] {
-  color: var(--warn);
+  color: var(--ink-soft);
 }
 .table td[data-tone='alert'] {
-  color: var(--danger);
+  color: var(--alert);
 }
 
 .source {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-body);
+  font: var(--ts-data);
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 
 .meta {
   display: flex;
   gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--text-faint);
+  font: var(--ts-data);
+  color: var(--muted);
   margin-top: 2px;
 }
 
 .level {
-  font-family: var(--font-display);
+  font: var(--ts-small);
 }
 .level[data-tone='warn'] {
-  color: var(--warn);
+  color: var(--ink-soft);
 }
 .level[data-tone='alert'] {
-  color: var(--danger);
+  color: var(--alert);
 }
 
 .sample {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-faint);
+  font: var(--ts-data);
+  color: var(--muted);
   min-width: 160px;
   overflow-wrap: anywhere;
 }
 
 .toggle {
+  composes: ts-btn ts-btn--ghost from global;
   margin-top: 6px;
-  padding: 3px 8px;
-  background: transparent;
-  border: 1px solid var(--border-mid);
-  font-family: var(--font-display);
-  font-size: 9px;
-  color: var(--text-body);
+  margin-left: -10px;
 }
 
 .detailRow td {
-  background: var(--surface-inset);
+  background: var(--glass);
+}
+
+.detailRow .details {
+  animation: nt-fade-in var(--dur-med) var(--ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detailRow .details {
+    animation: none;
+  }
 }
 
 .details {
@@ -132,9 +143,10 @@
 }
 
 .detail dt {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--text-muted);
+  font: var(--ts-label);
+  letter-spacing: var(--ts-label-ls);
+  text-transform: uppercase;
+  color: var(--muted);
   overflow-wrap: anywhere;
 }
 
@@ -146,20 +158,19 @@
 }
 
 .detailValue {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-body);
+  font: var(--ts-data);
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 
 .detailCount {
-  color: var(--text-faint);
+  color: var(--muted);
 }
 
 .detailNote {
   margin: 8px 0 0;
-  font-size: 10px;
-  color: var(--text-faint);
+  font: var(--ts-small);
+  color: var(--muted);
 }
 
 .codes {
@@ -172,8 +183,7 @@
 .errors {
   margin: 0;
   padding-left: 16px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-faint);
+  font: var(--ts-data);
+  color: var(--muted);
   overflow-wrap: anywhere;
 }

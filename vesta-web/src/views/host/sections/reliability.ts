@@ -140,5 +140,5 @@ export function activityLabel(p: ReliabilityPattern, windowDays: number): { labe
   if (p.active) return { label: 'New', tone: 'active' }
   if (p.burst && p.recurring) return { label: `Burst${since}`, tone: 'quiet' }
   if (!p.recurring) return { label: `One-off${since}`, tone: 'quiet' }
-  return { label: `Quiet since${since || ' ?'}`, tone: 'quiet' }
+  return { label: since ? `Quiet since${since}` : 'Quiet', tone: 'quiet' }
 }

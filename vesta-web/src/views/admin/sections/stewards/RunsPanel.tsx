@@ -108,19 +108,19 @@ export function RunDetail({ runId }: { runId: string }) {
         </dd>
       </dl>
 
-      <h4 className={styles.sub}>ACTIONS ({run.actions.length})</h4>
+      <h4 className={styles.sub}>Actions ({run.actions.length})</h4>
       {run.actions.length === 0 ? (
         <p className={shared.help}>No tool call of this run.</p>
       ) : (
         <CallsTable calls={run.actions} label="Actions of this run" />
       )}
 
-      <h4 className={styles.sub}>RECOMMENDATIONS ({run.recommendations.length})</h4>
+      <h4 className={styles.sub}>Recommendations ({run.recommendations.length})</h4>
       {run.recommendations.length === 0 ? (
         <p className={shared.help}>Nothing was proposed and refused.</p>
       ) : (
         <>
-          <p className={shared.help} style={{ marginBottom: 8 }}>
+          <p className={`${shared.help} ${shared.gapBottom}`}>
             Changes the run wanted to make and was not allowed to. A person can do them through the ordinary confirm step, as themselves.
           </p>
           <CallsTable calls={run.recommendations} label="Recommendations of this run" />
@@ -158,21 +158,25 @@ export default function RunsPanel({ steward, selected, onSelect }: RunsPanelProp
               <th scope="col">Mode</th>
               <th scope="col">Status</th>
               <th scope="col">Verdict</th>
-              <th scope="col">Tokens</th>
+              <th scope="col" className="ts-table__right">Tokens</th>
               <th scope="col" aria-label="Open" />
             </tr>
           </thead>
           <tbody>
             {query.data.map((run) => (
-              <tr key={run.id} className={selected === run.id ? styles.selectedRow : undefined}>
-                <td>{formatRelativeTime(run.started_at)}</td>
+              <tr
+                key={run.id}
+                className={`kc-stagger-row${selected === run.id ? ` ${styles.selectedRow}` : ''}`}
+                aria-selected={selected === run.id}
+              >
+                <td className="ts-table__mono">{formatRelativeTime(run.started_at)}</td>
                 <td className={styles.cellBreak}>{subjectOf(run)}</td>
                 <td>{run.mode}</td>
                 <td>
                   <RunStatusTag status={run.status} />
                 </td>
                 <td className={styles.cellBreak}>{run.verdict ?? '—'}</td>
-                <td>{totalTokens(run).toLocaleString()}</td>
+                <td className="ts-table__mono ts-table__right">{totalTokens(run).toLocaleString()}</td>
                 <td>
                   <button
                     type="button"
@@ -198,7 +202,11 @@ export default function RunsPanel({ steward, selected, onSelect }: RunsPanelProp
         Runs
       </h3>
       {body}
-      {selected && <RunDetail runId={selected} />}
+      {selected && (
+        <div key={selected} className="kc-reveal">
+          <RunDetail runId={selected} />
+        </div>
+      )}
     </section>
   )
 }
