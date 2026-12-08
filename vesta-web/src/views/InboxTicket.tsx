@@ -1,34 +1,35 @@
-import { useEffect, useState } from 'react'
-import { useParams } from 'react-router'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api } from '../api/client'
-import { useAiFeature } from '../api/aiStatus'
-import type { Me } from '../api/types'
-import EmptyState from '../components/EmptyState/EmptyState'
-import Loading from '../components/Loading/Loading'
-import Page from '../components/Page/Page'
-import Panel from '../components/Panel/Panel'
-import Status from '../components/Status/Status'
-import AuditTrail from './ticket/AuditTrail'
-import InlineEditField from './ticket/InlineEditField'
-import LinkedAlerts, { type TicketAlertsResponse } from './ticket/LinkedAlerts'
-import NoteComposer from './ticket/NoteComposer'
-import StewardCallback from './ticket/StewardCallback'
-import TicketActions from './ticket/TicketActions'
-import Timeline from './ticket/Timeline'
-import { formatAge } from './inbox/age'
-import { actorLabel } from './ticket/eventFormat'
-import { chatStore } from '../chat/chatStore'
-import { ASK_KENNY_OPEN_EVENT } from './host/askKenny'
-import { TICKET_TURN_EVENT } from '../chat/ticketTurn'
+import { useEffect, useState } from "react";
+import { useParams } from "react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "../api/client";
+import { useAiFeature } from "../api/aiStatus";
+import type { Me } from "../api/types";
+import EmptyState from "../components/EmptyState/EmptyState";
+import Loading from "../components/Loading/Loading";
+import Page from "../components/Page/Page";
+import Panel from "../components/Panel/Panel";
+import Status from "../components/Status/Status";
+import Tabs, { tabPanelProps } from "../components/Tabs/Tabs";
+import AuditTrail from "./ticket/AuditTrail";
+import InlineEditField from "./ticket/InlineEditField";
+import LinkedAlerts, { type TicketAlertsResponse } from "./ticket/LinkedAlerts";
+import NoteComposer from "./ticket/NoteComposer";
+import StewardCallback from "./ticket/StewardCallback";
+import TicketActions from "./ticket/TicketActions";
+import Timeline from "./ticket/Timeline";
+import { formatAge } from "./inbox/age";
+import { actorLabel } from "./ticket/eventFormat";
+import { chatStore } from "../chat/chatStore";
+import { ASK_KENNY_OPEN_EVENT } from "./host/askKenny";
+import { TICKET_TURN_EVENT } from "../chat/ticketTurn";
 import {
   ticketAlertsKey,
   ticketApprovalKey,
   ticketEventsKey,
   ticketKey,
   ticketTimelineKey,
-} from './ticket/queries'
-import { ticketStatusChip } from './ticket/statusChip'
+} from "./ticket/queries";
+import { ticketStatusChip } from "./ticket/statusChip";
 import type {
   DirectoryUser,
   Ticket,
@@ -36,14 +37,21 @@ import type {
   TicketVocabulary,
   TicketApproval,
   TimelineEntry,
-} from './ticket/types'
-import styles from './ticket/InboxTicket.module.css'
+} from "./ticket/types";
+import styles from "./ticket/InboxTicket.module.css";
+
+type ActivityTab = "analysis" | "audit";
+
+const ACTIVITY_TABS: { key: ActivityTab; label: string }[] = [
+  { key: "analysis", label: "Analysis" },
+  { key: "audit", label: "Audit" },
+];
 
 interface ApprovalsListResponse {
-  approvals: TicketApproval[]
+  approvals: TicketApproval[];
 }
 interface DirectoryResponse {
-  users: DirectoryUser[]
+  users: DirectoryUser[];
 }
 
 /**
@@ -71,81 +79,90 @@ interface DirectoryResponse {
  * next to the call it would run, never beside a title in a list.
  */
 export default function InboxTicket() {
-  const { id } = useParams<{ id: string }>()
-  const queryClient = useQueryClient()
-  const [tab, setTab] = useState<'analysis' | 'audit'>('analysis')
+  const { id } = useParams<{ id: string }>();
+  const queryClient = useQueryClient();
+  const [tab, setTab] = useState<ActivityTab>("analysis");
 
-  const me = useQuery({ queryKey: ['me'], queryFn: () => api.get<Me>('/api/me') })
-  const isOperator = me.data ? me.data.role !== 'user' : false
+  const me = useQuery({
+    queryKey: ["me"],
+    queryFn: () => api.get<Me>("/api/me"),
+  });
+  const isOperator = me.data ? me.data.role !== "user" : false;
   // The same answer the shell gates the drawer on: the decision is made there,
   // so with the assistant switched off there is nowhere to make it.
-  const assistantOn = useAiFeature('ticket_assistant')
+  const assistantOn = useAiFeature("ticket_assistant");
 
   const directory = useQuery({
-    queryKey: ['users', 'directory'],
-    queryFn: () => api.get<DirectoryResponse>('/api/users/directory'),
+    queryKey: ["users", "directory"],
+    queryFn: () => api.get<DirectoryResponse>("/api/users/directory"),
     enabled: isOperator,
-  })
+  });
 
   const vocabulary = useQuery({
-    queryKey: ['tickets', 'vocabulary'],
-    queryFn: () => api.get<TicketVocabulary>('/api/tickets/vocabulary'),
+    queryKey: ["tickets", "vocabulary"],
+    queryFn: () => api.get<TicketVocabulary>("/api/tickets/vocabulary"),
     staleTime: Infinity,
-  })
+  });
 
   const ticket = useQuery({
-    queryKey: id ? ticketKey(id) : ['ticket', 'missing'],
+    queryKey: id ? ticketKey(id) : ["ticket", "missing"],
     queryFn: () => api.get<Ticket>(`/api/tickets/${id}`),
     enabled: !!id,
-  })
+  });
 
   const alerts = useQuery({
-    queryKey: id ? ticketAlertsKey(id) : ['ticket', 'missing', 'alerts'],
+    queryKey: id ? ticketAlertsKey(id) : ["ticket", "missing", "alerts"],
     queryFn: () => api.get<TicketAlertsResponse>(`/api/tickets/${id}/alerts`),
     enabled: !!id,
-  })
+  });
 
   const timeline = useQuery({
-    queryKey: id ? ticketTimelineKey(id) : ['ticket', 'missing', 'timeline'],
-    queryFn: () => api.get<{ entries: TimelineEntry[] }>(`/api/tickets/${id}/timeline`),
+    queryKey: id ? ticketTimelineKey(id) : ["ticket", "missing", "timeline"],
+    queryFn: () =>
+      api.get<{ entries: TimelineEntry[] }>(`/api/tickets/${id}/timeline`),
     enabled: !!id,
-  })
+  });
 
   // The raw trail is fetched only when somebody asks for it: it is the larger
   // of the two and the one nobody reads by default.
   const events = useQuery({
-    queryKey: id ? ticketEventsKey(id) : ['ticket', 'missing', 'events'],
-    queryFn: () => api.get<{ events: TicketEvent[] }>(`/api/tickets/${id}/events`),
-    enabled: !!id && tab === 'audit',
-  })
+    queryKey: id ? ticketEventsKey(id) : ["ticket", "missing", "events"],
+    queryFn: () =>
+      api.get<{ events: TicketEvent[] }>(`/api/tickets/${id}/events`),
+    enabled: !!id && tab === "audit",
+  });
 
-  const isBlockedOnApproval = ticket.data?.blocked_on === 'approval'
+  const isBlockedOnApproval = ticket.data?.blocked_on === "approval";
 
   const approvals = useQuery({
-    queryKey: id ? ticketApprovalKey(id) : ['approvals', 'missing'],
-    queryFn: () => api.get<ApprovalsListResponse>(`/api/approvals?ticket_id=${id}`),
+    queryKey: id ? ticketApprovalKey(id) : ["approvals", "missing"],
+    queryFn: () =>
+      api.get<ApprovalsListResponse>(`/api/approvals?ticket_id=${id}`),
     enabled: !!id && isBlockedOnApproval,
-  })
-  const openApproval = approvals.data?.approvals.find((a) => a.status === 'pending')
+  });
+  const openApproval = approvals.data?.approvals.find(
+    (a) => a.status === "pending",
+  );
 
   const patch = useMutation({
-    mutationFn: (body: Record<string, unknown>) => api.patch<Ticket>(`/api/tickets/${id}`, body),
+    mutationFn: (body: Record<string, unknown>) =>
+      api.patch<Ticket>(`/api/tickets/${id}`, body),
     onSuccess: () => refetchTicket(),
-  })
+  });
 
   function refetchTicket() {
-    if (!id) return
-    void queryClient.invalidateQueries({ queryKey: ticketKey(id) })
-    void queryClient.invalidateQueries({ queryKey: ticketTimelineKey(id) })
-    void queryClient.invalidateQueries({ queryKey: ticketEventsKey(id) })
+    if (!id) return;
+    void queryClient.invalidateQueries({ queryKey: ticketKey(id) });
+    void queryClient.invalidateQueries({ queryKey: ticketTimelineKey(id) });
+    void queryClient.invalidateQueries({ queryKey: ticketEventsKey(id) });
   }
 
   function refetchApproval() {
-    if (!id) return
-    void queryClient.invalidateQueries({ queryKey: ticketApprovalKey(id) })
+    if (!id) return;
+    void queryClient.invalidateQueries({ queryKey: ticketApprovalKey(id) });
   }
 
-  const loaded = ticket.data
+  const loaded = ticket.data;
 
   // Hand the drawer everything it needs to be *this ticket's* chat: which
   // endpoint, which host the turn is frozen to, whether there is a thread to
@@ -153,11 +170,11 @@ export default function InboxTicket() {
   // change so the drawer is never working from a stale answer to the last
   // question; binding the same ticket again keeps a live transcript.
   useEffect(() => {
-    if (!loaded) return
+    if (!loaded) return;
     chatStore.openForTicket({
       id: loaded.id,
       number: loaded.number,
-      agentId: loaded.agent_id ?? '',
+      agentId: loaded.agent_id ?? "",
       discordThread: !!loaded.discord_thread,
       assistantAvailable: loaded.assistant_available,
       gate: openApproval
@@ -169,8 +186,8 @@ export default function InboxTicket() {
             toolClass: openApproval.tool_class,
           }
         : null,
-    })
-  }, [loaded, openApproval])
+    });
+  }, [loaded, openApproval]);
 
   // A turn run from the drawer writes to this ticket's trail as it goes. The
   // drawer cannot reach this page's query client, so it says which ticket
@@ -178,24 +195,27 @@ export default function InboxTicket() {
   // drawer is the live view, the timeline below is the record.
   useEffect(() => {
     function onTurn(event: Event) {
-      const detail = (event as CustomEvent<{ ticketId: string }>).detail
-      if (!id || detail?.ticketId !== id) return
-      refetchTicket()
-      refetchApproval()
+      const detail = (event as CustomEvent<{ ticketId: string }>).detail;
+      if (!id || detail?.ticketId !== id) return;
+      refetchTicket();
+      refetchApproval();
     }
-    window.addEventListener(TICKET_TURN_EVENT, onTurn)
-    return () => window.removeEventListener(TICKET_TURN_EVENT, onTurn)
+    window.addEventListener(TICKET_TURN_EVENT, onTurn);
+    return () => window.removeEventListener(TICKET_TURN_EVENT, onTurn);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id])
+  }, [id]);
 
-  if (!id) return null
+  if (!id) return null;
 
   if (ticket.isError) {
     return (
       <Page>
-        <EmptyState title="Could not load this ticket" message={(ticket.error as Error).message} />
+        <EmptyState
+          title="Could not load this ticket"
+          message={(ticket.error as Error).message}
+        />
       </Page>
-    )
+    );
   }
 
   if (!ticket.data) {
@@ -203,44 +223,57 @@ export default function InboxTicket() {
       <Page>
         <Loading>Loading the ticket…</Loading>
       </Page>
-    )
+    );
   }
 
-  const t = ticket.data
-  const status = ticketStatusChip(t)
-  const createdAgeSeconds = (Date.now() - Date.parse(t.created_at)) / 1000
+  const t = ticket.data;
+  const status = ticketStatusChip(t);
+  const createdAgeSeconds = (Date.now() - Date.parse(t.created_at)) / 1000;
   const requesterLabel =
     t.requester_user_id === null
-      ? 'an alert'
-      : actorLabel(`user:${t.requester_user_id}`, directory.data?.users)
-  const requesterDisplayName = t.requester_user_id === null ? undefined : requesterLabel.toLowerCase()
+      ? "an alert"
+      : actorLabel(`user:${t.requester_user_id}`, directory.data?.users);
+  const requesterDisplayName =
+    t.requester_user_id === null ? undefined : requesterLabel.toLowerCase();
 
   const header = (
-    <div className={styles.head}>
-      <div className={styles.headText}>
-        <div className={styles.headLine}>
-          <span className={`ts-label ${styles.number}`}>Ticket #{t.number}</span>
-          <Status tone={status.tone}>{status.label}</Status>
-          {t.resolved_by === 'triage' && (
-            // Said in the header, not only on the timeline where it scrolls: a
-            // ticket nobody looked at was still decided by something, and the
-            // reader has to know which before they read anything else. The
-            // reopen button below is the ordinary `resolved -> in_progress`
-            // affordance — no special case needed to disagree with it.
-            <Status tone="accent" className={styles.auto}>
-              Resolved by vesta
-            </Status>
-          )}
+    <>
+      <div className={styles.head}>
+        <div className={styles.headText}>
+          <div className={styles.headLine}>
+            <span className={`ts-label ${styles.number}`}>
+              Ticket #{t.number}
+            </span>
+            <Status tone={status.tone}>{status.label}</Status>
+            {t.resolved_by === "triage" && (
+              // Said in the header, not only on the timeline where it scrolls: a
+              // ticket nobody looked at was still decided by something, and the
+              // reader has to know which before they read anything else. The
+              // reopen button below is the ordinary `resolved -> in_progress`
+              // affordance — no special case needed to disagree with it.
+              <Status tone="accent" className={styles.auto}>
+                Resolved by vesta
+              </Status>
+            )}
+          </div>
+          <h1 className={styles.title}>{t.title}</h1>
+          <div className={styles.meta}>
+            opened {formatAge(createdAgeSeconds)} ago by {requesterLabel} via{" "}
+            {t.origin}
+            {t.agent_id ? ` · ${t.agent_id}` : ""}
+          </div>
         </div>
-        <h1 className={styles.title}>{t.title}</h1>
-        <div className={styles.meta}>
-          opened {formatAge(createdAgeSeconds)} ago by {requesterLabel} via {t.origin}
-          {t.agent_id ? ` · ${t.agent_id}` : ''}
-        </div>
+        <TicketActions ticket={t} onMutated={refetchTicket} />
       </div>
-      <TicketActions ticket={t} onMutated={refetchTicket} />
-    </div>
-  )
+      <Tabs
+        tabs={ACTIVITY_TABS}
+        value={tab}
+        onChange={setTab}
+        label="What happened on this ticket"
+        idBase="ticket"
+      />
+    </>
+  );
 
   const aside = (
     <>
@@ -255,32 +288,38 @@ export default function InboxTicket() {
           <InlineEditField
             label="Priority"
             value={t.priority}
-            displayValue={t.priority.charAt(0).toUpperCase() + t.priority.slice(1)}
+            displayValue={
+              t.priority.charAt(0).toUpperCase() + t.priority.slice(1)
+            }
             options={vocabulary.data?.priorities}
             saving={patch.isPending}
             onSave={(value) => patch.mutate({ priority: value })}
           />
           <InlineEditField
             label="Host"
-            value={t.agent_id ?? ''}
-            displayValue={t.agent_id ?? 'no host yet'}
+            value={t.agent_id ?? ""}
+            displayValue={t.agent_id ?? "no host yet"}
             saving={false}
             readOnly
           />
           <InlineEditField
             label="Category"
-            value={t.category ?? ''}
-            displayValue={t.category ?? 'uncategorised'}
-            options={vocabulary.data ? ['', ...vocabulary.data.categories] : undefined}
+            value={t.category ?? ""}
+            displayValue={t.category ?? "uncategorised"}
+            options={
+              vocabulary.data ? ["", ...vocabulary.data.categories] : undefined
+            }
             saving={patch.isPending}
             onSave={(value) => patch.mutate({ category: value || null })}
           />
         </div>
       </Panel>
       {alerts.data && <LinkedAlerts data={alerts.data} />}
-      {isOperator && id && <StewardCallback ticketId={id} onMutated={refetchTicket} />}
+      {isOperator && id && (
+        <StewardCallback ticketId={id} onMutated={refetchTicket} />
+      )}
     </>
-  )
+  );
 
   return (
     <Page header={header} headerClassName={styles.wash} aside={aside}>
@@ -291,12 +330,14 @@ export default function InboxTicket() {
         <div className={`ts-callout ${styles.waiting}`}>
           <span>
             Waiting on a decision: <code>{openApproval.tool}</code>
-            {openApproval.agent_id ? ` on ${openApproval.agent_id}` : ''}
+            {openApproval.agent_id ? ` on ${openApproval.agent_id}` : ""}
           </span>
           <button
             type="button"
             className="ts-btn"
-            onClick={() => window.dispatchEvent(new CustomEvent(ASK_KENNY_OPEN_EVENT))}
+            onClick={() =>
+              window.dispatchEvent(new CustomEvent(ASK_KENNY_OPEN_EVENT))
+            }
           >
             Answer in Ask vesta
           </button>
@@ -304,44 +345,35 @@ export default function InboxTicket() {
       )}
 
       <Panel
-        title="Activity"
+        title={tab === "analysis" ? "Analysis" : "Audit"}
         flush
-        actions={
-          <div className="ts-tabs__list" role="tablist" aria-label="What happened on this ticket">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'analysis'}
-              className="ts-tabs__tab"
-              onClick={() => setTab('analysis')}
-            >
-              Analysis
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'audit'}
-              className="ts-tabs__tab"
-              onClick={() => setTab('audit')}
-            >
-              Audit
-            </button>
-          </div>
-        }
         foot={
           isOperator ? (
-            <NoteComposer ticketId={id} requesterLabel={requesterDisplayName} onPosted={refetchTicket} />
+            <NoteComposer
+              ticketId={id}
+              requesterLabel={requesterDisplayName}
+              onPosted={refetchTicket}
+            />
           ) : undefined
         }
       >
-        <div className={styles.stream}>
-          {tab === 'analysis'
+        <div className={styles.stream} {...tabPanelProps("ticket", tab)}>
+          {tab === "analysis"
             ? timeline.data && (
-                <Timeline entries={timeline.data.entries} directory={directory.data?.users} agentId={t.agent_id} />
+                <Timeline
+                  entries={timeline.data.entries}
+                  directory={directory.data?.users}
+                  agentId={t.agent_id}
+                />
               )
-            : events.data && <AuditTrail events={events.data.events} directory={directory.data?.users} />}
+            : events.data && (
+                <AuditTrail
+                  events={events.data.events}
+                  directory={directory.data?.users}
+                />
+              )}
         </div>
       </Panel>
     </Page>
-  )
+  );
 }

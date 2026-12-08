@@ -1,10 +1,12 @@
 .wash.wash {
+  padding-bottom: 0;
   background:
     radial-gradient(1000px 400px at 92% -30%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 68%),
     var(--void);
 }
 
 .head {
+  margin-bottom: var(--space-5);
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
