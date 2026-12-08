@@ -149,7 +149,7 @@ condition, its return is news again.
 By default, every genuine alert — a health escalation, a host going missing, a disk-fill
 or hardware forecast — opens a ticket, and a recovery, an inventory change, and the weekly digest never
 do. An operator can narrow or widen that per fleet or per host from **Admin → Alarm
-rules** ([auto-ticket rules](dashboard.md#alarm-rules)), or via the `ticket_rule_*`
+rules** ([auto-ticket rules](dashboard.md#auto-tickets)), or via the `ticket_rule_*`
 MCP tools. Each rule names an event type (`health` / `offline` / `disk_forecast` /
 `hardware_forecast` / `change`), an optional section and host, and a decision: `open_all` (always), `open_crit`
 (only when the subject is `crit`) or `never`. Each rule records when it last decided an
