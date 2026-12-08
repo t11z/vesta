@@ -140,7 +140,7 @@ describe('DiskBody history sparklines', () => {
     expect(screen.queryByRole('img', { name: /Media errors/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('img', { name: /Pending sectors/ })).not.toBeInTheDocument()
     // One disk matched by serial; the other two have no series and gain nothing.
-    expect(screen.getAllByText('HISTORY')).toHaveLength(1)
+    expect(screen.getAllByText('History')).toHaveLength(1)
   })
 
   it('matches by serial, not by position', () => {
@@ -170,7 +170,7 @@ describe('DiskBody history sparklines', () => {
 
   it('does not draw a one-point series', () => {
     render(<DiskBody diskSmart={diskSmart} focus="physical" history={trends([device(NVME, 'disk', { percentage_used: [2] })])} />)
-    expect(screen.queryByText('HISTORY')).not.toBeInTheDocument()
+    expect(screen.queryByText('History')).not.toBeInTheDocument()
   })
 })
 
@@ -281,14 +281,14 @@ describe('HardwareErrorsBody history sparklines', () => {
 
   it('draws per-component daily counts for components that logged events', () => {
     render(<HardwareErrorsBody hardware={hardware} history={history} />)
-    expect(screen.getByText('EVENT HISTORY · PER COMPONENT')).toBeInTheDocument()
-    expect(screen.getByText('MEMORY')).toBeInTheDocument()
-    expect(screen.getByText('GRAPHICS')).toBeInTheDocument()
+    expect(screen.getByText('Event history · per component')).toBeInTheDocument()
+    expect(screen.getByText('Memory')).toBeInTheDocument()
+    expect(screen.getByText('Graphics')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Corrected events over 3 days' })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Instability events over 3 days' })).toBeInTheDocument()
     // Quiet components and non-component devices stay out.
-    expect(screen.queryByText('PROCESSOR')).not.toBeInTheDocument()
-    expect(screen.queryByText('SOME DISK')).not.toBeInTheDocument()
+    expect(screen.queryByText('Processor')).not.toBeInTheDocument()
+    expect(screen.queryByText('Some disk')).not.toBeInTheDocument()
     expect(screen.queryByRole('img', { name: /Fatal/ })).not.toBeInTheDocument()
     expect(screen.getAllByRole('img', { name: /over 3 days/ })).toHaveLength(2)
   })

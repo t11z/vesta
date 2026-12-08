@@ -136,9 +136,9 @@ export type ActivityTone = 'active' | 'quiet'
  */
 export function activityLabel(p: ReliabilityPattern, windowDays: number): { label: string; tone: ActivityTone } {
   const since = p.last_day ? ` · ${shortDay(p.last_day)}` : ''
-  if (p.active && p.recurring) return { label: `ACTIVE · ${p.active_days}/${windowDays} DAYS`, tone: 'active' }
-  if (p.active) return { label: 'NEW', tone: 'active' }
-  if (p.burst && p.recurring) return { label: `BURST${since}`, tone: 'quiet' }
-  if (!p.recurring) return { label: `ONE-OFF${since}`, tone: 'quiet' }
-  return { label: `QUIET SINCE${since || ' ?'}`, tone: 'quiet' }
+  if (p.active && p.recurring) return { label: `Active · ${p.active_days}/${windowDays} days`, tone: 'active' }
+  if (p.active) return { label: 'New', tone: 'active' }
+  if (p.burst && p.recurring) return { label: `Burst${since}`, tone: 'quiet' }
+  if (!p.recurring) return { label: `One-off${since}`, tone: 'quiet' }
+  return { label: `Quiet since${since || ' ?'}`, tone: 'quiet' }
 }

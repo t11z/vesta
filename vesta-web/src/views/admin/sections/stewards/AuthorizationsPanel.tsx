@@ -106,7 +106,7 @@ function GrantForm({ steward, tools, maxExpiryDays }: { steward: Steward; tools:
     <form className={styles.form} onSubmit={submit} aria-label="Grant a standing authorization">
       <div className={styles.row}>
         <label className={shared.field}>
-          <span className={shared.fieldLabel}>TOOL</span>
+          <span className={shared.fieldLabel}>Tool</span>
           <select className={shared.input} value={tool} onChange={(e) => setTool(e.target.value)}>
             {tools.map((t) => (
               <option key={t} value={t}>
@@ -116,7 +116,7 @@ function GrantForm({ steward, tools, maxExpiryDays }: { steward: Steward; tools:
           </select>
         </label>
         <label className={shared.field}>
-          <span className={shared.fieldLabel}>ATTEMPTS PER HOST PER DAY</span>
+          <span className={shared.fieldLabel}>Attempts per host per day</span>
           <input
             type="number"
             className={shared.input}
@@ -128,7 +128,7 @@ function GrantForm({ steward, tools, maxExpiryDays }: { steward: Steward; tools:
           />
         </label>
         <label className={shared.field}>
-          <span className={shared.fieldLabel}>EXPIRES IN (DAYS, AT MOST {maxExpiryDays})</span>
+          <span className={shared.fieldLabel}>Expires in (days, at most {maxExpiryDays})</span>
           <input
             type="number"
             className={shared.input}
@@ -149,7 +149,7 @@ function GrantForm({ steward, tools, maxExpiryDays }: { steward: Steward; tools:
       </p>
 
       <fieldset className={styles.fieldset}>
-        <legend className={styles.legend}>SCOPE</legend>
+        <legend className={styles.legend}>Scope</legend>
         <div className={styles.checkGrid} role="radiogroup" aria-label="Scope kind">
           {target !== 'server' && (
             <label className={styles.check}>
@@ -190,7 +190,7 @@ function GrantForm({ steward, tools, maxExpiryDays }: { steward: Steward; tools:
       </fieldset>
 
       <label className={shared.field}>
-        <span className={shared.fieldLabel}>NOTE (OPTIONAL)</span>
+        <span className={shared.fieldLabel}>Note (optional)</span>
         <input type="text" className={shared.input} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
       </label>
 
@@ -202,7 +202,7 @@ function GrantForm({ steward, tools, maxExpiryDays }: { steward: Steward; tools:
 
       <div className={shared.actions} style={{ marginTop: 0 }}>
         <button type="submit" className={shared.btnPrimary} disabled={grant.isPending || !daysValid || !attemptsValid || !scopeValid || !tool || !hash}>
-          {grant.isPending ? 'GRANTING…' : 'GRANT AUTHORIZATION'}
+          {grant.isPending ? 'Granting…' : 'Grant authorization'}
         </button>
       </div>
 
@@ -222,7 +222,7 @@ function GrantForm({ steward, tools, maxExpiryDays }: { steward: Steward; tools:
                     queryClient.invalidateQueries({ queryKey: STEWARDS_KEY })
                   }}
                 >
-                  RELOAD
+                  Reload
                 </button>
               </>
             )}
@@ -267,16 +267,16 @@ export default function AuthorizationsPanel({ steward, canManage }: Authorizatio
     table = <p className={shared.help}>No standing authorizations. Without one, every normal change this steward proposes is kept as a recommendation.</p>
   } else {
     table = (
-      <div className={styles.scroller} role="region" aria-label="Standing authorizations" tabIndex={0}>
+      <div className={styles.scroller} role="region" aria-label="Standing authorizations list" tabIndex={0}>
         <table className={styles.table}>
           <thead>
             <tr>
-              <th scope="col">TOOL</th>
-              <th scope="col">SCOPE</th>
-              <th scope="col">ATTEMPTS / DAY</th>
-              <th scope="col">EXPIRES</th>
-              <th scope="col">GRANTED BY</th>
-              <th scope="col">STATE</th>
+              <th scope="col">Tool</th>
+              <th scope="col">Scope</th>
+              <th scope="col">Attempts / day</th>
+              <th scope="col">Expires</th>
+              <th scope="col">Granted by</th>
+              <th scope="col">State</th>
               {canManage && <th scope="col" aria-label="Actions" />}
             </tr>
           </thead>
@@ -307,7 +307,7 @@ export default function AuthorizationsPanel({ steward, canManage }: Authorizatio
                         disabled={revoke.isPending}
                         aria-label={`Revoke ${a.tool} on ${scopeLabel(a.scope)}`}
                       >
-                        REVOKE
+                        Revoke
                       </button>
                     )}
                   </td>
@@ -323,7 +323,7 @@ export default function AuthorizationsPanel({ steward, canManage }: Authorizatio
   return (
     <section className={shared.card} aria-labelledby={headingId}>
       <h3 className={styles.heading} id={headingId}>
-        STANDING AUTHORIZATIONS
+        Standing authorizations
       </h3>
       <p className={shared.help} style={{ marginBottom: 12 }}>
         A <strong>normal change</strong> only runs when a live authorization covers it: one tool, named PCs, an attempt budget
@@ -344,7 +344,7 @@ export default function AuthorizationsPanel({ steward, canManage }: Authorizatio
 
       {canManage ? (
         <div style={{ marginTop: 20 }}>
-          <h4 className={styles.sub}>GRANT ONE</h4>
+          <h4 className={styles.sub}>Grant one</h4>
           {tools.length === 0 ? (
             <p className={shared.help}>This steward names no normal-change tool that can be authorized, so there is nothing to grant.</p>
           ) : (

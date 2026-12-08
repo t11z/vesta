@@ -76,7 +76,7 @@ export default function TicketActions({ ticket, onMutated }: TicketActionsProps)
         {primary && (
           <button
             type="button"
-            className={`${styles.btn} ${styles.primary} kc-btn`}
+            className="ts-btn ts-btn--primary"
             disabled={busy}
             onClick={() => move(primary)}
           >
@@ -87,7 +87,7 @@ export default function TicketActions({ ticket, onMutated }: TicketActionsProps)
         {ticket.can_unblock && (
           <button
             type="button"
-            className={`${styles.btn} ${styles.resume} kc-btn`}
+            className="ts-btn"
             disabled={busy}
             onClick={() => unblock.mutate()}
           >
@@ -99,7 +99,7 @@ export default function TicketActions({ ticket, onMutated }: TicketActionsProps)
           <button
             key={state}
             type="button"
-            className={`${styles.btn} kc-btn`}
+            className="ts-btn"
             disabled={busy}
             onClick={() => move(state)}
           >
@@ -110,7 +110,7 @@ export default function TicketActions({ ticket, onMutated }: TicketActionsProps)
         {canCancel && (
           <button
             type="button"
-            className={`${styles.btn} ${styles.danger} kc-btn`}
+            className="ts-btn ts-btn--ghost"
             disabled={busy}
             onClick={() => transition.mutate('cancelled')}
           >

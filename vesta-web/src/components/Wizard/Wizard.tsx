@@ -17,7 +17,7 @@ export interface WizardProps {
 type Os = 'windows' | 'linux'
 type Handover = 'download' | 'share'
 
-const STEP_LABELS = ['NAME THE MACHINE', 'OPERATING SYSTEM', 'HAND IT OVER']
+const STEP_LABELS = ['Name the machine', 'Operating system', 'Hand it over']
 const NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
 /**
@@ -139,7 +139,7 @@ export default function Wizard({ open, onClose, onProvisioned }: WizardProps) {
   }
 
   const canAdvance = step === 0 ? nameValid : true
-  const nextLabel = step === 2 ? 'DONE' : 'NEXT'
+  const nextLabel = step === 2 ? 'Done' : 'Next'
 
   function handleNext() {
     if (step < 2) {
@@ -152,7 +152,7 @@ export default function Wizard({ open, onClose, onProvisioned }: WizardProps) {
   return (
     <Modal open={open} onClose={handleClose} width={520}>
       <div className={styles.header}>
-        <span className={styles.title}>ADD A PC</span>
+        <span className={styles.title}>Add a PC</span>
         <button type="button" className={styles.close} onClick={handleClose} aria-label="Close">
           <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
         </button>
@@ -202,7 +202,7 @@ export default function Wizard({ open, onClose, onProvisioned }: WizardProps) {
                 aria-pressed={os === 'windows'}
               >
                 <AppWindow width={20} height={20} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-                WINDOWS
+                Windows
               </button>
               <button
                 type="button"
@@ -214,7 +214,7 @@ export default function Wizard({ open, onClose, onProvisioned }: WizardProps) {
                 aria-pressed={os === 'linux'}
               >
                 <Server width={20} height={20} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-                LINUX
+                Linux
               </button>
             </div>
 
@@ -318,7 +318,7 @@ export default function Wizard({ open, onClose, onProvisioned }: WizardProps) {
                     aria-label="Share link"
                   />
                   <button type="button" className={styles.copyButton} onClick={() => void copyValue('url', shareState.link.url)}>
-                    {copied === 'url' ? 'COPIED' : 'COPY'}
+                    {copied === 'url' ? 'Copied' : 'Copy'}
                   </button>
                 </div>
                 {/* Linux only. The URL on its own is not usable — the person at the
@@ -338,7 +338,7 @@ export default function Wizard({ open, onClose, onProvisioned }: WizardProps) {
                       className={styles.copyButton}
                       onClick={() => void copyValue('oneliner', shareState.link.oneliner as string)}
                     >
-                      {copied === 'oneliner' ? 'COPIED' : 'COPY'}
+                      {copied === 'oneliner' ? 'Copied' : 'Copy'}
                     </button>
                   </div>
                 )}

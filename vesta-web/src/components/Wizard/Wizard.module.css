@@ -9,7 +9,6 @@
 .title {
   font-family: var(--font-display);
   font-size: 12px;
-  letter-spacing: var(--track-caps);
 }
 
 .close {
@@ -37,7 +36,6 @@
   padding-top: 8px;
   font-family: var(--font-display);
   font-size: 9px;
-  letter-spacing: var(--track-caps);
   color: var(--text-faint);
 }
 .stepActive {
@@ -101,7 +99,6 @@
   background: transparent;
   font-family: var(--font-display);
   font-size: 11px;
-  letter-spacing: var(--track-caps);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -181,21 +178,12 @@
 }
 
 .copyButton {
+  composes: ts-btn from global;
   flex: none;
-  padding: 0 14px;
-  background: transparent;
-  border: 1px solid var(--border-mid);
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 40px;
   white-space: nowrap;
   max-width: 100%;
   overflow: clip;
   text-overflow: ellipsis;
-}
-.copyButton:hover {
-  background: var(--surface-page);
 }
 
 .handoverMeta {
@@ -218,32 +206,11 @@
 }
 
 .back {
-  padding: 10px 16px;
-  background: transparent;
-  border: 1px solid var(--border-mid);
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 44px;
-  color: var(--text-body);
+  composes: ts-btn from global;
 }
 
 .next {
-  padding: 10px 20px;
-  background: var(--accent);
-  color: var(--on-accent);
-  border: none;
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: var(--track-caps);
-  min-height: 44px;
-}
-.next:hover {
-  background: var(--accent-hover);
-}
-.next:disabled {
-  opacity: 0.5;
-  cursor: default;
+  composes: ts-btn ts-btn--primary from global;
 }
 
 .archSelect {

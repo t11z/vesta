@@ -48,7 +48,7 @@ approval and state change underneath it. Four things can open one:
 - **An Ask vesta conversation.** While you are investigating in the drawer, ask vesta to
   make a ticket out of it and it fills in the same form the Inbox's **New ticket** uses —
   title, description and host already written from what the conversation established. You
-  correct it and press **OPEN TICKET**; nothing is filed until you do, and what gets filed
+  correct it and press **Open ticket**; nothing is filed until you do, and what gets filed
   is what is in the fields, not what vesta first wrote. The ticket records, separately,
   which read-only checks had already run in that conversation. Vesta can propose a ticket
   and look for one that is already open; it cannot start, block, resolve or reassign one
@@ -220,9 +220,9 @@ Whether it does is not in the event. It is only on the machine.
   stays open with whatever it did find.
 
 It ends with a **verdict**, shown as what it means rather than as the word the server
-files it under: **NO PROBLEM FOUND** (the report names something that is not on this PC),
-**KNOWN AND HARMLESS** (real but harmless, confirmed), **ALREADY OVER**, **NEEDS ACTION**
-(a real problem — this always stays open for you), or **UNCLEAR** (it could not tell, and
+files it under: **No problem found** (the report names something that is not on this PC),
+**Known and harmless** (real but harmless, confirmed), **Already over**, **Needs action**
+(a real problem — this always stays open for you), or **Unclear** (it could not tell, and
 says what was missing). On a recurring reliability pattern it may also **suggest a
 suppression rule** — a suggestion only; creating one stays yours.
 
@@ -257,7 +257,7 @@ than behind a click, because it is the reason to believe it. A verdict the serve
 to act on says why, which while the resolve switch is off is the most useful line on the
 page: it tells you what would have happened with it on.
 
-A ticket vesta resolved itself carries a **RESOLVED BY VESTA** chip next to its status, and
+A ticket vesta resolved itself carries a **Resolved by vesta** chip next to its status, and
 says so in the Inbox's DONE list too — so judging the hit rate is reading one list, not
 opening every ticket. The chip goes away as soon as anyone moves the ticket: it describes
 where the ticket stands now, not where it once did.

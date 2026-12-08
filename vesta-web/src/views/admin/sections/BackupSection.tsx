@@ -84,7 +84,7 @@ export default function BackupSection({ rows }: BackupSectionProps) {
       {actionError && <div className={shared.errorBox}>{actionError}</div>}
       <div className={shared.actions} style={{ marginBottom: 16 }}>
         <button type="button" className={shared.btnPrimary} onClick={() => create.mutate()} disabled={create.isPending}>
-          {create.isPending ? 'CREATING…' : 'CREATE BACKUP NOW'}
+          {create.isPending ? 'Creating…' : 'Create backup now'}
         </button>
       </div>
 
@@ -113,7 +113,7 @@ export default function BackupSection({ rows }: BackupSectionProps) {
                   &nbsp;DOWNLOAD
                 </a>
                 <button type="button" className={shared.btnSmall} onClick={() => verify.mutate(b.name)} disabled={verify.isPending}>
-                  VERIFY
+                  Verify
                 </button>
                 <button
                   type="button"
@@ -123,10 +123,10 @@ export default function BackupSection({ rows }: BackupSectionProps) {
                     setRestoreTarget(b)
                   }}
                 >
-                  RESTORE
+                  Restore
                 </button>
                 <button type="button" className={shared.btnSmall} onClick={() => del.mutate(b.name)} disabled={del.isPending}>
-                  DELETE
+                  Delete
                 </button>
               </div>
             )
@@ -134,7 +134,7 @@ export default function BackupSection({ rows }: BackupSectionProps) {
         </div>
       )}
 
-      <div className={styles.sectionHeading}>REMOTE TARGETS</div>
+      <div className={styles.sectionHeading}>Remote targets</div>
       {targets.length === 0 ? (
         <p className={shared.help}>No remote push target configured — backups stay local only.</p>
       ) : (
@@ -146,13 +146,13 @@ export default function BackupSection({ rows }: BackupSectionProps) {
                 <div className={shared.tableSub}>{t.kind}</div>
               </div>
               <button type="button" className={shared.btnSmall} onClick={() => testTarget.mutate(t.id)} disabled={testTarget.isPending}>
-                TEST
+                Test
               </button>
               <button type="button" className={shared.btnSmall} onClick={() => setTargetModal({ open: true, target: t })}>
-                EDIT
+                Edit
               </button>
               <button type="button" className={shared.btnDanger} onClick={() => deleteTarget.mutate(t.id)} disabled={deleteTarget.isPending}>
-                REMOVE
+                Remove
               </button>
               {testTarget.data && testTarget.variables === t.id && (
                 <div className={styles.resultInline} style={{ color: testTarget.data.ok ? 'var(--ok)' : 'var(--danger)' }}>
@@ -165,7 +165,7 @@ export default function BackupSection({ rows }: BackupSectionProps) {
       )}
       <div className={shared.actions}>
         <button type="button" className={shared.btn} onClick={() => setTargetModal({ open: true, target: null })}>
-          ADD TARGET
+          Add target
         </button>
       </div>
 

@@ -106,7 +106,7 @@ export default function BackupTargetModal({ open, onClose, target }: BackupTarge
           )}
           {!isEdit && (
             <label className={shared.field}>
-              <span className={shared.fieldLabel}>KIND</span>
+              <span className={shared.fieldLabel}>Kind</span>
               <select className={shared.input} value={kind} onChange={(e) => setKind(e.target.value as BackupTargetKind)}>
                 <option value="http">http</option>
                 <option value="scp">scp</option>
@@ -115,12 +115,12 @@ export default function BackupTargetModal({ open, onClose, target }: BackupTarge
             </label>
           )}
           <label className={shared.field}>
-            <span className={shared.fieldLabel}>LABEL</span>
+            <span className={shared.fieldLabel}>Label</span>
             <input type="text" className={shared.input} value={label} onChange={(e) => setLabel(e.target.value)} required />
           </label>
           {fieldsFor(kind).map((f) => (
             <label className={shared.field} key={f.key}>
-              <span className={shared.fieldLabel}>{f.label.toUpperCase()}</span>
+              <span className={shared.fieldLabel}>{f.label}</span>
               <input
                 type={f.secret ? 'password' : 'text'}
                 className={shared.input}
@@ -133,10 +133,10 @@ export default function BackupTargetModal({ open, onClose, target }: BackupTarge
         </div>
         <div className={shared.actions} style={{ padding: '0 22px 20px' }}>
           <button type="submit" className={shared.btnPrimary} disabled={save.isPending || !label.trim()}>
-            {save.isPending ? 'SAVING…' : 'SAVE TARGET'}
+            {save.isPending ? 'Saving…' : 'Save target'}
           </button>
           <button type="button" className={shared.btn} onClick={onClose}>
-            CANCEL
+            Cancel
           </button>
         </div>
       </form>

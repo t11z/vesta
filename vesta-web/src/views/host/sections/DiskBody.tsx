@@ -1,3 +1,4 @@
+import { stateWord } from '../../../components/format'
 import type { DiskNvmeHealth, DiskSection, DiskSmartRow, DiskSmartSection, HardwareTrends } from '../types'
 import { severityColor } from '../../../components/tone'
 import { formatBytes } from '../format'
@@ -137,7 +138,7 @@ function DiskHistory({ serial, history }: { serial?: string | null; history?: Ha
   if (!used && !spare && errors.length === 0) return null
   return (
     <>
-      <Subhead>HISTORY</Subhead>
+      <Subhead>History</Subhead>
       <HistoryList>
         {used && <HistorySpark label="Endurance used" points={used} format={formatPercent} />}
         {spare && (
@@ -187,22 +188,22 @@ function PhysicalDisk({ row, history }: { row: DiskSmartRow; history?: HardwareT
         <>
           {kind && <HwChip>{kind}</HwChip>}
           {size !== null && <HwChip>{formatBytes(size)}</HwChip>}
-          {row.removable && <HwChip>REMOVABLE</HwChip>}
-          {row.health_status && <HwChip tone={tone}>{row.health_status.toUpperCase()}</HwChip>}
-          {row.predictive_failure === true && <HwChip tone="alert">PREDICTS FAILURE</HwChip>}
+          {row.removable && <HwChip>Removable</HwChip>}
+          {row.health_status && <HwChip tone={tone}>{stateWord(row.health_status)}</HwChip>}
+          {row.predictive_failure === true && <HwChip tone="alert">Predicts failure</HwChip>}
         </>
       }
     >
       <StatList items={items} />
       {row.nvme && (
         <>
-          <Subhead>NVME HEALTH LOG</Subhead>
+          <Subhead>NVMe health log</Subhead>
           <StatList items={nvmeItems(row.nvme)} />
         </>
       )}
       {attrs && (
         <>
-          <Subhead>SMART ATTRIBUTES (RAW)</Subhead>
+          <Subhead>SMART attributes (raw)</Subhead>
           <StatList items={attributeItems(attrs)} />
         </>
       )}
@@ -221,7 +222,7 @@ function PhysicalDisks({ diskSmart, history }: { diskSmart?: DiskSmartSection; h
   }
   return (
     <>
-      <Eyebrow>PHYSICAL DISKS · {disks.length}</Eyebrow>
+      <Eyebrow>Physical disks · {disks.length}</Eyebrow>
       {disks.length === 0 ? (
         <EmptyNote>No physical disk could be listed on this host.</EmptyNote>
       ) : (
@@ -269,7 +270,7 @@ function Volumes({ disk }: { disk: DiskSection }) {
               sizes, not a 30-day growth delta — unlike the prototype's demo
               flavour text ("+38 GB"), there's nothing to diff against here, so
               this reports what the contract actually has: current size. */}
-          <div className={styles.eyebrow}>LARGEST DIRECTORIES</div>
+          <div className={styles.eyebrow}>Largest directories</div>
           <div className={styles.dirs}>
             {topDirs.map((d) => (
               <div key={d.path}>

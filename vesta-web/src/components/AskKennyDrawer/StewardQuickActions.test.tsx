@@ -77,7 +77,7 @@ describe('AskKennyDrawer — quick actions', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /Package updates/ }))
 
-    expect(await screen.findByText(/PROPOSED RUN — nothing starts until you press a button/)).toBeInTheDocument()
+    expect(await screen.findByText(/Proposed run — nothing starts until you press a button/)).toBeInTheDocument()
     expect(chatStore.getState().items).toMatchObject([
       { kind: 'steward_proposal', stewardId: 'patch', hostId: 'study-pc', resolution: 'pending' },
     ])

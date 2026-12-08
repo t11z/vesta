@@ -66,11 +66,11 @@ export default function EditProfileModal({ open, onClose, me }: EditProfileModal
             </div>
           )}
           <label className={shared.field}>
-            <span className={shared.fieldLabel}>EMAIL</span>
+            <span className={shared.fieldLabel}>Email</span>
             <input type="email" className={shared.input} value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
           <div className={shared.field}>
-            <span className={shared.fieldLabel}>AVATAR</span>
+            <span className={shared.fieldLabel}>Avatar</span>
             {avatars.isLoading && <p className={shared.help}>Loading avatars…</p>}
             {avatars.data && (
               <div className={styles.avatarGrid}>
@@ -92,10 +92,10 @@ export default function EditProfileModal({ open, onClose, me }: EditProfileModal
         </div>
         <div className={shared.footer}>
           <button type="submit" className={shared.btnPrimary} disabled={save.isPending}>
-            {save.isPending ? 'SAVING…' : 'SAVE PROFILE'}
+            {save.isPending ? 'Saving…' : 'Save profile'}
           </button>
           <button type="button" className={shared.btn} onClick={onClose}>
-            CANCEL
+            Cancel
           </button>
         </div>
       </form>

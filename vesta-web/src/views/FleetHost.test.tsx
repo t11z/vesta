@@ -131,18 +131,18 @@ describe('a flagged-section row opens the section, not the machine', () => {
 
     // The section's own detail — not merely the host page, which would render
     // the same section as one card among many.
-    expect(await screen.findByText('DISK & SMART · CRIT-PC')).toBeInTheDocument()
+    expect(await screen.findByText('Disk & SMART · crit-pc')).toBeInTheDocument()
   })
 
   it('closes back to the plain host page, leaving no section pinned in the URL', async () => {
     renderAt('/today', sectionLink(SECTION_TARGET))
 
     fireEvent.click(screen.getByRole('link', { name: SECTION_TITLE }))
-    const title = await screen.findByText('DISK & SMART · CRIT-PC')
+    const title = await screen.findByText('Disk & SMART · crit-pc')
 
     fireEvent.click(title.closest('div')!.querySelector('button')!)
 
-    await waitFor(() => expect(screen.queryByText('DISK & SMART · CRIT-PC')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText('Disk & SMART · crit-pc')).not.toBeInTheDocument())
     // Still on the host page, with the finding it was opened from.
     expect(screen.getByText('Disk & SMART')).toBeInTheDocument()
   })
@@ -151,7 +151,7 @@ describe('a flagged-section row opens the section, not the machine', () => {
     renderAt('/fleet/crit-pc', null)
 
     expect(await screen.findByText('Disk & SMART')).toBeInTheDocument()
-    expect(screen.queryByText('DISK & SMART · CRIT-PC')).not.toBeInTheDocument()
+    expect(screen.queryByText('Disk & SMART · crit-pc')).not.toBeInTheDocument()
   })
 
   it('opens no section when the route names one this host does not report', async () => {
@@ -212,7 +212,7 @@ describe('overview', () => {
     const primary = document.querySelectorAll('.ts-btn--primary')
     expect(primary).toHaveLength(1)
     fireEvent.click(primary[0])
-    expect(await screen.findByText('DISK & SMART · CRIT-PC')).toBeInTheDocument()
+    expect(await screen.findByText('Disk & SMART · crit-pc')).toBeInTheDocument()
   })
 
   it('draws the disk finding’s trend with the date the volume is full', async () => {
@@ -249,7 +249,7 @@ describe('sections tab', () => {
     }
 
     fireEvent.click(screen.getByRole('button', { name: /^CPU & thermals/ }))
-    expect(await screen.findByText('CPU & THERMALS · CRIT-PC')).toBeInTheDocument()
+    expect(await screen.findByText('CPU & thermals · crit-pc')).toBeInTheDocument()
   })
 
   it('switches tabs through the URL, so a tab is a link', async () => {

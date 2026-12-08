@@ -109,12 +109,12 @@ describe('AskKennyDrawer — the confirm gate is non-dismissible', () => {
     render(<AskKennyDrawer />)
     sendMessage('do the risky thing')
 
-    await waitFor(() => expect(screen.getByText('CONFIRM & RUN')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Confirm & run')).toBeInTheDocument())
 
     fireEvent.keyDown(window, { key: 'Escape' })
 
-    expect(screen.getByText('CONFIRM & RUN')).toBeInTheDocument()
-    expect(screen.getByText('CANCEL')).toBeInTheDocument()
+    expect(screen.getByText('Confirm & run')).toBeInTheDocument()
+    expect(screen.getByText('Cancel')).toBeInTheDocument()
   })
 
   it('has no close cross and no click-outside handler on its own backdrop', async () => {
@@ -125,16 +125,16 @@ describe('AskKennyDrawer — the confirm gate is non-dismissible', () => {
     render(<AskKennyDrawer />)
     sendMessage('do the risky thing')
 
-    await waitFor(() => expect(screen.getByText('CONFIRM & RUN')).toBeInTheDocument())
-    expect(screen.queryByText('DECIDE LATER')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('Confirm & run')).toBeInTheDocument())
+    expect(screen.queryByText('Decide later')).not.toBeInTheDocument()
 
     const dialog = screen.getByRole('dialog')
     // Its only exits are the two GateCard buttons.
     const buttons = dialog.querySelectorAll('button')
-    expect(Array.from(buttons).map((b) => b.textContent)).toEqual(['CONFIRM & RUN', 'CANCEL'])
+    expect(Array.from(buttons).map((b) => b.textContent)).toEqual(['Confirm & run', 'Cancel'])
   })
 
-  it('only resolves through CONFIRM & RUN / CANCEL, each posting to the confirm stream', async () => {
+  it('only resolves through Confirm & run / Cancel, each posting to the confirm stream', async () => {
     streamChatEventsMock.mockImplementation(async function* (url: string) {
       if (url === '/api/chat/stream') {
         yield { type: 'pending', tool: 'powershell_exec', args: {}, agent_id: '' }
@@ -147,10 +147,10 @@ describe('AskKennyDrawer — the confirm gate is non-dismissible', () => {
     render(<AskKennyDrawer />)
     sendMessage('do the risky thing')
 
-    await waitFor(() => expect(screen.getByText('CANCEL')).toBeInTheDocument())
-    fireEvent.click(screen.getByText('CANCEL'))
+    await waitFor(() => expect(screen.getByText('Cancel')).toBeInTheDocument())
+    fireEvent.click(screen.getByText('Cancel'))
 
-    await waitFor(() => expect(screen.queryByText('CONFIRM & RUN')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText('Confirm & run')).not.toBeInTheDocument())
     const confirmCall = streamChatEventsMock.mock.calls.find(([url]) => url === '/api/chat/confirm/stream')
     expect(confirmCall?.[1]).toMatchObject({ approve: false })
   })
@@ -219,10 +219,10 @@ describe('AskKennyDrawer — a ticket is the second context, not a second drawer
     openOnTicket({ gate: GATE })
 
     // The card carries what is being decided — the arguments, verbatim.
-    expect(screen.getByText('CONFIRM & RUN')).toBeInTheDocument()
+    expect(screen.getByText('Confirm & run')).toBeInTheDocument()
     expect(document.body.textContent).toContain('Get-PnpDevice -Class Bluetooth')
 
-    fireEvent.click(screen.getByText('CONFIRM & RUN'))
+    fireEvent.click(screen.getByText('Confirm & run'))
 
     await waitFor(() => expect(streamChatEventsMock).toHaveBeenCalled())
     const [url, body] = streamChatEventsMock.mock.calls[0] as [string, Record<string, unknown>]
@@ -243,8 +243,8 @@ describe('AskKennyDrawer — a ticket is the second context, not a second drawer
     // present one that arrived from triage or from Discord.
     openOnTicket({ gate: GATE })
 
-    expect(screen.getByText('CONFIRM & RUN')).toBeInTheDocument()
-    expect(screen.getByText('CANCEL')).toBeInTheDocument()
+    expect(screen.getByText('Confirm & run')).toBeInTheDocument()
+    expect(screen.getByText('Cancel')).toBeInTheDocument()
   })
 
   it('asks nothing else of vesta while a decision is outstanding', () => {
@@ -270,7 +270,7 @@ describe('AskKennyDrawer — a ticket is the second context, not a second drawer
     chatStore.openForTicket({ ...TICKET, gate: GATE })
     render(<AskKennyDrawer />)
     expect(document.body.textContent).not.toContain('awaiting your decision')
-    expect(screen.getByText('CONFIRM & RUN')).toBeInTheDocument()
+    expect(screen.getByText('Confirm & run')).toBeInTheDocument()
   })
 
   it('offers the Discord mirror only when the ticket has a thread', () => {
@@ -325,7 +325,7 @@ describe('AskKennyDrawer — a ticket drafted out of the conversation', () => {
     render(<AskKennyDrawer />)
     sendMessage('make a ticket out of this')
 
-    const open = await screen.findByRole('button', { name: 'OPEN TICKET' })
+    const open = await screen.findByRole('button', { name: 'Open ticket' })
     // Drafting alone posts nothing: the conversation proposed, it did not file.
     expect(apiPostMock).not.toHaveBeenCalled()
 

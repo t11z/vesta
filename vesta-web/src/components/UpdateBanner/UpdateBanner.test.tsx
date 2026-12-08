@@ -86,7 +86,7 @@ describe('UpdateBanner', () => {
     apiPostMock.mockResolvedValue({ ok: true, sent: 2, results: [] })
     renderBanner()
 
-    fireEvent.click(await screen.findByRole('button', { name: /UPDATE ALL ONLINE \(2\)/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Update all online \(2\)/ }))
 
     expect(confirm.mock.calls[0][0]).toContain('linus-pc, thomas-pc')
     expect(confirm.mock.calls[0][0]).not.toContain('maria-pc')
@@ -97,7 +97,7 @@ describe('UpdateBanner', () => {
     mockApi([LINUS, THOMAS])
     vi.spyOn(window, 'confirm').mockReturnValue(false)
     renderBanner()
-    fireEvent.click(await screen.findByRole('button', { name: /UPDATE ALL ONLINE/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Update all online/ }))
     expect(apiPostMock).not.toHaveBeenCalled()
   })
 
@@ -120,7 +120,7 @@ describe('UpdateBanner', () => {
       ],
     })
     renderBanner()
-    fireEvent.click(await screen.findByRole('button', { name: /UPDATE ALL ONLINE/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Update all online/ }))
     expect(await screen.findByText(/Sent to 1/)).toBeInTheDocument()
     expect(screen.getByText(/thomas-pc: remote control is off/)).toBeInTheDocument()
   })

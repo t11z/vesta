@@ -128,16 +128,16 @@ describe('UpdatesSection — per-agent detail', () => {
 })
 
 describe('UpdatesSection — eligibility labels', () => {
-  it('labels an arch/channel mismatch NOT ELIGIBLE, never ON CONNECT', async () => {
+  it('labels an arch/channel mismatch Not eligible, never On connect', async () => {
     apiGetMock.mockResolvedValue(response({ agents: [agentRow({ eligible: false, online: false })] }))
 
     renderSection()
 
-    expect(await screen.findByText('NOT ELIGIBLE')).toBeInTheDocument()
-    expect(screen.queryByText('ON CONNECT')).not.toBeInTheDocument()
+    expect(await screen.findByText('Not eligible')).toBeInTheDocument()
+    expect(screen.queryByText('On connect')).not.toBeInTheDocument()
   })
 
-  it('does not promise ON CONNECT while the global rollout-on-connect gate is off', async () => {
+  it('does not promise On connect while the global rollout-on-connect gate is off', async () => {
     apiGetMock.mockResolvedValue(
       response({
         agents: [agentRow({ online: false })],
@@ -147,17 +147,17 @@ describe('UpdatesSection — eligibility labels', () => {
 
     renderSection()
 
-    expect(await screen.findByText('OFFLINE')).toBeInTheDocument()
-    expect(screen.queryByText('ON CONNECT')).not.toBeInTheDocument()
-    expect(screen.getByText(/offline agents wait for APPLY NOW/)).toBeInTheDocument()
+    expect(await screen.findByText('Offline')).toBeInTheDocument()
+    expect(screen.queryByText('On connect')).not.toBeInTheDocument()
+    expect(screen.getByText(/offline agents wait for Apply now/)).toBeInTheDocument()
   })
 
-  it('says ON CONNECT for an offline eligible agent once the gate is open', async () => {
+  it('says On connect for an offline eligible agent once the gate is open', async () => {
     apiGetMock.mockResolvedValue(response({ agents: [agentRow({ online: false })] }))
 
     renderSection()
 
-    expect(await screen.findByText('ON CONNECT')).toBeInTheDocument()
+    expect(await screen.findByText('On connect')).toBeInTheDocument()
   })
 })
 
@@ -169,7 +169,7 @@ describe('UpdatesSection — approve', () => {
     renderSection()
 
     fireEvent.click(await screen.findByLabelText(/apply on connect/i))
-    fireEvent.click(screen.getByText('APPROVE ROLLOUT · PIN 2.2.0'))
+    fireEvent.click(screen.getByText('Approve rollout · pin 2.2.0'))
 
     await waitFor(() =>
       expect(apiPostMock).toHaveBeenCalledWith('/api/updates/campaigns', { channel: 'stable', on_connect: false }),

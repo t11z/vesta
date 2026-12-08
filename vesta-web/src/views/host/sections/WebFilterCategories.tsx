@@ -57,8 +57,8 @@ export default function WebFilterCategories({ agentId, config, categories, exter
               disabled={setConfig.isPending}
             />
             <span className={styles.label}>{cat.label}</span>
-            <span className={styles.tag}>{cat.external ? 'EXTERNAL' : 'LOCAL'}</span>
-            {isCandidate && <span className={`${styles.tag} ${styles.candidateTag}`}>LARGEST ENABLED</span>}
+            <span className={styles.tag}>{cat.external ? 'External' : 'Local'}</span>
+            {isCandidate && <span className={`${styles.tag} ${styles.candidateTag}`}>Largest enabled</span>}
             <span className={styles.meta}>
               {cat.external
                 ? `${(stat?.count ?? 0).toLocaleString()} domains · ${

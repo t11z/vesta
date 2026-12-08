@@ -102,7 +102,7 @@ export default function EditableSettingRow({ row }: EditableSettingRowProps) {
         help={row.help}
         value={row.value === null || row.value === '' ? <span style={{ color: 'var(--text-faint)' }}>not set</span> : displayValue(String(row.value))}
         wrapValue
-        flag={row.pendingRestart ? { label: 'RESTART PENDING', color: 'var(--warn)' } : undefined}
+        flag={row.pendingRestart ? { label: 'Restart pending', color: 'var(--warn)' } : undefined}
         sourceBadge={row.source === 'default' ? undefined : { label: CONFIG_SOURCE_LABEL[row.source], color: CONFIG_SOURCE_COLOR[row.source] }}
         action={row.editable ? { label: 'Edit', onClick: openEditor } : undefined}
       />
@@ -129,14 +129,14 @@ export default function EditableSettingRow({ row }: EditableSettingRowProps) {
                 className={`${styles.toggleBtn}${draft === 'true' ? ` ${styles.active}` : ''}`}
                 onClick={() => setDraft('true')}
               >
-                ENABLED
+                Enabled
               </button>
               <button
                 type="button"
                 className={`${styles.toggleBtn}${draft === 'false' ? ` ${styles.active}` : ''}`}
                 onClick={() => setDraft('false')}
               >
-                DISABLED
+                Disabled
               </button>
             </>
           ) : row.type === 'enum' && row.choices ? (
@@ -172,7 +172,7 @@ export default function EditableSettingRow({ row }: EditableSettingRowProps) {
             onClick={submit}
             disabled={busy || (row.type === 'secret' && draft.trim() === '')}
           >
-            {save.isPending ? 'SAVING…' : 'SAVE'}
+            {save.isPending ? 'Saving…' : 'Save'}
           </button>
           <button
             type="button"
@@ -183,12 +183,12 @@ export default function EditableSettingRow({ row }: EditableSettingRowProps) {
             }}
             disabled={busy}
           >
-            CANCEL
+            Cancel
           </button>
         </div>
         {row.source === 'db' && (
           <button type="button" className={styles.resetBtn} onClick={() => reset.mutate()} disabled={busy}>
-            {reset.isPending ? 'RESETTING…' : 'RESET TO DEFAULT'}
+            {reset.isPending ? 'Resetting…' : 'Reset to default'}
           </button>
         )}
         {localError && <span className={styles.error}>{localError}</span>}

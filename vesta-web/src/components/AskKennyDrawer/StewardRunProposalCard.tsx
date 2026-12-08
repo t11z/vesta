@@ -240,21 +240,21 @@ export default function StewardRunProposalCard({
 
   return (
     <div className={styles.card}>
-      <p className={styles.heading}>PROPOSED RUN — nothing starts until you press a button</p>
+      <p className={styles.heading}>Proposed run — nothing starts until you press a button</p>
       <dl className={own.facts}>
-        <dt>STEWARD</dt>
+        <dt>Steward</dt>
         <dd>{title}</dd>
         <dt>PC</dt>
         <dd>{hostId || 'none — this steward is not bound to a PC'}</dd>
         {readiness && (
           <>
-            <dt>MODE</dt>
+            <dt>Mode</dt>
             <dd>{readiness.mode}</dd>
           </>
         )}
         {reason && (
           <>
-            <dt>VESTA SUGGESTS</dt>
+            <dt>vesta suggests</dt>
             <dd>
               {/* The copilot's own words, escaped by React and set apart as a quotation: they are
                   a suggestion, not a statement by the server about the steward. */}
@@ -264,7 +264,7 @@ export default function StewardRunProposalCard({
         )}
         {readiness && (
           <>
-            <dt>MAY CHANGE</dt>
+            <dt>May change</dt>
             <dd>
               {readiness.tools.length === 0 ? (
                 'nothing — this steward has no tool that changes anything'
@@ -303,7 +303,7 @@ export default function StewardRunProposalCard({
           disabled={busy !== null}
           onClick={() => onDismiss(itemId)}
         >
-          DISMISS
+          Dismiss
         </button>
         <button
           type="button"
@@ -311,7 +311,7 @@ export default function StewardRunProposalCard({
           disabled={busy !== null || previewBlocked}
           onClick={() => void start('preview')}
         >
-          {busy === 'preview' ? 'STARTING…' : 'PREVIEW'}
+          {busy === 'preview' ? 'Starting…' : 'Preview'}
         </button>
         <button
           type="button"
@@ -319,7 +319,7 @@ export default function StewardRunProposalCard({
           disabled={busy !== null || !runAllowed}
           onClick={() => void start('act')}
         >
-          {busy === 'act' ? 'STARTING…' : 'RUN NOW'}
+          {busy === 'act' ? 'Starting…' : 'Run now'}
         </button>
       </div>
     </div>

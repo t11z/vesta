@@ -60,7 +60,7 @@ describe('StewardDraftCard', () => {
     expect(screen.getByText(/schedule · events: alert:disk/)).toBeTruthy()
     expect(screen.getByText('folders')).toBeTruthy()
     expect(screen.getByText('host_idle')).toBeTruthy()
-    expect(screen.getByText('VESTA SUGGESTS')).toBeTruthy()
+    expect(screen.getByText('vesta suggests')).toBeTruthy()
     expect(screen.getByText('You asked for a weekly tidy.')).toBeTruthy()
     expect(screen.getByText(/nothing is saved until a superuser saves it/)).toBeTruthy()
   })
@@ -82,7 +82,7 @@ describe('StewardDraftCard', () => {
       />,
     )
     expect(screen.getByText('(reads private data)')).toBeTruthy()
-    expect(screen.getByText('PRIVATE DATA')).toBeTruthy()
+    expect(screen.getByText('Private data')).toBeTruthy()
     expect(screen.getByText(/reads private data: screen_capture\./)).toBeTruthy()
     expect(screen.getByText(/the consent is yours to give there/)).toBeTruthy()
     expect(screen.getByText('on its schedule, at most every 7 days')).toBeTruthy()
@@ -92,7 +92,7 @@ describe('StewardDraftCard', () => {
 
   it('shows no private-data line for a draft that needs no consent', () => {
     render(<StewardDraftCard draft={DRAFT} reason="" toolClasses={CLASSES} />)
-    expect(screen.queryByText('PRIVATE DATA')).toBeNull()
+    expect(screen.queryByText('Private data')).toBeNull()
     expect(screen.queryByText('(reads private data)')).toBeNull()
   })
 
@@ -117,7 +117,7 @@ describe('StewardDraftCard', () => {
     // The markup in the prompt is text, not elements.
     expect(container.querySelector('script')).toBeNull()
     expect(pre?.querySelector('b')).toBeNull()
-    expect(screen.queryByText('VESTA SUGGESTS')).toBeNull()
+    expect(screen.queryByText('vesta suggests')).toBeNull()
   })
 
   it('stores the draft, navigates to the editor and posts nothing', () => {

@@ -55,7 +55,7 @@ function FanHistory({ fan, history }: { fan: FanReading; history?: HardwareTrend
     <>
       {bands.length > 0 && (
         <>
-          <Subhead>HISTORY</Subhead>
+          <Subhead>History</Subhead>
           <HistoryList>
             {bands.map((b) => (
               <HistorySpark key={b.metric} label={`RPM at ${b.label} % duty`} points={b.points} format={(v) => formatRpm(v)} />
@@ -135,7 +135,7 @@ export default function FansBody({ fans, history }: FansBodyProps) {
 
   return (
     <div>
-      <Eyebrow>FANS · {active.length}{fans.truncated ? '+' : ''}</Eyebrow>
+      <Eyebrow>Fans · {active.length}{fans.truncated ? '+' : ''}</Eyebrow>
       {active.length === 0 ? (
         <EmptyNote>No fan is spinning on the channels this host reports.</EmptyNote>
       ) : (
@@ -149,7 +149,7 @@ export default function FansBody({ fans, history }: FansBodyProps) {
 
       {unused.length > 0 && (
         <details className={styles.unused}>
-          <summary className={styles.unusedHead}>UNUSED CHANNELS · {unused.length}</summary>
+          <summary className={styles.unusedHead}>Unused channels · {unused.length}</summary>
           <p className={styles.unusedNote}>Every sample read 0 rpm and no duty is readable: nothing is attached, which is not a stall.</p>
           <ul className={styles.unusedList}>
             {unused.map((fan) => (
@@ -165,7 +165,7 @@ export default function FansBody({ fans, history }: FansBodyProps) {
 
       {errors.length > 0 && (
         <>
-          <Eyebrow>PROBE ERRORS</Eyebrow>
+          <Eyebrow>Probe errors</Eyebrow>
           <ul className={styles.errors}>
             {errors.map((e, i) => (
               <li key={i}>{e}</li>

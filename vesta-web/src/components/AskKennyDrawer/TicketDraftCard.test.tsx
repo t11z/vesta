@@ -34,7 +34,7 @@ describe('TicketDraftCard', () => {
     fireEvent.change(screen.getByLabelText('What should vesta do?'), {
       target: { value: 'wuauserv is set to Disabled. Re-enable it and re-run updates.' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'OPEN TICKET' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open ticket' }))
 
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1))
     expect(onCreate).toHaveBeenCalledWith('item-3', {
@@ -50,7 +50,7 @@ describe('TicketDraftCard', () => {
       <TicketDraftCard {...DRAFT} resolution="pending" onCreate={vi.fn()} onDismiss={vi.fn()} />,
     )
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: '  ' } })
-    expect(screen.getByRole('button', { name: 'OPEN TICKET' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Open ticket' })).toBeDisabled()
   })
 
   it('discards without creating anything', () => {
@@ -59,7 +59,7 @@ describe('TicketDraftCard', () => {
     render(
       <TicketDraftCard {...DRAFT} resolution="pending" onCreate={onCreate} onDismiss={onDismiss} />,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'DISCARD' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
     expect(onDismiss).toHaveBeenCalledWith('item-3')
     expect(onCreate).not.toHaveBeenCalled()
   })
@@ -75,7 +75,7 @@ describe('TicketDraftCard', () => {
         onDismiss={vi.fn()}
       />,
     )
-    expect(screen.queryByRole('button', { name: 'OPEN TICKET' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Open ticket' })).toBeNull()
     expect(screen.getByRole('link', { name: 'ticket #82' })).toHaveAttribute(
       'href',
       '#/inbox/ticket/tk-9',
