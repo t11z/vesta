@@ -226,6 +226,24 @@ a {
     transform: none;
   }
 }
+@keyframes kc-modal-out {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) translateY(8px);
+  }
+}
+@keyframes kc-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
 @keyframes kc-modal-in {
   from {
     opacity: 0;
@@ -243,6 +261,26 @@ a {
 
 .kc-backdrop {
   animation: nt-fade-in var(--dur-med) var(--ease) both;
+}
+
+.kc-backdrop-out {
+  animation: kc-fade-out var(--dur-med) var(--ease) both;
+}
+.kc-modal-out {
+  animation: kc-modal-out var(--dur-med) var(--ease) both;
+}
+
+/* Content that replaces other content in place (a tab panel, a wizard step,
+ * a list after a filter change): key the element on what it shows and it
+ * cross-fades in. */
+.kc-swap {
+  animation: nt-fade-in var(--dur-med) var(--ease) both;
+}
+
+/* Content revealed by an action (an editor opened, a row expanded, a form
+ * section unlocked): a short fade-up. */
+.kc-reveal {
+  animation: nt-fade-up var(--dur-fast) var(--ease) both;
 }
 
 .kc-chat {
@@ -322,6 +360,10 @@ a {
   .kc-backdrop,
   .kc-chat,
   .kc-modal,
+  .kc-backdrop-out,
+  .kc-modal-out,
+  .kc-swap,
+  .kc-reveal,
   .kc-stagger-row,
   .kc-stagger > *,
   .kc-fill-x,
