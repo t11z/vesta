@@ -237,6 +237,27 @@ MANIFEST: list[Shot] = [
     ),
     # -- Admin ----------------------------------------------------------------
     Shot(
+        name="rules",
+        hash="#/rules/web-filter",
+        mode="full_page",
+        note="Rules: one tab per kind of rule; the web filter of every machine that has one.",
+        actions=[{"wait_for": "[role=tablist][aria-label='Rule type']"}, {"wait_for": "text=Machines with a web filter"}, {"sleep": SETTLE_MS}],
+    ),
+    Shot(
+        name="rules-auto-tickets",
+        hash="#/rules/auto-tickets",
+        mode="full_page",
+        note="which alerts open a ticket, the built-in defaults as the last row.",
+        actions=[{"wait_for": "text=Which alerts open a ticket"}, {"sleep": SETTLE_MS}],
+    ),
+    Shot(
+        name="rules-web-filter-editor",
+        hash="#/rules/web-filter/kid-pc",
+        mode="full_page",
+        note="one machine's web filter: the same editor the host page's Web filter section opens.",
+        actions=[{"wait_for": "text=Enforcement"}, {"sleep": SETTLE_MS}],
+    ),
+    Shot(
         name="admin",
         hash="#/admin/alerts-notifications",
         mode="full_page",

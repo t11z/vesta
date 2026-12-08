@@ -85,6 +85,8 @@ async def seed_app(app: Any, base: datetime | None = None) -> SeedResult:
     _seed_reliability_categories()
     if getattr(state, "suppression", None) is not None:
         await _seed_suppressions(state.suppression)
+    if getattr(state, "ticket_rules", None) is not None:
+        await _seed_ticket_rules(state.ticket_rules)
 
     screenshot_b64 = demo_desktop_png_b64()
 
@@ -259,6 +261,14 @@ async def _seed_suppressions(suppression: Any) -> None:
 
     for rule in demo_fleet.RELIABILITY_SUPPRESSIONS:
         await suppression.add(**rule)
+
+
+async def _seed_ticket_rules(ticket_rules: Any) -> None:
+    """Two auto-ticket rules for the Rules page: one that quiets a known-worn
+    disk's forecasts, one that asks for a ticket on every software change."""
+
+    for rule in demo_fleet.DEMO_TICKET_RULES:
+        await ticket_rules.add(**rule)
 
 
 async def _seed_webfilter(store: Any, agent_id: str, wf: dict[str, Any]) -> None:

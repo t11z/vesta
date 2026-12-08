@@ -32,6 +32,15 @@ export function deriveCrumbs(pathname: string): CrumbInfo {
   if (segments[0] === 'log') {
     return { crumbs: [{ label: 'Log' }], mobileTitle: 'Log' }
   }
+  if (segments[0] === 'rules' && segments[1] === 'web-filter' && segments[2]) {
+    return {
+      crumbs: [{ label: 'Rules', to: '/rules' }, { label: 'Web filter', to: '/rules/web-filter' }, { label: decodeURIComponent(segments[2]) }],
+      mobileTitle: 'Rules',
+    }
+  }
+  if (segments[0] === 'rules') {
+    return { crumbs: [{ label: 'Rules' }], mobileTitle: 'Rules' }
+  }
   if (segments[0] === 'admin') {
     return { crumbs: [{ label: 'Admin' }], mobileTitle: 'Admin' }
   }
