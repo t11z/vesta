@@ -150,10 +150,10 @@ describe('containment primitives', () => {
     expect(declarations).toMatch(/overflow-wrap\s*:\s*break-word/)
   })
 
-  it('keeps the health rule chip on the wrapping treatment', () => {
-    // The chip that started this: SectionList's `.rule` renders the health
-    // rule's `reason` verbatim, and reliability's reason is a full sentence.
-    const { declarations } = ruleFor('.rule')
+  it('keeps the health rule sentence on the wrapping treatment', () => {
+    // The text that started this: a section tile renders the health rule's
+    // `reason` verbatim, and reliability's reason is a full sentence.
+    const { declarations } = ruleFor('.sectionReason')
     expect(declarations).toMatch(/composes\s*:\s*kc-evidence from global/)
     expect(declarations).not.toMatch(NOWRAP)
   })

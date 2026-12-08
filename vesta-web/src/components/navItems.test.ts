@@ -81,7 +81,11 @@ describe('activeNavKey', () => {
     expect(activeNavKey('/activity/audit')).toBe('log')
   })
 
+  it('lights Profile, which the sidebar lists under Manage', () => {
+    expect(activeNavKey('/profile')).toBe('profile')
+  })
+
   it('returns null for a destination outside the nav', () => {
-    expect(activeNavKey('/profile')).toBeNull()
+    expect(activeNavKey('/setup')).toBeNull()
   })
 })

@@ -1,11 +1,12 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
-// Token load order matches the prototype's <helmet> exactly.
-import './styles/tokens/fonts.css'
-import './styles/tokens/colors.css'
-import './styles/tokens/typography.css'
-import './styles/tokens/spacing.css'
+// Deep Field first: its tokens (colours, fonts, corners) and the ts-* classes.
+// The bridge then resolves the console's own token names against it, so the
+// order below is load-bearing.
+import '@t11z/deepfield/tokens.css'
+import '@t11z/deepfield/bundle.css'
+import './styles/tokens/bridge.css'
 import './styles/tokens/effects.css'
 import './styles/tokens/motion.css'
 import './styles/tokens/base.css'

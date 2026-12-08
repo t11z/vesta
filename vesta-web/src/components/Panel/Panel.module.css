@@ -1,0 +1,10 @@
+/* Deep Field lays the head out as one line. A head that carries filters has
+ * to wrap on a narrow panel instead of pushing them past its border. */
+.head {
+  flex-wrap: wrap;
+}
+
+.actions {
+  flex-wrap: wrap;
+  padding: 6px 0;
+}

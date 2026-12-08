@@ -27,7 +27,9 @@ export default function MobileTabBar({ role, navBadges }: MobileTabBarProps) {
 
   return (
     <nav className={`${styles.bar} kc-mobilebar`} aria-label="Sections (compact)">
-      {navItemsFor(role).map((item) => {
+      {navItemsFor(role)
+        .filter((item) => !item.sidebarOnly)
+        .map((item) => {
         const isActive = active === item.key
         const Icon = item.icon
         const badge = navBadges?.[item.key]
@@ -38,7 +40,7 @@ export default function MobileTabBar({ role, navBadges }: MobileTabBarProps) {
             className={styles.tab}
             data-active={isActive}
           >
-            <Icon width={20} height={20} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
+            {Icon && <Icon width={20} height={20} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />}
             <span className={styles.label}>{item.label}</span>
             {badge && <span className={styles.badgeDot} />}
           </NavLink>

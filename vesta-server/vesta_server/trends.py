@@ -143,6 +143,39 @@ def disk_forecast(daily: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
+def disk_history(daily: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    """The dated ``percent_used`` readings behind :func:`disk_forecast`, per volume.
+
+    One ``{"day": "YYYY-MM-DD", "percent": float}`` per daily snapshot, oldest
+    first: what a chart draws the fitted line against. The same validation as the
+    forecast's series applies, so the two never disagree about which readings count.
+    """
+
+    out: dict[str, list[dict[str, Any]]] = {}
+    for entry in daily:
+        day = _parse_day(entry.get("collected_at"))
+        payload = (entry.get("snapshot") or {}).get("disk")
+        if day is None or not isinstance(payload, dict):
+            continue
+        raw = payload.get("volumes")
+        for vol in raw if isinstance(raw, list) else []:
+            if not isinstance(vol, dict) or not vol.get("mount"):
+                continue
+            value = vol.get("percent_used")
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                continue
+            try:
+                as_float = float(value)
+            except OverflowError:
+                continue
+            if not math.isfinite(as_float):
+                continue
+            out.setdefault(str(vol["mount"]), []).append(
+                {"day": day.isoformat(), "percent": as_float}
+            )
+    return out
+
+
 def battery_trend(daily: list[dict[str, Any]]) -> dict[str, Any] | None:
     """Battery health drift as percent per 30 days, or None without a battery."""
 

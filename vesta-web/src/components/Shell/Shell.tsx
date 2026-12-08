@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { api } from '../../api/client'
@@ -7,10 +7,10 @@ import type { FleetResponse, Me, TicketSummary } from '../../api/types'
 import { useTheme } from '../../theme/ThemeProvider'
 import Monogram from '../Monogram/Monogram'
 import MobileTabBar from '../MobileTabBar/MobileTabBar'
-import { activeNavKey, navItemsFor, type NavKey } from '../navItems'
-import { Sun, Moon, Terminal, LogOut, X, ICON_STROKE_WIDTH } from '../icons'
+import { NAV_GROUPS, activeNavKey, navItemsFor, type NavKey } from '../navItems'
+import { X, ICON_STROKE_WIDTH } from '../icons'
 import { initialsOf, roleLabel } from '../format'
-import { deriveCrumb } from './crumb'
+import { deriveCrumbs } from './crumb'
 import AskKennyDrawer from '../AskKennyDrawer/AskKennyDrawer'
 import { ticketFromHash } from '../../chat/scope'
 import AboutModal from '../AboutModal/AboutModal'
@@ -19,14 +19,15 @@ import { useAbout } from '../AboutModal/api'
 import styles from './Shell.module.css'
 
 /**
- * The app shell: 232px ink sidebar (desktop) / MobileTabBar (below 760px,
- * rendered as a sibling here), header, content area rendered through
- * `<Outlet/>`. Used as the element of the wrapping layout Route
- * (src/router/routes.tsx) — every view renders inside it.
+ * The app shell, on Deep Field's `ts-shell`: a sidebar (desktop) /
+ * MobileTabBar (below 760px, rendered as a sibling here), the topbar, and the
+ * content area rendered through `<Outlet/>`. Used as the element of the
+ * wrapping layout Route (src/router/routes.tsx) — every view renders inside it.
  *
- * The header and the sidebar's logo block are the same height
- * (`--kc-header-h`, set on `.root` in Shell.module.css), so the rule under
- * each is one continuous line across the full width.
+ * The sidebar groups its destinations into the daily work (Operate) and the
+ * settings behind it (Manage); an item is marked with a dot, never an icon.
+ * The topbar carries the breadcrumb trail, the online count, the theme switch
+ * and Ask vesta.
  *
  * Self-sufficient for its own chrome data, the same way the old dashboard's
  * header re-derived these on every render rather than a view passing them
@@ -76,7 +77,7 @@ export default function Shell() {
   const navBadges: Partial<Record<NavKey, string>> =
     needsYou > 0 ? { inbox: needsYou > 99 ? '99+' : String(needsYou) } : {}
 
-  const { crumb, mobileTitle } = deriveCrumb(location.pathname, fleetTotal)
+  const { crumbs, mobileTitle } = deriveCrumbs(location.pathname)
   const active = activeNavKey(location.pathname)
 
   /**
@@ -121,61 +122,63 @@ export default function Shell() {
     return () => window.removeEventListener('vesta:ask-vesta-open', onOpenRequest)
   }, [])
 
+  const allOnline = online !== null && fleetTotal !== null && online > 0 && online === fleetTotal
+
   return (
-    <div className={styles.root}>
-      <aside className={`${styles.sidebar} kc-sidebar`}>
-        <div className={styles.logoRow}>
-          <Monogram variant="full" width={30} height={29} color="var(--kc-inv-accent)" animated />
-          <div>
-            <div className={styles.wordmark}>VESTA</div>
-            <div className={styles.tagline}>FLEET CONSOLE</div>
-          </div>
-        </div>
+    <div className={`ts-shell ${styles.root}`}>
+      <aside className={`ts-shell__side ${styles.side} kc-sidebar`}>
+        <Link to="/today" className={`ts-brand ${styles.brand}`}>
+          <Monogram size={18} />
+          vesta
+        </Link>
         {/* The tab bar below renders the same destinations for narrow viewports and
             is only hidden by CSS, so both navs carry a name — two unlabelled
             navigation landmarks with identical contents are indistinguishable to a
             screen reader. */}
-        <nav className={styles.nav} aria-label="Sections">
-          {navItems.map((item) => {
-            const isActive = active === item.key
-            const Icon = item.icon
+        <nav className="ts-sidenav" aria-label="Sections">
+          {NAV_GROUPS.map((group) => {
+            const items = navItems.filter((item) => item.group === group.key)
+            if (items.length === 0) return null
             return (
-              <NavLink
-                key={item.key}
-                to={item.href}
-                className={`${styles.navItem} kc-btn`}
-                data-active={isActive}
-              >
-                <Icon width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-                <span className={styles.navLabel}>{item.label}</span>
-                {navBadges?.[item.key] && <span className={styles.navBadge}>{navBadges[item.key]}</span>}
-              </NavLink>
+              <Fragment key={group.key}>
+                <div className="ts-sidenav__label ts-label">{group.label}</div>
+                {items.map((item) => (
+                  <NavLink
+                    key={item.key}
+                    to={item.href}
+                    className="ts-sidenav__item"
+                    aria-current={active === item.key ? 'page' : undefined}
+                  >
+                    <i className="ts-sidenav__dot" aria-hidden="true" />
+                    {item.label}
+                    {navBadges[item.key] && <span className="ts-sidenav__badge">{navBadges[item.key]}</span>}
+                  </NavLink>
+                ))}
+              </Fragment>
             )
           })}
         </nav>
-        <div className={styles.spacer} />
-        <div className={styles.userBlock}>
+        <div className="ts-shell__sidefoot">
           <div className={styles.userRow}>
             <Link to="/profile" className={styles.userLink}>
-              <div className={styles.avatar}>{me.data ? initialsOf(me.data.username) : '··'}</div>
-              <div className={styles.userText}>
-                <div className={styles.username}>{me.data?.username ?? '—'}</div>
-                <div className={styles.roleLabel}>{me.data ? roleLabel(me.data.role) : ''}</div>
-              </div>
+              <span className="ts-avatar" aria-hidden="true">
+                {me.data ? initialsOf(me.data.username) : '··'}
+              </span>
+              <span className={styles.userText}>
+                <b className={styles.username}>{me.data?.username ?? '—'}</b>
+                <span className="ts-label">{me.data ? roleLabel(me.data.role) : ''}</span>
+              </span>
             </Link>
             {/* Plain link, not a fetch call — a full browser navigation to the
-                server's /logout route, exactly like the old dashboard
-                (notes/api-contract-actual.md §3). */}
-            <a href="/logout" title="Log out" className={styles.logoutLink}>
-              <LogOut width={14} height={14} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
+                server's /logout route. */}
+            <a href="/logout" className={`ts-link ts-link--quiet ${styles.logout}`}>
+              Log out
             </a>
           </div>
-          {/* The prototype's line: "v0.10 · 6 agents · all reporting". It is also
-              the only way into the About dialog — the legacy dashboard opened
-              About from a header user menu this shell does not have. The
-              version segment is omitted entirely until /api/about resolves, so
-              a slow or failed read degrades to the fleet half rather than
-              rendering "vundefined".
+          {/* "v2.9.0 · 6 agents · all reporting". It is also the only way into
+              the About dialog. The version segment is omitted entirely until
+              /api/about resolves, so a slow or failed read degrades to the fleet
+              half rather than rendering "vundefined".
 
               The visible text describes fleet state, not the action, so the
               button carries an accessible name of its own. */}
@@ -197,45 +200,44 @@ export default function Shell() {
         </div>
       </aside>
 
-      <main className={styles.main}>
-        <header className={`${styles.header} kc-header`}>
-          <div className={styles.headerLeft}>
-            <Monogram variant="mark" width={22} height={21} color="var(--ink-950)" className="kc-mobilebar" />
-            <div className="kc-crumb" style={{ fontFamily: 'var(--font-display)', fontSize: 11, letterSpacing: 'var(--track-caps-wide)', color: 'var(--text-muted)' }}>
-              {crumb}
-            </div>
-            <div className={`${styles.mobileTitle} kc-mobilebar`}>{mobileTitle}</div>
-          </div>
-          <div className={styles.headerRight}>
-            <div className="kc-online" style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-muted)' }}>
-              <span
-                className={`${styles.onlineDot} ${
-                  online === null || online === 0
-                    ? styles.onlineDotNone
-                    : online < (fleetTotal ?? 0)
-                      ? styles.onlineDotPartial
-                      : ''
-                } ${online ? 'kc-live' : ''}`}
-              />
-              {online !== null && fleetTotal !== null ? `${online}/${fleetTotal} ONLINE` : '—/— ONLINE'}
-            </div>
+      <main className={`ts-shell__main ${styles.main}`}>
+        <header className={`ts-topbar ${styles.topbar} kc-header`}>
+          <Monogram size={20} className="kc-mobilebar" />
+          <div className={`${styles.mobileTitle} kc-mobilebar`}>{mobileTitle}</div>
+          <nav aria-label="Breadcrumb" className="kc-crumb">
+            <ol className="ts-crumbs">
+              {crumbs.map((c, i) =>
+                c.to ? (
+                  <li key={i}>
+                    <Link to={c.to}>{c.label}</Link>
+                  </li>
+                ) : (
+                  <li key={i} aria-current="page">
+                    {c.label}
+                  </li>
+                ),
+              )}
+            </ol>
+          </nav>
+          <div className="ts-topbar__end">
+            <span className={`ts-status ${allOnline ? 'ts-status--ok' : 'ts-status--neutral'} kc-online`}>
+              <i className={`ts-status__dot ${online ? 'kc-live' : ''}`} aria-hidden="true" />
+              {online !== null && fleetTotal !== null ? `${online} of ${fleetTotal} online` : '— online'}
+            </span>
             <button
               type="button"
               onClick={toggleTheme}
               title={theme === 'dark' ? 'Switch to light' : 'Switch to dark'}
-              className={`${styles.themeToggle} kc-btn`}
+              className="ts-btn ts-btn--ghost"
             >
-              {theme === 'dark' ? (
-                <Sun key="sun" className={styles.themeIcon} width={15} height={15} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-              ) : (
-                <Moon key="moon" className={styles.themeIcon} width={15} height={15} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-              )}
+              {theme === 'dark' ? 'Light' : 'Dark'}
             </button>
             {canAsk && (
-              <button type="button" onClick={() => setChatOpen((v) => !v)} className={`${styles.askButton} kc-btn`}>
-                <Terminal width={14} height={14} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-                <span className="kc-askword">ASK VESTA</span>
-                <span className={styles.askHint}>⌘K</span>
+              <button type="button" onClick={() => setChatOpen((v) => !v)} className="ts-btn">
+                <span>
+                  Ask<span className="kc-askword"> vesta</span>
+                </span>
+                <kbd className="ts-kbd">⌘K</kbd>
               </button>
             )}
           </div>
@@ -254,8 +256,7 @@ export default function Shell() {
           <div className={`${styles.backdrop} kc-backdrop`} onClick={() => setChatOpen(false)} />
           <div className={`${styles.chatPanel} kc-chat`}>
             <div className={styles.chatHeader}>
-              <Terminal width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} color="var(--kc-inv-accent)" aria-hidden="true" />
-              <span className={styles.chatTitle}>ASK VESTA</span>
+              <span className={styles.chatTitle}>Ask vesta</span>
               <button type="button" onClick={() => setChatOpen(false)} className={`${styles.chatClose} kc-btn`}>
                 <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
               </button>

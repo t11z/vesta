@@ -1,152 +1,341 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { api } from '../api/client'
-import type { TodayItem, TodayResponse } from '../api/types'
-import Donut from '../components/Donut/Donut'
-import Sparkline from '../components/Sparkline/Sparkline'
+import type { FleetResponse, LogResponse, Me, TicketSummary, TodayResponse } from '../api/types'
 import EmptyState from '../components/EmptyState/EmptyState'
-import StepRule from '../components/StepRule/StepRule'
-import { severityColor } from '../components/tone'
-import { splitVerdict, todayEyebrow, kpiColor, kpiValue } from './today/format'
-import { formatSince } from './host/format'
-import styles from './today/Today.module.css'
+import HeroBackdrop from '../components/HeroBackdrop/HeroBackdrop'
 import Loading from '../components/Loading/Loading'
+import MachineCard from '../components/MachineCard/MachineCard'
+import Page from '../components/Page/Page'
+import Panel from '../components/Panel/Panel'
+import Status, { SeverityStatus } from '../components/Status/Status'
+import { useTheme } from '../theme/ThemeProvider'
+import type { StewardsResponse } from './admin/types'
+import { formatLogTimestamp } from './log/format'
+import HealthTrend from './today/HealthTrend'
+import { acronyms, itemState, kpiMembers, sentenceCase, shortAge, splitVerdict, todayLabel, toRoute } from './today/format'
+import styles from './today/Today.module.css'
 
-/** Today's row severity domain (`crit`/`warn`/`held`) isn't the shared `Severity`
- * union — `held` has no analogue there and needs the prototype's brass tone,
- * not warn's amber — so this stays a small local map rather than forcing the
- * value through `SeverityChip`. */
-function rowSeverityColor(severity: TodayItem['severity']): string {
-  if (severity === 'held') return 'var(--brass-600)'
-  return severityColor(severity)
-}
+/** How many log rows the Activity panel shows; the Log view has the rest. */
+const ACTIVITY_ROWS = 6
 
-function rowSeverityLabel(severity: TodayItem['severity']): string {
-  return severity.toUpperCase()
-}
-
-/** Strips the leading `#` the API's route strings carry (`#/fleet/oma-pc`) —
- * `HashRouter`'s own `<Link to>` values are plain paths, not hash literals. */
-function toRoute(target: string): string {
-  return target.startsWith('#') ? target.slice(1) : target
-}
-
+/**
+ * The landing view: what is wrong, on which machine, and the one thing to do
+ * first. Everything stated here is the server's own judgment — the verdict
+ * sentence, the ranking and cap of `items`, each KPI's severity — so the view
+ * only lays it out.
+ */
 export default function Today() {
+  const { theme } = useTheme()
   const { data, isPending, isError, error } = useQuery({
     queryKey: ['today'],
     queryFn: () => api.get<TodayResponse>('/api/today'),
-    // Mirrors the old Overview's 15s cache-staleness window (notes/view-endpoint-map.md,
-    // "Today"): repaint instantly from cache on re-entry, only refetch past 15s.
+    // Repaint instantly from cache on re-entry, only refetch past 15s.
+    staleTime: 15_000,
+  })
+  // The three queries below are shared with the shell (same keys), so the
+  // board, the Inbox panel and the role check cost no extra request.
+  const fleet = useQuery({ queryKey: ['fleet'], queryFn: () => api.get<FleetResponse>('/api/fleet') })
+  const summary = useQuery({
+    queryKey: ['tickets', 'summary'],
+    queryFn: () => api.get<TicketSummary>('/api/tickets/summary'),
+  })
+  const me = useQuery({ queryKey: ['me'], queryFn: () => api.get<Me>('/api/me') })
+  const isOperator = me.data?.role === 'operator' || me.data?.role === 'superuser'
+  // Stewards are an operator's tool (`/api/stewards` floors there); a scoped
+  // user never sees the panel, and never triggers the 403.
+  const stewards = useQuery({
+    queryKey: ['stewards'],
+    queryFn: () => api.get<StewardsResponse>('/api/stewards'),
+    enabled: isOperator,
+  })
+  const log = useQuery({
+    queryKey: ['log', 'today'],
+    queryFn: () => api.get<LogResponse>('/api/log'),
     staleTime: 15_000,
   })
 
   if (isPending) {
     return (
-      <div className={`${styles.root} kc-content kc-view`}>
-        <h1 className="kc-h1">Today</h1>
-        <Loading className={styles.pending}>Reading the fleet…</Loading>
-      </div>
+      <Page header={<h1 className={`${styles.verdict} kc-h1`}>Today</h1>}>
+        <Loading>Reading the fleet…</Loading>
+      </Page>
     )
   }
 
   if (isError && !data) {
     return (
-      <div className={`${styles.root} kc-content kc-view`}>
+      <Page>
         <EmptyState title="Could not load today" message={error instanceof Error ? error.message : 'Unknown error.'} />
-      </div>
+      </Page>
     )
   }
   if (!data) return null
 
   const [line1, line2] = splitVerdict(data.verdict_sentence)
-  const allQuiet = data.items.length === 0
+  const first = data.items[0] ?? null
+  const machines = fleet.data?.agents ?? []
+  const activeStewards = (stewards.data?.enabled ? stewards.data.stewards : []).filter((s) => !s.invalid)
+  const activity = log.data?.rows?.slice(0, ACTIVITY_ROWS) ?? []
+  const needsYou = summary.data?.needs_you ?? 0
 
-  return (
-    <div className={`${styles.root} kc-content kc-view`}>
-      <div className={styles.eyebrow}>{todayEyebrow(data.generated_at)}</div>
-      <h1 className={`${styles.headline} kc-h1`}>
-        {line1}
-        {line2 && (
-          <>
-            <br />
-            {line2}
-          </>
-        )}
-      </h1>
-
-      {allQuiet ? (
-        <p className={styles.calm}>
-          Nothing needs a decision from you right now.
-          {data.posture_line && ` ${data.posture_line}.`}
-        </p>
-      ) : (
-        <p className={styles.subtitle}>Ranked by consequence. Work top to bottom; the rest of the fleet can wait.</p>
-      )}
-
-      <StepRule className={styles.rule} />
-
-      {!allQuiet && (
-        <div className={styles.items}>
-          {data.items.map((it, i) => (
-            <Link
-              key={`${it.target}-${i}`}
-              to={toRoute(it.target)}
-              className={`${styles.row} kc-todayrow kc-stagger-row`}
-            >
-              <span className={styles.sevBadge} style={{ color: rowSeverityColor(it.severity) }}>
-                {rowSeverityLabel(it.severity)}
-              </span>
-              <span className="kc-cell">
-                <span className={styles.rowTitle}>{it.host ? `${it.host} — ${it.title}` : it.title}</span>
-                <span className={styles.rowDetail}>
-                  {it.detail}
-                  {formatSince(it.age_seconds) && ` · ${formatSince(it.age_seconds)}`}
-                </span>
-              </span>
-              <span className={`${styles.rowAction} kc-rowaction`}>{it.action} →</span>
+  const hero = (
+    <div className={styles.hero}>
+      {theme === 'dark' && <HeroBackdrop />}
+      <div className={`${styles.heroIn} kc-2col`}>
+        <div className={styles.lead}>
+          <div className="ts-label">{todayLabel(data.generated_at)}</div>
+          <h1 className={`${styles.verdict} kc-h1`}>
+            {line1}
+            {line2 && <> {line2}</>}
+          </h1>
+          <dl className={styles.next}>
+            {first && (
+              <>
+                <dt>First</dt>
+                <dd>
+                  {first.host && <b>{first.host}</b>}
+                  {first.host && ' · '}
+                  {acronyms(first.title)}
+                  {shortAge(first.age_seconds) && `, open ${shortAge(first.age_seconds)}`}
+                </dd>
+              </>
+            )}
+            {data.posture_line && (
+              <>
+                <dt>Posture</dt>
+                <dd>{data.posture_line}</dd>
+              </>
+            )}
+            {needsYou > 0 && (
+              <>
+                <dt>Inbox</dt>
+                <dd>
+                  {needsYou} {needsYou === 1 ? 'ticket needs' : 'tickets need'} you
+                </dd>
+              </>
+            )}
+          </dl>
+          {first && (
+            <Link to={toRoute(first.target)} className="ts-btn ts-btn--primary">
+              {sentenceCase(first.action)}
             </Link>
-          ))}
+          )}
         </div>
-      )}
-      {!allQuiet && data.posture_line && <p className={styles.calm}>{data.posture_line}; see each host page.</p>}
-
-      <div className={`${styles.healthRow} kc-2col`}>
-        <div className={styles.donutWrap}>
-          <Donut segments={data.donut.segments} />
-          <div className={styles.legend}>
-            {data.donut.segments.map((seg) => (
-              <div key={seg.key}>
-                <span className={styles.legendDot} style={{ background: severityColor(seg.key) }} />
-                {seg.value} {seg.label}
-              </div>
+        {machines.length > 0 && (
+          <div className={styles.board} aria-label="Machines, worst first">
+            {machines.map((m) => (
+              <MachineCard key={m.agent_id} machine={m} glass />
             ))}
           </div>
-        </div>
-        <div>
-          <div className={styles.trendHead}>
-            <span className={styles.trendEyebrow}>FLEET HEALTH · 30 DAYS</span>
-            <Link to="/fleet" className={styles.trendLink}>
-              FULL FLEET →
+        )}
+      </div>
+    </div>
+  )
+
+  const aside = (
+    <>
+      <Panel title="Fleet health">
+        <dl className={styles.legend}>
+          {data.donut.segments.map((seg) => (
+            <div key={seg.key} className={styles.legendRow}>
+              <dt>
+                <SeverityStatus severity={seg.key} />
+              </dt>
+              <dd>{seg.value}</dd>
+            </div>
+          ))}
+        </dl>
+        <HealthTrend days={data.trend_30d.days} />
+      </Panel>
+
+      {activeStewards.length > 0 && (
+        <Panel
+          title="Stewards"
+          flush
+          foot={
+            <Link to="/admin/stewards" className="ts-link ts-link--quiet">
+              Open stewards
             </Link>
-          </div>
-          <Sparkline
-            values={data.trend_30d.days.map((d) => d.ok)}
-            color="var(--green-600)"
-            fill="var(--green-100)"
-          />
+          }
+        >
+          <ul className={styles.list}>
+            {activeStewards.map((s) => {
+              if (s.invalid) return null
+              const run = s.latest_run
+              return (
+                <li key={s.id} className={styles.steward}>
+                  <Link to={`/admin/stewards/${encodeURIComponent(s.id)}`} className={styles.rowTitle}>
+                    {s.title}
+                  </Link>
+                  <span className={`${styles.mode} ${s.mode === 'act' ? styles.modeAct : s.mode === 'shadow' ? styles.modeShadow : ''}`}>
+                    {s.mode}
+                  </span>
+                  <span className={styles.rowMeta}>
+                    {run
+                      ? `last run ${formatLogTimestamp(run.started_at)} · ${run.status}${run.host_id ? ` · ${run.host_id}` : ''}`
+                      : 'never run'}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </Panel>
+      )}
+
+      <Panel
+        title="Inbox"
+        actions={
+          needsYou > 0 ? (
+            <span className="ts-chip">
+              Needs you<span className="ts-chip__count">{needsYou}</span>
+            </span>
+          ) : undefined
+        }
+        foot={
+          <Link to="/inbox" className="ts-link ts-link--quiet">
+            Open inbox
+          </Link>
+        }
+      >
+        <dl className={styles.legend}>
+          {(
+            [
+              ['needs_you', 'Needs you'],
+              ['waiting', 'Waiting on a user'],
+              ['working', 'In progress'],
+              ['new', 'New'],
+            ] as const
+          ).map(([key, label]) => (
+            <div key={key} className={styles.legendRow}>
+              <dt>{label}</dt>
+              <dd>{summary.data ? summary.data[key] : '—'}</dd>
+            </div>
+          ))}
+        </dl>
+      </Panel>
+    </>
+  )
+
+  return (
+    <Page header={hero} headerClassName={styles.heroBand} aside={aside}>
+      <div className={styles.kpiClip}>
+        <div className={`ts-statgroup ${styles.kpis} kc-kpis kc-stagger`}>
+          {data.kpis.map((kpi) => {
+            // Who is behind a number matters when the number is a problem; for
+            // a healthy total the list of every machine is noise.
+            const who = kpi.severity === 'ok' ? '' : kpiMembers(kpi)
+            return (
+              <div key={kpi.key} className="ts-stat">
+                <div className="ts-label">{kpi.label}</div>
+                <div className="ts-stat__value">{kpi.value}</div>
+                {who && (
+                  <div className={`ts-stat__delta${kpi.severity === 'crit' ? ' ts-stat__delta--alert' : ''}`}>{who}</div>
+                )}
+              </div>
+            )
+          })}
         </div>
       </div>
 
-      <div className={`${styles.kpis} kc-kpis kc-stagger`}>
-        {data.kpis.map((kpi) => (
-          <span key={kpi.key}>
-            <span className={styles.kpiValue} style={{ color: kpiColor(kpi.severity) }}>
-              {kpiValue(kpi)}
-            </span>
-            <span className={styles.kpiLabel}>{kpi.label}</span>
-          </span>
-        ))}
-      </div>
-    </div>
+      <Panel
+        title="Needs a decision"
+        flush
+        actions={data.items.length > 0 ? <span className="ts-label">{data.items.length} open</span> : undefined}
+        foot={
+          <Link to="/fleet" className="ts-btn">
+            Open fleet
+          </Link>
+        }
+      >
+        {data.items.length === 0 ? (
+          <div className="ts-empty">
+            <h3 className="ts-empty__title">Nothing needs a decision</h3>
+          </div>
+        ) : (
+          <div className={styles.scroll}>
+            <table className="ts-table">
+              <caption className="ts-sr">Findings ranked by consequence</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Severity</th>
+                  <th scope="col">Machine</th>
+                  <th scope="col">Section</th>
+                  <th scope="col">Finding</th>
+                  <th scope="col" className="ts-table__right">
+                    Since
+                  </th>
+                  <th scope="col" className="ts-table__right">
+                    Next step
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.items.map((it, i) => {
+                  const state = itemState(it.severity)
+                  return (
+                    <tr key={`${it.target}-${i}`} className="kc-stagger-row">
+                      <td>
+                        <Status tone={state.tone}>{state.word}</Status>
+                      </td>
+                      <td className="ts-table__lead">{it.host ?? '—'}</td>
+                      <td>{acronyms(it.title)}</td>
+                      <td className={styles.finding}>{it.detail}</td>
+                      <td className="ts-table__mono ts-table__right">{shortAge(it.age_seconds) || '—'}</td>
+                      <td className="ts-table__right">
+                        <Link to={toRoute(it.target)} className="ts-link ts-link--quiet">
+                          {sentenceCase(it.action)}
+                        </Link>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+
+      {activity.length > 0 && (
+        <Panel
+          title="Activity"
+          flush
+          foot={
+            <Link to="/log" className="ts-link ts-link--quiet">
+              Open log
+            </Link>
+          }
+        >
+          <div className={styles.scroll}>
+            <table className="ts-table">
+              <caption className="ts-sr">Latest log rows</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Time</th>
+                  <th scope="col">Machine</th>
+                  <th scope="col">Event</th>
+                  <th scope="col" className="ts-table__right">
+                    Kind
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {activity.map((r, i) => (
+                  <tr key={`${r.ts}-${i}`}>
+                    <td className="ts-table__mono">{formatLogTimestamp(r.ts)}</td>
+                    <td className="ts-table__lead">{r.host ?? '—'}</td>
+                    <td className={styles.finding}>
+                      {r.what}
+                      {r.message && <span className={styles.findingDetail}>{r.message}</span>}
+                    </td>
+                    <td className="ts-table__mono ts-table__right">{r.tag.toLowerCase()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+      )}
+    </Page>
   )
 }

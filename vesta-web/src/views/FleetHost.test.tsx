@@ -143,7 +143,7 @@ describe('a flagged-section row opens the section, not the machine', () => {
     fireEvent.click(title.closest('div')!.querySelector('button')!)
 
     await waitFor(() => expect(screen.queryByText('DISK & SMART · CRIT-PC')).not.toBeInTheDocument())
-    // Still on the host page, with its section cards.
+    // Still on the host page, with the finding it was opened from.
     expect(screen.getByText('Disk & SMART')).toBeInTheDocument()
   })
 
@@ -162,29 +162,108 @@ describe('a flagged-section row opens the section, not the machine', () => {
   })
 })
 
-describe('posture sections (ADR-0058)', () => {
+describe('overview', () => {
+  /** `GET /api/agent/{id}/changes?days=1` — one program added since yesterday's snapshot. */
+  const CHANGES = {
+    agent_id: 'crit-pc',
+    days: 1,
+    baseline: '2026-07-31T20:00:00Z',
+    latest: '2026-08-01T00:00:00Z',
+    changes: [{ section: 'installed_software', kind: 'added', key: 'AnyDesk', detail: 'version=9.0.1' }],
+  }
+
+  /** `GET /api/agent/{id}/trends` — C: rising two points a day, full in ten days. */
+  const TRENDS = {
+    agent_id: 'crit-pc',
+    disk: [{ mount: 'C:', current_percent: 80, slope_percent_per_day: 2, days_until_full: 10, points: 6 }],
+    disk_history: {
+      'C:': ['2026-07-27', '2026-07-28', '2026-07-29', '2026-07-30', '2026-07-31', '2026-08-01'].map((day, i) => ({
+        day,
+        percent: 70 + 2 * i,
+      })),
+    },
+    battery: null,
+    hardware: null,
+  }
+
   beforeEach(() => {
     apiGetMock.mockReset()
     apiGetMock.mockImplementation((path: string) => {
       if (path === '/api/agent/crit-pc') return Promise.resolve(AGENT_DETAIL)
+      if (path.startsWith('/api/agent/crit-pc/changes')) return Promise.resolve(CHANGES)
+      if (path.startsWith('/api/agent/crit-pc/trends')) return Promise.resolve(TRENDS)
       return Promise.resolve({})
     })
   })
 
-  it('lists a posture section as a standing fact with its age, not as a problem card', async () => {
-    renderAt('/fleet/crit-pc', <Route path="/fleet/:id" element={<FleetHost />} />)
-    await screen.findByText('NEEDS ATTENTION · 2 SECTIONS')
-    expect(screen.getByText('POSTURE · 1 STANDING FACT')).toBeInTheDocument()
-    expect(screen.getByText('C: not BitLocker-protected')).toBeInTheDocument()
-    expect(screen.getByText('since 31 d')).toBeInTheDocument()
-    // Not counted as healthy either.
-    expect(screen.getByText('HEALTHY · 1 SECTION')).toBeInTheDocument()
+  it('states the machine in one sentence, counted off the server’s classification', async () => {
+    renderAt('/fleet/crit-pc', null)
+    expect(await screen.findByText('1 critical finding and 1 warning open.')).toBeInTheDocument()
+  })
+
+  it('puts the critical finding first, in the rule’s words, with the one primary action', async () => {
+    renderAt('/fleet/crit-pc', null)
+
+    const first = await screen.findByRole('region', { name: 'Disk & SMART' })
+    expect(first).toHaveTextContent('C: 97% full (>=95%)')
+    // The warning is listed after it, not beside it.
+    expect(screen.getByRole('heading', { name: /Defender/ })).toBeInTheDocument()
+
+    const primary = document.querySelectorAll('.ts-btn--primary')
+    expect(primary).toHaveLength(1)
+    fireEvent.click(primary[0])
+    expect(await screen.findByText('DISK & SMART · CRIT-PC')).toBeInTheDocument()
+  })
+
+  it('draws the disk finding’s trend with the date the volume is full', async () => {
+    renderAt('/fleet/crit-pc', null)
+    expect(await screen.findByRole('img', { name: 'C: at 80 % and rising; full around 11 Aug' })).toBeInTheDocument()
+  })
+
+  it('lists what changed since yesterday’s snapshot', async () => {
+    renderAt('/fleet/crit-pc', null)
+
+    expect(await screen.findByText('AnyDesk')).toBeInTheDocument()
+    expect(screen.getByText('Added · Installed software')).toBeInTheDocument()
+    expect(apiGetMock).toHaveBeenCalledWith('/api/agent/crit-pc/changes?days=1')
+  })
+
+  it('lists a posture section as a standing fact with its age, not as a finding (ADR-0058)', async () => {
+    renderAt('/fleet/crit-pc', null)
+
+    expect(await screen.findByText('1 standing')).toBeInTheDocument()
+    expect(screen.getByText('C: not BitLocker-protected · since 31 d')).toBeInTheDocument()
+    // Not among the findings: neither the first one nor the "Also open" rows.
+    expect(screen.queryByRole('heading', { name: /Encryption/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('sections tab', () => {
+  it('lists every section the machine reports and opens a healthy one for lookup', async () => {
+    renderAt('/fleet/crit-pc?tab=sections', null)
+
+    const tab = await screen.findByRole('tab', { name: 'Sections · 4' })
+    expect(tab).toHaveAttribute('aria-selected', 'true')
+    for (const name of ['Disk & SMART', 'Defender', 'Encryption', 'CPU & thermals']) {
+      expect(screen.getByRole('button', { name: new RegExp(`^${name.replace(/[&]/g, '\\$&')}`) })).toBeInTheDocument()
+    }
+
+    fireEvent.click(screen.getByRole('button', { name: /^CPU & thermals/ }))
+    expect(await screen.findByText('CPU & THERMALS · CRIT-PC')).toBeInTheDocument()
+  })
+
+  it('switches tabs through the URL, so a tab is a link', async () => {
+    renderAt('/fleet/crit-pc', null)
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Activity' }))
+    expect(await screen.findByRole('tab', { name: 'Activity' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('region', { name: 'Disk & SMART' })).not.toBeInTheDocument()
   })
 })
 
 describe('availability card', () => {
   it('draws the host’s availability band from its own endpoint, 30 days by default', async () => {
-    renderAt('/fleet/crit-pc', null)
+    renderAt('/fleet/crit-pc?tab=activity', null)
 
     expect(
       await screen.findByRole('img', { name: 'Availability over 30 days: 50.0 %, 1 outage, 1 reboot' }),
@@ -194,7 +273,7 @@ describe('availability card', () => {
   })
 
   it('asks for the 7-day window when it is chosen', async () => {
-    renderAt('/fleet/crit-pc', null)
+    renderAt('/fleet/crit-pc?tab=activity', null)
     await screen.findByText('AVAILABILITY · 30 DAYS')
 
     fireEvent.click(screen.getByRole('button', { name: '7 D' }))

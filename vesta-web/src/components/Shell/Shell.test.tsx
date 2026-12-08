@@ -56,9 +56,9 @@ function sidebarNav() {
 beforeEach(() => {
   apiGetMock.mockReset()
   apiPutMock.mockReset()
-  apiPutMock.mockResolvedValue({ theme: 'light', stored: true })
+  apiPutMock.mockResolvedValue({ theme: 'dark', stored: true })
   localStorage.clear()
-  document.documentElement.setAttribute('data-theme', 'light')
+  document.documentElement.setAttribute('data-theme', 'dark')
 })
 
 describe('Shell', () => {
@@ -104,7 +104,7 @@ describe('Shell — the Inbox badge', () => {
     mockApi({ '/api/tickets/summary': { ...NO_TICKETS, needs_you: 3 } })
     renderShell()
 
-    const inbox = await sidebarNav().findByRole('link', { name: /INBOX/ })
+    const inbox = await sidebarNav().findByRole('link', { name: /Inbox/ })
     await waitFor(() => expect(inbox).toHaveTextContent('3'))
   })
 
@@ -112,7 +112,7 @@ describe('Shell — the Inbox badge', () => {
     mockApi({ '/api/tickets/summary': { ...NO_TICKETS, needs_you: 250 } })
     renderShell()
 
-    const inbox = await sidebarNav().findByRole('link', { name: /INBOX/ })
+    const inbox = await sidebarNav().findByRole('link', { name: /Inbox/ })
     await waitFor(() => expect(inbox).toHaveTextContent('99+'))
   })
 
@@ -120,16 +120,16 @@ describe('Shell — the Inbox badge', () => {
     mockApi()
     renderShell()
 
-    const inbox = await sidebarNav().findByRole('link', { name: /INBOX/ })
+    const inbox = await sidebarNav().findByRole('link', { name: /Inbox/ })
     await waitFor(() => expect(screen.getByText(/2 agents/)).toBeInTheDocument())
-    expect(inbox.textContent).toBe('INBOX')
+    expect(inbox.textContent).toBe('Inbox')
   })
 
   it('renders the rest of the chrome when the count cannot be read', async () => {
     mockApi({ '/api/tickets/summary': new Error('boom') })
     renderShell()
 
-    expect(await sidebarNav().findByRole('link', { name: /INBOX/ })).toBeInTheDocument()
+    expect(await sidebarNav().findByRole('link', { name: /Inbox/ })).toBeInTheDocument()
     await waitFor(() => expect(screen.getByText(/2 agents · all reporting/)).toBeInTheDocument())
   })
 })
@@ -144,16 +144,16 @@ describe('Shell — role-gated navigation', () => {
     mockApi({ '/api/me': { ...ME, role: 'user', hosts: ['oma-pc'] } })
     renderShell()
 
-    await sidebarNav().findByRole('link', { name: /INBOX/ })
-    expect(sidebarNav().queryByRole('link', { name: /ADMIN/ })).not.toBeInTheDocument()
-    expect(sidebarNav().getByRole('link', { name: /LOG/ })).toBeInTheDocument()
+    await sidebarNav().findByRole('link', { name: /Inbox/ })
+    expect(sidebarNav().queryByRole('link', { name: /Admin/ })).not.toBeInTheDocument()
+    expect(sidebarNav().getByRole('link', { name: /^Log$/ })).toBeInTheDocument()
   })
 
   it('shows ADMIN to an operator', async () => {
     mockApi({ '/api/me': { ...ME, role: 'operator' } })
     renderShell()
 
-    expect(await sidebarNav().findByRole('link', { name: /ADMIN/ })).toBeInTheDocument()
+    expect(await sidebarNav().findByRole('link', { name: /Admin/ })).toBeInTheDocument()
   })
 })
 
@@ -165,10 +165,10 @@ describe('Shell — role-gated navigation', () => {
  */
 describe('Shell — the account theme', () => {
   it('adopts the theme stored on the account', async () => {
-    mockApi({ '/api/me': { ...ME, theme: 'dark' } })
+    mockApi({ '/api/me': { ...ME, theme: 'light' } })
     renderShell()
 
-    await waitFor(() => expect(document.documentElement.getAttribute('data-theme')).toBe('dark'))
+    await waitFor(() => expect(document.documentElement.getAttribute('data-theme')).toBe('light'))
     expect(apiPutMock).not.toHaveBeenCalled()
   })
 
@@ -177,7 +177,7 @@ describe('Shell — the account theme', () => {
     renderShell()
 
     await waitFor(() => expect(screen.getByText(/2 agents/)).toBeInTheDocument())
-    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
   })
 })
 
@@ -193,23 +193,23 @@ describe('Shell — Ask vesta follows the AI switch', () => {
   it('offers Ask vesta when the feature is on', async () => {
     mockApi({ '/api/ai/status': ON })
     renderShell()
-    expect(await screen.findByRole('button', { name: /ASK VESTA/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Ask vesta/ })).toBeInTheDocument()
   })
 
   it('hides the button and the shortcut when the feature is off', async () => {
     mockApi({ '/api/ai/status': OFF })
     renderShell()
     await waitFor(() => expect(apiGetMock).toHaveBeenCalledWith('/api/ai/status'))
-    expect(screen.queryByRole('button', { name: /ASK VESTA/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Ask vesta/ })).not.toBeInTheDocument()
     fireEvent.keyDown(window, { key: 'k', metaKey: true })
-    expect(screen.queryByText('ASK VESTA')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Ask vesta/)).not.toBeInTheDocument()
   })
 
   it('never offers it to a scoped user, whose every chat call would 403', async () => {
     mockApi({ '/api/me': { ...ME, role: 'user' }, '/api/ai/status': ON })
     renderShell()
     await waitFor(() => expect(apiGetMock).toHaveBeenCalledWith('/api/ai/status'))
-    expect(screen.queryByRole('button', { name: /ASK VESTA/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Ask vesta/ })).not.toBeInTheDocument()
   })
 })
 
@@ -225,13 +225,13 @@ describe('Shell — on a ticket, Ask vesta follows the ticket assistant', () => 
   it('offers the drawer when only the ticket assistant is on', async () => {
     mockApi({ '/api/ai/status': { enabled: true, configured: true, source: 'db', features: { ask: false, ticket_assistant: true } } })
     renderShell(TICKET)
-    expect(await screen.findByRole('button', { name: /ASK VESTA/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Ask vesta/ })).toBeInTheDocument()
   })
 
   it('hides it when the ticket assistant is off, whatever Ask vesta says', async () => {
     mockApi({ '/api/ai/status': { enabled: true, configured: true, source: 'db', features: { ask: true, ticket_assistant: false } } })
     renderShell(TICKET)
     await waitFor(() => expect(apiGetMock).toHaveBeenCalledWith('/api/ai/status'))
-    expect(screen.queryByRole('button', { name: /ASK VESTA/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Ask vesta/ })).not.toBeInTheDocument()
   })
 })
