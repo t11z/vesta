@@ -94,3 +94,19 @@ split permanent; C leaves the image problem unsolved.
 
 ADR-0032 (live settings), ADR-0040 (update detection), ADR-0048 (dev channel, which creates the
 new package on its first run), ADR-0057 (anonymous reads, why the repository redirect suffices).
+
+## Update (2026-12-08): the transcript labels end with their transcript forms
+
+The labels `kenny-mutual-auth-v1` and `kenny-mutual-auth-v2` are not renamed on their own. Each
+label is the domain-separation prefix of one transcript form, signed by both sides in the
+handshake (ADR-0022, ADR-0076): changing it is a new transcript, which a peer on the old label
+rejects. Such a break is paid for only by a real protocol change.
+
+- **Existing forms keep their label** for as long as the server accepts that form. A form leaves
+  with its label, never the label alone.
+- **The next transcript form** takes a label that names no product, `agent-mutual-auth-v<n>`
+  continuing the existing numbering (the next one is `agent-mutual-auth-v3`), and not
+  `vesta-mutual-auth-…`. A later rename of the product then does not touch the wire contract.
+- **During the transition** the server accepts the old form and its `kenny-` label next to the
+  new one, as it accepts v1 next to v2 today, until a later record retires the old form.
+- Until then `kenny-` in the labels is an internal identifier that no operator sees.
