@@ -88,6 +88,25 @@ RELIABILITY_CLASSIFICATIONS: dict[tuple[str, int], dict[str, str]] = {
     },
 }
 
+# Seeded auto-ticket rules (ticket_rules.py) for the Rules page's Auto-tickets tab.
+DEMO_TICKET_RULES: list[dict[str, Any]] = [
+    {
+        "event_type": "disk_forecast",
+        "decision": "open_crit",
+        "agent_id": "study-pc",
+        "note": "worn SSD, the forecast is known",
+        "created_by": "thomas",
+    },
+    {
+        "event_type": "change",
+        "section": "installed_software",
+        "decision": "open_all",
+        "agent_id": "mama-laptop",
+        "created_by": "thomas",
+    },
+]
+
+
 # Seeded reliability alarm suppression rules (ADR-0041 / issue #166) — applied
 # by scripts/screenshots/seed.py via the app's SuppressionService, so the demo
 # fleet's Reliability card shows the suppressed badge and the panel populated

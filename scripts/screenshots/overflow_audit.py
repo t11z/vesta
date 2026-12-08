@@ -52,6 +52,11 @@ ROUTES = [
     "#/fleet/grandpa-pc?tab=activity",
     "#/inbox",
     "#/log",
+    "#/rules/web-filter",
+    "#/rules/auto-tickets",
+    "#/rules/suppressions",
+    "#/rules/steward-authorizations",
+    "#/rules/web-filter/kid-pc",
     "#/admin",
     "#/profile",
 ]
