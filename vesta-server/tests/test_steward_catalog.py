@@ -338,7 +338,7 @@ def test_a_prompt_names_only_tools_the_steward_has(spec: StewardSpec) -> None:
 
     named = {t for t in TOOL_CLASSES if t in spec.prompt}
     assert named <= spec.tools, f"prompt names {sorted(named - spec.tools)}"
-    # ... and says what a model must hear about tool output (ADR-0023).
+    # ... and says what a model must hear about tool output.
     assert "untrusted" in spec.prompt
 
 

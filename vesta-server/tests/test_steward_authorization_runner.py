@@ -1,4 +1,4 @@
-"""Standing authorizations and parameters, joined through the runner (ADR-0072).
+"""Standing authorizations and parameters, joined through the runner.
 
 Every test here runs the real path: ``StewardRunner.run_generic`` -> the real
 ``StewardPolicy`` -> ``toolloop.drive_events`` -> the real ``ToolExecutor`` ->

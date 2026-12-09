@@ -97,7 +97,7 @@ async def test_first_seen_crit_fires_once(stores) -> None:
     assert len(sent) == 1
     assert sent[0].kind == "alert"
     assert sent[0].priority == "high"
-    # The body is the finding, not the transition (ADR-0058).
+    # The body is the finding, not the transition.
     assert sent[0].body == "[CRIT] disk: C: 96% full (>=95%)"
     assert sent[0].title == "pc1: disk: C: 96% full (>=95%)"
     assert sent[0].agent_id == "pc1"
@@ -454,7 +454,7 @@ async def test_engine_open_all_rule_makes_a_change_notification_ticketable(store
 
 
 async def test_a_raising_ticket_rules_lookup_never_breaks_delivery(stores) -> None:
-    """ADR-0027: alerting stays best-effort even when the rule mirror itself
+    """Alerting stays best-effort even when the rule mirror itself
     misbehaves -- the notification is still delivered and recorded."""
 
     store, events, _ = stores
@@ -543,7 +543,7 @@ async def test_engine_emitted_vocabulary_matches_ticket_rules(stores) -> None:
     for i in range(6):
         await insert(store, snapshot(68.0 + 2.0 * i), base + timedelta(days=i), agent_id="pc4")
     record(await engine.evaluate_once(NOW))
-    # hardware_forecast (ADR-0070): a wearing disk, via the real rollup
+    # hardware_forecast: a wearing disk, via the real rollup
     from support.hardware import disk, disk_smart
     from vesta_server.store import HardwareHistoryStore
 
@@ -583,7 +583,7 @@ async def test_restart_does_not_refire_persisted_state(stores) -> None:
     assert notifier2.sent == []
 
 
-# -- _maybe_prune: live retention (ADR-0051) -----------------------------------
+# -- _maybe_prune: live retention -----------------------------------
 #
 # ``_prunables`` entries are (store, settings_key) pairs. A key resolves fresh
 # from ``settings`` on every call -- never frozen at store construction -- and
@@ -681,7 +681,7 @@ async def test_maybe_prune_does_not_force_when_retention_grows(stores) -> None:
     assert spy.calls == [7, 30]
 
 
-# -- delivery channels are resolved per dispatch (ADR-0054) --------------------
+# -- delivery channels are resolved per dispatch --------------------
 #
 # The engine holds a provider, not a list, so adding/changing/clearing a channel
 # in the dashboard reaches the next alert without restarting the server. These
@@ -881,7 +881,7 @@ async def test_the_engine_delivers_on_channels_written_to_settings(stores) -> No
     assert [str(r.url) for r in posted] == ["https://hook.example/live"]
 
 
-# -- one verdict per host (ADR-0058) ----------------------------------------
+# -- one verdict per host ----------------------------------------
 
 
 def test_alert_loop_and_dashboard_agree_on_reliability(tmp_path, monkeypatch) -> None:
@@ -945,7 +945,7 @@ def test_alert_loop_and_dashboard_agree_on_reliability(tmp_path, monkeypatch) ->
         event_categories.reset_state()
 
 
-# -- posture never notifies; findings carry an age (ADR-0058) ---------------
+# -- posture never notifies; findings carry an age ---------------
 
 
 def _posture_snapshot(protected: bool, disk_pct: float = 50.0) -> dict:
@@ -1251,7 +1251,7 @@ async def test_suppressing_a_pattern_closes_its_ticket(tmp_path, monkeypatch) ->
         event_categories.reset_state()
 
 
-# -- routing by actionability (ADR-0067) ---------------------------------------
+# -- routing by actionability ---------------------------------------
 
 
 def two_sections(disk_pct: float, mem_pct: float) -> dict:

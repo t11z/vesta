@@ -15,7 +15,7 @@
 import { safeGetItem, safeSetItem } from './theme/storage'
 
 const ENTER_TO_SEND_KEY = 'vesta-enter-send'
-/** The key before the rename (ADR-0077): read when the current one is unset. */
+/** The key before the rename: read when the current one is unset. */
 const LEGACY_ENTER_TO_SEND_KEY = 'kenny-enter-send'
 
 /** `"on"` | `"off"`. Default is OFF — Enter inserts a newline unless opted in. */

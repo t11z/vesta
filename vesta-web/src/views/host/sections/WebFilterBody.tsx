@@ -47,7 +47,7 @@ function findOversizeCandidate(overview: WebfilterOverview): OversizeCandidate |
 /** Full-edit web filter section modal body — the state banner, the
  * enforcement level and history setting, category toggles, schedule, bypass
  * requests, the custom domain list, and Apply.
- * `GET/PUT/POST/DELETE /api/agent/{id}/webfilter*` (ADR-0024, ADR-0055, ADR-0069).
+ * `GET/PUT/POST/DELETE /api/agent/{id}/webfilter*`.
  * Every mutation invalidates and re-pulls this overview rather than
  * patching it optimistically. */
 export default function WebFilterBody({ agentId, overview }: WebFilterBodyProps) {

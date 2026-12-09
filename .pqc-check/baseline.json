@@ -5,7 +5,7 @@
       "fingerprint": "a7fd2a833c208c7adcc0df8796ccdfe8",
       "path": "vesta-agent/Cargo.toml",
       "rule": "PQC-PRIM-005",
-      "snippet": "# Per-agent mutual-auth (ADR-0022): Ed25519 keypair + signatures over the handshake"
+      "snippet": "# Per-agent mutual-auth: Ed25519 keypair + signatures over the handshake"
     },
     {
       "deadline": "2029-12-31",

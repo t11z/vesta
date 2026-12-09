@@ -1,4 +1,4 @@
-"""LLM event categorization (ADR-0026) with an injected fake client."""
+"""LLM event categorization with an injected fake client."""
 
 from __future__ import annotations
 
@@ -194,7 +194,7 @@ def test_annotate_events_stamps_category_severity_and_cause():
 
 
 def test_annotate_events_leaves_suppression_markers_intact():
-    # ADR-0041 / issue #166: suppression markers are stamped by a different
+    # issue #166: suppression markers are stamped by a different
     # module (reliability_suppression.SuppressionList.mark) on the same event
     # dicts. annotate_events must only ever write its own three keys, so a
     # (re-)annotation pass never clobbers an existing suppression stamp.
@@ -334,7 +334,7 @@ def test_failed_batch_backs_off_then_retries():
     assert good.calls[0] == 1
 
 
-# -- persistence + the synchronous read-path stamp (ADR-0058) -----------------
+# -- persistence + the synchronous read-path stamp -----------------
 
 
 class _MemoryStore:
@@ -384,7 +384,7 @@ def test_mark_stamps_only_cached_keys_and_is_sync():
     assert cached["category"] == "Disk & storage"
     assert cached["severity"] == "serious"
     assert cached["suspected_cause"] == "bad sectors"
-    assert cached["suppressed"] is True  # ADR-0041 markers untouched
+    assert cached["suppressed"] is True  # suppression markers untouched
     # A miss is left unstamped -- never stamped with the fallback, which a
     # later annotate_snapshots() could not tell from a real verdict.
     assert "severity" not in missing and "category" not in missing

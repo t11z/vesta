@@ -1,10 +1,10 @@
-"""Weekly fleet digest: a short overview over existing data (ADR-0027).
+"""Weekly fleet digest: a short overview over existing data.
 
 ``build_digest`` reduces the operator's week to a coarse overview: the fleet
 health mix, one line per host that needs attention (section names only, no rule
 reasons), 7-day alert and change counts, pending maintenance, posture findings
-per host (ADR-0058), hosts with hardware at risk (ADR-0070) and screen time
-(ADR-0029). The detail behind every line is
+per host, hosts with hardware at risk and screen time.
+The detail behind every line is
 on the dashboard, so when the dashboard's public URL is known each host links to
 its host page and the message ends with a link into the fleet view.
 
@@ -281,7 +281,7 @@ def _clip(note: str) -> str:
 async def _situation_note(fleet: _Fleet, client_factory: Callable[[], Any] | None) -> str | None:
     """The fast model's one-line reading of the week, or ``None``.
 
-    Best-effort like every alert delivery (ADR-0027): the digest goes out
+    Best-effort like every alert delivery: the digest goes out
     without the note when the feature is off, there is no key, the model is
     slow, or the answer is unusable (:class:`ai.UnusableResponse`).
     """
@@ -390,7 +390,7 @@ def _render(fleet: _Fleet, base_url: str, *, markdown: bool, note: str | None = 
         lines.append("To do: " + " · ".join(todo))
 
     if fleet.posture:
-        # Standing facts, once a week and nowhere else (ADR-0058); the
+        # Standing facts, once a week and nowhere else; the
         # findings themselves are on each host page.
         lines.append(
             "Posture: " + _capped([f"{host(a)} ({n})" for a, n in fleet.posture], _MAX_LIST)
@@ -419,7 +419,7 @@ async def build_digest(
     """Render the weekly digest.
 
     ``base_url`` is the dashboard origin links point at; empty means no links.
-    ``hw_history`` (ADR-0070) adds the hosts with hardware at risk to the to-do
+    ``hw_history`` adds the hosts with hardware at risk to the to-do
     line; without it, or when a host's forecasts cannot be read, they are left out.
     ``client_factory`` replaces the Anthropic client the note is asked from
     (tests); by default it is :func:`ai.current`'s.

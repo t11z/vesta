@@ -4,8 +4,7 @@
 #
 # The server listens on :8000 (HTTP). For real (non-local) use, terminate TLS in
 # front of it so agents can dial wss:// and operators use https:// — enable the
-# bundled Caddy reverse proxy with `--profile tls` and set VESTA_DOMAIN (see ADR-0010,
-# ADR-0008). The SQLite telemetry store is persisted on the `vesta-data` volume.
+# bundled Caddy reverse proxy with `--profile tls` and set VESTA_DOMAIN. The SQLite telemetry store is persisted on the `vesta-data` volume.
 
 services:
   server:
@@ -21,12 +20,12 @@ services:
       VESTA_AGENT_TOKENS: ${VESTA_AGENT_TOKENS:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       VESTA_DB_PATH: /data/vesta.sqlite
-      # Optional: let the server fetch the prebuilt agent binary from GitHub Releases
-      # (ADR-0015), reading GitHub anonymously (ADR-0057): on startup the latest
+      # Optional: let the server fetch the prebuilt agent binary from GitHub Releases,
+      # reading GitHub anonymously: on startup the latest
       # vesta-agent.exe is downloaded, sha256-verified, and cached at
       # /data/vesta-agent.exe (on the vesta-data volume). Placing a binary at
       # VESTA_AGENT_BINARY overrides the fetch. The token below is needed only to
-      # poll a *private* server image on GHCR (ADR-0040), never for the agent.
+      # poll a *private* server image on GHCR, never for the agent.
       VESTA_GITHUB_TOKEN: ${VESTA_GITHUB_TOKEN:-}
       VESTA_GITHUB_REPO: ${VESTA_GITHUB_REPO:-t11z/vesta}
     ports:

@@ -84,7 +84,7 @@ function renderWithStatus(status: Record<string, unknown>) {
   )
 }
 
-/** The status line says where model calls go (ADR-0068). */
+/** The status line says where model calls go. */
 describe('AiSection — the AI gateway', () => {
   it('names the gateway host, and needs no key behind it', async () => {
     renderWithStatus({ configured: true, source: 'none', gateway: 'gateway.example' })

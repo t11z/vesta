@@ -1,4 +1,4 @@
-"""``/api/stewards/builder/*`` and ``/api/stewards/custom*``: who may build a steward (ADR-0074).
+"""``/api/stewards/builder/*`` and ``/api/stewards/custom*``: who may build a steward.
 
 Through the real composition root, so the guard, the consent check, the runner
 and the catalog the scheduler and the event trigger hold are the ones the

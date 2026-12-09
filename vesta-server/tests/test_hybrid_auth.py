@@ -1,4 +1,4 @@
-"""Hybrid Ed25519 + ML-DSA-65 agent authentication (ADR-0076, contract v0.24).
+"""Hybrid Ed25519 + ML-DSA-65 agent authentication (contract v0.24).
 
 Covers the key store (server ML-DSA-65 identity, per-agent ML-DSA-65 key learned
 on first use, both halves required), the tunnel's algorithm policy (hybrid for

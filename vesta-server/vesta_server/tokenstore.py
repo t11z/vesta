@@ -12,7 +12,7 @@ agent (so a rotated token survives a restart).
 
 Shares the same DB file as :class:`~vesta_server.store.TelemetryStore`
 (``VESTA_DB_PATH``); it opens its own aiosqlite connection to keep the two
-stores independent and simple. See ADR-0014.
+stores independent and simple.
 """
 
 from __future__ import annotations
@@ -49,8 +49,8 @@ def _grace_secs() -> int:
     """Seconds a rotated-away token keeps verifying (until the new one is used).
 
     Bounds how long the previous token stays valid after a rotation so that
-    generating an installer never instantly bricks a still-connected agent. See
-    ADR-0014. ``0`` restores the historic instant-invalidation behaviour.
+    generating an installer never instantly bricks a still-connected agent.
+    ``0`` restores the historic instant-invalidation behaviour.
     """
 
     raw = os.environ.get("VESTA_TOKEN_GRACE_SECS")
@@ -125,7 +125,7 @@ class AgentTokenStore:
         recent :meth:`create_or_rotate`) also verifies until either the current
         token is first seen here — which retires the previous one — or its grace
         window (``prev_expires_at``) lapses. This keeps a still-connected agent
-        authenticating across a rotation it hasn't picked up yet (ADR-0014).
+        authenticating across a rotation it hasn't picked up yet.
         """
 
         if not token:
@@ -168,8 +168,7 @@ class AgentTokenStore:
         The plaintext is returned **once** and never stored; callers must capture
         it. Any previously issued token is demoted to a grace-period token that
         keeps verifying until the new one is first used or ``VESTA_TOKEN_GRACE_SECS``
-        elapses, so generating an installer never instantly bricks a live agent
-        (ADR-0014).
+        elapses, so generating an installer never instantly bricks a live agent.
         """
 
         token = secrets.token_urlsafe(32)
@@ -210,7 +209,7 @@ class AgentTokenStore:
             for r in rows
         ]
 
-    # POSSIBLY DEAD: distribution.py's lazy-mint flow (ADR-0053) does not
+    # POSSIBLY DEAD: distribution.py's lazy-mint flow does not
     # currently call this to check whether a token was already minted — only
     # tests call it directly.
     async def has_token(self, agent_id: str) -> bool:
@@ -218,7 +217,7 @@ class AgentTokenStore:
 
         The question "did anything actually get minted?" — which is what makes a
         share link's lazy mint checkable: a link that was never redeemed must
-        leave this False (ADR-0053). Distinct from :meth:`verify`, which asks
+        leave this False. Distinct from :meth:`verify`, which asks
         whether a *given* token is the right one.
         """
 
@@ -228,7 +227,7 @@ class AgentTokenStore:
             return await cur.fetchone() is not None
 
     async def delete(self, agent_id: str) -> None:
-        """Forget an agent's token (host removed from inventory, ADR-0033)."""
+        """Forget an agent's token (host removed from inventory)."""
 
         await self._conn.execute(
             "DELETE FROM agent_tokens WHERE agent_id = ?", (agent_id,)

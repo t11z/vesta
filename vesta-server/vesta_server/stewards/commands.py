@@ -1,4 +1,4 @@
-"""A person starts a steward now: command runs (ADR-0073 rule 3).
+"""A person starts a steward now: command runs.
 
 A command run is a :meth:`~vesta_server.stewards.runner.StewardRunner.run_generic`
 run that a superuser started from the dashboard. The person who clicks is the
@@ -81,7 +81,7 @@ COMMAND_TRIGGER_PREFIX = "command:"
 COMMANDS_PER_DAY_SETTING = "VESTA_STEWARDS_COMMANDS_PER_DAY"
 
 #: What the readiness view shows for a constraint whose values server code
-#: computes when the run starts (ADR-0072 rule 6): they do not exist yet.
+#: computes when the run starts: they do not exist yet.
 COMPUTED_AT_RUN_START = "computed at run start"
 
 #: Longest username kept in a command run's ``trigger``.

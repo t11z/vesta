@@ -1,4 +1,4 @@
-"""The seam between two claims that must never drift apart (ADR-0052):
+"""The seam between two claims that must never drift apart:
 packaging says the built SPA ships inside the wheel, and the server says it
 serves that build. Nothing enforced either claim against the other before
 this test existed -- dropping the ``dist/**/*`` glob from ``pyproject.toml``
@@ -17,7 +17,7 @@ working entry point, because the serving assertion is pinned to a sentinel
 only the freshly written ``dist/index.html`` contains.
 
 A real ``vesta-web`` build may already sit at ``dist/`` in this checkout
-(it's a gitignored artifact -- ADR-0052 -- so its presence is just whatever
+(it's a gitignored artifact, so its presence is just whatever
 the last local build left behind). The fixture below never deletes one: it
 parks a pre-existing ``dist/`` aside for the duration of the test and puts it
 back afterward, so this test's own synthetic build is what gets exercised
@@ -75,7 +75,7 @@ def _files_setuptools_would_ship(package: str, src_dir: Path) -> set[Path]:
 def no_dist() -> Iterator[None]:
     """Guarantees ``webui/dist/`` does not exist for the duration of the
     test. If a real build is already sitting there (e.g. a local
-    ``npm run build`` left it behind -- it's gitignored, ADR-0052), it is
+    ``npm run build`` left it behind -- it's gitignored), it is
     parked aside and restored afterward rather than deleted."""
 
     assert not _PARKED_DIST_DIR.exists(), (

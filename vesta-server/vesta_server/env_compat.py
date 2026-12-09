@@ -1,4 +1,4 @@
-"""Read the pre-rename ``KENNY_*`` variables as their ``VESTA_*`` names (ADR-0077).
+"""Read the pre-rename ``KENNY_*`` variables as their ``VESTA_*`` names.
 
 Runs once, from the package's ``__init__``, before any module reads the
 environment: every ``KENNY_<NAME>`` whose ``VESTA_<NAME>`` is unset is copied
@@ -6,7 +6,7 @@ across, so the rest of the server reads only ``VESTA_*``. When both are set the
 ``VESTA_*`` value wins. Each case is remembered and logged by :func:`log_notices`
 once logging is configured, naming the variable the operator should set instead.
 
-The fallback ends with release 3.0.0 (ADR-0077).
+The fallback ends with release 3.0.0.
 """
 
 from __future__ import annotations

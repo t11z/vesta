@@ -1,18 +1,18 @@
 """The one door to the Anthropic API: whether AI is available, which features are on,
-and the client that talks to it (ADR-0066).
+and the client that talks to it.
 
 Every AI feature asks here instead of reading ``ANTHROPIC_API_KEY`` itself. The key
 resolves through :class:`~vesta_server.config.Settings` (a key saved in the dashboard
 wins over the environment), and each feature has its own live switch, so turning a
 feature off or rotating the key applies to the next call without a restart.
 
-The client may talk to the API through an operator-configured AI gateway
-(ADR-0068): a base URL, extra request headers for the gateway's own
+The client may talk to the API through an operator-configured AI gateway:
+a base URL, extra request headers for the gateway's own
 authentication and routing, and the model ids the gateway expects. The gateway
 must speak the Anthropic Messages API; nothing here translates to another wire
 format.
 
-The server is one process with one ``Settings`` (ADR-0032), so the composition root
+The server is one process with one ``Settings``, so the composition root
 binds one :class:`AiAccess` process-wide (:func:`bind`) and module-level callers that
 have no object to hold one — the event classifier, the MCP ``agent_health`` path —
 read it through :func:`current`. Before anything is bound (a unit test, a tool run
@@ -44,7 +44,7 @@ FEATURES: dict[str, str] = {
 
 KEY_SETTING = "ANTHROPIC_API_KEY"
 
-#: The gateway (ADR-0068). An empty base URL means the Anthropic API itself.
+#: The gateway. An empty base URL means the Anthropic API itself.
 BASE_URL_SETTING = "ANTHROPIC_BASE_URL"
 HEADERS_SETTING = "ANTHROPIC_CUSTOM_HEADERS"
 

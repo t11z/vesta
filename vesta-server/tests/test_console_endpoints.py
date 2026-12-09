@@ -7,8 +7,7 @@ the system already relies on. That is what these tests pin — not the field's
 presence, which a type would catch, but the invariant that made the shape legal:
 
 * ``auto_run`` distinguishes a call that ran unattended from one that was held
-  and approved — and it reads the tool's tier, never the session's scope
-  (ADR-0045).
+  and approved — and it reads the tool's tier, never the session's scope.
 * ``editable`` on a settings row is the same predicate the write path enforces
   with a 403, so a rendered control can always be submitted.
 * ``start_immediately`` goes through the lifecycle service, so the deliberate
@@ -82,7 +81,7 @@ def test_both_scopes_state_themselves_to_the_model_uncached() -> None:
 
 
 async def test_scope_never_changes_a_tool_s_tier(tmp_path) -> None:
-    """ADR-0045's invariant, asserted against the gate rather than assumed.
+    """The tier/gate invariant, asserted against the gate rather than assumed.
 
     The tier is a property of the tool; the gate is a property of the surface. A
     scope is neither. So for every tool in the catalog, the dashboard's gate must
@@ -282,7 +281,7 @@ def test_alert_channels_are_editable_rows_and_stay_redacted(
     """The four push channels render as real controls, and never leak a value.
 
     Admin renders the catalog generically, so "editable" here *is* the whole
-    frontend story (ADR-0054). The second half is the price of that: the value
+    frontend story. The second half is the price of that: the value
     goes in and is never readable back out — a webhook URL is bearer-equivalent.
     """
 

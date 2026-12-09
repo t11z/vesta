@@ -15,7 +15,7 @@
   separate from this agent⇄server wire protocol; MCP tool calls are translated by
   the server into `request` frames on the tunnel.
 - Authentication on this tunnel is **mutual** and per-agent, using Ed25519 signatures
-  layered over the (TLS) transport (ADR-0022). Each agent holds its own Ed25519 keypair
+  layered over the (TLS) transport. Each agent holds its own Ed25519 keypair
   (private key never leaves the device); the server stores that agent's public key. The
   server holds one server-wide Ed25519 keypair whose public half is **pinned in the
   agent** at install time. Right after connect the two sides run a three-message
@@ -23,18 +23,18 @@
   identity to the agent (defeating server spoofing — an attacker who terminates/MITMs TLS
   cannot push `request` frames because it cannot sign the agent's nonce), and the agent
   proves its identity to the server. The **operator** authenticates to the server (MCP
-  endpoint + web UI) with a separate operator token (see ADR-0008), unrelated to this
+  endpoint + web UI) with a separate operator token, unrelated to this
   handshake.
 - **Migration window:** during rollout a server may still accept the legacy per-agent
   bearer `register.token` (symmetric) when `VESTA_ALLOW_TOKEN_AUTH=1`; the signature path
   is selected whenever `register.protocol >= "0.8"` and `register.client_nonce` is present.
-  The token path is removed at cutover. See ADR-0022 and ADR-0014.
+  The token path is removed at cutover.
 - **Hybrid signatures (v0.24):** each signature in the handshake can be a **hybrid** of
   Ed25519 and ML-DSA-65 (FIPS 204): both halves sign the same transcript and **both must
   verify**. The algorithm is named on the wire (`sig_alg`, below). An agent advertises
   hybrid support by sending `register.protocol >= "0.24"`; only then does the server
   answer with the hybrid form. Ed25519-only peers keep working during the transition
-  (policy below). See ADR-0076.
+  (policy below).
 
 ## Frame envelope
 
@@ -69,7 +69,7 @@ normalized CPU architecture (from `std::env::consts::ARCH`, collapsing `arm64` t
 `aarch64`); the server uses it to select the matching self-update binary. Legacy agents
 that omit it are treated as `x86_64`. `channel` ∈ {`stable`, `dev`} is the release
 channel this binary was **built** from (`VESTA_AGENT_CHANNEL` at build time, default
-`stable`; see ADR-0048) — it is the agent's *actual* channel, distinct from the
+`stable`) — it is the agent's *actual* channel, distinct from the
 *desired* channel an operator sets per agent server-side (dashboard/`/api/agents/{id}`),
 which decides what a dev-channel update campaign is allowed to target. Legacy agents
 that omit it are treated as `stable`. `protocol` is the agent's `PROTOCOL_VERSION`;
@@ -244,7 +244,7 @@ once via a one-time **enrollment token** carried by the installer (over TLS):
 `POST /api/agents/{id}/enroll` with `{ "public_key": "<base64>" }`, authorized by the
 enrollment token. The server records the public key bound to `agent_id` (the token is
 single-use). Thereafter only signatures authenticate. The installer also carries the
-pinned server public key. See ADR-0022.
+pinned server public key.
 
 ### `request` (server → agent)
 
@@ -295,7 +295,7 @@ control **off** locally (via the agent's tray menu): the agent then refuses ever
 `account_set_enabled|set_admin|set_logon_rights|create|delete|session_action`,
 `password_policy_set`) while
 telemetry and read-only diagnostics keep working. Remote control is **on** by default and the choice persists
-across restarts. See ADR-0011.
+across restarts.
 
 #### OS-scoped tools
 
@@ -317,8 +317,8 @@ The account-governance tools are deliberately **not** OS-scoped (they were, in v
 They are served on every OS family, and what a *particular account on a particular host*
 can do is discovered from the `local_accounts` inventory instead — see "Account
 governance tools" below. A whole-tool OS scope would have forced the caller to know the
-host's OS before acting; the per-account capability map is finer, truer, and already the
-mechanism ADR-0042 chose for the local-vs-Microsoft asymmetry.
+host's OS before acting; the per-account capability map is finer, truer, and the same
+mechanism that carries the local-vs-Microsoft asymmetry.
 
 `paused` is returned when the agent is online but has **voluntarily stepped back** because a
 protected game is running on the endpoint (the agent detected the game's anti-cheat process).
@@ -328,7 +328,7 @@ enumeration (those telemetry sections report a `paused` summary and stop listing
 Unlike `disabled`, this is automatic and game-scoped rather than an operator toggle, and it
 clears the moment the game exits. The step-back is transparent by design: the agent genuinely
 stops the visible action and reports it — it never hides, renames, or disguises what it does.
-See ADR-0035.
+
 
 `blocked` is returned by the agent's **deterministic, always-on safety guard**: a
 compiled-in policy that refuses individually dangerous calls (e.g. a `powershell_exec`
@@ -336,21 +336,21 @@ script that deletes volume shadow copies, clears event logs, or disables Defende
 `shell_exec` command that runs `rm -rf /` or a fork bomb; an
 `fs_read` of the SAM hive; an `agent_update` from a non-allowlisted host) regardless of
 operator approval or kill-switch state. Unlike `disabled`, the guard cannot be turned off
-remotely and is **not** a substitute for the operator confirm-gate (ADR-0009) or the
-local kill-switch (ADR-0011); it is a last-line, defense-in-depth refusal sitting below
-them. The `message` names the matched rule. See ADR-0019.
+remotely and is **not** a substitute for the operator confirm-gate or the
+local kill-switch; it is a last-line, defense-in-depth refusal sitting below
+them. The `message` names the matched rule.
 
 The guard's built-in rules ship as a **shared deny-rule catalog** (`docs/policy/deny_rules.json`):
 the agent embeds it at build time and the server loads the same file for an optional
 best-effort **mirror** that can refuse a call before forwarding (earlier feedback). The
 agent remains the authoritative enforcement point. Operators may add — but never remove —
 deny rules on top of the built-ins; those extra rules are delivered to the agent via the
-`policy` frame below. See ADR-0020.
+`policy` frame below.
 
 `blocked` is also the refusal when a shell call is outside what the fleet's **shell execution
 mode** permits (`policy.shell` below): the deny rules say what must never run, the mode says
 what may run at all. A deny rule names itself in the `message`; a mode refusal names the mode.
-See ADR-0064.
+
 
 ### `policy` (server → agent)
 
@@ -380,7 +380,7 @@ fatal. The same `{id, applies_to, pattern, reason}` shape is used by the shared 
 
 The same frame carries the fleet's **shell execution mode**, which decides the default verdict
 for `powershell_exec` and `shell_exec`. Deny rules answer "what must never run"; the mode
-answers "what may run at all". See ADR-0064.
+answers "what may run at all".
 
 ```json
 {
@@ -426,7 +426,7 @@ Four properties bind every implementation of this mode:
 3. **An empty `allow` list under `mode: "allowlist"` blocks every shell call.** Fail-closed:
    removing the last entry is not the same as leaving the mode.
 4. **The refusal is `blocked`, not `disabled`.** `disabled` remains the agent-local kill
-   switch (ADR-0011). The `message` names the mode or the rule that refused the call.
+   switch. The `message` names the mode or the rule that refused the call.
 
 The mode is fleet-wide: every connected agent is pushed the same one. The frame is per
 connection, so a future per-agent override changes only how the server resolves what to put in
@@ -454,7 +454,7 @@ honoured key is `web_activity`; unknown keys are ignored.
   present map is likewise left as it is. An agent that has never been told collects every
   section — the pre-0.20 behaviour.
 - Unlike `shell`, `collect` is **per host**: the server resolves it from that host's
-  web-filter configuration (ADR-0069), so two connections can be pushed different values.
+  web-filter configuration, so two connections can be pushed different values.
   The server re-sends the frame to a host whenever the resolved value changes.
 - A section switched off still appears in every snapshot and `telemetry_collect` result as a
   stub with the section's normal shape, empty data, `status: "ok"` and the summary
@@ -532,8 +532,7 @@ dropped under pressure — `log` frames are never retried like a `request`.
 `level` ∈ {`error`, `warn`, `info`, `debug`, `trace`}. `at` is an RFC 3339 / ISO 8601
 timestamp. `target` is the emitting module path. `fields` is an optional object of
 structured key/values captured from the event (absent when the event has none). The
-server persists these alongside its own log records and the tool-call audit (see
-ADR-0017); they are never forwarded to an agent.
+server persists these alongside its own log records and the tool-call audit; they are never forwarded to an agent.
 
 ### `ping` / `pong`
 
@@ -554,7 +553,7 @@ name. Argument keys below are exact and are exactly what reaches the agent in th
 frame's `args`.
 
 On the MCP surface, every forwarded capability tool additionally accepts an `agent_id`
-argument naming the target host (ADR-0038). It is **server-consumed routing metadata**: the
+argument naming the target host. It is **server-consumed routing metadata**: the
 server pops it off the call's arguments to pick which agent connection to send the `request`
 frame down, so it is never included in the wire `args` and the agent never sees it — the
 table below is unaffected and unchanged. `agent_id` is required on this path (two concurrent
@@ -622,11 +621,10 @@ the Quick Assist code and the person at the PC must accept); `stop` terminates Q
 Assist (`{stopped}`) so no session lingers. Because the agent runs as a session-0 service
 with no desktop, `start` launches the app via the user-session tray helper over a local
 named pipe, restricted to an allow-list of remote-help executables — same delivery
-mechanism as `screen_capture` (ADR-0018). On a non-Windows/dev build `start`/`stop`
-return `error.code = "unsupported"` and `status` reports everything not-available. See
-ADR-0021.
+mechanism as `screen_capture`. On a non-Windows/dev build `start`/`stop`
+return `error.code = "unsupported"` and `status` reports everything not-available.
 
-The `webfilter_*` tools implement **parental-controls blocking** (ADR-0024). They are the
+The `webfilter_*` tools implement **parental-controls blocking**. They are the
 enforcement half of the `web_activity` telemetry section (below); the alarm path does not
 depend on them. The server owns the per-host list and pre-merges the effective block set into
 a flat `domains` array — the agent is a dumb, idempotent enforcer and carries no list logic.
@@ -653,12 +651,12 @@ a flat `domains` array — the agent is a dumb, idempotent enforcer and carries 
 
 On a non-Windows/dev build `apply`/`clear` return `error.code = "unsupported"` and `status`
 reports `{active: false, supported: false, ...}`, keeping `cargo test`/`cargo build` green on
-Linux CI. See ADR-0024.
+Linux CI.
 
 #### Account governance tools
 
 The `account_*` tools plus `password_policy_set` govern **who may sign in to a host**
-(ADR-0042, extended to Linux by ADR-0043). They are the enforcement half of the
+on Windows and Linux. They are the enforcement half of the
 `local_accounts` telemetry section (below), which is also their **inventory**: there is no
 `account_list` tool — read the section, and refresh it on demand with
 `telemetry_collect {sections:["local_accounts"]}`.
@@ -674,7 +672,7 @@ that is the SAM name, identical for a local and a Microsoft account; on Linux it
 what the platform's own tooling accepts. A Microsoft account on a workgroup PC *is* a SAM
 entry with a machine-local SID and profile, so these operations are type-agnostic by
 construction rather than by abstraction. Full SIDs and Microsoft-account email addresses
-never go on the wire in either direction (ADR-0042).
+never go on the wire in either direction.
 
 - `account_set_enabled` (`{principal, enabled}`) — the suspend switch. Works identically for
   both account kinds; disabling a Microsoft-account-backed entry blocks sign-in on this PC
@@ -861,7 +859,7 @@ A service or unit that does not exist is `not_found`; the call shares the per-ho
 | tool              | args            | purpose                                            |
 |-------------------|-----------------|----------------------------------------------------|
 | `list_agents`     | `{}`            | known agents + online state + overall health       |
-| `select_agent`    | `{id}`          | validate an agent id and report it as a default (advisory only — does not route forwarded calls, see ADR-0038) |
+| `select_agent`    | `{id}`          | validate an agent id and report it as a default (advisory only — does not route forwarded calls) |
 | `fleet_overview`  | `{}`            | per-agent rolled-up health for the dashboard        |
 | `agent_health`    | `{id}`          | per-section status/summary for one agent            |
 | `agent_snapshot`  | `{id, section?}`| latest stored snapshot (or one section) for an agent|
@@ -878,20 +876,20 @@ A service or unit that does not exist is `not_found`; the call shares the per-ho
 | `ticket_rule_remove` | `{rule_id}` | remove an auto-ticket rule |
 
 The `webfilter_*` server-only tools manage the per-host list and trigger a push; they wrap
-the forwarded `webfilter_apply`/`webfilter_clear` capability tools (ADR-0024). `webfilter_set`
-and `webfilter_push` are state-changing (they pass the operator confirm-gate, ADR-0009).
-A host's configuration has two independent settings (ADR-0069): `enforcement` ∈ {`off`,
+the forwarded `webfilter_apply`/`webfilter_clear` capability tools. `webfilter_set`
+and `webfilter_push` are state-changing (they pass the operator confirm-gate).
+A host's configuration has two independent settings: `enforcement` ∈ {`off`,
 `log_only`, `protect`} — what the filter does (nothing / record and alarm on matches / also
 block) — and `history` ∈ {`violations`, `full`} — whether the server keeps every observed
 domain or only the matches. `webfilter_push` forwards `webfilter_apply` only under
 `protect`, otherwise `webfilter_clear`.
 
 The `reliability_suppression_*` server-only tools manage the suppression-rule table behind
-the Reliability card (ADR-0041); `_add`/`_remove` are state-changing (ADR-0009). They forward
+the Reliability card; `_add`/`_remove` are state-changing. They forward
 nothing to an agent — `agent_id` is an optional scope filter, not a routing target.
 
 The `ticket_rule_*` server-only tools manage which alerts open a ticket automatically
-(server-side policy); `_set`/`_remove` are state-changing (ADR-0009). Like the suppression tools, they
+(server-side policy); `_set`/`_remove` are state-changing. Like the suppression tools, they
 forward nothing to an agent — `agent_id` is an optional scope filter, not a routing target.
 
 `agent_availability` is read-only and forwards nothing to an agent. It reads the server's own
@@ -916,7 +914,7 @@ Each section payload **must** include `status` ∈ {`ok`, `warn`, `crit`} and a 
 Eight of these sections **report without grading**, like `reliability` and the inventory
 sections below: `services`, `encryption`, `printers`, `time_sync`, `uptime`,
 `hardware_errors`, `gpu` and `fans` always carry `status: "ok"`, and the server's health
-rules are authoritative for them (ADR-0058). The
+rules are authoritative for them. The
 raw fields are unchanged; only the collector's own verdict is gone, so a server-side rule
 can relax a section as well as tighten it.
 **Parental controls:** `web_activity`, `screen_time`.
@@ -930,7 +928,7 @@ window (default 24 h), observed from the OS DNS client cache and per-user browse
 domains are deduplicated and capped (250, `last_seen` desc, `truncated` beyond), well inside
 the telemetry frame cap. The agent always reports `status: "ok"` — it holds no list and does not
 judge; the server matches observed domains against that host's per-host list and is
-authoritative (see ADR-0024). The section payload the agent sends:
+authoritative. The section payload the agent sends:
 
 ```json
 "web_activity": {
@@ -952,7 +950,7 @@ On telemetry insert the server annotates the *stored* payload with a `flagged` a
 matches against the host's list, with category and timestamps) that the `web_activity` health
 rule consumes. That annotation is **server-internal and not part of this wire contract** — the
 agent never sends `flagged`. What the server keeps of the rest depends on the host's
-configuration (ADR-0069): with history `violations` it stores only the matches, and the
+configuration: with history `violations` it stores only the matches, and the
 stored `domains` array is empty. Off Windows the section is the standard `n/a on this
 platform` stub with empty `sources`/`domains`; switched off by `policy.collect` it is the same
 stub with the summary `not collected (server policy)`.
@@ -1022,15 +1020,15 @@ On the read path the server annotates each group with a `user_impact`
 the health verdict** — the rest is diagnostic context for the dashboard and the heatmaps. A
 `classification_state` (`classified`/`pending`/`unavailable`) says whether that verdict is a
 judgement, still in flight, or structurally unavailable, so a missing verdict is never read
-as an all-clear. If the operator has suppressed this exact `(source, event_id)` pattern
-(ADR-0041), the read path additionally stamps `suppressed: true` and a `suppressed_by`
+as an all-clear. If the operator has suppressed this exact `(source, event_id)` pattern,
+the read path additionally stamps `suppressed: true` and a `suppressed_by`
 descriptor, excluding the group from scoring while leaving its count untouched; unlike the LLM
 annotation above, suppression needs no API key and so is stamped on every read path, including
 `agent_snapshot`. The health rule derives each group's activity (days active, boot sessions
 spanned, age of `last_seen`, whether it is still happening) from the `by_day`, `last_seen` and
 `boot_sessions` fields above — that derived record appears only in health output, never on the
 wire. These annotations are all **server-internal and not part of this wire contract** — the
-agent never sends them (see ADR-0026, ADR-0041, ADR-0058). Off Windows the section is
+agent never sends them. Off Windows the section is
 the `n/a on this platform` stub with `events: []` and `boot_sessions: []`.
 
 The `uptime` section reports when the host last booted:
@@ -1050,10 +1048,10 @@ The `uptime` section reports when the host last booted:
   server records every distinct value as a reboot marker in its availability history.
 
 The agent always reports `status: "ok"`; whether a long uptime is a finding is the server's
-call (ADR-0058).
+call.
 
 The `os_support` section reports the OS edition, its end-of-support posture and the host's
-identity (ADR-0036):
+identity:
 
 ```json
 "os_support": {
@@ -1176,7 +1174,7 @@ The second group is new in 0.22 and additive:
   `nvme_error` is never to be read as a healthy disk.
 - **`paused`** — boolean: the raw-device NVMe health-log read (opening
   `\\.\PhysicalDriveN` on Windows, the admin ioctl on Linux) was skipped because anti-cheat
-  coexistence is active (ADR-0035). Only that read is skipped: `nvme` is `null` (with
+  coexistence is active. Only that read is skipped: `nvme` is `null` (with
   `nvme_error` `null`), while `predictive_failure`, `smart_attributes`, `health_status` and
   the reliability counters are read as always, so a drive's own failure signals — including
   Windows' `health_status`, which reflects the drive's critical warnings — still reach the
@@ -1303,7 +1301,7 @@ server attributes is always an event the agent queries.
 
 The agent reports facts and does not judge: **component attribution, the meaning of a
 bugcheck code and every threshold are server-side and not part of this contract** (the
-agent always reports `status: "ok"`, like `reliability`, ADR-0058). A `status` an agent
+agent always reports `status: "ok"`, like `reliability`). A `status` an agent
 does send is not folded into the rule's verdict.
 
 The `gpu` section inventories the graphics adapters and reports their raw health facts:
@@ -1356,8 +1354,7 @@ The `gpu` section inventories the graphics adapters and reports their raw health
 The agent does not grade this section; thresholds are the server's call.
 
 The `fans` section reports **measured** fan speeds, sampled in a short burst so the server
-can tell a stable fan from a stalled or unstable one without the agent keeping state
-(ADR-0007):
+can tell a stable fan from a stalled or unstable one without the agent keeping state:
 
 ```json
 "fans": {
@@ -1390,7 +1387,7 @@ can tell a stable fan from a stalled or unstable one without the agent keeping s
   agent attempted (`hwmon` on Linux, `lhm_wmi` on Windows) and `errors` the probes that
   failed.
 - Windows reads **only** the WMI namespace of LibreHardwareMonitor or OpenHardwareMonitor
-  when one is running on the host; vesta ships no ring-0 sensor driver (ADR-0035). On most
+  when one is running on the host; vesta ships no ring-0 sensor driver. On most
   Windows hosts nothing is running, so `fans` is `[]` with `sources_tried: ["lhm_wmi"]` —
   an empty list is the normal case, not a fault.
 
@@ -1398,7 +1395,7 @@ The agent does not grade this section; stall and drift judgements are the server
 
 ### Security-inventory, resilience, and parental-awareness sections (v0.10)
 
-Added at v0.10 (see ADR-0028, ADR-0029). All are additive; off Windows each is the
+Added at v0.10. All are additive; off Windows each is the
 standard `n/a on this platform` stub with empty lists. Inventory lists are deduplicated,
 sorted, and capped (with a `truncated` flag) so a section can never blow the telemetry
 frame cap (unsolicited pushes are held to a tighter byte cap than correlated tool
@@ -1459,7 +1456,7 @@ rules and cross-snapshot diffing) is server-side.
 - **`local_accounts`** — local users plus administrators-group membership. On Windows the
   group is resolved by SID (`S-1-5-32-544`, locale-proof) and built-ins are marked via the
   well-known RID (`builtin_admin` -500, `builtin_guest` -501); **full SIDs never go on the
-  wire** (minimum identifying tokens, ADR-0024 stance). On Linux the source is
+  wire** (minimum identifying tokens). On Linux the source is
   `/etc/passwd` + `/etc/group` + `/etc/shadow` (+ a read-only scan of `/etc/sudoers.d`):
   `is_admin` is uid 0 or membership in `sudo`/`wheel`/`admin`. `builtin_admin` is set for
   **root**, which is factually the built-in, undeletable administrator — so the same guard
@@ -1474,14 +1471,14 @@ rules and cross-snapshot diffing) is server-side.
   is ever chosen, and `null` only for a genuinely password-less account. Health rules must
   consult both, not `password_required` alone.
 
-  Since v0.15 this section is also the **inventory for the `account_*` governance tools**
-  (ADR-0042), and each account carries four more fields:
+  Since v0.15 this section is also the **inventory for the `account_*` governance tools**,
+  and each account carries four more fields:
 
   - `kind` ∈ `local` | `microsoft` | `entra` | `unknown`, from `PrincipalSource` on Windows.
     A Microsoft account is a SAM entry like any other — the section name still fits, and
     `name` is the governance key for every kind. Every Linux account is `local`.
   - `display` — `FullName` (Windows) or the first GECOS field (Linux) if the account has
-    one, else `name`. **Microsoft-account email addresses never go on the wire** (ADR-0042,
+    one, else `name`. **Microsoft-account email addresses never go on the wire** (
     same rationale as the SID rule). Residual imprecision, stated rather than hidden: with
     no `FullName` the fallback is the SAM name, which Windows derives from the first five
     characters of the address.
@@ -1510,8 +1507,8 @@ rules and cross-snapshot diffing) is server-side.
 - **`logon_failures`** — failed sign-in attempts aggregated per account over a 24 h window.
   The source is Windows Security event 4625, or on Linux the sshd/PAM authentication
   failures in the journal (falling back to `/var/log/auth.log`). Reported per *named
-  account* because an authentication attempt belongs to the identity plane that ADR-0042
-  governs, not to the behaviour plane that stays aggregated — `screen_time` and
+  account* because an authentication attempt belongs to the identity plane that account governance
+  covers, not to the behaviour plane that stays aggregated — `screen_time` and
   `web_activity` are unaffected by that decision. Attempts against names with no matching
   local account collapse into `unmatched_count` (a mistyped or probed username is not an
   account). **No source addresses**: `types` (⊆ `interactive` | `network` | `remote`)
@@ -1559,7 +1556,7 @@ rules and cross-snapshot diffing) is server-side.
 
 - **`screen_time`** — aggregated interactive minutes per calendar day for the **whole
   machine** over the last 7 days, derived from logon/logoff (and, where readable,
-  lock/unlock) events. **Privacy (ADR-0029):** no usernames, no per-user split, no app
+  lock/unlock) events. **Privacy:** no usernames, no per-user split, no app
   names, no timestamps finer than the day bucket; each day is clamped to [0, 1440].
   The agent recomputes the window on every push (stateless); the server's daily
   history provides longer trends. The agent always reports `status: "ok"` — vesta
@@ -1588,7 +1585,7 @@ agent puts it on the wire in `register.protocol` to select the mutual-auth hands
 (compare versions **numerically per component**, not lexically — `"0.10"` is newer than
 `"0.9"`). Bump on any breaking change to a frame or tool schema.
 
-- `0.24` — hybrid Ed25519 + ML-DSA-65 mutual authentication, additive (ADR-0076). An
+- `0.24` — hybrid Ed25519 + ML-DSA-65 mutual authentication, additive. An
   agent sending `register.protocol >= "0.24"` receives the hybrid `challenge` (new fields
   `sig_alg`, `server_pq_sig`, `server_pq_public_key`) and answers with the hybrid `auth`
   (`sig_alg`, `agent_pq_sig`, `agent_pq_public_key`); both sign the new v2 transcripts.
@@ -1622,7 +1619,7 @@ agent puts it on the wire in `register.protocol` to select the mutual-auth hands
   non-zero uncorrected count grades the section `warn`. No server code read the old field;
   a server predating this version stores the new fields as opaque section data.
 
-- `0.20` — added `collect` to the `policy` frame (ADR-0069): a per-host map of telemetry
+- `0.20` — added `collect` to the `policy` frame: a per-host map of telemetry
   section → whether the agent collects it, honoured today for `web_activity`. A section
   switched off is reported as a stub with the summary `not collected (server policy)`.
   The `web_activity` collector also stops reporting DNS-cache entries that resolve to a
@@ -1643,7 +1640,7 @@ agent puts it on the wire in `register.protocol` to select the mutual-auth hands
   this version still sends local-date keys, and the server reads them exactly as it did
   before — no worse, and correct once the agent updates. The rest is additive, and a server
   predating this version ignores both new fields.
-- `0.18` — added `shell` to the `policy` frame (ADR-0064): the fleet's shell execution mode
+- `0.18` — added `shell` to the `policy` frame: the fleet's shell execution mode
   (`unrestricted` / `allowlist` / `off`) plus, under `allowlist`, the anchored allow rules that
   say what `powershell_exec` and `shell_exec` may run. Deny rules answer "what must never
   run"; the mode answers "what may run at all", so the default verdict for an arbitrary
@@ -1653,13 +1650,13 @@ agent puts it on the wire in `register.protocol` to select the mutual-auth hands
   tool schema changed; the refusal reuses the existing `blocked` error code.
 - `0.17` — added `channel` (∈ `stable`/`dev`) to `register.meta`, mirrored into the
   `os_support` telemetry section on every push — the same one-time-plus-periodic
-  reporting pattern `arch` established at v0.13 (ADR-0036), reused here for the second
-  release channel (ADR-0048). `channel` is the **built-in** value baked in at compile
+  reporting pattern `arch` established at v0.13, reused here for the second
+  release channel. `channel` is the **built-in** value baked in at compile
   time (`VESTA_AGENT_CHANNEL`, default `stable`); it says what stream produced this
   binary, not what an operator wants it to become. Additive: no frame/tool-schema
   changes, `RegisterMeta`/`Section` already accept new fields. Legacy agents that omit
   `channel` on either wire are treated as `stable`.
-- `0.16` — account governance is no longer Windows-only (ADR-0043). The seven `account_*`
+- `0.16` — account governance is no longer Windows-only. The seven `account_*`
   /`password_policy_set` tools **lose their OS scope**: the server forwards them to Linux
   agents too, and the agent serves them from `/etc/passwd`/`/etc/shadow`/`/etc/group`,
   `usermod`/`useradd`/`userdel`, an sshd `DenyUsers` drop-in, `loginctl`, and
@@ -1672,7 +1669,7 @@ agent puts it on the wire in `register.protocol` to select the mutual-auth hands
   extras: an optional `password_policy.unsupported` map, and `password_required` /
   `password_last_set` now carrying real values on Linux. Existing Windows payloads and
   fixtures are byte-identical.
-- `0.15` — added account governance across local **and** Microsoft accounts (ADR-0042):
+- `0.15` — added account governance across local **and** Microsoft accounts:
   seven tools (`account_set_enabled`, `account_set_admin`, `account_set_logon_rights`,
   `account_create`, `account_delete`, `account_session_action`, `password_policy_set`), four
   new per-account fields on `local_accounts` (`kind`, `display`, `deny_logon`,
@@ -1681,7 +1678,7 @@ agent puts it on the wire in `register.protocol` to select the mutual-auth hands
   consumers keep working since every addition is a new key. The governance key is the SAM
   account name, which both account kinds share; full SIDs and Microsoft-account email
   addresses stay off the wire. `screen_time` and `web_activity` are deliberately unchanged:
-  identity became nameable, behaviour did not (ADR-0024, ADR-0029 hold).
+  identity became nameable, behaviour did not.
 - `0.14` — added the `shell_exec` tool, a POSIX mirror of `powershell_exec` for
   Linux/macOS agents (`{command, timeout_s}` → `{stdout, stderr, exit_code}`, run via
   `sh -c`). `powershell_exec` now returns `unsupported` on non-Windows agents instead of
@@ -1691,23 +1688,21 @@ agent puts it on the wire in `register.protocol` to select the mutual-auth hands
   group with POSIX-destructive rules (`rm -rf /`, `mkfs`, `dd`/`shred`/`wipefs` device
   writes, fork bombs, recursive `chmod`/`chown` on `/`) alongside POSIX
   self-protection rules (`systemctl stop/disable vesta-agent`, `kill`/`pkill
-  vesta-agent`), mirroring the existing PowerShell/self-protection groups (ADR-0019/0020).
+  vesta-agent`), mirroring the existing PowerShell/self-protection groups.
   Breaking change for `powershell_exec`'s off-Windows behavior (dev/CI scripts relying on
-  the old `sh` fallback must switch to `shell_exec`); additive new tool otherwise. See
-  ADR-0031 (Linux agent support), which flagged this as future work.
+  the old `sh` fallback must switch to `shell_exec`); additive new tool otherwise.
 - `0.13` — added `arch` to the `os_support` telemetry section, mirroring
   `register.meta.arch`. The server merges a reported value into the agent's stored
   `arch` on every telemetry push, giving it a periodic, self-refreshing signal in
   addition to the one-time value from `register` — so a long-lived connection stays
   correct even if the initial `register.meta.arch` were ever missing or stale. Additive:
-  no frame/tool-schema changes, `Section` already accepts arbitrary fields. See
-  ADR-0036. This does not retroactively fix an already-deployed pre-0.11 agent that
+  no frame/tool-schema changes, `Section` already accepts arbitrary fields. This does not retroactively fix an already-deployed pre-0.11 agent that
   never reports `arch` on either channel — only updating/reinstalling to an
   arch-reporting build does.
 - `0.12` — added the `paused` error code for anti-cheat coexistence: while a protected game
   is running on the endpoint, the agent voluntarily suspends its most anti-cheat-visible tools
   (today `screen_capture`) and relaxes the process/port telemetry sections, returning `paused`
-  instead of acting. Additive to the error-code set, no frame or tool-schema changes. See ADR-0035.
+  instead of acting. Additive to the error-code set, no frame or tool-schema changes.
 - `0.11` — added `register.meta.arch` (∈ `x86_64`/`aarch64`) so server-triggered
   `agent_update` selects the binary matching the agent's CPU, fixing aarch64 Linux
   agents being bricked by a mis-routed x86_64 push (#139). Additive and backward
@@ -1718,27 +1713,27 @@ agent puts it on the wire in `register.protocol` to select the mutual-auth hands
 - `0.10` — added the `installed_software`, `browser_extensions`, `listening_ports`,
   `scheduled_tasks`, `local_accounts`, `backup_status`, `net_quality`, and `screen_time`
   telemetry sections (security inventory, resilience, parental awareness); additive
-  sections only, no frame or tool changes. See ADR-0028, ADR-0029.
+  sections only, no frame or tool changes.
   - Refinement: `local_accounts` accounts gained a nullable `password_last_set` field so
     health rules can tell a genuinely password-less admin from one that merely has the
     `UF_PASSWD_NOTREQD` flag set (blank password permitted but a real password present).
     Additive and backward compatible — no version bump.
 - `0.9` — added the `webfilter_status`, `webfilter_apply`, and `webfilter_clear` tools and
   the `web_activity` telemetry section for parental-controls observability and on-demand web
-  filtering; additive tools + section, no frame changes. See ADR-0024.
+  filtering; additive tools + section, no frame changes.
 - `0.8` — mutual agent⇄server authentication via per-agent Ed25519 signatures: added the
   `challenge` (server → agent) and `auth` (agent → server) frames and the
   `register.protocol` / `register.client_nonce` fields; `register.token` becomes optional
-  (legacy, migration-window only). Breaking handshake change. See ADR-0022.
+  (legacy, migration-window only). Breaking handshake change.
 - `0.7` — added the `remotehelp_status`, `remotehelp_start`, and `remotehelp_stop` tools
   (orchestrate Windows Quick Assist as a remote-help concierge); additive tools, no frame
-  changes. See ADR-0021.
+  changes.
 - `0.6` — added the `policy` frame (server → agent) delivering the operator's append-only
-  extra deny rules for the safety guard; additive frame, no tool changes. See ADR-0020.
+  extra deny rules for the safety guard; additive frame, no tool changes.
 - `0.5` — added the `blocked` error code for the agent's deterministic, always-on safety
-  guard; additive to the error-code set, no frame or tool-schema changes. See ADR-0019.
+  guard; additive to the error-code set, no frame or tool-schema changes.
 - `0.4` — added the `log` frame (agent → server) for forwarded structured log events;
-  additive frame, no tool changes. See ADR-0017.
+  additive frame, no tool changes.
 - `0.3` — renamed every capability tool from dotted (`powershell.exec`) to
   underscore (`powershell_exec`) identifiers so names are valid Anthropic tool
   names (`^[a-zA-Z0-9_-]{1,128}$`); breaking tool-schema change, no frame changes.

@@ -1,6 +1,6 @@
 """SQLite-backed per-agent Ed25519 public-key store (aiosqlite) + server identity.
 
-Mutual agent⇄server authentication (ADR-0022). Each agent holds its own Ed25519
+Mutual agent⇄server authentication. Each agent holds its own Ed25519
 keypair; the server stores that agent's **public** key (base64, standard padding)
 in an ``agent_keys`` table and verifies the agent's ``auth`` signature against it.
 The server itself holds one server-wide Ed25519 keypair: the private seed comes
@@ -14,7 +14,7 @@ demotes the old public key to a grace-period key that keeps verifying until the
 new one is first seen or ``VESTA_KEY_GRACE_SECS`` elapses, so re-keying never
 instantly bricks a still-connected agent.
 
-Hybrid signatures (ADR-0076): next to the Ed25519 keys the store holds an
+Hybrid signatures: next to the Ed25519 keys the store holds an
 ML-DSA-65 (FIPS 204) key for the server — its 32-byte seed from
 ``VESTA_SERVER_PQ_PRIVATE_KEY`` / ``VESTA_SERVER_PQ_PRIVATE_KEY_FILE``, else
 generated on first start and persisted in a ``server_pq_identity`` table — and,
@@ -23,7 +23,7 @@ agent's ML-DSA-65 key is learned on its first hybrid handshake, authenticated by
 its enrolled Ed25519 key, and must match on every later hybrid handshake.
 
 Shares the same DB file as the other stores (``VESTA_DB_PATH``); it opens its own
-aiosqlite connection to keep the stores independent and simple. See ADR-0022.
+aiosqlite connection to keep the stores independent and simple.
 """
 
 from __future__ import annotations
@@ -49,10 +49,10 @@ from .store import _configure_connection
 
 logger = logging.getLogger("vesta.keystore")
 
-# Domain-separation label for the mutual-auth transcript (ADR-0022). Must stay
+# Domain-separation label for the mutual-auth transcript. Must stay
 # byte-identical to the Rust agent and the golden vectors.
 _TRANSCRIPT_LABEL = b"kenny-mutual-auth-v1"
-# Label of the v2 transcripts signed in the hybrid form (ADR-0076).
+# Label of the v2 transcripts signed in the hybrid form.
 _TRANSCRIPT_LABEL_V2 = b"kenny-mutual-auth-v2"
 
 #: ``sig_alg`` of the legacy form (never put on the wire: the field is omitted).
@@ -137,7 +137,7 @@ def mldsa65_backend_check() -> None:
     except Exception as exc:  # noqa: BLE001 - UnsupportedAlgorithm and friends
         raise RuntimeError(
             "the installed cryptography backend does not support ML-DSA-65; "
-            "install cryptography>=48 (ADR-0076)"
+            "install cryptography>=48"
         ) from exc
 
 
@@ -366,7 +366,7 @@ class KeyStore:
         ML-DSA-65 key is already on record the presented one must equal it; when
         none is, the presented key is recorded after both halves verify. The
         transcript binds the presented key, so the enrolled Ed25519 key vouches
-        for it (trust on first use, ADR-0076).
+        for it (trust on first use).
         """
 
         pq_pub_raw = _decode_b64(pq_public_key_b64)
@@ -427,7 +427,7 @@ class KeyStore:
         return datetime.now(timezone.utc) >= datetime.fromisoformat(expires_at)
 
     async def delete(self, agent_id: str) -> None:
-        """Forget an agent's public key (host removed from inventory, ADR-0033).
+        """Forget an agent's public key (host removed from inventory).
 
         Only the per-agent ``agent_keys`` row is removed; the server identity is
         left untouched.
@@ -506,7 +506,7 @@ class KeyStore:
         (base64 32-byte FIPS 204 seed) > ``VESTA_SERVER_PQ_PRIVATE_KEY_FILE`` >
         the seed persisted in ``server_pq_identity``. When none exists, generate
         one and persist it. An existing Ed25519 identity is never touched, so an
-        upgraded server keeps the key its agents pin (ADR-0076).
+        upgraded server keeps the key its agents pin.
         """
 
         mldsa65_backend_check()
@@ -544,7 +544,7 @@ class KeyStore:
                 "VESTA_SERVER_PRIVATE_KEY to keep it outside the database"
             )
         else:
-            logger.info("generated the server ML-DSA-65 identity (ADR-0076)")
+            logger.info("generated the server ML-DSA-65 identity")
 
     @staticmethod
     def _pq_seed_from_env() -> bytes | None:

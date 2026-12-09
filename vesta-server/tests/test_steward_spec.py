@@ -1,4 +1,4 @@
-"""``StewardSpec`` validation and the hash that binds grants to behaviour (ADR-0071)."""
+"""``StewardSpec`` validation and the hash that binds grants to behaviour."""
 
 from __future__ import annotations
 
@@ -410,7 +410,7 @@ def test_timeouts_change_the_hash_and_their_order_does_not() -> None:
     assert tighter.spec_hash != constrained(timeouts=(ToolTimeout(CHANGE_TOOL, 90),)).spec_hash
 
 
-# -- parameters (ADR-0072) -------------------------------------------------------
+# -- parameters -------------------------------------------------------
 
 
 def _param_spec(**overrides: object) -> StewardSpec:

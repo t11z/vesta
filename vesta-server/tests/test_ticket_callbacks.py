@@ -1,4 +1,4 @@
-"""Ticket callbacks: a steward armed on a ticket for its machine's next push (ADR-0075).
+"""Ticket callbacks: a steward armed on a ticket for its machine's next push.
 
 Through the real composition root (``build_app``): the alert engine opens the
 ticket from a real Defender finding, the dashboard routes arm the callback, the

@@ -1,7 +1,7 @@
-"""Ticket callbacks: a person arms a steward to work a ticket when its machine is back (ADR-0075).
+"""Ticket callbacks: a person arms a steward to work a ticket when its machine is back.
 
-A machine that is rarely online cannot be helped by a command run (ADR-0073
-rule 3): the person who could click is seldom there when the machine is. A
+A machine that is rarely online cannot be helped by a command run:
+the person who could click is seldom there when the machine is. A
 *ticket callback* is that click given ahead. A superuser at the dashboard arms
 one steward on one ticket; the next time the ticket's machine pushes telemetry,
 the server starts a command run of that steward on it, as that person, through

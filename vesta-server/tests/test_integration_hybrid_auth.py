@@ -1,4 +1,4 @@
-"""Real Rust<->Python hybrid mutual auth (ADR-0076, contract v0.24), no mock agent.
+"""Real Rust<->Python hybrid mutual auth (contract v0.24), no mock agent.
 
 Spawns the actual compiled ``kenny-agent`` on the signature path against the real
 server and checks the upgrade path end to end: an installation that holds only an

@@ -231,7 +231,7 @@ def _context_note(session: "FleetSession") -> list[dict[str, Any]]:
 
     This block says which machines are in view. It never says what may run: the
     confirm-gate is stated once, in the cached prompt, and applies identically
-    in both scopes (ADR-0045).
+    in both scopes.
     """
 
     if not session.agent_id:
@@ -281,7 +281,7 @@ class FleetSession:
     # Provenance, not format: a text block is replayed as the server's note, counted
     # by ``has_run_note`` and left out of the title only if the server put it there,
     # so text an operator typed can look like a note and still never be one.
-    # Persisted with the conversation (ADR-0025).
+    # Persisted with the conversation.
     notes: dict[str, str] = field(default_factory=dict)
     # True while a model turn (or the confirmation that resumes one) is being
     # driven. Transient, never persisted: a note cannot be appended into a turn
@@ -303,7 +303,7 @@ class FleetSession:
 
         It is deliberately inert for authorization: it must never reach
         :meth:`FleetPolicy.gate` or ``tool_classes``. The tier is a property of
-        the tool and the gate a property of the surface (ADR-0045); a scope is
+        the tool and the gate a property of the surface; a scope is
         neither, so widening or narrowing it can never change what a tool is
         classified as or whether it needs a confirmation.
         """
@@ -316,7 +316,7 @@ class ChatSessions:
 
     The in-memory dict is a fast path for the lifetime of one process; when a
     store is given, ``get()`` falls back to it on a cache miss so a session
-    survives a restart (ADR-0025). SQLite is the source of truth; the dict is
+    survives a restart. SQLite is the source of truth; the dict is
     just an accelerator a restart trivially discards.
     """
 
@@ -413,12 +413,12 @@ class FleetPolicy:
         # Note what this does *not* read: ``session.scope``/``session.agent_id``.
         # Which machines are in view is not an input to whether a call needs a
         # confirmation, so a fleet-wide chat gates exactly like a host-scoped
-        # one (ADR-0045).
+        # one.
         return Allow() if classify(tool) == READ_ONLY else Hold("operator_approval")
 
     async def on_hold(self, session: "FleetSession", pending: PendingCall) -> None:
         # Nothing to record: the dashboard's confirmation is transient by design
-        # and is never persisted (ADR-0025).
+        # and is never persisted.
         return None
 
 
@@ -612,8 +612,8 @@ def public_transcript(
                         "args": info["args"],
                         "ok": not is_error,
                         # A replayed transcript has no record of whether the
-                        # call was confirmed (gate state is never persisted —
-                        # ADR-0025), so this reports the tool's own tier, which
+                        # call was confirmed (gate state is never persisted
+                        # for the copilot), so this reports the tool's own tier, which
                         # is what the live loop's flag means on this surface.
                         "auto_run": classify(info["tool"]) == READ_ONLY,
                     }

@@ -1347,7 +1347,7 @@ def test_member_picker_links_and_unlinks_an_identity(tmp_path) -> None:
         assert c.delete("/api/discord/identities/900", headers=h).status_code == 404
 
 
-# -- self-service: see and remove your own Discord binding (ADR-0044) ----------
+# -- self-service: see and remove your own Discord binding ----------
 
 
 def test_me_discord_shows_only_the_callers_own_binding(tmp_path) -> None:
@@ -1814,7 +1814,7 @@ def test_chat_stream_envelopes_the_typed_message(tmp_path) -> None:
 
 
 def test_chat_stream_envelopes_an_operator_on_someone_elses_ticket(tmp_path) -> None:
-    """ADR-0050: an operator's message is actionable too, and must say so.
+    """An operator's message is actionable too, and must say so.
 
     Distinct from the requester case above: the envelope's ``role`` must read
     ``operator``, not ``user``, and ``actionable`` must still be ``true`` — an

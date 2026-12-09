@@ -1,4 +1,4 @@
-"""Pre-rename KENNY_* names keep working as VESTA_* (ADR-0077)."""
+"""Pre-rename KENNY_* names keep working as VESTA_*."""
 
 from __future__ import annotations
 

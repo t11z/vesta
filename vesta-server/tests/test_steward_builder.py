@@ -1,4 +1,4 @@
-"""Built stewards (ADR-0074): what data may make, and how it is bound, joined through the runner.
+"""Built stewards: what data may make, and how it is bound, joined through the runner.
 
 The rules are tested against the sets they are made of (the copilot's tools,
 the ticket surface, the fleet-wide reads, the steward-only rule tools, the
@@ -55,7 +55,7 @@ FIREFOX = "Mozilla.Firefox"
 NOW = datetime(2026, 11, 1, 12, 0, tzinfo=timezone.utc)
 ID = "custom_installer"
 
-#: Every tool a built steward may never name, from the sets ADR-0074 rule 2 names.
+#: Every tool a built steward may never name, from the sets the builder bans.
 BANNED: frozenset[str] = (
     NEVER_AUTHORIZED
     | COPILOT_STEWARD_TOOLS

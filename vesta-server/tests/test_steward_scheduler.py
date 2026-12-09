@@ -1193,7 +1193,7 @@ async def test_the_scheduler_reads_scheduled_runs_only(w: World) -> None:
         await w.steward_store.scheduled_runs("posture", prefix="schedule%")
 
 
-# -- the live trigger configuration (ADR-0073) -----------------------------------------
+# -- the live trigger configuration -----------------------------------------
 
 
 def _schedule_config(interval: int | None) -> dict[str, Any]:

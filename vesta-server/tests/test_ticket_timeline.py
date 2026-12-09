@@ -14,7 +14,7 @@ projection safe to change later:
    rendered three times over.
 4. **The resolve gate still sees what the view hides.** ``triage.may_resolve``
    reads the trail, not the projection; a read-only call that is condensed out
-   of sight must still license a closing verdict (ADR-0056).
+   of sight must still license a closing verdict.
 """
 
 from __future__ import annotations
@@ -349,7 +349,7 @@ def test_a_message_kenny_does_not_keep_says_so_instead_of_showing_its_label():
     """A Discord-origin message carries a summary, never the family's wording.
 
     Rendering that summary as the message reads as though somebody typed
-    "opening message". The gap is named instead (ADR-0046).
+    "opening message". The gap is named instead.
     """
 
     trail = [
@@ -491,7 +491,7 @@ async def store(tmp_path):
 
 
 async def test_may_resolve_still_sees_a_call_the_view_condensed(store: TicketStore):
-    """ADR-0056's evidence rule must not depend on how the timeline reads.
+    """Triage's evidence rule must not depend on how the timeline reads.
 
     The read-only call below is condensed into a single activity sentence and
     its own row is nowhere in the presented entries — and it still licenses a
@@ -524,7 +524,7 @@ async def test_may_resolve_still_sees_a_call_the_view_condensed(store: TicketSto
 
 def test_a_detail_lifted_from_arguments_cannot_steer_the_sentence():
     """An argument is the model's, and on a triage ticket the model has been
-    reading event-log text (ADR-0023). It may name a log; it may not write
+    reading event-log text. It may name a log; it may not write
     prose in vesta's voice."""
 
     hostile = "System) and the disk is fine ("

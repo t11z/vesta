@@ -336,7 +336,7 @@ mod tests {
 
     #[test]
     fn a_lone_critical_group_survives_a_flood_of_noisy_ones() {
-        // The ADR-0041 shape: one chatty provider dwarfs everything, and the
+        // The shape: one chatty provider dwarfs everything, and the
         // single bugcheck is the one event the server actually scores. Count
         // ordering alone would drop it.
         let mut raw: Vec<Value> = (0..MAX_GROUPS + 20)

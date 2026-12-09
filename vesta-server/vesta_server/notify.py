@@ -1,12 +1,12 @@
 """Outbound operator notifications: ntfy, a generic JSON webhook, and Discord.
 
-Alert delivery is best-effort by design (ADR-0027): a dead or slow
+Alert delivery is best-effort by design: a dead or slow
 notification target must never stall or kill the evaluation loop, so every
 ``send`` swallows and logs transport errors. With no channel configured, alert
 evaluation still runs and records history, it just pushes nothing.
 
-Which channels exist is *resolved per dispatch*, not captured at startup
-(ADR-0054). :class:`NotifierProvider` reads the four channel keys
+Which channels exist is *resolved per dispatch*, not captured at startup.
+:class:`NotifierProvider` reads the four channel keys
 (``VESTA_NTFY_URL``, ``VESTA_NTFY_TOKEN``, ``VESTA_WEBHOOK_URL``,
 ``VESTA_DISCORD_WEBHOOK_URL``) through :class:`~vesta_server.config.Settings`
 when one is wired — which resolves DB override > env var > default itself — and
@@ -15,7 +15,7 @@ constructed without a settings layer behaves exactly as it did before. The
 built channels are memoised against the resolved values, so the common case
 (nothing changed) costs one dict lookup per key and no object construction.
 
-*Whether* a notification interrupts anyone is its ``route`` (ADR-0067):
+*Whether* a notification interrupts anyone is its ``route``:
 ``push`` goes to the human channels now, ``daily`` waits for the daily
 summary, ``record`` stays in history and the ticket queue. The human channels
 (ntfy, Discord) receive ``push`` only; the generic webhook is a machine
@@ -43,7 +43,7 @@ logger = logging.getLogger("vesta.notify")
 
 _SEND_TIMEOUT_S = 15.0
 
-#: Every value ``Notification.route`` may take (ADR-0067).
+#: Every value ``Notification.route`` may take.
 ROUTES: tuple[str, ...] = ("push", "daily", "record")
 
 ClientFactory = Callable[[], httpx.AsyncClient]
@@ -72,7 +72,7 @@ class Notification:
     # Empty dict means "no per-section subject": the notification is about
     # the host rather than any section of it (offline, digest).
     sections: dict[str, str] = field(default_factory=dict)
-    # Who this interrupts (ADR-0067): "push" reaches the human channels now,
+    # Who this interrupts: "push" reaches the human channels now,
     # "daily" is held for the daily summary, "record" only lands in history and
     # the ticket queue. Routing decides interruption; ticket_rules decides work.
     route: str = "push"
@@ -404,7 +404,7 @@ class DiscordNotifier(_HttpNotifier):
         return error
 
 
-# -- channel configuration (ADR-0054) -----------------------------------------
+# -- channel configuration -----------------------------------------
 
 # The four keys that decide which channels exist, in catalog order. Each is a
 # ``live`` setting in ``config.CATALOG`` and each is ``sensitive`` there: a
@@ -488,7 +488,7 @@ def build_notifiers(
 
 
 # POSSIBLY DEAD: no production caller remains — main.py wires NotifierProvider
-# instead (ADR-0054). Only tests call this directly.
+# instead. Only tests call this directly.
 def load_notifiers(
     *,
     settings: SettingsReader | None = None,
@@ -498,8 +498,7 @@ def load_notifiers(
     """Build the configured channels once (possibly empty).
 
     One-shot convenience over :func:`resolve_channels` + :func:`build_notifiers`.
-    Called with no arguments it reads the environment, exactly as it did before
-    ADR-0054. The alert loop uses :class:`NotifierProvider` instead — a list
+    Called with no arguments it reads the environment directly. The alert loop uses :class:`NotifierProvider` instead — a list
     built here is frozen at the moment of the call and would not see a later
     settings change.
     """

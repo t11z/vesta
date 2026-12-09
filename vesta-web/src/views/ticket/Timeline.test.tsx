@@ -64,7 +64,7 @@ describe('Timeline', () => {
 
   it('never parses a sentence the server composed', () => {
     // The server's own prose is `status`: a tool name beginning with `-` is
-    // not a bullet, and event-log text reaching this row is untrusted (ADR-0023).
+    // not a bullet, and event-log text reaching this row is untrusted.
     const { container } = show(
       <Timeline
         entries={[

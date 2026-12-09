@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from './client'
 
 /**
- * The AI features the server can switch on and off (ADR-0066), by the names
+ * The AI features the server can switch on and off, by the names
  * `GET /api/ai/status` uses. `aiFeatures.json` holds the same list; the server's
  * `vesta_server.ai.FEATURES` and this constant are both tested against it.
  */
@@ -14,7 +14,7 @@ export type AiFeature = (typeof AI_FEATURES)[number]
 export interface AiStatus {
   /** The master switch (`VESTA_AI_ENABLED`); off means every feature is off. */
   enabled: boolean
-  /** A key or an AI gateway is set (ADR-0068: a gateway may hold the provider key). */
+  /** A key or an AI gateway is set (a gateway may hold the provider key). */
   configured: boolean
   /** Where the API key comes from; `none` behind a gateway that authenticates itself. */
   source: 'db' | 'env' | 'none'

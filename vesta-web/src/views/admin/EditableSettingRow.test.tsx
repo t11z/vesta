@@ -67,7 +67,7 @@ describe('EditableSettingRow — long values', () => {
 })
 
 /**
- * ADR-0032 makes `lifecycle` the honesty mechanism: a stored `restart` value is
+ * `lifecycle` is the honesty mechanism: a stored `restart` value is
  * not the running one until the server restarts. The server says which rows are
  * in that state (`pending_restart`); this is the seam from that field to what
  * the operator sees.

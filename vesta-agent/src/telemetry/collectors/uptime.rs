@@ -40,7 +40,7 @@ mod tests {
 
     #[test]
     fn uptime_never_grades_the_host() {
-        // Report, do not grade (ADR-0058): a month without a reboot is the
+        // Report, do not grade: a month without a reboot is the
         // server's call (`health_rules._rule_uptime`), OS-dependent.
         let v = section_for(120 * 86_400 + 3_600, 0).into_value();
         assert_eq!(v["status"], "ok");

@@ -1,6 +1,6 @@
 """``GET /api/inbox`` -- the ticket queue, grouped by who the ball is with.
 
-Every row is a ticket. That is the membership rule (ADR-0059): the queue
+Every row is a ticket. That is the membership rule: the queue
 carries only things with a lifecycle -- something that can be claimed, worked,
 blocked and closed, and that a person can be finished with. A flagged health
 section is none of those; it is a verdict recomputed from the newest snapshot

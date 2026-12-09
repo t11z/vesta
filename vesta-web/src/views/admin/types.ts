@@ -294,7 +294,7 @@ export interface ShellAllowResponse {
   defaults: PolicyRule[]
 }
 
-/* ── Stewards (ADR-0071, ADR-0072) ─────────────────────────────── */
+/* ── Stewards ─────────────────────────────── */
 
 export type StewardMode = 'off' | 'shadow' | 'act'
 export type ToolTier = 'read_only' | 'standard_change' | 'normal_change'
@@ -309,8 +309,8 @@ export interface StewardTrigger {
 /**
  * One argument of one change-tier tool (`stewards/spec.py::ArgConstraint.to_dict`).
  * `allowed` is a literal set the spec fixes; `param` names the steward parameter that
- * feeds the values at run start. `evidence` is the third kind (ADR-0072 rule 6:
- * values computed at run start from the server's own records); the server does not
+ * feeds the values at run start. `evidence` is the third kind
+ * (values computed at run start from the server's own records); the server does not
  * send it yet, so the view renders it when present and treats a constraint with
  * neither `allowed` nor `param` nor `evidence` as an empty literal set.
  */
@@ -417,7 +417,7 @@ export interface Steward {
   /** `null` for triage, whose `act` is its settings rather than a binding to a hash. */
   act_bound: boolean | null
   latest_run: StewardRun | null
-  /** `true` for a steward defined in the dashboard (ADR-0074); absent on a server that predates them. */
+  /** `true` for a steward defined in the dashboard; absent on a server that predates them. */
   builtin?: boolean
   invalid?: false
   /** Where a built steward came from: `blank`, `copilot` or `clone:<shipped id>`. */
@@ -447,7 +447,7 @@ export interface StewardsResponse {
   stewards: Array<Steward | InvalidSteward>
 }
 
-/* ── Built stewards (ADR-0074) ─────────────────────────────────── */
+/* ── Built stewards ─────────────────────────────────── */
 
 /** One error the editor shows beside one field: `{field, error}` (`stewards/builder.py::FieldError`). */
 export interface BuilderFieldError {

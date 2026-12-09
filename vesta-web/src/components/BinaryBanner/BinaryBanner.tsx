@@ -8,14 +8,14 @@ import styles from './BinaryBanner.module.css'
  * Fleet's "there is nothing to install" notice.
  *
  * The server stages the agent binary itself, from GitHub when a token is
- * configured (ADR-0015) or from an operator-placed file. When it has none, every
+ * configured or from an operator-placed file. When it has none, every
  * onboarding path fails at the last step — and the installer download is a plain
  * browser navigation, so the failure arrives as a raw JSON 503 replacing the
  * page. Saying so up front, next to "Add a PC", is the difference between a
  * known state and a broken one.
  *
  * `retry GitHub fetch` is offered to any operator: the fetch reads GitHub
- * anonymously (ADR-0057), so there is no configuration that could make the
+ * anonymously, so there is no configuration that could make the
  * button useless in advance. Retrying is operator+ server-side, so a scoped
  * `user` gets the explanation without a button they cannot press.
  */

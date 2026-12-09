@@ -6,8 +6,7 @@ dashboard routinely. This page covers the **push channel** that reaches the oper
 phone when something needs action now, the **daily summary** that collects what can wait,
 the **change and forecast** findings, and the **weekly digest**. It is entirely
 server-side: no protocol bump, no agent involvement, thresholds stay in `health_rules.py`
-(see [ADR-0027](adr/0027-push-alerting-ntfy-webhook-and-weekly-digest.md),
-[ADR-0067](adr/0067-alert-delivery-is-routed-by-actionability.md) and
+(see [ARCHITECTURE.md §8](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#8-alerting) and
 `diffs.py` / `trends.py`).
 
 ## Who gets interrupted
@@ -78,11 +77,11 @@ conditions that were already notified.
 !!! note "This loop scores reliability exactly like the dashboard"
     The `reliability` section is scored on whether each event pattern is still happening
     and on the severity the categorizer assigned it — never on raw volume — and the
-    categorizer's verdicts are persisted and stamped onto every snapshot read (ADR-0058).
+    categorizer's verdicts are persisted and stamped onto every snapshot read.
     So the alert loop, the weekly digest below, the fleet list and the dashboard all reach
     one verdict per host: a reboot storm that wrote 80 identical errors a week ago never
     pages anyone, and a pattern firing every day does. An operator-suppressed pattern
-    (ADR-0041) is excluded from that scoring everywhere it runs. Each suppression rule
+    is excluded from that scoring everywhere it runs. Each suppression rule
     records when it last matched an event (`last_matched_at`, the event's own last-seen
     time) and how often the server applied it (`match_count`). See the `reliability` row
     in [telemetry.md](telemetry.md#telemetry-sections) and
@@ -261,7 +260,7 @@ rather than a scary made-up number:
   appears in the digest.
 - **Hardware forecasts** — slow precursors of a hardware failure, read from the
   [two-year per-device history](telemetry.md#how-telemetry-flows) rather than the 30-day
-  snapshots ([ADR-0070](adr/0070-long-lived-per-device-hardware-history.md)). The health
+  snapshots ([ARCHITECTURE.md §7](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#7-telemetry-health-and-findings)). The health
   rules judge what a device is doing *now*; these judge which way it is heading. Each
   names the device and says what is happening in plain words:
 
@@ -369,7 +368,7 @@ to its default is what hands control back to the environment.
 
 The values are write-only in the dashboard: a saved token or webhook URL is never read
 back, only replaced. A webhook URL is bearer-equivalent — whoever holds it can receive
-your alerts — so treat it as a secret in either location (ADR-0054).
+your alerts — so treat it as a secret in either location.
 
 Delivery is strictly best-effort: send errors are logged and swallowed, a dead target
 never stalls or kills the loop. **With no channel configured, evaluation still runs and
@@ -409,8 +408,7 @@ See [`setup.md`](setup.md) for the full list.
 - [`dashboard.md`](dashboard.md) — the Today KPIs and the per-host Forecast panel
 - [`telemetry.md`](telemetry.md) — the sections and health rules these alerts evaluate
 - [`itsm.md`](itsm.md) — tickets, the Discord bot, and what an alert-opened ticket looks like
-- [ADR-0027](adr/0027-push-alerting-ntfy-webhook-and-weekly-digest.md) — push alerting & weekly digest
-- [ADR-0067](adr/0067-alert-delivery-is-routed-by-actionability.md) — routes, the daily summary, editing in place
-- [ADR-0070](adr/0070-long-lived-per-device-hardware-history.md) — the per-device hardware history the hardware forecasts are fitted on
+- [ARCHITECTURE.md §8](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#8-alerting) — transitions, routes, the daily summary, editing in place, the weekly digest
+- [ARCHITECTURE.md §7](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#7-telemetry-health-and-findings) — the per-device hardware history the hardware forecasts are fitted on
 - `vesta-server/vesta_server/ticket_rules.py` — the auto-ticket rule model, and why an
   empty rule table reproduces the coded default

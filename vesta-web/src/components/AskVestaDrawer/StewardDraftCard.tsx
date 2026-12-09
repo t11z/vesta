@@ -35,7 +35,7 @@ function startText(trigger: StewardDraft['trigger']): string {
 /**
  * A steward vesta drafted, as a card to read and, if it looks right, take to the editor.
  *
- * Nothing is saved when this renders or when its button is pressed (ADR-0074: the
+ * Nothing is saved when this renders or when its button is pressed (the
  * model drafts, never saves). **Open in editor** stores the draft in `sessionStorage`
  * under {@link STEWARD_DRAFT_STORAGE_KEY} and navigates to {@link STEWARD_DRAFT_ROUTE};
  * the steward exists only if a superuser saves it there.

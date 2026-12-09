@@ -26,7 +26,7 @@ const NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
  * `{id}` in the path, because at this point in the wizard the agent doesn't
  * exist in the fleet yet — naming it here is what creates it.
  *
- * `arch` is optional and pins the CPU architecture (ADR-0036). Sent when the
+ * `arch` is optional and pins the CPU architecture. Sent when the
  * operator picked one, omitted when there is only one published target for the
  * chosen OS — in which case the Linux install script keeps its `uname -m`
  * auto-detection rather than being pinned to a guess.
@@ -71,7 +71,7 @@ export default function Wizard({ open, onClose, onProvisioned }: WizardProps) {
   const osTargets = useMemo(() => targetsForOs(binary.data?.targets, os), [binary.data, os])
   const availableTargets = useMemo(() => osTargets.filter((t) => t.available), [osTargets])
   /**
-   * `targets` is the authority when the server sends it (ADR-0036). Without it —
+   * `targets` is the authority when the server sends it. Without it —
    * an older server — fall back to `by_os`, then to the Windows-only `available`,
    * and finally to "assume yes": never block provisioning because the status read
    * failed, only because it came back and said no.
@@ -218,8 +218,8 @@ export default function Wizard({ open, onClose, onProvisioned }: WizardProps) {
               </button>
             </div>
 
-            {/* Only when the server has published more than one target for this OS
-                (ADR-0036). Leaving it unset keeps the Linux script's `uname -m`
+            {/* Only when the server has published more than one target for this OS.
+                Leaving it unset keeps the Linux script's `uname -m`
                 auto-detection, which is the right answer when nobody knows better —
                 so this is an override, not a required step. */}
             {archChoices.length > 0 && (

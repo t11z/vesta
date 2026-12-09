@@ -8,7 +8,7 @@ record of when each rule last matched, admitting only rules whose removal can
 make vesta louder, never quieter (``stewards/hygiene.py`` states the rule; this
 prompt does not, so no wording of it can widen it). Removing a rule
 is a ``normal_change``, so in ``act`` it runs only under a standing
-authorization scoped to ``server`` (ADR-0072); otherwise it is a recommendation.
+authorization scoped to ``server``; otherwise it is a recommendation.
 """
 
 from __future__ import annotations

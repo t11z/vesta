@@ -1,4 +1,4 @@
-"""``HardwareHistoryStore`` (ADR-0070): schema, upsert, series, prune, cascade, backup."""
+"""``HardwareHistoryStore``: schema, upsert, series, prune, cascade, backup."""
 
 from __future__ import annotations
 

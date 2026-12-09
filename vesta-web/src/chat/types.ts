@@ -46,8 +46,8 @@ export interface TicketGate {
 
 /**
  * `POST /api/tickets/{id}/chat/stream` body. No `agent_id` and no `scope`:
- * the ticket's target is frozen server-side and a caller cannot move it
- * (ADR-0038), so there is nothing here to get wrong.
+ * the ticket's target is frozen server-side and a caller cannot move it,
+ * so there is nothing here to get wrong.
  */
 export interface TicketChatRequest {
   message: string
@@ -227,7 +227,7 @@ export interface TicketChatTarget {
 
 export interface ChatSessionState {
   /** The scope this conversation is committed to. Never changes mid-conversation
-   * (ADR-0045 in the frozen contract's comment: the tier is a tool property,
+   * (the frozen contract's comment: the tier is a tool property,
    * the gate is a calling-surface property, but the SCOPE a session was opened
    * with must stay put so the scope chip never lies about what the model saw). */
   agentId: string
@@ -273,7 +273,7 @@ export interface ChatSessionState {
   openThinkingId: string | null
   /** Monotonic counter backing transcript item ids — keeps id generation pure/deterministic. */
   seq: number
-  /** Non-null when this conversation is a ticket's own (ADR-0050). */
+  /** Non-null when this conversation is a ticket's own. */
   ticket: TicketChatTarget | null
 }
 

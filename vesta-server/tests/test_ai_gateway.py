@@ -1,4 +1,4 @@
-"""The AI gateway (ADR-0068), joined end to end.
+"""The AI gateway, joined end to end.
 
 The gateway here is a real HTTP server on loopback that speaks just enough of
 the Anthropic Messages API. The server under test uses the real SDK client —

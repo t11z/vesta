@@ -1,4 +1,4 @@
-"""Switching unattended action on through a setting is consent, too (ADR-0072).
+"""Switching unattended action on through a setting is consent, too.
 
 Triage's ``act`` is its ``VESTA_TRIAGE_RESOLVE`` setting, and every steward run
 needs ``VESTA_STEWARDS_ENABLED``. Turning either on — or resetting it, which may

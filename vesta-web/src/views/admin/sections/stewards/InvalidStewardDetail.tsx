@@ -8,7 +8,7 @@ import styles from './stewards.module.css'
 
 /**
  * A built steward that no longer validates (a release withdrew a tool or a precondition it names).
- * It is kept and shown with its errors and does not run until a person fixes it (ADR-0074 rule 5).
+ * It is kept and shown with its errors and does not run until a person fixes it.
  */
 export default function InvalidStewardDetail({ steward, canManage }: { steward: InvalidSteward; canManage: boolean }) {
   const [editing, setEditing] = useState(false)

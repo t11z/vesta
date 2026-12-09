@@ -1,4 +1,4 @@
-"""Starts the stewards an alert may start (ADR-0073 rules 3 and 4).
+"""Starts the stewards an alert may start.
 
 :class:`EventTrigger` is the alert engine's hook (``AlertEngine.set_alert_hook``).
 It is called for every ``alert`` and ``change`` notification, never for a
@@ -17,7 +17,7 @@ and the steward's mode; the host (a steward that takes ``hosts`` runs only on a
 host it names, one that names none runs on none; online, an OS that serves its
 tools; a steward naming host tools without a ``hosts`` parameter runs nowhere);
 one run of a steward on a host at a time, whatever event started it; the quiet
-period after a steward's change (ADR-0071 rule 6: recorded as a ``skipped`` run,
+period after a steward's change (recorded as a ``skipped`` run,
 as on a new ticket); the event's cooldown; the spec's preconditions and the idle
 check (a ``skipped`` run with the reason); and the window.
 
@@ -28,7 +28,7 @@ in ``act`` on it, and any server-only run that changed something within the
 period: a change to the server's own records can raise an alert on any machine
 (:meth:`StewardRunner.quiet_period_refusal`).
 
-**The window bounds the work (ADR-0073 rule 3).** A steward with a ``window``
+**The window bounds the work.** A steward with a ``window``
 parameter acts only inside an open occurrence of it (``act_until`` is its end);
 outside it, or with the window unset, the run happens as ``shadow_only`` and every
 change is a recommendation. A steward without a window parameter just runs.
@@ -329,7 +329,7 @@ class EventTrigger:
             await self._record_skip(spec, mode, trigger, host, f"{event}: {refused}")
             return None
 
-        # ADR-0073 rule 3: acts only inside its window, otherwise recommends.
+        # acts only inside its window, otherwise recommends.
         act_until: datetime | None = None
         shadow_only = False
         if "window" in spec.params:

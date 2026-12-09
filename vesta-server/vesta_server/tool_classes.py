@@ -90,7 +90,7 @@ TOOL_CLASSES: dict[str, str] = {
     "remotehelp_status": READ_ONLY,
     # Opening/closing Quick Assist on the user's desktop is visible and
     # trivially undone, but it is mutating on the agent (control.rs::is_mutating)
-    # and must never be auto-invoked (ADR-0021).
+    # and must never be auto-invoked.
     "remotehelp_start": STANDARD_CHANGE,
     "remotehelp_stop": STANDARD_CHANGE,
     # -- telemetry / agent lifecycle ---------------------------------------
@@ -100,7 +100,7 @@ TOOL_CLASSES: dict[str, str] = {
     # the operator confirms the version. Read half and change half (agent_updates.py).
     "agent_update_status": READ_ONLY,
     "agent_update_staged": NORMAL_CHANGE,
-    # -- parental controls (ADR-0024) --------------------------------------
+    # -- parental controls --------------------------------------
     "webfilter_status": READ_ONLY,
     "webfilter_apply": NORMAL_CHANGE,
     "webfilter_clear": NORMAL_CHANGE,
@@ -110,7 +110,7 @@ TOOL_CLASSES: dict[str, str] = {
     "webfilter_set": NORMAL_CHANGE,
     "webfilter_push": STANDARD_CHANGE,
     "web_activity_query": READ_ONLY,
-    # -- reliability alarm suppression (ADR-0041) --------------------------
+    # -- reliability alarm suppression --------------------------
     "reliability_suppression_list": READ_ONLY,
     "reliability_suppression_add": NORMAL_CHANGE,
     "reliability_suppression_remove": NORMAL_CHANGE,
@@ -118,7 +118,7 @@ TOOL_CLASSES: dict[str, str] = {
     "ticket_rule_list": READ_ONLY,
     "ticket_rule_set": NORMAL_CHANGE,
     "ticket_rule_remove": NORMAL_CHANGE,
-    # -- account governance (ADR-0042) -------------------------------------
+    # -- account governance -------------------------------------
     # Deciding who may sign in to a family PC — and being able to lock the
     # household out by getting it wrong — is never routine.
     "account_set_enabled": NORMAL_CHANGE,
@@ -141,7 +141,7 @@ TOOL_CLASSES: dict[str, str] = {
     # transition any requester or operator may make.
     "ticket_triage_verdict": STANDARD_CHANGE,
     # How a steward run ends; its handler may open a ticket for a
-    # finding (ADR-0071). Reversible server state, like the triage verdict.
+    # finding. Reversible server state, like the triage verdict.
     "steward_verdict": STANDARD_CHANGE,
     # -- what a ticket-bound turn leaves on the ticket ----------------------
     # Records, in vesta's own sentence, what the turn found or changed. READ_ONLY
@@ -158,7 +158,7 @@ TOOL_CLASSES: dict[str, str] = {
     # ticket -- and would hold a call that changes nothing if they said no.
     "ticket_draft": READ_ONLY,
     "ticket_find": READ_ONLY,
-    # -- the copilot's window onto stewards (ADR-0071) -------------
+    # -- the copilot's window onto stewards -------------
     # Two reads of the run history, and two proposals. READ_ONLY all four, and the
     # proposals have to be: ``steward_run_propose`` starts no run and
     # ``steward_draft_propose`` saves no steward -- the whole output of each is a

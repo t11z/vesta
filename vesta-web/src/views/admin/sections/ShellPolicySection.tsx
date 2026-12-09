@@ -65,7 +65,7 @@ const DENY_TARGETS: { value: string; label: string }[] = [
  * what must never run and are evaluated first and always; the **allow** list only
  * matters under `allowlist` mode and can never lift a deny rule. The built-in catalog
  * is shown read-only because the agent compiles it in — it is a floor no operator can
- * lower. See ADR-0064.
+ * lower.
  */
 export default function ShellPolicySection({ rows }: ShellPolicySectionProps) {
   const queryClient = useQueryClient()

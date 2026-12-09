@@ -1,4 +1,4 @@
-"""A finished run's result, recorded in the conversation that proposed it (ADR-0063, ADR-0073).
+"""A finished run's result, recorded in the conversation that proposed it.
 
 Seams, each tested joined -- through the real app, a real chat session and the
 real run store -- rather than against a stub on either side:

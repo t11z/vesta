@@ -1,11 +1,11 @@
 """The ticket's presented timeline: findings and people, not machine trail.
 
 A ticket keeps a machine-readable trail — every tool call with its arguments,
-every state change, every gate and its decision (:mod:`ticketstore`, ADR-0046).
+every state change, every gate and its decision (:mod:`ticketstore`).
 That trail is the audit, and two things depend on it being complete: an
 operator reconstructing why a call ran, and :func:`triage.may_resolve`, which
 lets an unprompted verdict resolve a ticket only when a read-only call
-*actually ran and actually succeeded* on it (ADR-0056).
+*actually ran and actually succeeded* on it.
 
 Neither of those is a reason to *show* the trail as the ticket's history. Read
 as history it buries the three lines that carry meaning — what was found, what
@@ -25,8 +25,7 @@ sentences in vesta's own voice — there is no model in this path and no
 token spent — and it says only what the trail records as having happened. It
 never characterises, rates or concludes. That restraint is what makes the
 prose safe to leave unmarked beside a model's own words: a reader cannot be
-misled by a sentence that can only ever be true. Judgement stays where
-ADR-0056 put it, in a verdict that carries its evidence next to it.
+misled by a sentence that can only ever be true. Judgement stays in a verdict that carries its evidence next to it.
 """
 
 from __future__ import annotations
@@ -103,8 +102,8 @@ class TimelineEntry:
 #: without a phrase here fails that test rather than dropping a bare tool name
 #: into the middle of a sentence.
 #:
-#: This is a hand-maintained table, which ADR-0026 and ADR-0041 both rejected
-#: for event patterns and service names. The difference is the shape of the
+#: This is a hand-maintained table, which vesta avoids for event patterns and
+#: service names. The difference is the shape of the
 #: space: those are open and differ per fleet, so a table could only ever be
 #: behind. The tool set is closed, lives in this repository, and changes in the
 #: same commit that would update this map.
@@ -276,7 +275,7 @@ DROP_RULES: tuple[tuple[str, Any], ...] = (
     ),
     (
         # A model-supplied agent_id the frozen target discarded. Nothing
-        # happened, on purpose (ADR-0038); the audit is where that belongs.
+        # happened, on purpose; the audit is where that belongs.
         "discarded_retarget",
         lambda e: e.kind == "handoff" and (e.fields or {}).get("applied") is False,
     ),
@@ -338,7 +337,7 @@ def _observed_phrase(tool: str, details: Sequence[str]) -> str:
 
 #: A detail is the only part of a composed sentence that does not come from
 #: this module. It is an argument the model chose, and on a triage ticket the
-#: model has been reading event-log text (ADR-0023) — so it is clamped to a
+#: model has been reading event-log text — so it is clamped to a
 #: short, plain token. Anything else is dropped and the phrase stands alone,
 #: because a sentence in vesta's voice must not be steerable by the text vesta
 #: was looking at. Rendering is unparsed either way; this is about the words.
@@ -423,7 +422,7 @@ def _decision_text(event: TicketEvent) -> str:
 
 
 #: A Discord-origin message the trail records only as a one-line summary,
-#: because a family member's own words are not vesta's to keep (ADR-0046).
+#: because a family member's own words are not vesta's to keep.
 #: Rendering the summary as if it were the message reads as though somebody
 #: literally typed "opening message".
 _UNRECORDED_MESSAGE = (

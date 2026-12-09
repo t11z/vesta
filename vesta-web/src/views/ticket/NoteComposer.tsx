@@ -15,8 +15,8 @@ export interface NoteComposerProps {
  * composer.
  *
  * A note is written *onto* a ticket; asking vesta is a conversation *about*
- * one, and that lives in the Ask vesta drawer bound to this ticket
- * (ADR-0050). Two permanent input boxes under one timeline made the reader
+ * one, and that lives in the Ask vesta drawer bound to this ticket.
+ * Two permanent input boxes under one timeline made the reader
  * choose between them before knowing which they wanted.
  *
  * A textarea, not a single line: a note can be a paragraph, and Enter follows

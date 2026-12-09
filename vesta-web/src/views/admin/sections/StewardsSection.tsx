@@ -18,7 +18,7 @@ const NEW_ID = 'new'
 export interface StewardsSectionProps {
   /**
    * Whether this account may change a steward: choose its mode, edit its parameters,
-   * grant or revoke an authorization. Superuser only (ADR-0072 rule 2). The server
+   * grant or revoke an authorization. Superuser only. The server
    * enforces it again, and additionally refuses anything but a person signed in at
    * a browser — this only decides which controls are drawn.
    */
@@ -86,7 +86,7 @@ function StewardRow({ steward }: { steward: Steward }) {
 }
 
 /**
- * Admin → Stewards (ADR-0071, ADR-0072). Operators and up read the catalog,
+ * Admin → Stewards. Operators and up read the catalog,
  * every steward's mode, parameters, authorizations and runs, and may start a preview;
  * a superuser also changes them. `#/admin/stewards` is the list, `#/admin/stewards/{id}`
  * one steward.

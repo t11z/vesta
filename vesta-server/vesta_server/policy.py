@@ -1,6 +1,6 @@
 """Shared deny-rule catalog loader + best-effort server-side mirror.
 
-ADR-0020: the agent embeds ``docs/policy/deny_rules.json`` at build time and is
+The agent embeds ``docs/policy/deny_rules.json`` at build time and is
 the authoritative enforcement point; the server loads the same file for an
 optional best-effort mirror that refuses an obviously dangerous call *before*
 forwarding it (earlier feedback for Claude/the operator).
@@ -10,7 +10,7 @@ engine has no built-in rules, logs a single warning, and degrades to enforcing
 only the operator's append-only rules (a no-op when there are none). The loader
 NEVER raises on a missing/unreadable catalog.
 
-ADR-0064 adds a second decision axis on the same frame: the fleet's **shell
+A second decision axis rides on the same frame: the fleet's **shell
 execution mode**. Deny rules say what must never run; the mode says what may run
 at all. Deny is evaluated first and always, so an ``allow`` entry can never lift a
 rule from the shared catalog.
@@ -40,7 +40,7 @@ from .protocol import PolicyRule
 
 logger = logging.getLogger("vesta.policy")
 
-#: Valid values of ``policy.shell.mode`` (ADR-0064), loosest first.
+#: Valid values of ``policy.shell.mode``, loosest first.
 SHELL_MODES = ("unrestricted", "allowlist", "off")
 
 #: The rule-group name each shell tool's command string is matched against. The two
@@ -228,7 +228,7 @@ class PolicyEngine:
         self._builtin_raw: list[dict[str, Any]] = _load_catalog_rules()
         self._builtin = _compile_group(self._builtin_raw)
         self._operator = _compile_group([])
-        # ADR-0064. Default ``unrestricted``: the mirror must not refuse calls the
+        # Default ``unrestricted``: the mirror must not refuse calls the
         # fleet has not been configured to refuse.
         self._shell_mode: str = "unrestricted"
         self._shell_allow: dict[str, list[tuple[str, re.Pattern[str]]]] = _compile_group([])
@@ -254,7 +254,7 @@ class PolicyEngine:
     def set_shell_policy(
         self, mode: str, allow: list[dict[str, Any] | PolicyRule] | None = None
     ) -> None:
-        """Replace the fleet shell execution mode and its allow rules (ADR-0064).
+        """Replace the fleet shell execution mode and its allow rules.
 
         An unrecognised mode is refused rather than guessed at: it falls back to
         ``unrestricted`` and logs, because silently picking a stricter mode would
@@ -301,7 +301,7 @@ class PolicyEngine:
     def check(self, tool: str, args: dict[str, Any]) -> tuple[str, str] | None:
         """Return ``("blocked", reason)`` on a hit, else ``None``.
 
-        Mirrors the agent's matching exactly per ADR-0020.
+        Mirrors the agent's matching exactly.
         """
 
         if tool in _SHELL_TOOL_GROUP:
@@ -348,7 +348,7 @@ class PolicyEngine:
         return None
 
     def _shell_gate(self, group: str, text: str) -> tuple[str, str] | None:
-        """Apply the fleet shell execution mode (ADR-0064).
+        """Apply the fleet shell execution mode.
 
         Runs *after* the deny groups, so deny always outranks allow. ``allow``
         entries match the whole trimmed command: a substring match would turn every

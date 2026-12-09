@@ -1,6 +1,6 @@
 //! `web_activity` section — host names a PC has been reaching in the last 24 h.
 //!
-//! Observed from two sources that cover each other's blind spots (ADR-0024):
+//! Observed from two sources that cover each other's blind spots:
 //! the OS DNS client cache (cheap, all apps, but blind to DoH and short-lived) and
 //! per-user browser history (Chromium `History`, Firefox `places.sqlite`; catches
 //! DoH-resolved visits and carries real timestamps). The agent extracts **host names
@@ -13,7 +13,7 @@
 //! Linux CI against fabricated SQLite DBs. Only the OS probes (DNS cache, real profile
 //! paths) are Windows-gated. Off Windows the section is the standard `n/a` stub.
 //!
-//! The server can switch the section off per host (`policy.collect`, ADR-0069). The gate
+//! The server can switch the section off per host (`policy.collect`). The gate
 //! is checked here, before any probe, so the scheduled push and the on-demand
 //! `telemetry_collect` path cannot disagree; switched off, the section is the same stub
 //! with the summary [`NOT_COLLECTED`].

@@ -13,7 +13,7 @@ For **security issues, do not open a public issue** — see [SECURITY.md](SECURI
 - `vesta-server/` — Python / FastMCP server (MCP endpoint, agent tunnel, telemetry store, web
   dashboard).
 - `vesta-agent/` — Rust single-binary agent for each managed host (Windows, Linux).
-- `docs/adr/` — architecture decisions (MADR).
+- `ARCHITECTURE.md` — how vesta is built and the rules a change must keep.
 
 ## Build & test
 
@@ -34,8 +34,8 @@ CI runs exactly these, plus a Windows job for `#[cfg(windows)]` code and a real
 agent↔server end-to-end test. Please make sure the suites are green before opening a PR.
 
 The dashboard builds from `vesta-web/` (Vite + React + TypeScript) to `vesta-server/vesta_server/webui/dist/`,
-which the server serves and which ships inside the Python package. See `docs/adr/0052-dashboard-as-a-compiled-frontend.md`
-for the rationale.
+which the server serves and which ships inside the Python package; the build output is never
+committed (see `ARCHITECTURE.md` §13).
 
 ## The contract is authoritative
 
@@ -51,20 +51,19 @@ When you touch the protocol:
 Recipes (also available as Claude Code commands): adding a capability tool
 (`/add-tool`) and adding a telemetry collector (`/add-collector`).
 
-## Architecture decisions (ADRs)
+## Architecture
 
-Write an ADR (`docs/adr/`, MADR format — copy `0000-template.md`, or `/new-adr`) when a
-decision is **architectural**: hard to reverse, cross-cutting, or moving a structural
-boundary (the wire contract / `PROTOCOL_VERSION`, the trust/auth model, the storage or
-deployment shape, the agent/session model). Do **not** write one for a localized
-implementation detail, bug fix, refactor, or UI tweak — record those in the commit message.
+`ARCHITECTURE.md` describes the current architecture and the constraints that bind it. If
+your change moves something it describes — a structural boundary, an invariant, a
+component's responsibility — update it in the same PR. It states what holds now; the
+reasoning behind a change goes in the commit message and PR description.
 
 ## Pull requests
 
 - Keep PRs focused; describe the change and link any related issue.
 - Update docs and add tests for new behavior.
 - Use the PR checklist in the template (tests pass, `/contract-check` if the contract
-  changed, an ADR if the change is architectural).
+  changed, `ARCHITECTURE.md` updated if the change moves what it describes).
 - Everything committed to the repo is **English** — code, comments, docs, commit messages,
   PR titles and bodies, identifiers.
 

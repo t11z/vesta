@@ -1,4 +1,4 @@
-"""Stewards defined as data: what a superuser may build in the dashboard (ADR-0074).
+"""Stewards defined as data: what a superuser may build in the dashboard.
 
 A built steward is a :class:`~vesta_server.stewards.spec.StewardSpec` read from a
 JSON object, never code: every tool, tier, precondition, event name, the verdict
@@ -203,7 +203,7 @@ def _declared_args(tool: str) -> tuple[set[str], set[str]]:
 
 
 def tool_refusal(tool: str) -> str | None:
-    """Why a built steward may never name ``tool``, or ``None`` when it may (ADR-0074 rule 2)."""
+    """Why a built steward may never name ``tool``, or ``None`` when it may."""
 
     return _structural_refusal(tool) or _binding_refusal(tool)
 
@@ -702,7 +702,7 @@ def validate_builder(
 ) -> list[FieldError]:
     """Every reason ``spec`` must not be a built steward; ``[]`` when it may be.
 
-    The builder's bans (ADR-0074 rule 2) and limits, addressed to the field the
+    The builder's bans and limits, addressed to the field the
     editor shows, and then — once those pass — the checks every shipped spec
     passes (``check_dispatchable(validate(spec))``), so a built steward is never
     held to less than a shipped one. ``runner`` supplies the registered

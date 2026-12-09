@@ -1,4 +1,4 @@
-"""Reduce one UTC day of snapshots to compact per-device metrics (ADR-0070).
+"""Reduce one UTC day of snapshots to compact per-device metrics.
 
 Pure and I/O-free. :func:`extract` turns the snapshots one host pushed on one day
 into ``(device_key, metric, value)`` rows for the ``hw_metrics`` table, and

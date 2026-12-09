@@ -5,7 +5,7 @@ accessor (most recent snapshot per agent), a ``history`` accessor (time series
 for the drill-down trend), and a ``prune`` retention helper. The DB path is
 configurable; the default ``vesta.sqlite`` is gitignored.
 
-See ADR 0007 for the push-model + SQLite rationale.
+See ARCHITECTURE.md for the push-model + SQLite rationale.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from typing import Any, AsyncIterator, Callable, Mapping
 import aiosqlite
 
 DEFAULT_DB_PATH = "vesta.sqlite"
-#: The database's file name before the rename (ADR-0077).
+#: The database's file name before the rename.
 LEGACY_DB_NAME = "kenny.sqlite"
 
 
@@ -46,7 +46,7 @@ def adopt_legacy_db(db_path: str) -> bool:
     return True
 
 RETENTION_DAYS = 30
-# TelemetryStore's own default (ADR-0051), deliberately its own constant and
+# TelemetryStore's own default, deliberately its own constant and
 # not a reuse of RETENTION_DAYS above: VESTA_TELEMETRY_RETENTION_DAYS's catalog
 # default is asserted against this one specifically, so changing the shared
 # constant EventStore/WebFilterStore still fall back to cannot silently move
@@ -83,7 +83,7 @@ async def _configure_connection(db: aiosqlite.Connection) -> None:
     crashes or loses power outright (a killed/crashed *process* is fine — the
     WAL survives that). Worth it here: every write is competing for the same
     single-writer file, and FULL's fsync-per-commit was directly widening the
-    contention window this module exists to avoid. ADR-0039's backups cover
+    contention window this module exists to avoid. The scheduled backups cover
     the durability gap this leaves.
     """
 
@@ -96,7 +96,7 @@ async def _configure_connection(db: aiosqlite.Connection) -> None:
         pass
 
 
-# -- process-wide write serialization (ADR-0051) ------------------------------
+# -- process-wide write serialization ------------------------------
 #
 # SQLite already allows only one writer at a time; ``busy_timeout`` bounds how
 # long a second writer waits for that single slot before raising. That bound
@@ -188,7 +188,7 @@ async def _begin_immediate(db: aiosqlite.Connection) -> None:
     """Take the WAL writer lock as the transaction's first act.
 
     Insurance, not the fix for the failure this module's writer contention
-    caused (see ADR-0051): every read in this codebase runs to completion
+    caused: every read in this codebase runs to completion
     (``async with ... execute(...)``) before any write, under the legacy
     ``isolation_level=""`` that only opens an implicit transaction on the
     first DML statement — so there is no read-then-upgrade-to-write path here
@@ -235,11 +235,11 @@ class TelemetryStore:
         # Operator-declared, LLM-free server-side annotations (reliability alarm
         # suppression) must reach *every* health consumer -- alerting, the
         # digest, the fleet list, the dashboard, MCP -- not just the two read
-        # paths that already run the ADR-0026 LLM categorization. Hooking in
+        # paths that already run the LLM categorization. Hooking in
         # here, at the store boundary, means every caller gets it for free
         # instead of each of the ~8 call sites opting in individually. Never
         # touches the persisted row. ``None`` (the default) is a no-op, so
-        # every existing caller and test is unaffected. Since ADR-0058 more
+        # every existing caller and test is unaffected. More
         # than one annotation rides this seam (suppression, then the persisted
         # LLM classification), so the hook is a list; ``annotate`` remains as a
         # single-callable view of it for callers that only ever set one.
@@ -358,7 +358,7 @@ class TelemetryStore:
     ) -> list[dict[str, Any]]:
         """Every snapshot collected on UTC ``day`` (``YYYY-MM-DD``), oldest first.
 
-        The hardware-history rollup's input (ADR-0070). Each snapshot is cut down
+        The hardware-history rollup's input. Each snapshot is cut down
         in SQL to the named top-level ``sections`` -- a day holds ~96 snapshots of
         ~90 KB each and the rollup reads a handful of small sections -- and is
         returned as ``{"collected_at", "snapshot"}`` *without* the read-path
@@ -451,7 +451,7 @@ class TelemetryStore:
         """Delete snapshots older than the retention window. Returns rows deleted.
 
         ``retention_days`` overrides ``self.retention_days`` for this call —
-        the operator-configurable live setting (ADR-0051) resolves it fresh on
+        the operator-configurable live setting resolves it fresh on
         every scheduled pass instead of freezing it at store construction.
 
         Snapshots are the largest table in this database by a wide margin
@@ -485,8 +485,8 @@ class TelemetryStore:
     async def clear_web_activity_domains(self, agent_id: str) -> int:
         """Empty ``web_activity.domains`` in every stored snapshot of ``agent_id``.
 
-        The storage half of turning a host's web history to ``violations``
-        (ADR-0069): the matches stay in the snapshot's ``flagged`` annotation,
+        The storage half of turning a host's web history to ``violations``:
+        the matches stay in the snapshot's ``flagged`` annotation,
         every other observed domain is dropped. Returns the snapshots rewritten.
 
         Rewrites whole ~90 KB rows, so — like :meth:`prune` — it works in small
@@ -603,7 +603,7 @@ HW_HISTORY_RETENTION_DAYS = 730
 
 
 class HardwareHistoryStore:
-    """Per-device daily hardware metrics, kept far longer than snapshots (ADR-0070).
+    """Per-device daily hardware metrics, kept far longer than snapshots.
 
     ``hw_metrics`` holds one real per ``(agent, device, metric, UTC day)``;
     ``hw_rollup_state`` remembers per agent the last day already rolled up. Both
@@ -672,8 +672,8 @@ class HardwareHistoryStore:
     ) -> int:
         """Upsert ``(device_key, metric, day, value)`` rows and advance the state.
 
-        One ``BEGIN IMMEDIATE`` transaction under :func:`write_lock` per call
-        (ADR-0051): the rows and the new ``last_day`` land together or not at
+        One ``BEGIN IMMEDIATE`` transaction under :func:`write_lock` per call:
+        the rows and the new ``last_day`` land together or not at
         all, so a failed rollup is simply retried from the old state.
         Idempotent -- the same rows rewrite themselves. Returns the rows written.
         """
@@ -1362,7 +1362,7 @@ class EventStore:
     ) -> int:
         """Store an emitted operator alert (kind='alert', source='server').
 
-        Alert history reuses the events table (ADR-0027): the Activity view and
+        Alert history reuses the events table: the Activity view and
         the weekly digest read these back via ``query(kind='alert')``.
 
         Returns the row's id so the caller can link it to the ticket it opened
@@ -1475,7 +1475,7 @@ class EventStore:
         indexed by ``idx_events_time``'s ``at DESC`` and the primary key) — the
         caller reads the last returned row's ``(at, id)`` back in for the next
         page. ``q`` is a plain ``LIKE`` scan over message/tool/target; there is
-        no FTS table, consistent with this codebase's scale (see module ADR-0017).
+        no FTS table, consistent with this codebase's scale.
         """
 
         if agent_ids is not None and not agent_ids:
@@ -1517,7 +1517,7 @@ class EventStore:
         """Delete events older than the retention window. Returns rows deleted.
 
         ``retention_days`` overrides ``self.retention_days`` for this call —
-        see :meth:`TelemetryStore.prune` for why (ADR-0051's live-retention
+        see :meth:`TelemetryStore.prune` for why (the live-retention
         setting). No operator-facing key is wired to this store yet; the
         parameter exists so one can be added later without a second signature
         change.
@@ -1588,12 +1588,12 @@ class AlertStateStore:
     ``'section:<name>'``, ``'pushed:section:<name>'``, ``'change:<section>'``,
     ``'digest'``, ``'daily'`` or ``'hwforecast:set'``. Persisting the state (rather than keeping it in
     memory) means a server restart does not re-fire alerts for conditions that
-    were already notified (ADR-0027). State rows are tiny and pruned implicitly
+    were already notified. State rows are tiny and pruned implicitly
     by being overwritten.
 
     The same database also holds ``notification_messages``: the channel message
     each pushed alert became, so a recovery can edit that message in place
-    instead of posting a new one (ADR-0067). Those rows do accumulate and are
+    instead of posting a new one. Those rows do accumulate and are
     pruned by :meth:`prune`.
     """
 
@@ -1701,7 +1701,7 @@ class AlertStateStore:
             await self._conn.commit()
         return cur.rowcount or 0
 
-    # -- channel messages a recovery can edit (ADR-0067) -----------------------
+    # -- channel messages a recovery can edit -----------------------
 
     async def save_message(
         self, channel: str, message_id: str, agent_id: str, doc: dict[str, Any], *, at: str
@@ -1781,7 +1781,7 @@ CREATE INDEX IF NOT EXISTS idx_operator_policy_created
 class PolicyStore:
     """Async SQLite-backed store for the operator's append-only deny rules.
 
-    Persists ONLY operator additions (ADR-0020); built-in rules live in the
+    Persists ONLY operator additions; built-in rules live in the
     shared catalog and are never stored here. "Append-only" means operator rules
     can never weaken the built-ins — operators may still add/remove their own
     entries. Shares the same database file as the other stores (own connection).
@@ -1872,17 +1872,17 @@ CREATE TABLE IF NOT EXISTS shell_allow_meta (
 
 
 class ShellAllowStore:
-    """Async SQLite-backed store for the fleet's shell allow rules (ADR-0064).
+    """Async SQLite-backed store for the fleet's shell allow rules.
 
     The rules that say what ``powershell_exec`` and ``shell_exec`` may run while the
     fleet is in ``allowlist`` mode. The mode itself is a setting
     (``VESTA_SHELL_POLICY_MODE``); this holds only the rules.
 
-    ``agent_id`` is **reserved**: ADR-0064 keeps a per-agent axis open but does not
-    build it, so every row written today carries the fleet-wide sentinel ``''`` and
+    ``agent_id`` is **reserved**: a per-agent axis is kept open but not
+    built, so every row written today carries the fleet-wide sentinel ``''`` and
     every read filters on it. An empty string rather than NULL, because SQLite treats
     NULLs as pairwise-distinct in a uniqueness check and the primary key here spans it
-    (the convention ADR-0041 established for ``reliability_suppressions``). One column
+    (the convention ``reliability_suppressions`` uses). One column
     now costs less than a migration later.
     """
 
@@ -2116,7 +2116,7 @@ async def _record_hits(
 
 class ReliabilitySuppressionStore:
     """Async SQLite-backed store for operator-declared reliability alarm
-    suppression rules (issue #166 / see ADR-0041).
+    suppression rules (issue #166).
 
     A rule mutes one ``(source, event_id)`` reliability event pattern out of
     health *scoring* — never out of the displayed raw counts. ``agent_id``
@@ -2256,7 +2256,7 @@ _CLASSIFICATION_MIGRATED_COLUMNS = {
 
 class EventClassificationStore:
     """Async SQLite-backed store for the server's LLM verdicts on reliability
-    event patterns (ADR-0026 categorization, made durable by ADR-0058).
+    event patterns (the persisted reliability classification).
 
     One row per ``(source, event_id)`` pattern -- the same empty-string
     ``source`` sentinel and int ``event_id`` normalization
@@ -2664,7 +2664,7 @@ CREATE TABLE IF NOT EXISTS update_campaign_agents (
     last_error      TEXT,
     PRIMARY KEY (campaign_id, agent_id)
 );
--- Per-agent operator-desired release channel (ADR-0048): the soll side of the
+-- Per-agent operator-desired release channel: the soll side of the
 -- soll/ist split, separate from what the connected binary actually reports
 -- (``registry.Agent.channel``). Default 'stable'; a row only exists once an
 -- operator has explicitly set one (see `UpdateStore.set_desired_channel`).
@@ -2677,7 +2677,7 @@ CREATE TABLE IF NOT EXISTS agent_channel_prefs (
 
 # Update-campaign columns added after the table's original release, migrated
 # in for existing DB files the same way `KeyStore._migrate` adds its grace
-# columns (ADR-0048).
+# columns.
 _CAMPAIGN_MIGRATED_COLUMNS: dict[str, str] = {
     "channel": "TEXT NOT NULL DEFAULT 'stable'",
 }
@@ -2686,7 +2686,7 @@ _CAMPAIGN_MIGRATED_COLUMNS: dict[str, str] = {
 def _availability_key(component: str, channel: str = "stable") -> str:
     """Compose the ``update_availability.component`` key for ``(component, channel)``.
 
-    ``channel="stable"`` is byte-identical to the pre-ADR-0048 key (``"agent"``/
+    ``channel="stable"`` is byte-identical to the pre-channel key (``"agent"``/
     ``"server"``) — existing rows are untouched. ``channel="dev"`` composes
     ``"agent:dev"``/``"server:dev"``, a second, additive row alongside the
     stable one. The ``update_availability`` table's schema/PK is unchanged;
@@ -2696,14 +2696,14 @@ def _availability_key(component: str, channel: str = "stable") -> str:
     return component if channel == "stable" else f"{component}:{channel}"
 
 # Bounded number of update attempts a single agent gets under one campaign
-# before it is marked "held" and stops being auto-retried (ADR-0040). Prevents
+# before it is marked "held" and stops being auto-retried. Prevents
 # a kill-switch-off agent or a crash-looping bad release from retriggering
 # forever on every reconnect.
 ATTEMPT_BUDGET = 3
 
 
 class UpdateStore:
-    """Async SQLite-backed store for scheduled update detection + rollout (ADR-0040).
+    """Async SQLite-backed store for scheduled update detection + rollout.
 
     Three concerns, one store (all tiny, all sharing the DB file):
 
@@ -2869,7 +2869,7 @@ class UpdateStore:
         the caller pick the id up front (``update_manager`` derives the
         per-campaign artifact directory from it before this is called);
         omitting it generates one. Only one campaign is active at a time per
-        ``(component, channel)`` (ADR-0048) — approving a dev campaign never
+        ``(component, channel)`` — approving a dev campaign never
         supersedes a concurrently-active stable one, and vice versa.
         """
 
@@ -3026,12 +3026,12 @@ class UpdateStore:
         await self._conn.commit()
         return await self.get_agent_state(campaign_id, agent_id)  # type: ignore[return-value]
 
-    # -- desired channel (per-agent, operator-editable, ADR-0048) -----------
+    # -- desired channel (per-agent, operator-editable) -----------
 
     async def get_desired_channel(self, agent_id: str) -> str:
         """The operator-desired channel for ``agent_id``, defaulting to ``"stable"``.
 
-        This is the soll side of ADR-0048's soll/ist split — separate from
+        This is the soll side of the channel soll/ist split — separate from
         ``registry.Agent.channel``, which is what the connected binary reports
         about itself. Campaign eligibility is checked against this, not that.
         """
@@ -3100,8 +3100,8 @@ class SettingsStore:
         self._db = await aiosqlite.connect(self.db_path)
         await _configure_connection(self._db)
         await self._db.executescript(_SETTINGS_SCHEMA)
-        # Overrides stored under a pre-rename KENNY_* key move to their VESTA_* key
-        # (ADR-0077). A VESTA_* row that already exists wins; the old row goes either way.
+        # Overrides stored under a pre-rename KENNY_* key move to their VESTA_* key.
+        # A VESTA_* row that already exists wins; the old row goes either way.
         await self._db.execute(
             "INSERT OR IGNORE INTO settings (key, value, updated_at) "
             "SELECT 'VESTA_' || substr(key, 7), value, updated_at FROM settings "
@@ -3199,16 +3199,16 @@ CREATE INDEX IF NOT EXISTS idx_web_activity_last_seen
     ON web_activity_events (agent_id, last_seen DESC);
 """
 
-#: What a host's web filter does (ADR-0069): match nothing, record and alarm on
+#: What a host's web filter does: match nothing, record and alarm on
 #: matches, or also block. Stored in the ``enabled``/``block_mode`` columns:
 #: ``off`` is ``enabled=0``, ``log_only`` is ``enabled=1, block_mode=0``,
 #: ``protect`` is ``enabled=1, block_mode=1``.
 WEBFILTER_ENFORCEMENT_LEVELS: tuple[str, ...] = ("off", "log_only", "protect")
-#: What the server keeps of a host's web activity (ADR-0069): only the matches,
+#: What the server keeps of a host's web activity: only the matches,
 #: or every observed domain.
 WEBFILTER_HISTORY_MODES: tuple[str, ...] = ("violations", "full")
 
-# Config defaults for a host that has never been configured (ADR-0024). The
+# Config defaults for a host that has never been configured. The
 # default ``history`` is not here: it is the live setting
 # ``VESTA_WEBFILTER_DEFAULT_HISTORY``, passed in by the caller.
 _WEBFILTER_DEFAULTS: dict[str, Any] = {
@@ -3229,7 +3229,7 @@ _WEBFILTER_TOGGLES = (
 # to the pre-category behaviour: no extra categories on a config, and an
 # untagged (always-in-force) custom entry. ``history`` defaults to ``full`` for
 # rows that predate it, because every host was recording its full web activity
-# then — an upgrade must not change what is recorded (ADR-0069).
+# then — an upgrade must not change what is recorded.
 _WEBFILTER_MIGRATED_COLUMNS: dict[str, dict[str, str]] = {
     "webfilter_config": {
         "categories": "TEXT",
@@ -3260,7 +3260,7 @@ def _check_choice(name: str, value: Any, choices: tuple[str, ...]) -> str:
 
 
 class WebFilterStore:
-    """Async SQLite-backed store for parental-controls state (ADR-0024).
+    """Async SQLite-backed store for parental-controls state.
 
     Holds, per host: the feature config (including the enabled category set),
     the editable custom domain list (``watch``/``block``/``allow``, optionally
@@ -3310,7 +3310,7 @@ class WebFilterStore:
         Runs once, when ``history`` is added to an existing database. A host
         that was recording but never configured would otherwise fall to the
         live default for unconfigured hosts, which may be ``violations`` — and
-        an upgrade must not change what is recorded (ADR-0069). Every other
+        an upgrade must not change what is recorded. Every other
         column takes its default, so the enforcement level stays ``off``.
         """
 
@@ -3327,7 +3327,7 @@ class WebFilterStore:
         The default for unconfigured hosts is a live setting; resolving it on
         every read would let a later change of that setting silently change what
         an already-known host records. Writing it down the first time the host
-        is heard from makes the default apply to new hosts only (ADR-0069).
+        is heard from makes the default apply to new hosts only.
         """
 
         history = (
@@ -3713,7 +3713,7 @@ class WebFilterStore:
 
         A host with no enabled window is never touched by the schedule loop, so
         this is also the opt-in: authoring a window is what consents to the
-        server pushing to that host unattended (ADR-0055).
+        server pushing to that host unattended.
         """
 
         async with self._conn.execute(
@@ -3827,7 +3827,7 @@ class WebFilterStore:
         """Delete events whose ``last_seen`` is older than retention. Returns count.
 
         ``retention_days`` overrides ``self.retention_days`` for this call —
-        see :meth:`TelemetryStore.prune` for why (ADR-0051's live-retention
+        see :meth:`TelemetryStore.prune` for why (the live-retention
         setting). No operator-facing key is wired to this store yet.
         """
 
@@ -3844,8 +3844,8 @@ class WebFilterStore:
     async def purge_unflagged_events(self, agent_id: str) -> int:
         """Delete ``agent_id``'s observed domains that matched nothing. Returns count.
 
-        The events half of turning a host's history to ``violations``
-        (ADR-0069); the matches (``flagged = 1``) are kept.
+        The events half of turning a host's history to ``violations``;
+        the matches (``flagged = 1``) are kept.
         """
 
         async with write_lock():
@@ -3907,7 +3907,7 @@ class ChatHistoryStore:
     Unlike ``TelemetryStore``/``EventStore``/``WebFilterStore`` there is no
     ``prune()`` here: retention is unlimited and operator-curated (manual
     delete only), matching ``PolicyStore``'s append-until-explicitly-removed
-    shape rather than the auto-pruned telemetry pattern (ADR-0025).
+    shape rather than the auto-pruned telemetry pattern.
     """
 
     def __init__(self, db_path: str = DEFAULT_DB_PATH) -> None:

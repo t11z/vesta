@@ -16,7 +16,7 @@ import styles from './inbox/Inbox.module.css'
 
 /**
  * `#/inbox`, `#/inbox/:group` — the ticket queue, grouped by who the ball is
- * with. Every row is a ticket (ADR-0059), and every row opens its ticket: no
+ * with. Every row is a ticket, and every row opens its ticket: no
  * row in this list leads anywhere else. Each row's shape is entirely
  * server-computed (`GET /api/inbox`) — this view renders it, it does not
  * re-derive it.

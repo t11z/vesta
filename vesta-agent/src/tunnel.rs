@@ -15,7 +15,7 @@
 //! All outbound frames funnel through an mpsc channel into a single writer task, so
 //! dispatch, telemetry, and heartbeat never contend on the sink. On disconnect the
 //! whole stack tears down and [`run`] reconnects with exponential backoff. See
-//! ADR-0003 (self-built tunnel) and ADR-0004 (agent dials out).
+//! The tunnel is self-built and the agent always dials out (ARCHITECTURE.md §1).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -73,7 +73,7 @@ pub async fn run_until(config: Config, mut shutdown: tokio::sync::watch::Receive
     crate::policy::set_server_url(&config.server);
     // Restore the last applied shell execution mode before the first connection, so a
     // restart does not run unrestricted for the seconds until the server's `policy`
-    // frame lands (ADR-0064). Same funnel argument as `set_server_url` above.
+    // frame lands. Same funnel argument as `set_server_url` above.
     crate::policy::load_persisted_shell_policy();
 
     // Honor a shutdown that was requested before we ever connected.
@@ -81,7 +81,7 @@ pub async fn run_until(config: Config, mut shutdown: tokio::sync::watch::Receive
         return;
     }
 
-    // Anti-cheat coexistence poller (ADR-0035): watch for a protected game's anti-cheat
+    // Anti-cheat coexistence poller: watch for a protected game's anti-cheat
     // process and flip the process-global "game active" flag. Spawned once here (not per
     // session) so its state survives tunnel reconnects; it exits when shutdown fires.
     spawn_coexist_poller(shutdown.clone());
@@ -131,7 +131,7 @@ pub async fn run_until(config: Config, mut shutdown: tokio::sync::watch::Receive
     }
 }
 
-/// Spawn the anti-cheat coexistence poller (ADR-0035).
+/// Spawn the anti-cheat coexistence poller.
 ///
 /// On a timer it refreshes the process **name list** (the cheapest `sysinfo` refresh, so
 /// it opens no handle against the game) and updates the global "protected game running"
@@ -181,7 +181,7 @@ async fn serve_once(
     config: &Config,
     shutdown: &mut tokio::sync::watch::Receiver<bool>,
 ) -> anyhow::Result<()> {
-    // The signature path (v0.8 mutual auth, ADR-0022) is selected whenever a pinned
+    // The signature path (v0.8 mutual auth) is selected whenever a pinned
     // server public key is configured. Otherwise fall back to the legacy token path for
     // the migration window.
     let signature_path = config.server_pubkey.is_some();
@@ -195,7 +195,7 @@ async fn serve_once(
     } else {
         None
     };
-    // The ML-DSA-65 half of the hybrid identity (v0.24, ADR-0076). Generated on the first
+    // The ML-DSA-65 half of the hybrid identity (v0.24). Generated on the first
     // start of an agent that already has an Ed25519 key; never touches that key.
     let agent_pq_key = if signature_path {
         Some(AgentPqKey::load_or_generate()?)
@@ -265,7 +265,7 @@ async fn serve_once(
     // server's signature against the pinned key, then send `auth`. On ANY failure (wrong
     // frame, bad signature, decode/close) we abort the session WITHOUT sending `auth` and
     // WITHOUT dispatching any tool, so a spoofed/MITM server can never push a `request`.
-    // This is the anti-spoofing guarantee (ADR-0022).
+    // This is the anti-spoofing guarantee.
     if signature_path {
         // SAFETY of unwraps: on the signature path these were set together above.
         let server_key = pinned_server_key
@@ -306,7 +306,7 @@ async fn serve_once(
             }
             Ok(outcome) => {
                 if let Some(pq) = outcome.learned_server_pq {
-                    // Trust on first use, authenticated by the Ed25519 pin (ADR-0076). A
+                    // Trust on first use, authenticated by the Ed25519 pin. A
                     // failed write only means the key is learned again next session.
                     match keys::store_server_pq_pin(&pq) {
                         Ok(()) => info!("pinned the server ML-DSA-65 key"),
@@ -323,7 +323,7 @@ async fn serve_once(
 
     // Telemetry scheduler. Its first collection waits for this session's first `policy`
     // frame (bounded by FIRST_POLICY_WAIT): the scheduler starts before the read loop has
-    // read anything, and the collection gate (`policy.collect`, ADR-0069) must be applied
+    // read anything, and the collection gate (`policy.collect`) must be applied
     // before the snapshot it governs is taken. `Notify` keeps the permit if the frame is
     // handled before the scheduler starts waiting.
     let policy_applied = Arc::new(Notify::new());
@@ -432,7 +432,7 @@ struct HandshakeOutcome {
 /// transcript). Returns `Ok` only when the server's identity is proven — the caller
 /// gates ALL request dispatch on that. Any deviation is an error and no `auth` is sent.
 ///
-/// The `challenge` form selects the algorithm (v0.24, ADR-0076): a hybrid challenge must
+/// The `challenge` form selects the algorithm (v0.24): a hybrid challenge must
 /// verify under BOTH the Ed25519 pin and the server ML-DSA-65 key (which must equal the
 /// ML-DSA-65 pin when there is one) and is answered with a hybrid `auth`; a legacy
 /// challenge is accepted unless `require_hybrid` is set and answered with a legacy `auth`
@@ -601,7 +601,7 @@ pub(crate) fn http_base_from_ws(ws_url: &str) -> anyhow::Result<String> {
     Ok(format!("{scheme}://{authority}"))
 }
 
-/// One-time enrollment (ADR-0022): if no agent key existed before this run and an enroll
+/// One-time enrollment: if no agent key existed before this run and an enroll
 /// token is configured, POST the freshly generated public key to the server so it can pin
 /// the agent's identity. Thereafter only signatures authenticate.
 ///
@@ -1367,7 +1367,7 @@ mod tests {
         .expect("agent_update from the configured server host must be allowlisted");
     }
 
-    /// JOINED SEAM (ADR-0069): the golden `policy_collect.json` fixture, handled by the
+    /// JOINED SEAM: the golden `policy_collect.json` fixture, handled by the
     /// tunnel exactly as a frame off the socket, must switch `web_activity` to its stub in
     /// both the scheduled path (the collector) and the on-demand `telemetry_collect`
     /// request, and must release the scheduler's first push. Fails if the fixture, the

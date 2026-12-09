@@ -1,4 +1,4 @@
-"""The AI section: key, feature switches and backups (ADR-0066), joined end to end.
+"""The AI section: key, feature switches and backups, joined end to end.
 
 Every AI feature asks ``vesta_server.ai`` whether it may run. These tests set the
 key and the switches the way the dashboard does — ``PUT /api/settings/{key}`` — and

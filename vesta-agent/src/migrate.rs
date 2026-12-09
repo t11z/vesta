@@ -1,4 +1,4 @@
-//! Host migration from the legacy `kenny` layout to the current `vesta` layout (ADR-0077).
+//! Host migration from the legacy `kenny` layout to the current `vesta` layout.
 //!
 //! A host installed before the rename runs the `kenny-agent` service from the legacy
 //! directories. When a self-update puts this binary there, the legacy service starts it

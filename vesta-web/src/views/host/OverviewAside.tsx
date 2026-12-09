@@ -20,7 +20,7 @@ export interface OverviewAsideProps {
 /**
  * The two things an admin checks that are not findings: what changed on the
  * machine without being asked for (the inventory diff against yesterday's
- * snapshot), and which standing facts it carries (posture, ADR-0058).
+ * snapshot), and which standing facts it carries (posture).
  */
 export default function OverviewAside({ agentId, sections, onOpenSection }: OverviewAsideProps) {
   const changes = useAgentChanges(agentId, 1)

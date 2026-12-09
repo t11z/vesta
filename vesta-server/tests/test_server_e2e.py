@@ -202,7 +202,7 @@ class MockAgent:
         await self.ws.send(json.dumps(frame))
 
     async def push_telemetry_with_arch(self, arch: str) -> None:
-        """Push telemetry carrying an ``os_support.arch`` field (ADR-0036).
+        """Push telemetry carrying an ``os_support.arch`` field.
 
         The golden fixture has no ``os_support`` section, so inject a minimal one
         — only ``status``/``summary``/``arch`` matter for this path.
@@ -281,7 +281,7 @@ async def test_e2e_forward_and_telemetry(tmp_path, monkeypatch) -> None:
             assert "fleet_overview" in tools
 
             # Select the agent (advisory) and forward a powershell_exec call.
-            # Forwarded capability tools require an explicit agent_id (ADR-0038) —
+            # Forwarded capability tools require an explicit agent_id —
             # select_agent no longer pins routing, so it's passed on every call.
             await client.call_tool("select_agent", {"id": "dev"})
             res = await client.call_tool(
@@ -385,7 +385,7 @@ async def test_e2e_os_guard_refuses_wrong_shell_tool(tmp_path, monkeypatch) -> N
 
 @pytest.mark.asyncio
 async def test_e2e_telemetry_arch_mirrors_into_registry(tmp_path, monkeypatch) -> None:
-    """A telemetry push carrying ``os_support.arch`` (ADR-0036, protocol 0.13)
+    """A telemetry push carrying ``os_support.arch`` (protocol 0.13)
     updates the registry's stored arch for that agent — the periodic second
     channel alongside the one-time ``register.meta.arch``."""
 
@@ -643,7 +643,7 @@ async def _register_once(ws_url: str, agent_id: str, token: str) -> bool:
         )
         await ws.send(json.dumps({"type": "ping"}))
         # On a successful handshake the server now also pushes a `policy` frame
-        # (ADR-0020) before any pong; a real agent drains inbound non-request
+        # before any pong; a real agent drains inbound non-request
         # frames, so skip anything that isn't the pong we're probing for.
         try:
             while True:
@@ -722,7 +722,7 @@ async def test_e2e_spoofed_agent_id_is_dropped(tmp_path, monkeypatch) -> None:
 
 @pytest.mark.asyncio
 async def test_e2e_telemetry_push_kicks_classification(tmp_path, monkeypatch) -> None:
-    """The insert-time hook (ADR-0058), joined end to end: a telemetry push
+    """The insert-time hook, joined end to end: a telemetry push
     over the real tunnel starts one background classification batch for the
     snapshot's reliability patterns, the verdict lands in the cache and the
     store -- and the push itself returned before the (slow) client answered."""

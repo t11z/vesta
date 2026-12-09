@@ -4,7 +4,7 @@
  * refusals, not server faults (`vesta_server/webui/__init__.py::api_account_action`,
  * `api_webfilter_apply`) — Nullthrone voice states what happened, no apology.
  *
- * `list_too_large` is the over-cap state (`ListTooLargeError`, ADR-0055):
+ * `list_too_large` is the over-cap state (`ListTooLargeError`):
  * `count`/`cap` come back alongside `message` so this can state the number
  * and the cap without re-parsing the exception text. The overview's own
  * `oversize` banner is the primary surface for this state — this path

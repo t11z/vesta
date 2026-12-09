@@ -30,7 +30,7 @@ mapping is a plain SQLite store that exists whether or not a bot is connected,
 while the guild member list and the connection status can only come from a live
 gateway (:class:`~vesta_server.discord_service.DiscordService`).
 
-**Self-service unbind (``/api/me/discord``).** ADR-0044 keeps *enrollment*
+**Self-service unbind (``/api/me/discord``).** *Enrollment* stays
 operator-only — a chat platform's identity assertion carries no proof of
 possession, so vesta will not mint a binding from self-service. Seeing and
 *removing* your own binding is different: it only takes privilege away, so it
@@ -376,8 +376,7 @@ def build_ticket_routes(
 
         Derived from ``tickets.py``'s live constants so the dashboard never
         hardcodes a second copy that can drift from what the service enforces
-        — the exact failure mode this endpoint exists to close off (see
-        ADR amending ADR-0046).
+        — the exact failure mode this endpoint exists to close off.
         """
 
         return JSONResponse(
@@ -933,7 +932,7 @@ def build_ticket_routes(
         somebody else, on another surface — that has not changed — but when it
         *is* decided from the conversation it interrupted, the operator who
         clicked should watch the work continue instead of reloading a page to
-        find out what happened (ADR-0050's own reason for the ticket having a
+        find out what happened (the reason the ticket has a
         chat at all).
 
         Addressed through the ticket, and authorized through it: the caller must
@@ -992,7 +991,7 @@ def build_ticket_routes(
 
     # -- Discord (self-service: see/remove the caller's own binding) -----------
     #
-    # ADR-0044 requires an operator to *create* a Discord binding — a chat
+    # Only an operator may *create* a Discord binding — a chat
     # platform's identity assertion carries no proof of possession, so vesta
     # will not mint one from self-service. That is unchanged here. But
     # unbinding only takes *away* the privilege a binding carries, never
@@ -1013,8 +1012,7 @@ def build_ticket_routes(
         Only what the store actually holds is returned — ``discord_user_id``
         (the snowflake), ``guild_id``, ``linked_at``, ``linked_via``. No
         display name is invented: ``display_hint`` lives on the mutable,
-        unverified ``/link`` claim, never on the identity itself (see
-        ADR-0044), so the caller only ever learns the raw Discord id.
+        unverified ``/link`` claim, never on the identity itself, so the caller only ever learns the raw Discord id.
         """
 
         principal = require_user(request)

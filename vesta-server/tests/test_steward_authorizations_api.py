@@ -1,4 +1,4 @@
-"""``/api/stewards/{id}/authorizations`` and ``/params``: who may do what (ADR-0072).
+"""``/api/stewards/{id}/authorizations`` and ``/params``: who may do what.
 
 Through the real composition root and the real guard. A superuser grants,
 revokes and edits parameters — signed in at a browser, never with a token —

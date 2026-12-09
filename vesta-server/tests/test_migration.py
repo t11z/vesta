@@ -1,4 +1,4 @@
-"""Seamless upgrade from a pre-ADR-0033 single-token install.
+"""Seamless upgrade from a single-token install (no accounts yet).
 
 Simulates an existing database (a host with telemetry, no user accounts) and
 asserts that booting the new server: creates the new tables idempotently, keeps
@@ -66,9 +66,9 @@ def test_upgrade_preserves_hosts_and_shared_token(tmp_path, monkeypatch) -> None
     tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     conn.close()
     assert {"users", "user_tokens", "sessions", "user_hosts"} <= tables
-    # The reliability alarm suppression table (ADR-0041 / issue #166) too.
+    # The reliability alarm suppression table (issue #166) too.
     assert "reliability_suppressions" in tables
-    # And the persisted event classifications (ADR-0058).
+    # And the persisted event classifications.
     assert "event_classifications" in tables
 
 
@@ -95,7 +95,7 @@ def test_suppression_table_created_idempotently_and_survives_a_second_boot(tmp_p
 
 
 def test_event_classifications_table_created_and_survives_a_second_boot(tmp_path) -> None:
-    """The persisted LLM verdicts (ADR-0058) outlive the process: a row
+    """The persisted LLM verdicts outlive the process: a row
     written through in boot #1 is in the classifier's cache after boot #2,
     with no client involved."""
 

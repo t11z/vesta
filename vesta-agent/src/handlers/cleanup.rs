@@ -1354,7 +1354,7 @@ fn agent_excluded_paths() -> Vec<PathBuf> {
     }
     #[cfg(windows)]
     {
-        // Both layouts: mid-migration a host has both state directories (ADR-0077).
+        // Both layouts: mid-migration a host has both state directories.
         v.push(crate::layout::CURRENT.state_dir());
         v.push(crate::layout::LEGACY.state_dir());
     }

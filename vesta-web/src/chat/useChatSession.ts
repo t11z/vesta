@@ -27,7 +27,7 @@ export interface ChatSession {
  *
  * `ticketId` wins over `agentId` when both are readable from the route: a
  * ticket already carries a frozen host, and the ticket's own gate is the
- * point of being on it (ADR-0050). The ticket's *details* are not read here —
+ * point of being on it. The ticket's *details* are not read here —
  * the ticket page binds those (`chatStore.openForTicket`), which is why this
  * only has to notice that the drawer is no longer on the ticket it was on.
  */

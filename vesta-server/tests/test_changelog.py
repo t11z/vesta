@@ -117,7 +117,7 @@ async def test_fetch_releases_degrades_to_empty_and_says_so(monkeypatch):
 
 
 async def test_sends_no_credential_even_when_one_is_configured(monkeypatch):
-    """The decision itself, pinned on this side too (ADR-0057).
+    """The decision itself, pinned on this side too.
 
     The release list of a public repo needs no credential, and sending one only
     adds a way for the read to fail — which is exactly how it did fail.

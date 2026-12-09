@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS tickets (
     blocked_since     TEXT,
     blocked_ref       TEXT NOT NULL DEFAULT '',  -- opaque pointer (e.g. an approval id)
     blocked_nudged_at TEXT,
-    -- Retired by ADR-0062: nothing writes this any more. The column stays
+    -- Retired: nothing writes this any more. The column stays
     -- because rows written before it carry a value and the assign events in
     -- ticket_events are the authority on who ever held a ticket.
     assignee_user_id  INTEGER,
@@ -302,7 +302,7 @@ ABANDONED_BY = "inactivity"
 #: The ``origin`` of a ticket opened by a steward's own effect
 #: (``stewards.verdict`` opens one for an ``actionable`` verdict). The steward
 #: runner refuses to start a steward for such a ticket, so a steward's effect
-#: never starts another steward (ADR-0071 rule 6).
+#: never starts another steward.
 STEWARD_ORIGIN = "steward"
 
 
@@ -524,7 +524,7 @@ _CLOSING_STATES = frozenset({"closed", "cancelled"})
 
 # Columns added after the table's original release, migrated in for existing
 # DB files the same way ``UpdateStore._migrate`` adds its channel column
-# (ADR-0048) — ``PRAGMA table_info`` + ``ALTER TABLE ADD COLUMN`` for whatever
+# — ``PRAGMA table_info`` + ``ALTER TABLE ADD COLUMN`` for whatever
 # is missing.
 #: What counts as a person in ``ticket_events.actor``. ``webui/tickets.py``'s
 #: ``_actor`` is the only producer of these strings ("operator:<uid>",
@@ -630,7 +630,7 @@ class TicketStore:
         # blocked_since best-approximates "since when" as the row's last
         # updated_at (the moment the old awaiting_* state was entered) — the
         # exact original transition timestamp is not retrievable without
-        # rewriting ticket_events, which ADR-0046 makes the authority and this
+        # rewriting ticket_events, which is the authority and this
         # migration must not touch (see module docstring).
         await self._conn.execute(
             "UPDATE tickets SET state = 'in_progress', blocked_on = 'user', "
@@ -1571,8 +1571,8 @@ class TicketStore:
         Returns rows deleted.
 
         ``retention_days`` overrides ``self.run_retention_days`` for this call
-        — accepted for conformance with the ``AlertEngine`` prunable protocol
-        (ADR-0051); no operator-facing settings key is wired to this store yet.
+        — accepted for conformance with the ``AlertEngine`` prunable protocol;
+        no operator-facing settings key is wired to this store yet.
         """
 
         now = now or datetime.now(timezone.utc)

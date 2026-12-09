@@ -21,7 +21,7 @@ fake Anthropic client and no real API key is required.
 **The remediation directive never widens what the copilot may do.** ``REMEDIATE:
 yes`` is emitted only when the fix maps onto a catalogued capability tool, and
 pressing the button injects a prompt and starts a turn — every state-changing tool
-in that turn still stops at the operator confirm-gate (ADR-0009).
+in that turn still stops at the operator confirm-gate.
 
 The directive rides in a trailing ``--- REMEDIATE/PROMPT`` block rather than a
 structured-output call because the prose above it streams token by token and JSON

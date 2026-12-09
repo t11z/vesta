@@ -1,4 +1,4 @@
-//! Where the agent lives on a host: service name, directories and file names (ADR-0077).
+//! Where the agent lives on a host: service name, directories and file names.
 //!
 //! Two layouts exist. [`CURRENT`] names everything `vesta`/`vesta-agent`; [`LEGACY`] is the
 //! `kenny`/`kenny-agent` layout that agents installed before the rename use. One binary runs
