@@ -3,7 +3,7 @@
 //! Each file in [`collectors`] produces one section (`{status, summary, ...}`).
 //! [`scheduler`] collects every section on a timer and hands the resulting
 //! snapshot to the tunnel to push as a `telemetry` frame. See `../docs/protocol.md`
-//! § Telemetry sections and ADR-0007.
+//! § Telemetry sections.
 
 pub mod collectors;
 pub mod scheduler;

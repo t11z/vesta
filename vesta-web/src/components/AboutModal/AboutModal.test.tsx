@@ -120,8 +120,8 @@ describe('AboutModal', () => {
   })
 
   // A test named 'names the missing setting when auto-fetch is switched off' stood
-  // here. There is no such setting any more: releases are read anonymously
-  // (ADR-0057), so there is no configuration that can switch the fetch off and
+  // here. There is no such setting any more: releases are read anonymously,
+  // so there is no configuration that can switch the fetch off and
   // nothing for the row to name.
 
   it('offers an operator the refresh right there', async () => {

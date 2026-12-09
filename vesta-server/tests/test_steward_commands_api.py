@@ -1,4 +1,4 @@
-"""Command runs: a person starts a steward now, and it may act (ADR-0073 rule 3).
+"""Command runs: a person starts a steward now, and it may act.
 
 Through the real composition root (``build_app``): the guard, the session and
 token resolution, the runner, its gate, the real ``ToolExecutor`` and the

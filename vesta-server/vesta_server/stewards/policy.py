@@ -1,8 +1,8 @@
-"""The gate every call of an unattended steward run passes through (ADR-0071).
+"""The gate every call of an unattended steward run passes through.
 
 A steward run is a session nobody is in. Every exemption the other surfaces
 grant — the dashboard's confirm dialog, the ticket's consent and approval
-holds, ADR-0038's per-call ``agent_id`` override — assumes a person who reads
+holds, the copilot's per-call ``agent_id`` override — assumes a person who reads
 what happened and answers what is asked. Here there is none, so this policy
 answers every call itself, from facts the model does not control: the spec a
 person reviewed (:class:`~vesta_server.stewards.spec.StewardSpec`), the run's mode,
@@ -35,7 +35,7 @@ and the one host the run was frozen to.
    judges exactly what will be forwarded.
 3. *Read-only -> allow.* Sensitive reads were opted into by the spec
    (``sensitive_ok``); there is no person to ask for consent, and holding for
-   one would park the run forever (ADR-0056).
+   one would park the run forever.
 4. *Constraint not met -> ``constraint``.* Every change-tier call, in either
    mode, must satisfy every :class:`~vesta_server.stewards.spec.ArgConstraint`
    naming its tool, and may carry no argument its catalog entry does not
@@ -55,14 +55,13 @@ and the one host the run was frozen to.
 6. *Change in ``shadow`` -> ``shadow``*, recorded in
    ``session.recommendations``. The whole run happens; nothing changes.
 7. *``standard_change`` in ``act`` -> allow*, recorded in ``session.actions``.
-   The tier alone never grants this (ADR-0045): the constraints a person
+   The tier alone never grants this: the constraints a person
    reviewed bound it, and putting the steward in ``act`` was that person's call.
 8. *``normal_change`` in ``act`` -> the authorizer decides.* Only an
    :class:`~vesta_server.stewards.authorizations.Authorization` for this steward and
    this tool allows, and its id is stamped into the action record and the
-   :class:`~vesta_server.toolloop.Allow` (so the loop names it on the audit row,
-   ADR-0072 rule 5). No authorizer, any other answer (``True`` included) or an
-   exception is ``not_authorized`` plus a recommendation, which names no
+   :class:`~vesta_server.toolloop.Allow` (so the loop names it on the audit row).
+   No authorizer, any other answer (``True`` included) or an exception is ``not_authorized`` plus a recommendation, which names no
    authorization. A tool in
    :data:`~vesta_server.stewards.authorizations.NEVER_AUTHORIZED` is refused
    here without asking: the authorizer is not trusted to know that list.
@@ -72,10 +71,10 @@ and the one host the run was frozen to.
 gate hands it each change it allows, at step 7 or 8, before answering
 ``Allow``; a hook that fails turns the answer into ``unrecorded`` and the change
 is not made. So a run still in flight, or one a crash cut short, already shows
-what it changed, and the quiet period of ADR-0071 rule 6 can see it.
+what it changed, and the no-cascade quiet period can see it.
 
 **It never holds.** A ``Hold`` waits for a human, and an unattended session has
-none to answer it (ADR-0056); :meth:`StewardPolicy.on_hold` raises so that a hold
+none to answer it; :meth:`StewardPolicy.on_hold` raises so that a hold
 introduced by mistake fails the run loudly instead of parking it.
 
 A change runs only if the run was ``act`` when the policy was built, its
@@ -362,7 +361,7 @@ class StewardPolicy:
         """Why ``tool`` would reach a host other than the frozen one, or ``None``.
 
         On ``None`` the arguments are normalised in place: ``agent_id`` is
-        popped (routing metadata, never forwarded — ADR-0038) unless it is the
+        popped (routing metadata, never forwarded) unless it is the
         tool's own host argument, and a host argument is pinned to the frozen
         host, filled in when the model left it out.
         """

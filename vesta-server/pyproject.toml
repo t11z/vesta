@@ -22,7 +22,7 @@ dependencies = [
     "anthropic>=0.78",
     "httpx>=0.27",
     # >= 48: the first release whose wheels ship ML-DSA-65 (the 47.0.0 wheel raises
-    # UnsupportedAlgorithm from MLDSA65PrivateKey.generate()); hybrid agent auth, ADR-0076.
+    # UnsupportedAlgorithm from MLDSA65PrivateKey.generate()); hybrid agent auth.
     "cryptography>=48",
     "asyncssh>=2.14",
 ]
@@ -72,7 +72,7 @@ include = ["vesta_server*"]
 [tool.setuptools.package-data]
 "vesta_server" = ["data/*.json"]
 # The legacy hand-written dashboard (kept alive during the transition) plus
-# the compiled SPA's output tree (ADR-0052). setuptools only globs files that
+# the compiled SPA's output tree. setuptools only globs files that
 # already exist at build time -- it cannot invoke npm -- so `dist/` must be
 # built (`npm --prefix vesta-web install && npm --prefix vesta-web run
 # build`) *before* `python -m build`/`pip install`; CI and the Dockerfile do

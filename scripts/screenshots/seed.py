@@ -15,8 +15,8 @@ It populates, per host:
 plus a few fleet-wide Activity rows (an audit call, an alert, a log line) and a
 couple of persisted copilot conversations, and it pre-seeds the reliability
 categorization cache so the heatmaps and health scoring show friendly
-categories/severities (ADR-0026) without an API key, plus one reliability
-alarm suppression rule (ADR-0041 / issue #166) so the Reliability card's
+categories/severities without an API key, plus one reliability
+alarm suppression rule (issue #166) so the Reliability card's
 suppressed badge and rule panel are populated in the captured screenshots.
 
 It also seeds the **browser identity** the screenshot session signs in as: a real
@@ -108,7 +108,7 @@ async def seed_app(app: Any, base: datetime | None = None) -> SeedResult:
 
     # The hardware history is rolled up from the snapshots by the alert loop, which
     # the demo server does not run; do the same pass here so the device series and
-    # the hardware forecasts exist (ADR-0070).
+    # the hardware forecasts exist.
     await hardware_history.rollup_all(state.store, state.hw_history, now=base)
 
     if getattr(state, "presence", None) is not None:
@@ -128,8 +128,8 @@ async def seed_app(app: Any, base: datetime | None = None) -> SeedResult:
 
 
 async def _seed_stewards(runner: Any) -> None:
-    """Give the shipped stewards (ADR-0071) something to show: the package
-    steward's install parameters (ADR-0072), one run it only proposed in shadow, and one
+    """Give the shipped stewards something to show: the package
+    steward's install parameters, one run it only proposed in shadow, and one
     run that changed something, so the Stewards view has a parameters editor, a runs list
     and a run record with actions and recommendations. Written through the runner and
     its store, so the seeded state is what a real run and a real parameter edit leave."""
@@ -241,7 +241,7 @@ async def _seed_users(user_store: Any) -> tuple[dict[str, int], str]:
 
 def _seed_reliability_categories() -> None:
     """Pre-fill the categorization cache so heatmaps + health scoring show
-    friendly categories/severities (ADR-0026) without an API key.
+    friendly categories/severities without an API key.
 
     With no ANTHROPIC_API_KEY the categorizer coerces every group to the safe
     default (``category="Other"``, ``severity="unknown"``); priming the module
@@ -255,7 +255,7 @@ def _seed_reliability_categories() -> None:
 
 
 async def _seed_suppressions(suppression: Any) -> None:
-    """Apply the demo fleet's reliability alarm suppression rules (ADR-0041 /
+    """Apply the demo fleet's reliability alarm suppression rules (issue
     issue #166) via the real ``SuppressionService``, so the seeded state is
     identical to what an operator clicking "suppress" would produce."""
 
@@ -529,7 +529,7 @@ async def _seed_tickets(tickets: Any, base: datetime, user_ids: dict[str, int]) 
             tool_class="read_only", ok=True, summary="diag_processes succeeded",
             fields={"agent_id": "grandpa-pc"},
         )
-        # A dashboard-chat exchange (ADR-0049): unlike a Discord-origin message, a
+        # A dashboard-chat exchange: unlike a Discord-origin message, a
         # dashboard message and every vesta reply carry their verbatim wording in
         # the trail, which is what the ticket-detail screenshot needs to show off.
         _at(hours=2, minutes=5)
@@ -661,7 +661,7 @@ async def _seed_tickets(tickets: Any, base: datetime, user_ids: dict[str, int]) 
         # The real case from the operator's own fleet: a disk error naming a
         # device that is not on that PC. It is the shot worth having because it
         # is the one a statistical filter gets wrong -- new, high-volume,
-        # disk-related, and meaningless. See ADR-0056.
+        # disk-related, and meaningless.
         _at(minutes=12)
         phantom = await tickets.create(
             id="demo-tkt-phantom",

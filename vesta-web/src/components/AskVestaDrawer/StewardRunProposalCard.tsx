@@ -91,8 +91,8 @@ function describeAuthorization(tool: CommandTool): string {
  * Nothing has started when this renders. The card is the only thing that can
  * start anything, through `POST /api/stewards/{id}/runs` -- the route the
  * Stewards view uses -- so the run is started by the person who pressed the
- * button (ADR-0063: the copilot proposes, a person acts). PREVIEW is always a
- * shadow run and changes nothing on any PC. RUN NOW is a command run (ADR-0073)
+ * button (the copilot proposes, a person acts). PREVIEW is always a
+ * shadow run and changes nothing on any PC. RUN NOW is a command run
  * in which the steward may act within its limits; it is offered only where the
  * server's readiness check (`GET /api/stewards/{id}/command`) says this caller
  * may, and it names the effective hash that check showed.

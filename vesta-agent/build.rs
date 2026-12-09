@@ -1,11 +1,11 @@
-//! Stamp the agent version, led by the GitHub release tag (ADR-0015).
+//! Stamp the agent version, led by the GitHub release tag.
 //!
 //! At release build time CI sets `VESTA_AGENT_VERSION=<tag>` (e.g. `v0.3.0`);
 //! we expose it to the crate as the compile-time env `VESTA_BUILD_VERSION`.
 //! For dev/CI builds without the tag set, we fall back to the Cargo package
 //! version, so the binary always reports a sensible version.
 //!
-//! Also stamps the release channel (ADR-0048): CI sets `VESTA_AGENT_CHANNEL=dev` on
+//! Also stamps the release channel: CI sets `VESTA_AGENT_CHANNEL=dev` on
 //! the `release-dev.yml` build; every other build (stable release, local `cargo
 //! build`, CI's own test builds) leaves it unset and gets `stable`.
 
@@ -33,14 +33,14 @@ fn main() {
 
     // Embed a Windows application manifest. asInvoker (NOT requireAdministrator) is
     // deliberate: the same binary launches the tray in the standard-user session, which a
-    // require-admin manifest would block. `setup` elevates at runtime instead. See ADR-0030.
+    // require-admin manifest would block. `setup` elevates at runtime instead.
     if std::env::var_os("CARGO_CFG_WINDOWS").is_some() {
         use embed_manifest::{embed_manifest, new_manifest};
         embed_manifest(new_manifest("Vesta.Agent")).expect("unable to embed manifest");
 
         // Embed a Windows VERSIONINFO resource + the exe icon so AV/anti-cheat heuristics
-        // and the user see identifiable publisher software instead of an anonymous binary
-        // (ADR-0035). We do NOT set a manifest on `winresource` — `embed_manifest` above
+        // and the user see identifiable publisher software instead of an anonymous binary.
+        // We do NOT set a manifest on `winresource` — `embed_manifest` above
         // owns the (asInvoker) manifest, and `winresource` only emits a manifest when
         // `set_manifest`/`set_manifest_file` is called, so there is no duplicate resource.
         let mut res = winresource::WindowsResource::new();
@@ -52,7 +52,7 @@ fn main() {
         );
         res.set("OriginalFilename", "vesta-agent.exe");
         res.set("LegalCopyright", "vesta contributors — AGPL-3.0-only");
-        // Reuse the same version string that leads `VESTA_BUILD_VERSION` (ADR-0015), so the
+        // Reuse the same version string that leads `VESTA_BUILD_VERSION`, so the
         // PE version matches what the agent reports on the wire.
         res.set("FileVersion", &version);
         res.set("ProductVersion", &version);
@@ -65,7 +65,7 @@ fn main() {
 }
 
 /// Copy the shared deny-rule catalog (`docs/policy/deny_rules.json`, the single source of
-/// truth shared with the Python server, ADR-0020) into `OUT_DIR` so `src/policy.rs` can
+/// truth shared with the Python server) into `OUT_DIR` so `src/policy.rs` can
 /// embed it with `include_str!` without reaching outside the crate.
 ///
 /// A raw `include_str!("../../docs/policy/deny_rules.json")` works for native builds (the

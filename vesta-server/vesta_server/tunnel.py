@@ -128,7 +128,7 @@ def _signature_path(frame: Register) -> bool:
     return _parse_version(frame.protocol) >= (0, 8)
 
 
-#: First ``register.protocol`` that speaks the hybrid Ed25519 + ML-DSA-65 form (ADR-0076).
+#: First ``register.protocol`` that speaks the hybrid Ed25519 + ML-DSA-65 form.
 HYBRID_MIN_PROTOCOL = (0, 24)
 
 
@@ -198,21 +198,21 @@ class AgentTunnel:
         self.event_store = event_store
         self.policy_engine = policy_engine
         self.policy_store = policy_store
-        # The fleet shell execution mode (ADR-0064) is resolved from these two: the
+        # The fleet shell execution mode is resolved from these two: the
         # mode is a setting, the allow rules are rows. Absent either, the tunnel
         # sends no ``shell`` field and the frame is a pre-0.18 one.
         self.shell_allow_store = shell_allow_store
         self.settings = settings
         self.webfilter = webfilter
         # Optional hook fired (fire-and-forget) after an agent successfully
-        # registers, so the update-campaign on-connect rollout (ADR-0040) can
+        # registers, so the update-campaign on-connect rollout can
         # decide whether to auto-apply a pinned campaign — without coupling the
         # tunnel to update_manager. Never awaited inline: a slow or failing hook
         # must not delay serving the connection or break the handshake.
         self.on_agent_online = on_agent_online
         # Optional synchronous hook called with ``(agent_id, snapshot)`` right
         # after a telemetry snapshot is stored -- the seam the persisted event
-        # classification (ADR-0058) uses to kick its background batch. Never
+        # classification uses to kick its background batch. Never
         # awaited, wrapped in its own guard: ingestion does not depend on it.
         self.after_insert = after_insert
         # Optional presence record (availability). Every write to it is guarded:
@@ -239,7 +239,7 @@ class AgentTunnel:
         error response or timeout.
         """
 
-        # Best-effort server mirror (ADR-0020): refuse obviously dangerous calls
+        # Best-effort server mirror: refuse obviously dangerous calls
         # before forwarding. The agent stays authoritative; this only adds
         # earlier feedback and runs before the pending future / send.
         if self.policy_engine is not None:
@@ -295,7 +295,7 @@ class AgentTunnel:
 
         Returns ``None`` when the server has nothing to say about shell execution
         (no settings or no store wired, as in tests that build a bare tunnel) — the
-        frame then carries no ``shell`` field and is a pre-0.18 one. ADR-0064.
+        frame then carries no ``shell`` field and is a pre-0.18 one.
         """
 
         if self.settings is None or self.shell_allow_store is None:
@@ -326,7 +326,7 @@ class AgentTunnel:
     async def _collect_for(self, agent_id: str) -> dict[str, bool] | None:
         """The per-host ``policy.collect`` map, or ``None`` when nothing decides it.
 
-        Resolved from the host's web-filter configuration (ADR-0069); without a
+        Resolved from the host's web-filter configuration; without a
         web-filter service the field is omitted and the frame is a v0.19 one.
         """
 
@@ -343,7 +343,7 @@ class AgentTunnel:
         """Build the ``policy`` frame for one agent.
 
         Deny rules and the shell execution mode are fleet-wide; ``collect`` is
-        resolved per host (ADR-0020, ADR-0064, ADR-0069).
+        resolved per host.
         """
 
         return await self._frame_for(agent_id, await self._fleet_policy())
@@ -352,8 +352,8 @@ class AgentTunnel:
         """Push every online agent its current ``policy`` frame.
 
         Called after an operator changes the deny rules, the shell execution mode,
-        or anything that decides collection fleet-wide (ADR-0020, ADR-0064,
-        ADR-0069). The fleet-wide part is resolved once; each agent gets its own
+        or anything that decides collection fleet-wide.
+        The fleet-wide part is resolved once; each agent gets its own
         ``collect``. Per-agent errors are swallowed (logged at debug) so one stale
         socket can't break a fleet-wide broadcast.
         """
@@ -452,8 +452,8 @@ class AgentTunnel:
     async def _fire_on_agent_online(self, agent_id: str) -> None:
         """Run the on-connect hook detached from the handshake/serve path.
 
-        A second safety net beyond ``on_agent_connect``'s own try/except
-        (ADR-0040): whatever the hook does, it must never surface into the
+        A second safety net beyond ``on_agent_connect``'s own try/except:
+        whatever the hook does, it must never surface into the
         tunnel or delay serving the connection.
         """
 
@@ -507,7 +507,7 @@ class AgentTunnel:
             await websocket.send_json(payload)
 
         if _require_hybrid() and not _hybrid_path(frame):
-            # Post-transition policy (ADR-0076): an Ed25519-only signature or the
+            # Post-transition policy: an Ed25519-only signature or the
             # legacy token is never accepted once hybrid is required.
             logger.warning(
                 "agent %s did not offer the hybrid handshake (protocol %s) and "
@@ -529,7 +529,7 @@ class AgentTunnel:
         # the just-authenticated agent (always, even when empty, so behaviour is
         # deterministic) *before* the connection becomes routable: the frame is
         # on the socket ahead of any request the registry could forward, so no
-        # call reaches the agent before its policy. ADR-0020, ADR-0064, ADR-0069.
+        # call reaches the agent before its policy.
         sent = await self._deliver_policy(frame.agent_id, send_fn)
         conn_id = self.registry.mark_online(
             frame.agent_id, frame.meta.model_dump(), send_fn
@@ -596,7 +596,7 @@ class AgentTunnel:
         server_nonce = secrets.token_bytes(32)
         hybrid = _hybrid_path(frame)
         if hybrid:
-            # Hybrid form (ADR-0076): both halves sign the v2 server transcript,
+            # Hybrid form: both halves sign the v2 server transcript,
             # which binds the algorithm and the server's ML-DSA-65 public key.
             server_pq_pub = key_store.server_pq_public_key_raw()
             transcript = build_server_transcript_v2(
@@ -758,7 +758,7 @@ class AgentTunnel:
             # (DELETE /api/agent/{id} → inventory.purge_agent → registry.remove).
             # Its token/key are already gone so it can't reconnect; close this live
             # socket too, otherwise it would keep re-populating snapshots and
-            # reappear in the fleet list (ADR-0033, fail-closed removal).
+            # reappear in the fleet list (fail-closed removal).
             if self.registry.get(agent_id) is None:
                 logger.info(
                     "closing connection for %s: removed from inventory", agent_id
@@ -807,7 +807,7 @@ class AgentTunnel:
                     )
                     continue
                 snapshot = {k: v.model_dump() for k, v in frame.snapshot.items()}
-                # Periodic arch reconfirmation (ADR-0036, protocol 0.13): mirror a
+                # Periodic arch reconfirmation (protocol 0.13): mirror a
                 # strictly-recognized os_support.arch into the registry so a
                 # long-lived connection stays correct even if register.meta.arch
                 # were ever missing or stale. Deliberately not `_norm_arch`-normalized
@@ -815,12 +815,12 @@ class AgentTunnel:
                 reported_arch = snapshot.get("os_support", {}).get("arch")
                 if reported_arch in ("x86_64", "aarch64"):
                     self.registry.note_arch(frame.agent_id, reported_arch)
-                # Periodic channel reconfirmation (ADR-0048, protocol 0.17): the
+                # Periodic channel reconfirmation (protocol 0.17): the
                 # same pattern as the arch mirror above, one release cycle later.
                 reported_channel = snapshot.get("os_support", {}).get("channel")
                 if reported_channel in ("stable", "dev"):
                     self.registry.note_channel(frame.agent_id, reported_channel)
-                # Parental controls (ADR-0024, ADR-0069): filter the web_activity
+                # Parental controls: filter the web_activity
                 # section to what this host keeps and enrich it with
                 # server-computed `flagged` before persisting. A webfilter bug must
                 # never drop the whole snapshot — but nor may it store what the

@@ -5,7 +5,7 @@
 //! (`vesta-agent tray`) runs in the interactive user session, so it is the only
 //! process that can actually grab the screen. This module wires the two together
 //! over a local **named pipe**: the tray hosts a server that captures on demand and
-//! the service connects as a client to fetch the PNG. See ADR-0018.
+//! the service connects as a client to fetch the PNG.
 //!
 //! Wire framing is a single length-prefixed blob (`u32` little-endian length, then
 //! the PNG bytes), shared with [`crate::session_launch_ipc`] via [`crate::ipc`].
@@ -97,7 +97,7 @@ mod windows_impl {
     pub fn serve() {
         let name = wide(PIPE_NAME);
         // Tighten the well-known pipe to SYSTEM (the service) + the interactive user only,
-        // instead of the loose default DACL (ADR-0018). Best-effort: if we cannot read our
+        // instead of the loose default DACL. Best-effort: if we cannot read our
         // own token to build the descriptor, fall back to the default so capture still
         // works — the service still verifies the server's SID on connect.
         let security = match security::pipe_security() {
@@ -165,7 +165,7 @@ mod windows_impl {
     /// in) — surfaced as a clear error rather than a black frame.
     pub fn capture_via_tray() -> Result<Value, (ErrorCode, String)> {
         let handle = open_pipe_or_relaunch_tray()?;
-        // Defeat pipe squatting (ADR-0018): only trust a pipe served by the interactive
+        // Defeat pipe squatting: only trust a pipe served by the interactive
         // console user's tray, never one a lower-privileged process pre-created.
         if let Err(e) = security::verify_pipe_server_is_console_user(handle) {
             // SAFETY: `handle` is a valid handle we opened; close it before returning.
@@ -265,7 +265,7 @@ mod windows_impl {
         }
     }
 
-    /// Pipe hardening (ADR-0018): restrict the well-known capture pipe to SYSTEM + the
+    /// Pipe hardening: restrict the well-known capture pipe to SYSTEM + the
     /// interactive user, and let the service verify it is talking to that user's tray
     /// rather than a lower-privileged process that pre-created the well-known name.
     mod security {

@@ -20,7 +20,7 @@ export interface ModePanelProps {
 
 /**
  * The mode switch. Choosing `act` is a person's consent to exactly what is on this page,
- * so the request carries the effective hash that is displayed here (ADR-0072 rule 2): if
+ * so the request carries the effective hash that is displayed here: if
  * the steward has changed since it was loaded the server answers 409 and nothing is bound.
  */
 export default function ModePanel({ steward, canManage }: ModePanelProps) {

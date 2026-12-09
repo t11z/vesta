@@ -1,4 +1,4 @@
-"""ADR-0020: shared-catalog mirror, operator PolicyStore, and the operator API.
+"""Shared-catalog mirror, operator PolicyStore, and the operator API.
 
 The PolicyEngine here mirrors the agent's deterministic guard (best-effort UX,
 fail-open). These tests do not depend on the Rust agent; they exercise the
@@ -254,7 +254,7 @@ def test_policy_api_bad_applies_to_is_400(tmp_path) -> None:
         assert resp.status_code == 400
 
 
-# -- fleet shell execution mode (ADR-0064) ----------------------------------
+# -- fleet shell execution mode ----------------------------------
 
 
 def _engine(mode: str = "unrestricted", allow: list[dict] | None = None) -> PolicyEngine:
@@ -335,7 +335,7 @@ def test_unknown_shell_mode_falls_back_to_unrestricted() -> None:
     assert engine.check("shell_exec", {"command": "uname -a"}) is None
 
 
-# -- shell allowlist API + the pushed frame (ADR-0064) ----------------------
+# -- shell allowlist API + the pushed frame ----------------------
 
 
 def _setup_admin(c) -> None:

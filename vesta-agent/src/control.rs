@@ -11,7 +11,7 @@
 //!
 //! Default is **on**: a missing/unreadable/corrupt file reads as enabled, so the
 //! agent is fully operable out of the box and a transient read error never silently
-//! widens the block. See ADR-0011.
+//! widens the block.
 
 use std::path::PathBuf;
 
@@ -58,7 +58,7 @@ pub fn control_path() -> PathBuf {
 /// [`control_path`] resolves the control file's directory.
 ///
 /// Exposed so a second piece of agent state — the persisted shell execution mode
-/// (ADR-0064) — lands beside the control file instead of inventing its own location,
+/// — lands beside the control file instead of inventing its own location,
 /// and inherits the same platform reasoning about where a service can write.
 pub fn state_dir() -> PathBuf {
     base_dir()

@@ -10,7 +10,7 @@
 //! 5. Return `{ok, staged_version}` **before** triggering the restart, so the
 //!    connection drops and the agent reconnects on the new version.
 //!
-//! Flow (Linux, ADR-0031 Phase 4 / ADR-0034):
+//! Flow (Linux):
 //! 1. Download + verify exactly as above, staged as `vesta-agent.new` next to the
 //!    running exe (`/opt/vesta/vesta-agent`).
 //! 2. `chmod 0o755`, then `rename` it over the running binary. This is atomic
@@ -167,9 +167,9 @@ fn process_snapshot() -> sysinfo::System {
 ///
 /// A running `.exe` is locked on Windows, so the file cannot be replaced while a
 /// process still runs it. The caller has already stopped the service, but the tray
-/// runs the same binary in the interactive session (ADR-0011) and would otherwise
+/// runs the same binary in the interactive session and would otherwise
 /// keep the image locked — the actual cause of "target exe still locked" — aborting
-/// the self-update swap (ADR-0013). We skip our own PID (the updater runs a side
+/// the self-update swap. We skip our own PID (the updater runs a side
 /// copy, but be defensive). Best-effort: per-process failures are logged, not fatal.
 /// Returns the number of processes signalled.
 #[cfg(any(windows, test))]
@@ -204,7 +204,7 @@ pub(crate) fn terminate_processes_running(target: &std::path::Path) -> usize {
 /// `TerminateProcess` (via [`terminate_processes_running`]) is asynchronous: it signals
 /// a process but returns before the kernel has reaped it and released its handles —
 /// including the tray's per-session single-instance mutex. The self-update swap uses the
-/// rename-the-running-exe trick (ADR-0013), so the rename succeeds *immediately* even
+/// rename-the-running-exe trick, so the rename succeeds *immediately* even
 /// while the old tray is still alive; nothing in the swap path waits for it to die. We
 /// must therefore wait explicitly before restarting the service, otherwise the freshly
 /// launched tray loses the mutex race against the still-dying old tray and exits — and
@@ -347,7 +347,7 @@ mod windows_impl {
         }
 
         // The service is stopped, but the tray runs the SAME binary in the user's
-        // interactive session (ADR-0011, ADR-0018) and holds the per-session
+        // interactive session and holds the per-session
         // single-instance mutex. Terminate any process still running the target.
         let killed = super::terminate_processes_running(target);
         if killed > 0 {

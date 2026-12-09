@@ -1,4 +1,4 @@
-"""Operator-managed reliability alarm suppression (issue #166 / ADR-0041).
+"""Operator-managed reliability alarm suppression (issue #166).
 
 Covers the pure matcher/mirror (:mod:`vesta_server.reliability_suppression`),
 the ``ReliabilitySuppressionStore`` CRUD round-trip, the ``/api/reliability/
@@ -428,7 +428,7 @@ def test_suppression_affects_agent_health_response(tmp_path) -> None:
         assert "1 suppressed" in rel["reason"]
 
         # Muting the crash marker does: explicit operator intent overrides the
-        # floor the rule applies on its own (ADR-0041).
+        # floor the rule applies on its own.
         resp = c.post(
             "/api/reliability/suppressions",
             headers=h,
@@ -557,7 +557,7 @@ async def test_agent_snapshot_stamps_suppression(tmp_path) -> None:
 
 @pytest.mark.asyncio
 async def test_store_annotators_compose_suppression_and_classification(tmp_path) -> None:
-    """The joined seam (ADR-0058): with both annotators wired the way
+    """The joined seam: with both annotators wired the way
     ``main.py`` wires them, every snapshot read carries the operator's
     ``suppressed`` marker *and* the persisted LLM ``severity`` -- so the alert
     loop, the digest and the fleet list (which read through the store and

@@ -1,5 +1,5 @@
 """Agent distribution: download an installer from the GUI, share an expiring link,
-and trigger a server-side self-update (ADR-0012, ADR-0013).
+and trigger a server-side self-update.
 
 The server serves a **prebuilt** agent binary (``VESTA_AGENT_BINARY``) and injects
 per-install config — it does not build per download. Endpoints:
@@ -21,7 +21,7 @@ per-install config — it does not build per download. Endpoints:
   Linux install download), served per the nonce's os/arch.
 
 **Two credential models meet here, and which route uses which is the whole
-security story of this module (ADR-0053).**
+security story of this module.**
 
 *Operator-authenticated, and therefore wrapped in* ``webui.authz.guard()``: every
 ``/api/agents/*`` route that *mints* something — an installer, a share link, an
@@ -34,8 +34,8 @@ a host outside their scope.
 redemptions and ``/api/agents/{id}/enroll``. Both are fetched by someone who
 holds no operator credential and could not obtain one — the relative clicking a
 share link in a message, and the agent binary enrolling on first boot. Their
-credential is the one they carry: an unguessable single-use nonce with a TTL
-(ADR-0012/ADR-0030), and the one-time enrollment token (ADR-0022), each verified
+credential is the one they carry: an unguessable single-use nonce with a TTL,
+and the one-time enrollment token, each verified
 in the handler. ``auth.py::_is_public`` exempts exactly these paths from the
 operator middleware, so wrapping them in ``guard()`` would 401 every legitimate
 caller and break onboarding outright. That they are open is the design; that the
@@ -90,14 +90,14 @@ def agent_binary_path(
     """Path to the prebuilt agent binary for ``(os_name, arch, channel)``, or None.
 
     Operator-placed env override wins for ``channel="stable"``, otherwise the
-    GitHub-fetched cache (``agent_release.cache_path``) is used if present
-    (ADR-0015). Overrides (stable only):
+    GitHub-fetched cache (``agent_release.cache_path``) is used if present.
+    Overrides (stable only):
 
     * windows/x86_64 -> ``VESTA_AGENT_BINARY`` (the default, pre-Linux behavior).
     * linux/x86_64   -> ``VESTA_AGENT_BINARY_LINUX``.
     * linux/aarch64  -> ``VESTA_AGENT_BINARY_LINUX_AARCH64``.
 
-    ``channel="dev"`` has no manual-placement env in this iteration (ADR-0048)
+    ``channel="dev"`` has no manual-placement env in this iteration
     — it goes straight to the channel-aware cache path.
     """
 
@@ -199,7 +199,7 @@ async def perform_agent_update(
     The one place that actually calls the wire tool, shared by the manual
     per-agent "update now" route (below, resolves the live agent-binary cache)
     and the update-campaign machinery (``update_manager.py``, resolves a
-    durable, pinned per-campaign artifact — ADR-0040) so both paths mint
+    durable, pinned per-campaign artifact) so both paths mint
     nonces and call ``agent_update`` identically. Raises :class:`ToolError` on
     an agent-side error or timeout, same as ``tunnel.send_request``.
     """
@@ -231,7 +231,7 @@ class _Nonce:
     binary_nonce: str | None = None
     # An explicit file path this nonce must serve, overriding the live
     # agent_binary_path(os, arch) lookup. Used by a pinned update campaign
-    # (ADR-0040) so a "binary" nonce always serves the exact artifact snapshot
+    # so a "binary" nonce always serves the exact artifact snapshot
     # the operator approved, even if the shared agent-release cache has since
     # been overwritten by a later detection pass. None (the default) preserves
     # the original "serve whatever is currently cached" behavior.
@@ -254,7 +254,7 @@ class ShareLinks:
     only on redemption, nothing was created that now dangles. The operator's
     recovery is to mint another link. Making it durable means a SQLite table and
     an async ``create``/``resolve``, which ripples through ``perform_agent_update``
-    and ``update_manager`` — worth doing, tracked in ADR-0053, deliberately not
+    and ``update_manager`` — worth doing, deliberately not
     bundled into the change that guarded these routes.
 
     Entries are reaped lazily, when an expired nonce is next looked up.
@@ -305,7 +305,7 @@ class ShareLinks:
 WINDOWS_BINARY_NAME = "vesta-agent.exe"
 LINUX_BINARY_NAME = "vesta-agent"
 
-# The setup sidecar keeps its pre-rename name until 3.0.0 (ADR-0077): agents from before
+# The setup sidecar keeps its pre-rename name until 3.0.0: agents from before
 # the rename read only this name, and current agents read it when the current one is
 # absent, so one bundle installs either.
 SETUP_SIDECAR_NAME = "kenny-agent.setup.json"
@@ -366,7 +366,7 @@ def _norm_arch_or_none(raw: object) -> str | None:
 
     Unlike :func:`_norm_arch`, an absent or unrecognized value returns None
     rather than guessing — None lets the Linux install script fall back to its
-    own ``uname -m`` auto-detection at install time (ADR-0036).
+    own ``uname -m`` auto-detection at install time.
     """
 
     value = str(raw or "").strip().lower()
@@ -404,7 +404,7 @@ def _install_sh(
 
     The enrollment token lives only here (in argv) — never on disk.
 
-    ``arch``, when given, is an operator-pinned target (ADR-0036): the script
+    ``arch``, when given, is an operator-pinned target: the script
     skips ``uname -m`` detection and uses the pinned value literally — the
     operator is preparing a package for a specific, already-known host. When
     None (the default), the script auto-detects at curl-time exactly as before.
@@ -518,7 +518,7 @@ def build_download_routes(
 
         The binary nonce lives as long as the install link (INSTALLER_TTL_S) so it
         survives the fetch->run gap. The token rides only in the script argv. ``arch``
-        (ADR-0036) pins the target CPU arch when the operator already knows it;
+        pins the target CPU arch when the operator already knows it;
         None preserves the existing ``uname -m`` auto-detection.
         """
 
@@ -563,7 +563,7 @@ def build_download_routes(
         Windows needs one ``installer`` nonce. Linux needs two: a one-time
         ``install`` nonce plus the paired, non-consumed ``binary`` nonce it hands
         the target box (the script is fetched once, the binary download it starts
-        may retry). ``arch`` (ADR-0036), when pinned, rides on BOTH — the install
+        may retry). ``arch``, when pinned, rides on BOTH — the install
         nonce so ``public_install`` can recover it across the mint->fetch gap,
         the binary nonce as ``public_binary``'s own fallback.
         """
@@ -684,7 +684,7 @@ def build_download_routes(
         )
 
     async def enroll(request: Request) -> Response:
-        """Bind an agent's Ed25519 public key on first contact (ADR-0022).
+        """Bind an agent's Ed25519 public key on first contact.
 
         Auth: the per-agent enrollment token (the minted installer token) acts as
         the one-time enrollment secret. It is read from the ``Authorization:
@@ -729,7 +729,7 @@ def build_download_routes(
         os_name = agent.os if agent is not None else "windows"
         arch = agent.arch if agent is not None else "x86_64"
         # Manual "update this one agent now" pulls the agent's *desired*
-        # channel (ADR-0048, soll not ist) via the update store already on
+        # channel (soll not ist) via the update store already on
         # app.state, so a dev-pinned agent gets the dev binary, not stable.
         update_store = getattr(request.app.state, "update_store", None)
         channel = await update_store.get_desired_channel(agent_id) if update_store is not None else "stable"
@@ -763,7 +763,7 @@ def build_download_routes(
         os_name = entry.os
         # The install script appends the box's real arch as a query param.
         arch = _norm_arch(request.query_params.get("arch") or entry.arch)
-        # A pinned update campaign (ADR-0040) carries its own artifact path;
+        # A pinned update campaign carries its own artifact path;
         # otherwise resolve the live agent-binary cache as before.
         binary = entry.path or agent_binary_path(os_name=os_name, arch=arch)
         if binary is None or not os.path.exists(binary):
@@ -811,7 +811,7 @@ def build_download_routes(
                 or agent_binary_path("linux", "aarch64") is not None
             ),
         }
-        # Per-(os,arch) availability (ADR-0036): the dashboard's "Add a PC" arch
+        # Per-(os,arch) availability: the dashboard's "Add a PC" arch
         # dropdown offers only combinations we actually have a binary for.
         body["targets"] = [
             {"os": os_name, "arch": arch, "available": agent_binary_path(os_name, arch) is not None}
@@ -820,12 +820,12 @@ def build_download_routes(
         body["repo"] = agent_release.github_repo()
         last = getattr(request.app.state, "last_fetch", None)
         body["last_fetch"] = last.to_public() if last is not None else None
-        # The durable counterpart (ADR-0040's ``update_availability`` row), which
+        # The durable counterpart (the ``update_availability`` row), which
         # ``last_fetch`` is not: that one is per-process, so a restart erases the
         # reason a refresh has been failing and the dashboard falls back to
         # "no fetch has been attempted yet" while a real failure stands.
         body["last_check"] = await _durable_last_check(request)
-        # Dev-channel cache status, additive (ADR-0048): lets the dashboard show
+        # Dev-channel cache status, additive: lets the dashboard show
         # "dev binary available: yes/no" without a second round trip.
         win_dev = agent_binary_path(channel="dev")
         body["dev"] = {
@@ -851,7 +851,7 @@ def build_download_routes(
     async def agent_binary_fetch(request: Request) -> Response:
         """Manually (re)trigger the GitHub fetch so no restart is needed.
 
-        Always attempts: the read is anonymous (ADR-0057), so there is no
+        Always attempts: the read is anonymous, so there is no
         configuration left that could make the attempt pointless in advance.
         """
 
@@ -885,11 +885,11 @@ def build_download_routes(
         # Reaches out to GitHub and writes the cache — provisioning, so operator.
         Route("/api/agent-binary/fetch", guard(agent_binary_fetch, **op), methods=["POST"]),
         # -- deliberately unauthenticated: these redeem ------------------------
-        # The agent's one-time enrollment token is verified inside ``enroll``
-        # (ADR-0022); the caller is a freshly installed binary with no operator
+        # The agent's one-time enrollment token is verified inside ``enroll``;
+        # the caller is a freshly installed binary with no operator
         # credential and no way to get one.
         Route("/api/agents/{id}/enroll", enroll, methods=["POST"]),
-        # The nonce is the credential (ADR-0012/ADR-0030): single-use, TTL-bound,
+        # The nonce is the credential: single-use, TTL-bound,
         # unguessable, and verified in each handler. The person opening these is
         # not signed in, which is the entire purpose of a share link.
         Route("/d/installer/{nonce}", public_installer),

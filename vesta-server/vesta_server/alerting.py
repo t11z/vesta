@@ -1,4 +1,4 @@
-"""Server-side alert evaluation loop (ADR-0027).
+"""Server-side alert evaluation loop.
 
 Periodically re-evaluates every known agent's latest snapshot with the
 authoritative health rules and notifies the operator on *transitions* only:
@@ -25,7 +25,7 @@ pass saw no change, and the warning was lost for the whole episode instead of
 being delayed. A candidate is cleared when it is delivered, or when the
 section resolves or improves before it was ever worth sending.
 
-Every notification carries a ``route`` (ADR-0067) that decides who it
+Every notification carries a ``route`` that decides who it
 interrupts, independently of whether it opens a ticket:
 
 * ``push`` -- sent to the human channels now: a crit finding (with any warn
@@ -51,7 +51,7 @@ Every emitted notification is also persisted to the events table
 (``kind='alert'``) as the audit trail and the weekly digest's input.
 
 *Which* channels it is delivered on is asked fresh at every dispatch through a
-``notifier_provider`` (ADR-0054), not fixed at construction, so an operator who
+``notifier_provider``, not fixed at construction, so an operator who
 adds or clears a channel in the dashboard sees it apply to the next alert
 without a restart. Zero channels stays a legitimate state — the loop still
 evaluates and records, it just pushes nothing.
@@ -63,7 +63,7 @@ accumulated, since a recovery is never itself ticketed and nothing else reads
 health. Both are opt-in (a server without the ticket surface simply passes
 nothing) and best-effort: delivery happens first and a failing ticket call is
 logged, never raised — alerting must not become less reliable by gaining a
-side effect (ADR-0027). *Which* notifications actually open a ticket is
+side effect. *Which* notifications actually open a ticket is
 operator policy, decided by an optional ``ticket_rules`` mirror
 (:class:`vesta_server.ticket_rules.TicketRuleList`) consulted through the same
 ``ticket_rules.decide`` function whether or not any rule is configured -- with
@@ -93,7 +93,7 @@ from .trends import DISK_FULL_ALERT_DAYS, FORECAST_SECTION, disk_forecast
 
 logger = logging.getLogger("vesta.alerting")
 
-# ``posture`` (ADR-0058) ranks with ``ok``: a posture section never escalates
+# ``posture`` ranks with ``ok``: a posture section never escalates
 # and never recovers, so its transitions only ever update state -- which is
 # what gives a posture finding its age.
 _ORDER = {"ok": 0, "posture": 0, "warn": 1, "crit": 2}
@@ -119,7 +119,7 @@ _DAY_INDEX = {"mon": 0, "tue": 1, "wed": 2, "thu": 3, "fri": 4, "sat": 5, "sun":
 
 # A zero-argument callable returning the channels to deliver on right now. The
 # composition root passes ``notify.NotifierProvider`` (settings-backed, so an
-# operator change applies to the next dispatch, ADR-0054); a fixed list passed
+# operator change applies to the next dispatch); a fixed list passed
 # as ``notifiers=`` is wrapped into one of these internally.
 NotifierSource = Callable[[], Sequence[Notifier]]
 
@@ -205,7 +205,7 @@ class AlertEngine:
         hw_history: HardwareHistoryStore | None = None,
     ) -> None:
         self._store = store
-        # The long-lived per-device history (ADR-0070). Without it the engine
+        # The long-lived per-device history. Without it the engine
         # neither rolls snapshots up nor raises hardware forecasts.
         self._hw_history = hw_history
         # agent -> (history version + UTC day it was computed at, forecasts); see
@@ -216,7 +216,7 @@ class AlertEngine:
         self._alert_state = alert_state
         self._event_store = event_store
         self._registry = registry
-        # Channels are obtained per dispatch, never captured at boot (ADR-0054):
+        # Channels are obtained per dispatch, never captured at boot:
         # ``notifier_provider`` is asked again for every notification, so adding,
         # changing or clearing a channel from the dashboard applies immediately.
         # ``notifiers=`` remains for direct construction (tests, a server with a
@@ -241,7 +241,7 @@ class AlertEngine:
         self._daily_hour_fb = daily_hour
         self._change_push_fb = change_push
         # Each entry is (store, settings_key). ``settings_key`` is None for a
-        # store with no operator-facing retention setting yet (ADR-0051) --
+        # store with no operator-facing retention setting yet --
         # those keep pruning on their own hardcoded default. A key present
         # here must also carry a live-reread ``@property`` below or a spec
         # lookup in ``_maybe_prune``; see ``VESTA_TELEMETRY_RETENTION_DAYS``.
@@ -262,7 +262,7 @@ class AlertEngine:
         # produce the identical decision.
         self._ticket_rules = ticket_rules
         # Called for a delivered ``alert`` or ``change`` (never a recovery,
-        # digest or test) so an event can start a steward (ADR-0073); see
+        # digest or test) so an event can start a steward; see
         # ``set_alert_hook``.
         self._alert_hook: AlertHook | None = None
 
@@ -291,7 +291,7 @@ class AlertEngine:
 
         try:
             return self._notifier_source()
-        except Exception:  # noqa: BLE001 - delivery is best-effort (ADR-0027)
+        except Exception:  # noqa: BLE001 - delivery is best-effort
             logger.exception("resolving the alert delivery channels failed")
             return ()
 
@@ -371,7 +371,7 @@ class AlertEngine:
 
         The verdict this engine's health pass reaches, by the same evaluation,
         for a caller that must judge a host exactly as alerting does (a ticket
-        callback deciding whether a run fixed its ticket, ADR-0075).
+        callback deciding whether a run fixed its ticket).
         """
 
         latest = await self._store.latest(agent_id)
@@ -526,7 +526,7 @@ class AlertEngine:
         alert_items: list[dict[str, str]] = []
         recovery_items: list[dict[str, str]] = []
         # Whether any recovered section belonged to a pushed episode -- only
-        # then is its recovery news to the human channels (ADR-0067).
+        # then is its recovery news to the human channels.
         recovery_pushed = False
 
         headline = ""
@@ -601,7 +601,7 @@ class AlertEngine:
             if new == old and not notified:
                 continue
             # crit -> warn improvements, and every transition into or out of
-            # posture, update state silently (ADR-0058). `since` only moves
+            # posture, update state silently. `since` only moves
             # when the status does: it is the age of the current finding, which
             # the host page and the ticket both read.
             await self._alert_state.upsert(
@@ -870,7 +870,7 @@ class AlertEngine:
         *,
         snapshot: dict[str, Any] | None = None,
     ) -> list[dict[str, Any]]:
-        """The hardware at risk on one host right now (ADR-0070); ``[]`` without
+        """The hardware at risk on one host right now; ``[]`` without
         a history store or when it cannot be read.
 
         Cached per agent until its history changes (``HardwareHistoryStore.version``)
@@ -982,10 +982,10 @@ class AlertEngine:
         """Record ``note`` and deliver it on the channels, as nothing else.
 
         For a notification no alert transition raised -- a ticket callback that
-        could not fix its ticket, say. It is routed like any other (ADR-0067),
+        could not fix its ticket, say. It is routed like any other,
         but it is never put to the ticket rules and never starts a steward: a
-        report about a steward's work must not open work or start the next run
-        (ADR-0071 rule 6). Best-effort, like every delivery here.
+        report about a steward's work must not open work or start the next run.
+        Best-effort, like every delivery here.
         """
 
         now = now or datetime.now(timezone.utc)
@@ -1027,7 +1027,7 @@ class AlertEngine:
     async def _dispatch(self, note: Notification, now: datetime) -> None:
         event_id = await self._record(note, now)
         # Each channel is isolated: ``Notifier.send`` swallows its own transport
-        # errors (ADR-0027), and this guard covers everything else a channel
+        # errors, and this guard covers everything else a channel
         # could throw — so one misconfigured or misbehaving channel can never
         # cost the others their delivery.
         for notifier in self._notifiers:
@@ -1073,7 +1073,7 @@ class AlertEngine:
                         await self._event_store.link_alert_to_ticket(event_id, ticket_id)
             except Exception:  # noqa: BLE001 - alerting stays best-effort
                 logger.exception("the ticket decision for %r failed", note.title)
-        # An alert or a change may start a steward (ADR-0073). Last, and inside its
+        # An alert or a change may start a steward. Last, and inside its
         # own swallow: nothing a hook does can make a notification late or lost.
         if self._alert_hook is not None and note.kind in ("alert", "change"):
             try:
@@ -1095,7 +1095,7 @@ class AlertEngine:
                 logger.exception("resolving the ticket for %r failed", note.title)
 
     async def _deliver(self, notifier: Notifier, note: Notification, now: datetime) -> None:
-        """Hand ``note`` to one channel according to its route (ADR-0067).
+        """Hand ``note`` to one channel according to its route.
 
         * A machine channel (``receives_all_routes``) gets everything.
         * A channel that can edit (``edit``) never gets a new message for a
@@ -1137,8 +1137,8 @@ class AlertEngine:
                 continue
             error = await notifier.edit(msg["message_id"], doc)
             if error is not None and error.startswith("HTTP 404"):
-                # Deleted by hand, or posted through a webhook since replaced
-                # (ADR-0054): there is nothing left to edit.
+                # Deleted by hand, or posted through a webhook since replaced:
+                # there is nothing left to edit.
                 await self._alert_state.drop_message(notifier.name, msg["message_id"])
                 continue
             if error is None:
@@ -1149,7 +1149,7 @@ class AlertEngine:
     # -- loop ---------------------------------------------------------------------
 
     async def run(self, interval_s: int, initial_delay_s: float = 10.0) -> None:
-        """Evaluate forever; also runs daily retention pruning (ADR-0007)."""
+        """Evaluate forever; also runs daily retention pruning."""
 
         await asyncio.sleep(initial_delay_s)
         while True:
@@ -1166,7 +1166,7 @@ class AlertEngine:
             interval = self._cfg("VESTA_ALERT_INTERVAL_SECS", interval_s)
             await asyncio.sleep(interval if interval and interval > 0 else interval_s)
 
-    # -- weekly digest (ADR-0027) -------------------------------------------------
+    # -- weekly digest -------------------------------------------------
 
     async def maybe_send_digest(self, now: datetime | None = None) -> bool:
         """Send the weekly digest when the scheduled slot has passed; True if sent.
@@ -1232,7 +1232,7 @@ class AlertEngine:
         )
         return True
 
-    # -- daily summary (ADR-0067) ------------------------------------------------
+    # -- daily summary ------------------------------------------------
 
     async def maybe_send_daily(self, now: datetime | None = None) -> bool:
         """Send the daily summary when its slot has passed; True if sent.
@@ -1436,7 +1436,7 @@ class AlertEngine:
     async def _maybe_prune(self, now: datetime | None = None) -> None:
         """Run each prunable store's retention sweep, at most every _PRUNE_EVERY --
         except a settings-backed retention key that just *decreased* forces an
-        immediate pass, so tightening it from the dashboard (ADR-0051) is
+        immediate pass, so tightening it from the dashboard is
         visible within one alert cycle (~60s) instead of up to a day later.
         Loosening a key never forces a pass -- there is nothing extra to delete.
         """
@@ -1458,7 +1458,7 @@ class AlertEngine:
             return
         self._last_prune = now
         # Before snapshots are pruned, so a day about to age out is rolled up
-        # first (ADR-0070).
+        # first.
         if not await self._startup_rollup_covers_this_pass():
             await self.rollup_hardware_history(now)
         for store, key in self._prunables:

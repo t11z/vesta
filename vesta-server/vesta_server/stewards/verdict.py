@@ -1,4 +1,4 @@
-"""The verdict tool of a steward run (ADR-0071).
+"""The verdict tool of a steward run.
 
 ``steward_verdict`` is how a run reports. Its effect is decided here, server-side,
 not by the arguments the model chose: the gate lets it through in ``shadow`` and
@@ -27,7 +27,7 @@ not by the arguments the model chose: the gate lets it through in ``shadow`` and
 * ``clean`` and ``inconclusive`` are recorded on the run only.
 
 A ticket opened here has origin :data:`~vesta_server.ticketstore.STEWARD_ORIGIN`,
-so it never starts a steward (ADR-0071 rule 6; ``StewardRunner.on_ticket_created``
+so it never starts a steward (``StewardRunner.on_ticket_created``
 refuses it). Everything in it that came from the model is a summary of tool
 output from the monitored machine, so it is clipped and kept to one line where
 it is a title, and the ticket assistant fences it as the report it is.
@@ -185,7 +185,7 @@ class StewardVerdictService:
                 category="steward",
                 summary=summary,
                 # The steward opened it, in this run: "vesta did it" is not an
-                # answer once vesta acts on its own (ADR-0071).
+                # answer once vesta acts on its own.
                 actor=f"steward:{spec.id}",
                 reason=f"opened by the {spec.title} steward",
                 dedup_key=key,

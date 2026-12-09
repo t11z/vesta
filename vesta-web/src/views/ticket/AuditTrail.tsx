@@ -11,9 +11,9 @@ export interface AuditTrailProps {
  * The ticket's trail exactly as the server stores it — every row, in order,
  * with the arguments a call ran with.
  *
- * This is the audit (ADR-0046), not the ticket's history: it answers "why did
+ * This is the audit, not the ticket's history: it answers "why did
  * this run?" and it is what `triage.may_resolve` reads to decide whether an
- * unprompted verdict may resolve a ticket (ADR-0056). `Timeline` is the same
+ * unprompted verdict may resolve a ticket. `Timeline` is the same
  * rows read as a story; this is the same rows read as evidence, which is why
  * nothing here is condensed, collapsed or dropped.
  *

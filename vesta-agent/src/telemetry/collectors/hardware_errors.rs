@@ -3,7 +3,7 @@
 //! Windows reads the System and Application event logs with one `Get-WinEvent
 //! -FilterXml` query generated from the closed query set below; Linux reads the kernel
 //! journal plus the EDAC and PCIe AER counters in sysfs. The agent reports facts and
-//! never grades: `status` is always `ok` (ADR-0058); component attribution, the meaning
+//! never grades: `status` is always `ok`; component attribution, the meaning
 //! of a bugcheck code and every threshold are the server's.
 //!
 //! Layout: [`query`] is the query set (mirrors `docs/fixtures/vectors/

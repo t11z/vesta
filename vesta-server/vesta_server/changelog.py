@@ -11,7 +11,7 @@ the alternative, an empty release list, is a statement the operator cannot tell
 apart from "this repo has published nothing", and one they cannot check without
 reading this file.
 
-Like the agent-binary fetch beside it, this read is anonymous (ADR-0057): the
+Like the agent-binary fetch beside it, this read is anonymous: the
 release list of a public repo needs no credential, and demanding one only adds a
 way for it to fail.
 """
@@ -120,7 +120,7 @@ async def fetch_releases(repo: str, *, include_prerelease: bool = False) -> Chan
 
     ``include_prerelease=False`` (the default, matching the About modal's
     existing stable-only view) additionally excludes ``prerelease`` entries —
-    a dev-channel (ADR-0048) release published via `main`-push never shows up
+    a dev-channel release published via `main`-push never shows up
     in the default changelog. The cache key includes the flag so the two views
     never clobber each other.
 

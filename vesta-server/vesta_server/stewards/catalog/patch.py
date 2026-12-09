@@ -1,7 +1,7 @@
 """The package-update steward: applies allowlisted pending updates in a quiet hour.
 
 It reads what is pending, updates only the packages the install's ``packages``
-parameter names (ADR-0072: the allowlist is a parameter, so widening it is a
+parameter names (the allowlist is a parameter, so widening it is a
 superuser's edit that sends the steward back to ``shadow``), checks the result
 with a second read and reports. Windows only: ``winget`` has no Linux
 counterpart, and the scheduler does not start a run on a host that cannot serve

@@ -96,7 +96,7 @@ export default function Shell() {
 
   const role = me.data?.role ?? null
   // Ask vesta needs an operator (the chat routes floor there) and the feature
-  // switched on with a key set (ADR-0066); otherwise neither button nor ⌘K.
+  // switched on with a key set; otherwise neither button nor ⌘K.
   // On a ticket the drawer is that ticket's assistant, never the fleet copilot,
   // so there it follows the ticket assistant's switch instead.
   const askOn = useAiFeature('ask')

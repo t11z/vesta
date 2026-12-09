@@ -384,7 +384,7 @@ def test_reliability_crash_markers_score_without_any_classifier() -> None:
 
 
 def test_reliability_crash_marker_floor_respects_suppression() -> None:
-    # ADR-0041: explicit operator intent overrides an automatic escalation,
+    # explicit operator intent overrides an automatic escalation,
     # or a suppressed marker could never actually be muted.
     events = [
         _pattern("BugCheck", 1001, days={1: 2, 0: 1}, level="critical",
@@ -538,8 +538,8 @@ def test_rule_verdict_is_not_floored_by_the_agents_own_status() -> None:
     shipped binary, and `health_rules.py` owns the judgement
     (`vesta-server/CLAUDE.md`). While `evaluate_section` took
     `worst(reported, rule_status)`, the agent could raise a verdict the server
-    could never lower -- so a threshold change here, or an operator suppression
-    (ADR-0041), could only ever tighten a section, never relax one. On real
+    could never lower -- so a threshold change here, or an operator suppression,
+    could only ever tighten a section, never relax one. On real
     hosts that pinned `reliability` at `warn` permanently, because the
     collector warns at 20 error events in 7 days.
 
@@ -633,7 +633,7 @@ def test_worst_of() -> None:
 
 def test_listening_ports_remote_access_is_posture() -> None:
     # A remote-access listener is how the machine is set up, not something
-    # that happened: listed and aged, never alarmed on (ADR-0058).
+    # that happened: listed and aged, never alarmed on.
     exposed = health_rules.evaluate_section(
         "listening_ports",
         {
@@ -890,7 +890,7 @@ def test_net_quality_non_finite_or_oversized_metrics_does_not_crash(bad: float) 
     assert result["status"] in ("ok", "warn", "crit")
 
 
-# -- reliability: alarm suppression (ADR-0041 / issue #166) -----------------
+# -- reliability: alarm suppression (issue #166) -----------------
 #
 # `suppressed` is stamped by the read-path SuppressionList.mark(), not by the
 # health rule itself (see reliability_suppression.py + the TelemetryStore.
@@ -984,7 +984,7 @@ def test_reliability_unsuppressed_payload_carries_no_suppression_clause() -> Non
     assert "suppressed" not in result["reason"]
 
 
-# -- the posture tier and the sections it covers (ADR-0058) -----------------
+# -- the posture tier and the sections it covers -----------------
 
 
 def test_posture_never_rolls_up_to_overall() -> None:

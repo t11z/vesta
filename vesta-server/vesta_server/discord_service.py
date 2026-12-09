@@ -245,7 +245,7 @@ class DiscordService:
         # per-call parameter threaded through ``run_turn``/``resume`` rather
         # than mutating ``assistant.model``.
         self.model_override = model_override
-        # Whether a turn may run at all (ADR-0066): the composition root binds
+        # Whether a turn may run at all: the composition root binds
         # the ticket assistant's AI switch here.
         self.assistant_enabled = assistant_enabled
         self._limiter = _RateLimiter(rate_limit_per_hour, clock=clock)
@@ -293,7 +293,7 @@ class DiscordService:
         feed) — it only needs the side effects (trail rows, ``deliver_reply``,
         ``announce_gate``, persistence) ``run_turn`` performs as it goes.
 
-        With the ticket assistant switched off (ADR-0066) no turn runs: the
+        With the ticket assistant switched off no turn runs: the
         thread gets one line saying an operator will pick the ticket up.
         """
 
@@ -372,8 +372,8 @@ class DiscordService:
         """Which hosts ``principal`` may pick a ticket target from.
 
         The authorization question. A scoped (``user``-role) account is limited
-        to whatever an operator explicitly assigned it via ``user_hosts``
-        (ADR-0033). An operator or admin is *not* scoped by definition — it can
+        to whatever an operator explicitly assigned it via ``user_hosts``.
+        An operator or admin is *not* scoped by definition — it can
         already reach every host from the dashboard — so it may target the whole
         fleet. Matches the ``_known_agent_ids`` pattern in ``tools.py``.
 
@@ -519,7 +519,7 @@ class DiscordService:
         A click is not a message. It carries no prose for the model to be steered
         by, it cannot be typed by a bystander into the channel, and it resolves
         through a row vesta wrote — so the target is still decided outside the
-        model loop and frozen before the ticket exists (ADR-0044 control 1). The
+        model loop and frozen before the ticket exists. The
         host is *still* never inferred from what anyone wrote; the only thing
         that changed is that saying which one no longer requires knowing a slash
         command's option syntax.

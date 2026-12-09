@@ -19,7 +19,7 @@
 
 /** Rolled-up health, worst-of across sections. `health_rules.worst` owns the ordering. */
 /**
- * `posture` is a server-only tier (ADR-0058): a standing configuration fact
+ * `posture` is a server-only tier: a standing configuration fact
  * that is listed and aged but never alarms and never rolls up into a host's
  * `overall`. It arrives only on sections, never as an `overall`.
  */
@@ -120,7 +120,7 @@ export interface AgentBinaryFetch {
 
 /**
  * The same outcome, read back off the server's durable availability row
- * (ADR-0040) rather than from process memory.
+ * rather than from process memory.
  *
  * `last_fetch` is per-process: after a restart it is null even while a refresh
  * has been failing for weeks, which is how a months-old staged version came to
@@ -142,8 +142,8 @@ export interface AgentBinaryCheck {
  * Read by the About dialog (`version` alone) and by provisioning: Fleet's banner
  * and the Add-a-PC wizard both need to know, before offering a download, whether
  * a binary for the chosen target exists at all — otherwise the download navigates
- * the operator into a raw 503 JSON body. `targets` is what ADR-0036 added the
- * per-(os, arch) breakdown for: offer only the combinations we can actually serve.
+ * the operator into a raw 503 JSON body. `targets` is the
+ * per-(os, arch) breakdown that lets it offer only the combinations we can actually serve.
  *
  * `ok`, `source`, `sha256` and the parallel `dev` block are also returned and are
  * not typed here — widen when a caller needs them, rather than transcribing the
@@ -223,7 +223,7 @@ export interface FleetAgent {
   summary: string
   /** NEW. `HEALTHY` when nothing is flagged. */
   severity_label: string
-  /** Sections in the posture tier (ADR-0058); absent from an older server. */
+  /** Sections in the posture tier; absent from an older server. */
   posture_sections?: string[]
   os: string
   agent_version: string
@@ -337,7 +337,7 @@ export interface TodayResponse {
   generated_at: string
   verdict_sentence: string
   items: TodayItem[]
-  /** Standing facts across the fleet — counted, never ranked into `items` (ADR-0058). */
+  /** Standing facts across the fleet — counted, never ranked into `items`. */
   posture_count?: number
   posture_line?: string | null
   donut: { segments: DonutSegment[] }
@@ -362,7 +362,7 @@ export type TicketPriority = 'low' | 'normal' | 'high' | 'urgent'
 export type InboxGroup = 'needs_you' | 'waiting' | 'working' | 'new' | 'done'
 
 /**
- * One queue row. Every row is a ticket (ADR-0059): the queue carries only
+ * One queue row. Every row is a ticket: the queue carries only
  * things with a lifecycle, so there is no kind to distinguish. What a row is
  * about beyond its title — where it came from, what it is waiting for — is
  * pre-formatted server-side into `meta`.
@@ -552,7 +552,7 @@ export type ChatEvent =
    * Vesta proposed a steward's preview run. NOTHING has started: this
    * is an offer for the operator to accept through the ordinary
    * `POST /api/stewards/{steward_id}/runs`, which is the only place a
-   * run is started from here (ADR-0063: the copilot proposes, a person acts).
+   * run is started from here (the copilot proposes, a person acts).
    *
    * `host_id` is `''` for a steward that is not bound to a PC. Like
    * `ticket_draft` it comes from the live chat stream only; history replay
@@ -562,7 +562,7 @@ export type ChatEvent =
   /**
    * Vesta drafted a steward. NOTHING is saved: this is an offer whose card opens
    * the dashboard's steward editor with `draft` prefilled, and only a superuser's
-   * save there makes it a steward (ADR-0074: the model drafts, never saves).
+   * save there makes it a steward (the model drafts, never saves).
    *
    * `draft` is the canonical data form the server validated; `tool_classes` is the
    * server's tier of each tool it names. Live stream only, like `steward_run_proposal`.
@@ -594,7 +594,7 @@ export type ChatEvent =
  * `scope` is derived, not stored: `'host'` when `agent_id` is non-empty, else
  * `'fleet'`. It exists so the drawer can label itself and so the system context
  * can say which it is; it must never change how a tool is classified. The tier is
- * a property of the tool, the gate is a property of the calling surface (ADR-0045).
+ * a property of the tool, the gate is a property of the calling surface.
  */
 export interface ChatStreamRequest {
   session_id: string | null

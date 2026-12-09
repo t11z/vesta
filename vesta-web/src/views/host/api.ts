@@ -215,7 +215,7 @@ export function useApplyWebfilter(agentId: string) {
   })
 }
 
-/* ── Web filter schedule (ADR-0055) ─────────────────────────────────────── */
+/* ── Web filter schedule ─────────────────────────────────────── */
 
 /** `overview.schedule` already carries the current windows + state, so
  * adding/removing a window invalidates the same query rather than a
@@ -252,7 +252,7 @@ export function useRemoveWebfilterWindow(agentId: string) {
 /* ── Web filter bypass requests ─────────────────────────────────────────── */
 
 /** Open `web_filter`-category tickets for this host — a read over the
- * ticket store, not a second queue (ADR-0055). Granting one is the ordinary
+ * ticket store, not a second queue. Granting one is the ordinary
  * `useAddWebfilterDomain` allow-domain call above; there is no separate
  * approve/deny mutation here. */
 export function useWebfilterRequests(agentId: string, enabled: boolean) {

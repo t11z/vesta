@@ -63,7 +63,7 @@ class Agent:
 
         Read-only view over ``meta["os"]`` (set from ``register.meta.os`` on the
         wire). Legacy agents that never reported an OS default to ``windows`` so
-        OS-aware behavior stays backward-compatible (see ADR-0031).
+        OS-aware behavior stays backward-compatible.
         """
 
         return str(self.meta.get("os") or "windows").lower()
@@ -88,11 +88,11 @@ class Agent:
         """The agent's actual/built release channel (``stable`` | ``dev``).
 
         Read-only view over ``meta["channel"]`` (set from ``register.meta.channel``
-        on the wire, added in protocol 0.17, ADR-0048). This is what the connected
+        on the wire, added in protocol 0.17). This is what the connected
         binary reports about itself, not what an operator *wants* it to run — that
         desired channel is separate, operator-editable server-side state held in
         ``store.UpdateStore`` (``get_desired_channel``/``set_desired_channel``), the
-        same soll/ist split ADR-0040 already uses for version vs. running version.
+        same soll/ist split update campaigns use for version vs. running version.
         Legacy/no-channel agents and any unrecognized value default to ``stable``.
         """
 
@@ -129,7 +129,7 @@ class AgentRegistry:
         self._agents: dict[str, Agent] = {}
         self._active_agent: str | None = None
         # Per-caller active-agent slots keyed by session/PAT id, so concurrent
-        # principals don't clobber each other's selection (ADR-0033). The global
+        # principals don't clobber each other's selection. The global
         # ``_active_agent`` remains the fallback for keyless (single-operator /
         # back-compat) callers.
         self._active_by_key: dict[str, str] = {}
@@ -199,7 +199,7 @@ class AgentRegistry:
     ) -> None:
         """Verify a hybrid Ed25519 + ML-DSA-65 ``auth`` over the v2 transcript.
 
-        Both halves must verify (ADR-0076). Raises :class:`AuthError` otherwise.
+        Both halves must verify. Raises :class:`AuthError` otherwise.
         """
 
         if self._key_store is None:
@@ -289,7 +289,7 @@ class AgentRegistry:
     def note_arch(self, agent_id: str, arch: str) -> None:
         """Merge a telemetry-reported ``arch`` into the agent's stored meta.
 
-        A periodic reconfirmation of ``register.meta.arch`` (ADR-0036, protocol
+        A periodic reconfirmation of ``register.meta.arch`` (protocol
         0.13): telemetry pushes every interval for the life of the connection, so
         this self-heals if the registry's copy of ``arch`` were ever missing or
         stale, without waiting for a reconnect. Merges into the existing ``meta``
@@ -304,7 +304,7 @@ class AgentRegistry:
     def note_channel(self, agent_id: str, channel: str) -> None:
         """Merge a telemetry-reported ``channel`` into the agent's stored meta.
 
-        A periodic reconfirmation of ``register.meta.channel`` (ADR-0048, protocol
+        A periodic reconfirmation of ``register.meta.channel`` (protocol
         0.17), the same pattern as :meth:`note_arch`. Guarded to only accept a
         literal ``"stable"``/``"dev"`` so a malformed value never clobbers good
         data. Merges into the existing ``meta`` dict in place. No-op if the agent
@@ -379,7 +379,7 @@ class AgentRegistry:
         self._active_by_key.pop(key, None)
 
     def remove(self, agent_id: str) -> bool:
-        """Forget an agent entirely (host removed from inventory, ADR-0033).
+        """Forget an agent entirely (host removed from inventory).
 
         Pops it from the registry and evicts it from the global and every
         per-caller active slot. Returns whether it was present.

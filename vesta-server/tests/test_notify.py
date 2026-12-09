@@ -1,9 +1,9 @@
 """Tests for :mod:`vesta_server.notify` (ntfy + webhook channels).
 
 Both channels are exercised against an ``httpx.MockTransport`` so no network
-is touched; delivery failures must be swallowed (best-effort per ADR-0027).
+is touched; delivery failures must be swallowed (best-effort).
 
-The second half covers channel *configuration* (ADR-0054): a settings value
+The second half covers channel *configuration*: a settings value
 beating the environment, the environment still working alone, and a change
 being visible to the very next resolution.
 """
@@ -150,7 +150,7 @@ def test_load_notifiers_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     assert [n.name for n in notifiers] == ["ntfy", "webhook"]
 
 
-# -- channel configuration: settings over env, live (ADR-0054) ----------------
+# -- channel configuration: settings over env, live ----------------
 #
 # The real ``Settings`` resolver is used rather than a stub, so these tests fail
 # if either half of the seam moves: the precedence config.py implements, and the
@@ -214,7 +214,7 @@ async def test_the_environment_still_configures_a_channel_with_no_setting() -> N
     assert await _post_target(with_settings[0], captured) == "https://hook.example/from-env"
 
     # And with no settings layer wired at all (direct construction, tests),
-    # the environment is read directly -- the pre-ADR-0054 behaviour.
+    # the environment is read directly -- the behaviour without a settings layer.
     without_settings = NotifierProvider(
         env={"VESTA_WEBHOOK_URL": "https://hook.example/from-env"},
         client_factory=_capture_factory(captured),

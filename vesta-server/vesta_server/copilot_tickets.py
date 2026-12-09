@@ -13,7 +13,7 @@ its own authorization, and the wording a ticket is filed under is the human's.
 Moving a ticket afterwards (start, block, resolve, reassign) belongs to the
 ticket's own chat surface and the ticket routes, which is where the rules for
 who may move what already live; a second set of verbs here would be a second
-answer to the same question (ADR-0050).
+answer to the same question.
 
 :func:`evidence_from_session` is the other half, and deliberately not the
 model's to write: given the chat session a draft came out of, it derives which

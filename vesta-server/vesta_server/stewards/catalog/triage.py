@@ -1,4 +1,4 @@
-"""The unprompted ticket triage (ADR-0056) as a steward.
+"""The unprompted ticket triage as a steward.
 
 Describes what :mod:`vesta_server.triage` already does; it holds no behaviour of
 its own. The prompt, the tool set and the iteration cap are imported from where

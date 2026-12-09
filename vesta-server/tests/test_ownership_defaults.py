@@ -11,7 +11,7 @@ the drift survived two releases.
 
 This module makes the halves agree. The repository's location (owner *and*
 name) is declared once, in ``pyproject.toml``; the server image is named after
-the repository (``<name>-server``, ADR-0077), and every shipped surface is
+the repository (``<name>-server``), and every shipped surface is
 checked against that declaration and scanned for the locations it replaced.
 """
 

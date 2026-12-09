@@ -1,6 +1,6 @@
 """SQLite-backed user store: accounts, PATs, sessions, and host scope.
 
-Backs the multi-user auth model (ADR-0033). Four tables in the shared
+Backs the multi-user auth model. Four tables in the shared
 ``VESTA_DB_PATH`` database, following the same conventions as the other stores
 (own aiosqlite connection, ``CREATE TABLE IF NOT EXISTS`` at connect, timestamps
 as ISO-8601 UTC):
@@ -372,7 +372,7 @@ class UserStore:
         :data:`THEMES`.
 
         One statement plus its commit, like every other setter in this store —
-        no ``write_lock`` is involved, which ADR-0051 reserves for a write whose
+        no ``write_lock`` is involved, which is reserved for a write whose
         several statements must land together.
         """
 

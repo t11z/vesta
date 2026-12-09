@@ -15,7 +15,7 @@ export function rankFindings(sections: HostSection[]): HostSection[] {
   return [...open.filter((s) => s.status === 'crit'), ...open.filter((s) => s.status !== 'crit')]
 }
 
-/** Standing facts (ADR-0058): known and aged, never ranked among the findings. */
+/** Standing facts: known and aged, never ranked among the findings. */
 export function postureFacts(sections: HostSection[]): HostSection[] {
   return sections.filter((s) => !s.attention && isPosture(s))
 }

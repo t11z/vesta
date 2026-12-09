@@ -1,7 +1,7 @@
 """The note a finished steward run leaves in an Ask kenny conversation.
 
-A person starts a run from a card in the conversation (ADR-0063's pattern: the
-copilot proposes, a person acts). When it finishes, the conversation is told so
+A person starts a run from a card in the conversation (the copilot proposes,
+a person acts). When it finishes, the conversation is told so
 that the next turn can talk about the outcome. What it is told is built here, by
 the server, **from the run's recorded numbers and enumerations only**:
 
@@ -13,13 +13,13 @@ the server, **from the run's recorded numbers and enumerations only**:
   ``bytes_freed`` the server itself recorded on its actions.
 
 Never the run's ``summary`` or ``error`` -- written by a model that had just read
-a monitored machine's output (ADR-0023) -- and never an argument or any other
+a monitored machine's output -- and never an argument or any other
 text the run holds. A note therefore cannot carry words a model or a machine
 chose, whatever the run saw. It is the server's *record* of those fields, not a
 verification of them: the verdict is the steward model's own call and the bytes
 freed are what the machine reported, and the template labels them so. That is
-what lets it sit in the transcript beside the operator's own messages
-(ADR-0073). Which text in a conversation is such a note is decided by the server
+what lets it sit in the transcript beside the operator's own messages.
+Which text in a conversation is such a note is decided by the server
 having appended it (``FleetSession.notes``), never by how a message reads.
 
 :func:`build_run_note` and :func:`parse_run_note` are the two halves of one

@@ -1,4 +1,4 @@
-"""GitHub auto-fetch of the prebuilt agent binary (ADR-0015).
+"""GitHub auto-fetch of the prebuilt agent binary.
 
 All tests use ``httpx.MockTransport`` — no real network.
 """
@@ -85,7 +85,7 @@ def test_fetch_sha256_mismatch_fails(tmp_path, token):
 
 # ``test_fetch_no_token_returns_none`` stood here and asserted the opposite of what
 # vesta now does: that without VESTA_GITHUB_TOKEN the network must not be touched at
-# all. ADR-0057 reversed that decision, and its replacement is
+# all. Releases are now read anonymously, and the replacement is
 # ``test_fetches_without_any_token_configured`` further down.
 
 
@@ -188,7 +188,7 @@ def test_binary_status_manual(tmp_path, monkeypatch):
     assert st.sha256 == hashlib.sha256(EXE_BYTES).hexdigest()
 
 
-# -- Linux per-(os, arch) support (ADR-0031 Phase 4 / ADR-0034) --------------
+# -- Linux per-(os, arch) support ----------------------------------------------
 
 LINUX_X64_NAME = "kenny-agent-v0.2.4-x86_64-unknown-linux-musl"
 LINUX_ARM_NAME = "kenny-agent-v0.2.4-aarch64-unknown-linux-musl"
@@ -280,7 +280,7 @@ def test_fetch_caches_windows_and_all_linux_arches(tmp_path, token, monkeypatch)
     assert "linux" in res.message
 
 
-# -- dev channel (ADR-0048) ---------------------------------------------------
+# -- dev channel ---------------------------------------------------
 
 DEV_ASSET_NAME = "kenny-agent-v2.0.5-dev.17-x86_64-pc-windows-msvc.exe"
 DEV_EXE_URL = "https://cdn.example.com/dev-exe"
@@ -521,7 +521,7 @@ def test_fetch_linux_only_release_returns_success(tmp_path, token, monkeypatch):
     assert not (tmp_path / "vesta-agent.exe").exists()
 
 
-# -- ADR-0057: releases are read anonymously ----------------------------------
+# -- releases are read anonymously --------------------------------------------
 
 
 def _captured_requests(handler_response):
@@ -543,7 +543,7 @@ def test_never_sends_a_credential_even_when_one_is_configured(tmp_path, monkeypa
     """The decision itself, pinned.
 
     Everything read here is public, so no ``Authorization`` header goes out under
-    any configuration (ADR-0057). Without this test the header slips back in on
+    any configuration. Without this test the header slips back in on
     the next refactor and the failure mode it caused returns with it.
     """
 
@@ -634,7 +634,7 @@ def test_a_non_json_error_body_does_not_break_the_description():
     assert "refused" in agent_release.describe_http_error(exc, "r/k").lower()
 
 
-# -- Rename transition: vesta-agent-* and legacy kenny-agent-* (ADR-0077) -----
+# -- Rename transition: vesta-agent-* and legacy kenny-agent-* -----
 
 VESTA_ASSET_NAME = "vesta-agent-v2.9.0-x86_64-pc-windows-msvc.exe"
 VESTA_LINUX_NAME = "vesta-agent-v2.9.0-aarch64-unknown-linux-musl"

@@ -19,10 +19,10 @@ function formatDate(iso: string): string {
  * Profile → Discord → MANAGE. `GET /api/me/discord` returns the caller's own
  * binding(s) — only the raw Discord account id (the snowflake), never a
  * display name: the only name vesta ever sees lives on the mutable,
- * unverified `/link` claim, never on the identity itself (ADR-0044), so none
+ * unverified `/link` claim, never on the identity itself, so none
  * is invented here.
  *
- * Linking is deliberately not self-service (ADR-0044) — a chat platform's
+ * Linking is deliberately not self-service — a chat platform's
  * identity assertion carries no proof of possession, so an operator has to
  * confirm the `/link` claim in Admin. Unlinking only takes privilege away,
  * so it needs no operator step: `DELETE /api/me/discord` is a plain user

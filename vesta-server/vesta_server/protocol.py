@@ -31,7 +31,7 @@ ErrorCode = Literal[
     "disabled",
     "blocked",
     # Agent voluntarily stepped back while a protected game is running on the
-    # endpoint (anti-cheat coexistence); today only `screen_capture`. See ADR-0035.
+    # endpoint (anti-cheat coexistence); today only `screen_capture`.
     "paused",
 ]
 
@@ -68,7 +68,7 @@ class RegisterMeta(BaseModel):
     # defaults to x86_64.
     arch: str | None = None
     # Release channel the binary was built as (``stable``/``dev``); optional so
-    # legacy/no-channel agents that predate ADR-0048 still register. Absent ->
+    # legacy/no-channel agents that predate release channels still register. Absent ->
     # callers treat it as ``stable`` (see `registry.Agent.channel`).
     channel: str | None = None
 
@@ -100,7 +100,7 @@ class Challenge(BaseModel):
     """``challenge`` frame: server -> agent, the server's signed nonce (auth step 2).
 
     ``sig_alg`` is absent in the legacy Ed25519-only form and
-    ``"ed25519+ml-dsa-65"`` in the hybrid form (v0.24, ADR-0076), which also
+    ``"ed25519+ml-dsa-65"`` in the hybrid form (v0.24), which also
     carries the ML-DSA-65 signature and the server's ML-DSA-65 public key.
     """
 
@@ -190,7 +190,7 @@ class PolicyRule(BaseModel):
 
 
 class ShellPolicy(BaseModel):
-    """The fleet's shell execution mode, carried on the ``policy`` frame (ADR-0064).
+    """The fleet's shell execution mode, carried on the ``policy`` frame.
 
     Deny rules answer "what must never run"; this answers "what may run at all".
     Under ``allowlist`` a shell command must match an ``allow`` entry **in full** —
@@ -207,7 +207,7 @@ class Policy(BaseModel):
     """``policy`` frame: server -> agent, operator's append-only extra deny rules.
 
     ``shell`` is optional and omitted when unset, so a frame that carries no shell
-    policy is byte-identical to a pre-0.18 one. ``collect`` (v0.20, ADR-0069) is the
+    policy is byte-identical to a pre-0.18 one. ``collect`` (v0.20) is the
     per-host map of telemetry section -> whether this agent collects it; it is
     likewise omitted when unset, so a frame without it is byte-identical to v0.19.
     """

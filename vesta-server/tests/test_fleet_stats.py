@@ -331,7 +331,7 @@ def test_reliability_categories_flags_crit_on_serious_severity():
 
 
 def test_reliability_categories_suppressed_group_does_not_flag_crit():
-    # A pattern the operator has suppressed (ADR-0041 / issue #166) must not
+    # A pattern the operator has suppressed (issue #166) must not
     # flag its heatmap cell crit -- but its raw count still colours the cell,
     # and is surfaced separately so a hot-but-not-crit cell is explained.
     a1 = _agent("pc1", {"reliability": {
@@ -541,7 +541,7 @@ def test_echarts_asset_served_with_js_mime(tmp_path):
 
 
 def test_fleet_overview_uses_persisted_classification_without_a_client(tmp_path, monkeypatch):
-    # The heatmap category comes from the persisted verdict (ADR-0058) even
+    # The heatmap category comes from the persisted verdict even
     # when no client can be built at all -- the read path finds a warm cache.
     from vesta_server import event_categories
 
@@ -572,7 +572,7 @@ def test_fleet_overview_uses_persisted_classification_without_a_client(tmp_path,
 
 def test_health_mix_and_section_severity_ignore_posture():
     # A posture-only host is an ok host in the donut and contributes no row
-    # to the per-section severity bars (ADR-0058).
+    # to the per-section severity bars.
     a = _agent("posture-pc", {
         "encryption": {"status": "ok", "summary": "", "volumes": [{"mount": "C:", "protection_status": 0}]},
         "disk": {"status": "ok", "summary": "", "volumes": [{"mount": "C:", "percent_used": 10}]},

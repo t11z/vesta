@@ -1,4 +1,4 @@
-"""The dashboard copilot's window onto stewards (ADR-0071).
+"""The dashboard copilot's window onto stewards.
 
 An operator in the Ask vesta drawer asks "what has the patch steward been doing?"
 or "can you check pc-kid's posture now?". Four tools answer, all ``READ_ONLY``:
@@ -6,7 +6,7 @@ or "can you check pc-kid's posture now?". Four tools answer, all ``READ_ONLY``:
 * ``steward_run_list`` and ``steward_run_get`` read the run history the dashboard's
   stewards page shows (``stewards.store``); the run's actions and recommendations
   were redacted when it was recorded.
-* ``steward_run_propose`` **starts nothing.** Like ``ticket_draft`` (ADR-0063) it
+* ``steward_run_propose`` **starts nothing.** Like ``ticket_draft`` it
   validates a request and hands it back; the chat turns it into an
   ``steward_run_proposal`` event, the browser shows a card, and the run exists only
   if the operator presses it -- through ``POST /api/stewards/{id}/runs``, the one
@@ -15,8 +15,8 @@ or "can you check pc-kid's posture now?". Four tools answer, all ``READ_ONLY``:
   copilot has no verb for either.
 
 * ``steward_draft_propose`` **saves nothing.** When an operator asks for a new
-  steward, the copilot hands over a draft in the editor's data form
-  (ADR-0074 rule 4). The handler reads it with the builder's own rules
+  steward, the copilot hands over a draft in the editor's data form.
+  The handler reads it with the builder's own rules
   (:func:`~vesta_server.stewards.builder.build_from_data`, the very call a save
   makes) and writes nothing: no ``steward_specs`` row, no catalog entry. A draft
   those rules refuse comes back to the model as a tool *error* carrying the field
@@ -35,7 +35,7 @@ or "can you check pc-kid's posture now?". Four tools answer, all ``READ_ONLY``:
   model turn. Only the person who started the run may have it recorded.
 
 **A run's text is data.** A run's ``summary`` was written by a model that had just
-read a monitored machine's output (ADR-0023). It travels back to the copilot
+read a monitored machine's output. It travels back to the copilot
 only as a field of a tool result -- the place the copilot's prompt already tells
 it to treat as untrusted -- and is never placed in the system prompt or echoed
 into an event the browser renders as the copilot's own words.

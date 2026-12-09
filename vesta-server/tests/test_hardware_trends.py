@@ -1,4 +1,4 @@
-"""Cross-day hardware trends (ADR-0070): counters, wear, spare, PCIe, fans, rates."""
+"""Cross-day hardware trends: counters, wear, spare, PCIe, fans, rates."""
 
 from __future__ import annotations
 

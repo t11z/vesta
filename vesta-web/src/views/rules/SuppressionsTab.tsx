@@ -15,7 +15,7 @@ export interface SuppressionsTabProps {
 }
 
 /**
- * Rules → Suppressions (ADR-0041): reliability events that never count
+ * Rules → Suppressions: reliability events that never count
  * against a machine's health. A machine's page offers "suppress on this
  * machine" from the event itself; this is where all of them are reviewed.
  */

@@ -6,7 +6,7 @@ captures server-side log records onto a bounded queue; :func:`drain_log_queue`
 runs as a background task and writes them into :class:`~.store.EventStore`
 (``source='server'``). Drops on a full queue rather than blocking the event loop.
 
-See ADR 0007 for the SQLite persistence rationale.
+See ARCHITECTURE.md for the SQLite persistence rationale.
 """
 
 from __future__ import annotations

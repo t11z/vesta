@@ -1,4 +1,4 @@
-"""Findings: age stamping and ranking over already-evaluated health (ADR-0058).
+"""Findings: age stamping and ranking over already-evaluated health.
 
 Pure and I/O-free, like ``health_rules`` and ``fleet_stats``: the caller reads
 ``alert_state`` rows from the store and hands them in. ``alert_state.since`` is

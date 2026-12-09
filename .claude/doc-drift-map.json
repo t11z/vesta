@@ -35,7 +35,7 @@
         "today",
         "today-light"
       ],
-      "adr": "Pure UI-layout tweaks need no ADR - record them in the commit message (CLAUDE.md)."
+      "architecture": "Pure UI-layout tweaks do not touch ARCHITECTURE.md - record them in the commit message."
     },
     {
       "id": "dashboard-api",
@@ -57,7 +57,7 @@
         "inbox",
         "ticket-detail"
       ],
-      "adr": "Route-shape changes are usually implementation detail; add an ADR only if a boundary moves."
+      "architecture": "Route-shape changes are usually implementation detail; update ARCHITECTURE.md only if a boundary or rule it states moves."
     },
     {
       "id": "health-rules",
@@ -75,7 +75,7 @@
         "fleet",
         "reliability"
       ],
-      "adr": "New health model / status semantics may warrant an ADR; a threshold tweak does not."
+      "architecture": "A new health model or status semantics changes ARCHITECTURE.md §7; a threshold tweak does not."
     },
     {
       "id": "fleet-analytics",
@@ -96,7 +96,7 @@
         "fleet",
         "host"
       ],
-      "adr": "Add an ADR only if the analytics model (not the numbers) changes."
+      "architecture": "Update ARCHITECTURE.md only if the analytics model (not the numbers) changes."
     },
     {
       "id": "parental-controls",
@@ -110,7 +110,7 @@
       "screenshots": [
         "parental-controls"
       ],
-      "adr": "A change to the filter's trust/precedence model is architectural (see ADR-0024); the list editor UI is not."
+      "architecture": "A change to the filter's trust/precedence model updates ARCHITECTURE.md §11; the list editor UI does not."
     },
     {
       "id": "account-governance",
@@ -124,7 +124,7 @@
         "docs/account-governance.md"
       ],
       "screenshots": [],
-      "adr": "Changing what kenny may do to an account, or the privacy line around naming accounts, is architectural (see ADR-0042); a panel-layout tweak is not."
+      "architecture": "Changing what vesta may do to an account, or the privacy line around naming accounts, updates ARCHITECTURE.md §11-12; a panel-layout tweak does not."
     },
     {
       "id": "alerting",
@@ -141,7 +141,7 @@
         "log",
         "host-activity"
       ],
-      "adr": "A change to the alert model (transitions/scopes) may warrant an ADR (see ADR-0027)."
+      "architecture": "A change to the alert model (transitions, scopes, routes) updates ARCHITECTURE.md §8."
     },
     {
       "id": "tool-catalog",
@@ -156,11 +156,11 @@
         "ask-kenny",
         "log"
       ],
-      "adr": "Adding/renaming a tool is a CONTRACT change: change docs/protocol.md + docs/fixtures/ and run /contract-check first."
+      "architecture": "Adding/renaming a tool is a CONTRACT change: change docs/protocol.md + docs/fixtures/ and run /contract-check first."
     },
     {
       "id": "runtime-settings",
-      "why": "The runtime settings catalog exposed by the dashboard settings editor (ADR-0032) and documented in setup.",
+      "why": "The runtime settings catalog exposed by the dashboard settings editor and documented in setup.",
       "sources": [
         "vesta-server/vesta_server/config.py"
       ],
@@ -169,18 +169,7 @@
         "docs/setup.md"
       ],
       "screenshots": [],
-      "adr": "A new settings surface may warrant an ADR; adding one knob does not."
+      "architecture": "A new settings surface or lifecycle rule updates ARCHITECTURE.md §14; adding one knob does not."
     }
-  ],
-  "adr_rule": {
-    "why": "A record number is an address a reader follows from a code comment, so the set has to stay internally consistent: gap-free 0001..N numbering, an index that matches the directory, and citations that resolve.",
-    "sources": [
-      "docs/adr/0*.md"
-    ],
-    "index": "docs/adr/README.md",
-    "ignore": [
-      "docs/adr/0000-template.md"
-    ],
-    "note": "Checked by .claude/hooks/doc-drift.py whenever a session touches a record, the index, or a file citing one: the numbering must be a gap-free 0001..N, every record must have an index row pointing at its real filename (and vice versa), and every ADR-NNNN citation or adr/NNNN- link anywhere in the repo must resolve. Implementation rationale belongs in the code it explains, never in a second kind of document."
-  }
+  ]
 }

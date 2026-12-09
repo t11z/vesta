@@ -196,8 +196,8 @@ KNOWN_CATEGORIES: frozenset[str] = frozenset(
 # Trail kinds callers may append. ``state`` and ``block`` are written by
 # transition()/block()/unblock() themselves and are refused here, so the trail
 # cannot claim a change that never happened. ``handoff`` and ``assign`` are
-# retired kinds: nothing writes them any more, but rows written before
-# ADR-0062 keep theirs and the timeline still renders them.
+# retired kinds: nothing writes them any more, but older rows keep theirs
+# and the timeline still renders them.
 EVENT_KINDS: frozenset[str] = frozenset(
     {"note", "patch", "tool_call", "approval", "consent", "message", "error"}
 )

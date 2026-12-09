@@ -1,4 +1,4 @@
-"""Standing authorizations: what a grant may say, and what a call may spend (ADR-0072).
+"""Standing authorizations: what a grant may say, and what a call may spend.
 
 The store is the whole of the match: these tests call it directly, with an
 explicit clock, and pin every refusal at grant and every reason a call does

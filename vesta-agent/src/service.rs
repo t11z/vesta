@@ -18,7 +18,7 @@ pub(crate) use windows_impl::{
 #[cfg(windows)]
 pub use windows_impl::{install, run_service, uninstall};
 
-// Linux uses the systemd-unit lifecycle (parallel to the Windows SCM path, ADR-0031).
+// Linux uses the systemd-unit lifecycle (parallel to the Windows SCM path).
 // `require_root` is also reused by the Linux `setup` bootstrap.
 #[cfg(target_os = "linux")]
 pub use linux_impl::{install, run_service, uninstall};
@@ -75,12 +75,12 @@ pub fn config_file_name() -> String {
     crate::layout::active().config_file()
 }
 
-/// Linux systemd-unit lifecycle: the parallel to the Windows SCM path (ADR-0031).
+/// Linux systemd-unit lifecycle: the parallel to the Windows SCM path.
 ///
 /// `install` writes the connection config to the layout's `/etc` directory, renders a systemd unit into
 /// `/etc/systemd/system`, and `enable --now`s it. `run-service` reads the persisted
 /// config and runs the tunnel until `SIGTERM` (systemd stop). There is no SCM and no
-/// tray/session-0 model here (Linux has no session-0 construct — see ADR-0031).
+/// tray/session-0 model here (Linux has no session-0 construct).
 #[cfg(target_os = "linux")]
 mod linux_impl {
     use anyhow::Context as _;
@@ -328,7 +328,7 @@ mod linux_impl {
                 .ok_or_else(|| anyhow::anyhow!("no agent-id in config file or flags"))?,
             token,
             server_pubkey,
-            // Flag/env only, not persisted in the service config (ADR-0076).
+            // Flag/env only, not persisted in the service config.
             server_pq_pubkey: args.run.server_pq_pubkey.clone(),
             require_hybrid_auth: args.run.require_hybrid_auth,
             enroll_token,
@@ -529,14 +529,14 @@ mod windows_impl {
         // Set up the local remote-control kill switch: a shared control file the user's
         // tray can write and the LocalSystem service can read, plus a logon autostart for
         // the tray itself. Best-effort: the service + gating work even if this fails (the
-        // tray can be started manually), so don't abort the install. See ADR-0011.
+        // tray can be started manually), so don't abort the install.
         if let Err(e) = setup_tray_kill_switch(&exe) {
             tracing::warn!(error = %e, "could not set up tray kill switch; configure it manually");
         }
 
         // Show the tray now, in the installing user's interactive session. The
         // HKLM\Run entry only fires at the *next* logon, so without this the icon
-        // (and the screen-capture responder, ADR-0018) would be missing until then.
+        // (and the screen-capture responder) would be missing until then.
         // Best-effort: a single-instance guard in the tray prevents a duplicate icon.
         match std::process::Command::new(&exe).arg("tray").spawn() {
             Ok(_) => info!("started tray helper in the current session"),
@@ -816,7 +816,7 @@ mod windows_impl {
                 .ok_or_else(|| anyhow::anyhow!("no agent-id in config file or flags"))?,
             token,
             server_pubkey,
-            // Flag/env only, not persisted in the service config (ADR-0076).
+            // Flag/env only, not persisted in the service config.
             server_pq_pubkey: args.run.server_pq_pubkey.clone(),
             require_hybrid_auth: args.run.require_hybrid_auth,
             enroll_token,

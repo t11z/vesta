@@ -62,7 +62,7 @@ flowchart LR
   digest, and disk/battery forecasts.
 - :material-file-document-outline: **[Wire protocol](protocol.md)** — the agent⇄server contract
   (single source of truth, round-tripped by both sides).
-- :material-sitemap: **[Architecture decisions](adr/README.md)** — MADR records for every significant choice.
+- :material-sitemap: **[Architecture](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md)** — how vesta is built and the rules a change must keep.
 
 </div>
 

@@ -1,4 +1,4 @@
-"""Per-host web-filter enforcement and history (ADR-0069).
+"""Per-host web-filter enforcement and history.
 
 Covers the two settings (``enforcement`` × ``history``) end to end: the store
 mapping and the upgrade migration, what the insert path keeps in *both* stores

@@ -1,4 +1,4 @@
-"""Event-started stewards (ADR-0073): an alert or a change starts a steward the install enabled it for.
+"""Event-started stewards: an alert or a change starts a steward the install enabled it for.
 
 The seam under test is the alert engine's hook joined to the runner's trigger
 configuration: the engine is the real ``AlertEngine`` (health alerts come out of

@@ -159,7 +159,7 @@
 
 /* ── The categoriser's annotations: heatmap, groups, severity badge ────────── */
 
-/* Whether the pattern is still happening (ADR-0058). Active reads as text,
+/* Whether the pattern is still happening. Active reads as text,
    quiet as faint: the severity chip beside it already carries the colour of
    the judgement, and two coloured chips per row would compete. */
 .activityChip {

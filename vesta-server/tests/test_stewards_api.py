@@ -1,4 +1,4 @@
-"""``/api/stewards*``: who may read the stewards, who may choose their mode (ADR-0071).
+"""``/api/stewards*``: who may read the stewards, who may choose their mode.
 
 Through the real composition root, so the guard, the runner, the settings and
 the triage binding are the ones the server runs: a mode written here for triage
@@ -96,7 +96,7 @@ def test_an_operator_reads_the_stewards_and_their_runs(tmp_path) -> None:
         assert triage["mode"] == "shadow"  # enabled, resolve off by default
         assert triage["spec_hash"] == CATALOG["triage"].spec_hash
         assert triage["latest_run"] is None
-        # Where each tool acts, so a grant's scope can follow it (ADR-0072).
+        # Where each tool acts, so a grant's scope can follow it.
         patch = stewards["patch"]
         assert patch["host_bound"] is True
         assert patch["tool_targets"]["winget_update"] == "host"

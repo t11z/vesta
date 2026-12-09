@@ -16,8 +16,8 @@ export interface WebFilterCategoriesProps {
  * The category catalog as per-host toggles. `adult` and `bypass` render
  * exactly like every other row — no parallel `use_external_adult` /
  * `use_bypass_protection` controls — because the server already merges both
- * into `config.categories` and treats them as ordinary catalog entries
- * (ADR-0055). Toggling here sends the whole set, not a delta.
+ * into `config.categories` and treats them as ordinary catalog entries.
+ * Toggling here sends the whole set, not a delta.
  *
  * When the effective list is over the cap, rows are re-ordered largest
  * enabled external category first, so the one worth turning off is the one

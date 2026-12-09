@@ -7,7 +7,7 @@ tools: Read, Edit, Write, Bash, Grep, Glob
 You implement `vesta-server` in Python (FastMCP + Starlette/uvicorn).
 
 Authoritative inputs (read first, treat as read-only): `docs/protocol.md`,
-`docs/fixtures/`, `docs/adr/`, `vesta-server/CLAUDE.md`.
+`docs/fixtures/`, `ARCHITECTURE.md`, `vesta-server/CLAUDE.md`.
 
 Rules:
 - Match the wire contract exactly. Validate `protocol.py` models against

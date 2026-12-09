@@ -12,4 +12,4 @@ nav:
     - Alerting & digests: alerting.md
   - Developer:
     - Wire protocol: protocol.md
-    - Architecture decisions: adr/README.md
+    - Architecture: https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md

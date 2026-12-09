@@ -16,8 +16,8 @@ Every implementation:
   ``{"ok": bool, "message": str}`` — this is what powers a "Test connection"
   button in the dashboard (Phase B).
 
-See ADR (backup/restore, Phase A/B/C) for the trust-boundary rationale: the
-server now initiates outbound connections and carries full DB copies to
+Trust boundary (ARCHITECTURE.md §14): the
+server initiates outbound connections and carries full DB copies to
 operator-configured destinations; destination credentials live in the DB like
 other secrets (``AgentTokenStore``, ``KeyStore``, ``OAuthStore``).
 """
@@ -277,8 +277,8 @@ class ScpDestination(BackupDestination):
     # TODO(security): ``known_hosts=None`` disables host-key verification (no
     # pinning / trust-on-first-use). This is a deliberate v1 simplification —
     # revisit before treating this as anything more than best-effort offsite
-    # copies on a trusted network. Will be documented as a known limitation in
-    # the backup/restore ADR.
+    # copies on a trusted network. A documented known limitation
+    # (ARCHITECTURE.md §14).
     """
 
     def __init__(self, config: dict[str, Any]) -> None:

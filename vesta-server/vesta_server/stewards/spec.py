@@ -1,10 +1,10 @@
-"""The declarative shape of one steward (ADR-0071).
+"""The declarative shape of one steward.
 
 A steward is a purpose-bound session vesta starts on its own: a prompt, the
 tools it is handed, what starts it, and what bounds it. This module says what a
 well-formed steward *is*; it decides nothing about whether one may act. That is
 the gate's job (``stewards.policy``), for the same reason the tier belongs to the
-tool and the gate to the surface (ADR-0045).
+tool and the gate to the surface.
 
 Two properties carry the whole safety argument, and both are checked here, at
 load time, not trusted at run time:
@@ -205,7 +205,7 @@ class ArgConstraint:
 
     Enforced in code by the gate on every call, in every mode — never stated in
     the prompt and left to the model. Matching is exact string equality over an
-    enumerated set (no patterns: ADR-0064's lesson that a pattern is a policy
+    enumerated set (no patterns: a pattern is a policy
     nobody can read). **An omitted or empty argument never satisfies a
     constraint**: for most tools an absent selector means "everything"
     (``winget_update`` without ``id`` upgrades every package).
@@ -215,7 +215,7 @@ class ArgConstraint:
     arg: str
     allowed: frozenset[str] = frozenset()
     #: When set, the values are not part of the spec but one of the steward's
-    #: parameters (ADR-0072): what an install must be able to set without a code
+    #: parameters: what an install must be able to set without a code
     #: change, a package allowlist say. The spec declares *which* argument the
     #: parameter feeds; :func:`resolve` fills ``allowed`` from the parameter at
     #: run start. An empty parameter admits nothing — never "everything".
@@ -223,7 +223,7 @@ class ArgConstraint:
     #: When set, the values are neither the spec's nor a parameter's: server
     #: code computes them at run start from the server's own records, through
     #: the evidence provider of this name (the rules nothing has matched, say),
-    #: and the run freezes them (ADR-0072 rule 6). Evidence only ever narrows:
+    #: and the run freezes them. Evidence only ever narrows:
     #: the model chooses among values the server computed, a provider that
     #: fails yields the empty set, and the empty set admits nothing. Exclusive
     #: with ``param`` and with declared ``allowed`` values.
@@ -293,7 +293,7 @@ class StewardSpec:
     constraints: tuple[ArgConstraint, ...] = ()
     #: Per-tool ceilings on ``timeout_s``, each at most :data:`MAX_TIMEOUT_S`.
     timeouts: tuple[ToolTimeout, ...] = ()
-    #: The parameters this steward takes (ADR-0072): names only; the values are
+    #: The parameters this steward takes: names only; the values are
     #: per install, superuser-edited, and fingerprinted by :func:`effective_hash`.
     #: A ``schedule`` trigger reads its maintenance window from ``window``.
     params: tuple[str, ...] = ()
@@ -331,7 +331,7 @@ class StewardSpec:
             "tools": sorted(self.tools),
             # A re-tier must unbind what was granted against the old tier:
             # a tool moved down to ``standard_change`` would otherwise run
-            # without the authorization it needed (ADR-0072).
+            # without the authorization it needed.
             "tiers": {t: TOOL_CLASSES.get(t) for t in sorted(self.tools)},
             "verdict_tool": self.verdict_tool,
             "budget": self.budget.to_dict(),
@@ -468,7 +468,7 @@ def validate(spec: StewardSpec) -> StewardSpec:
             raise SpecError(f"steward {spec.id}: two timeouts on {t.tool}")
         timed.add(t.tool)
     # A change the steward may make with any arguments at all is the tier acting
-    # as the permission, which ADR-0045 forbids. The verdict tool is exempt: its
+    # as the permission, which is forbidden. The verdict tool is exempt: its
     # effect is decided server-side by its own handler, not by its arguments.
     unbounded = sorted(
         t
@@ -573,7 +573,7 @@ def effective_hash(
     """What a steward *is* on this install: its spec, parameters and triggers.
 
     ``act`` and every standing authorization bind to this, not to the spec hash
-    alone (ADR-0072): widening a package allowlist changes what the steward may
+    alone: widening a package allowlist changes what the steward may
     do exactly as editing its spec would, and must unbind what was granted.
     Undeclared keys are ignored, so stray settings cannot move the hash.
 
@@ -816,8 +816,8 @@ def evidence_names(spec: StewardSpec) -> tuple[str, ...]:
 def with_evidence(spec: StewardSpec, evidence: Mapping[str, Any]) -> StewardSpec:
     """``spec`` with every evidence-fed constraint filled from ``evidence``.
 
-    ``evidence`` maps a provider name to the values it computed at run start
-    (ADR-0072 rule 6). A name it lacks, or a value that is not a collection of
+    ``evidence`` maps a provider name to the values it computed at run start.
+    A name it lacks, or a value that is not a collection of
     strings, yields the empty set, which admits nothing; non-string and empty
     values are dropped. Every other constraint is left as it is, and the spec
     hash is unchanged (an evidence-fed constraint is hashed by its declaration).

@@ -128,7 +128,7 @@ function ToolMeta({ tool }: { tool: BuilderTool }) {
 }
 
 /**
- * The form for a built steward's data (ADR-0074, docs/dashboard.md "Built stewards"). It composes
+ * The form for a built steward's data (docs/dashboard.md "Built stewards"). It composes
  * from `GET /api/stewards/builder/catalog` only — a tool, a parameter kind, an event, a
  * precondition the server lists — and sends the data form. What the server refuses comes back as
  * `{field, error}` and is shown beside its field; nothing is saved until the person presses save.

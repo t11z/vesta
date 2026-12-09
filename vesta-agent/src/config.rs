@@ -28,7 +28,7 @@ pub struct RunArgs {
 
     /// Per-agent bearer token presented in the `register` frame. **Legacy** and
     /// optional from v0.8: only used during the migration window when the signature
-    /// path is not configured. See ADR-0022.
+    /// path is not configured.
     #[arg(long, env = "VESTA_TOKEN")]
     pub token: Option<String>,
 
@@ -38,13 +38,13 @@ pub struct RunArgs {
     pub server_pubkey: Option<String>,
 
     /// Pinned server ML-DSA-65 public key (standard base64, 1952 bytes) for the hybrid
-    /// handshake (v0.24, ADR-0076). Optional: without it the agent pins the key the server
+    /// handshake (v0.24). Optional: without it the agent pins the key the server
     /// presents in its first hybrid `challenge`, authenticated by the Ed25519 pin.
     #[arg(long = "server-pq-pubkey", env = "VESTA_SERVER_PQ_PUBKEY")]
     pub server_pq_pubkey: Option<String>,
 
     /// Refuse an Ed25519-only (legacy) `challenge`: only the hybrid Ed25519 + ML-DSA-65
-    /// form authenticates the server. Turn on once the server runs v0.24 (ADR-0076).
+    /// form authenticates the server. Turn on once the server runs v0.24.
     #[arg(
         long = "require-hybrid-auth",
         env = "VESTA_REQUIRE_HYBRID_AUTH",
@@ -55,11 +55,11 @@ pub struct RunArgs {
 
     /// One-time enrollment token (carried by the installer). On first run, when no agent
     /// key exists yet, the agent enrolls its freshly generated public key with the server
-    /// over HTTPS using this token. See ADR-0022.
+    /// over HTTPS using this token.
     #[arg(long = "enroll-token", env = "VESTA_ENROLL_TOKEN")]
     pub enroll_token: Option<String>,
 
-    /// Telemetry push interval in seconds (default 900 per ADR-0007).
+    /// Telemetry push interval in seconds (default 900).
     #[arg(
         long = "telemetry-interval-secs",
         env = "VESTA_TELEMETRY_INTERVAL_SECS",
@@ -169,7 +169,7 @@ pub enum Command {
 
     /// Self-elevating bootstrap installer: resolve the connection config (flags or the
     /// `vesta-agent.setup.json` sidecar), elevate via UAC if needed, copy the binary into
-    /// %ProgramFiles%\vesta, and run `install` from there (Windows only). See ADR-0030.
+    /// %ProgramFiles%\vesta, and run `install` from there (Windows only).
     Setup(SetupArgs),
 
     /// Remove the Windows service (Windows only).
@@ -189,8 +189,8 @@ pub enum Command {
     #[command(name = "finish-update", hide = true)]
     FinishUpdate(FinishUpdateArgs),
 
-    /// Hidden helper: roll back a host migration the server did not confirm in time
-    /// (ADR-0077). Started by the migration itself.
+    /// Hidden helper: roll back a host migration the server did not confirm in time.
+    /// Started by the migration itself.
     #[command(name = "migrate-watch", hide = true)]
     MigrateWatch,
 }
@@ -304,7 +304,7 @@ mod tests {
         assert_eq!(run.enroll_token.as_deref(), Some("one-time"));
     }
 
-    /// Hybrid-auth knobs (ADR-0076): off by default, settable by flag and by env (`1`), so
+    /// Hybrid-auth knobs: off by default, settable by flag and by env (`1`), so
     /// a service can be switched over through its environment.
     #[test]
     fn hybrid_auth_flags_parse_from_flag_and_env() {

@@ -222,7 +222,7 @@ def test_events_endpoint_filters(tmp_path):
         c.portal.call(partial(es.insert_audit, agent_id="example-pc", tool="winget_update", ok=True))
 
         # Unfiltered: the three seeded events, newest-first. The server also
-        # logs during boot (ADR-0017 persists its own records here), so scope
+        # logs during boot (the event store persists its own records here), so scope
         # the counts to what this test seeded rather than to an empty server.
         seeded_at = {"2026-06-05T10:00:00Z", "2026-06-05T10:00:01Z"}
         entries = c.get("/api/events", headers=_bearer(app)).json()["entries"]
@@ -475,8 +475,8 @@ def test_agent_history_spans_30_daily_points(tmp_path):
 
 
 def test_agent_history_scores_each_point_as_of_its_own_day(tmp_path):
-    """A history point is judged by the clock of the day it was collected
-    (ADR-0058): a Defender scan one day old was healthy then, even though the
+    """A history point is judged by the clock of the day it was collected:
+    a Defender scan one day old was healthy then, even though the
     same snapshot judged today is three weeks stale."""
 
     from datetime import datetime, timedelta, timezone
@@ -571,7 +571,7 @@ def test_about_requires_authentication(tmp_path) -> None:
         assert c.get("/api/about").status_code == 401
 
 
-# -- posture (ADR-0058) ------------------------------------------------------
+# -- posture ------------------------------------------------------
 
 _POSTURE_ONLY_SNAPSHOT = {
     "disk": {"status": "ok", "summary": "", "volumes": [{"mount": "C:", "percent_used": 40}]},

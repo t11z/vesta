@@ -19,9 +19,8 @@ export function hostFromHash(hash: string): string {
  *
  * A ticket target is not a second kind of host scope. The host is the
  * ticket's own frozen `agent_id` and nothing said in the conversation can
- * move it (ADR-0038); what the ticket changes is *which gate* the turn runs
- * under — `TicketPolicy`, not the copilot's confirm-everything gate
- * (ADR-0050).
+ * move it; what the ticket changes is *which gate* the turn runs
+ * under — `TicketPolicy`, not the copilot's confirm-everything gate.
  */
 const TICKET_ROUTE = /^#\/(?:inbox\/ticket|tickets)\/([^/?]+)/
 

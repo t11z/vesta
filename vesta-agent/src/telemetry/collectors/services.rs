@@ -213,7 +213,7 @@ mod tests {
 
     #[test]
     fn services_never_grades_the_host() {
-        // Report, do not grade (ADR-0058): whether an idle auto-start service or
+        // Report, do not grade: whether an idle auto-start service or
         // a failed unit is a finding is `health_rules._rule_services`' call.
         assert_eq!(collect().into_value()["status"], "ok");
         #[cfg(windows)]

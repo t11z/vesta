@@ -15,7 +15,7 @@ caching) and an in-memory result cache. The Anthropic client is injected
 (``forecast_events(client, facts)``) so tests pass a fake client and no real API
 key is required.
 
-Graceful degradation (ADR-0026 posture): with no ``ANTHROPIC_API_KEY`` the
+Graceful degradation: with no ``ANTHROPIC_API_KEY`` the
 endpoint falls back to :func:`deterministic_summary`, a bounded *prose* summary
 built from the same facts — the panel is always useful, never empty, and bounded
 the same way.
@@ -45,7 +45,7 @@ _MAX_TOKENS = 2048
 # Cap how many inventory-change rows enter the facts (and thus the prompt and the
 # fallback). The old panel could grow without bound — a forecast never should.
 _MAX_CHANGES = 20
-# Same for the hardware-at-risk rows (ADR-0070).
+# Same for the hardware-at-risk rows.
 _MAX_HARDWARE = 6
 _CACHE_MAX = 256
 # A tiny per-chunk delay on cache replay so a cached forecast still *feels*
@@ -77,9 +77,9 @@ def build_facts(
     summary can grow without bound.
 
     ``agent_os`` is forwarded to :func:`tools.build_health` so a non-Windows
-    agent's Windows-only sections are not scored as flagged (ADR-0031).
+    agent's Windows-only sections are not scored as flagged.
 
-    ``hardware`` is the host's ``trends.hardware_forecasts`` output (ADR-0070);
+    ``hardware`` is the host's ``trends.hardware_forecasts`` output;
     the soonest failures come first, capped at ``_MAX_HARDWARE`` rows.
     """
 

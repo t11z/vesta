@@ -4,7 +4,7 @@
  * DISPLAY ONLY, and lossless by construction: `tokens.map(t => t.text).join('')`
  * is always exactly the input. Nothing is dropped, normalised or re-indented —
  * the highlighter decides colour, never content (the gate's arguments are the
- * operator's only evidence of what approving will run, ADR-0038). A wrong
+ * operator's only evidence of what approving will run). A wrong
  * guess here costs a wrong colour, never a different script on screen.
  *
  * Not a parser. It recognises just enough of PowerShell and POSIX shell to

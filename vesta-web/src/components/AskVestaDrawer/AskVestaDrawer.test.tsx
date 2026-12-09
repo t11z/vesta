@@ -176,7 +176,7 @@ describe('AskVestaDrawer — a ticket is the second context, not a second drawer
 
   it('posts to the ticket, and sends no agent_id at all', async () => {
     // The host is the ticket's frozen `agent_id` and nothing said in the
-    // conversation may move it (ADR-0038), so there is nothing to send.
+    // conversation may move it, so there is nothing to send.
     streamChatEventsMock.mockImplementation(async function* () {
       yield { type: 'done' }
     })

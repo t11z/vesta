@@ -1,4 +1,4 @@
-"""A pre-rename kenny.sqlite becomes vesta.sqlite before anything opens it (ADR-0077)."""
+"""A pre-rename kenny.sqlite becomes vesta.sqlite before anything opens it."""
 
 from __future__ import annotations
 
