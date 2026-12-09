@@ -4,6 +4,7 @@ import { api, ApiError } from '../../../api/client'
 import EmptyState from '../../../components/EmptyState/EmptyState'
 import type { AdminRow, DiscordClaim, DiscordIdentity, DiscordMember, DiscordStatus } from '../types'
 import GenericSettingsSection from './GenericSettingsSection'
+import Status from '../../../components/Status/Status'
 import shared from '../shared.module.css'
 import Loading from '../../../components/Loading/Loading'
 
@@ -97,16 +98,16 @@ export default function DiscordSection({ rows }: DiscordSectionProps) {
     <div>
       <GenericSettingsSection rows={rows} />
       {actionError && <div className={shared.errorBox}>{actionError}</div>}
-      <div className={shared.card} style={{ marginTop: 24 }}>
+      <div className={shared.card}>
         <div className={shared.cardTitle}>Status</div>
         <div className={shared.help}>
-          {status.data.connected ? 'connected' : 'not connected'}
+          <Status tone={status.data.connected ? 'ok' : 'neutral'}>{status.data.connected ? 'Connected' : 'Not connected'}</Status>
           {status.data.model ? ` · model ${status.data.model}` : ''}
           {status.data.guilds?.length ? ` · ${status.data.guilds.length} guild(s)` : ''}
         </div>
-        {status.data.startup_error && <div className={shared.errorBox} style={{ marginTop: 8 }}>{status.data.startup_error}</div>}
+        {status.data.startup_error && <div className={`${shared.errorBox} ${shared.gapTop}`}>{status.data.startup_error}</div>}
         {status.data.missing_message_content && (
-          <div className={shared.warnBox} style={{ marginTop: 8 }}>
+          <div className={`${shared.warnBox} ${shared.gapTop}`}>
             The Message Content privileged intent is disabled — vesta cannot read requests sent as plain mentions.
           </div>
         )}
@@ -116,7 +117,7 @@ export default function DiscordSection({ rows }: DiscordSectionProps) {
       {(claims.data?.claims.length ?? 0) === 0 ? (
         <p className={shared.help}>No one has run <code className={shared.mono}>/link</code> waiting on confirmation.</p>
       ) : (
-        <div className={shared.table} style={{ marginBottom: 24 }}>
+        <div className={`${shared.table} ${shared.block}`}>
           {claims.data!.claims.map((c) => (
             <div key={c.code} className={shared.tableRow}>
               <div className={shared.tableMeta}>
@@ -126,8 +127,8 @@ export default function DiscordSection({ rows }: DiscordSectionProps) {
                 </div>
               </div>
               <select
-                className={shared.input}
-                style={{ width: 160 }}
+                className={`${shared.input} ${shared.w160}`}
+                aria-label="Account to link"
                 value={claimUserIds[c.code] ?? ''}
                 onChange={(e) => setClaimUserIds((m) => ({ ...m, [c.code]: e.target.value }))}
               >
@@ -155,7 +156,7 @@ export default function DiscordSection({ rows }: DiscordSectionProps) {
       {(identities.data?.identities.length ?? 0) === 0 ? (
         <p className={shared.help}>No Discord accounts linked yet.</p>
       ) : (
-        <div className={shared.table} style={{ marginBottom: 24 }}>
+        <div className={`${shared.table} ${shared.block}`}>
           {identities.data!.identities.map((id) => (
             <div key={id.discord_user_id} className={shared.tableRow}>
               <div className={shared.tableMeta}>
@@ -174,14 +175,14 @@ export default function DiscordSection({ rows }: DiscordSectionProps) {
 
       <div className={shared.cardTitle}>Link manually</div>
       {!membersLoaded && (
-        <div className={shared.actions} style={{ marginTop: 0, marginBottom: 8 }}>
+        <div className={`${shared.actions} ${shared.flushTop} ${shared.gapBottom}`}>
           <button type="button" className={shared.btnSmall} onClick={() => setMembersLoaded(true)}>
             Load guild members
           </button>
         </div>
       )}
       {membersLoaded && members.data && (
-        <select className={shared.input} style={{ marginBottom: 8 }} value={manualDiscordId} onChange={(e) => setManualDiscordId(e.target.value)}>
+        <select className={`${shared.input} ${shared.gapBottom}`} aria-label="Guild member" value={manualDiscordId} onChange={(e) => setManualDiscordId(e.target.value)}>
           <option value="">pick a guild member…</option>
           {members.data.members.map((m) => (
             <option key={m.user_id} value={m.user_id}>
@@ -191,8 +192,7 @@ export default function DiscordSection({ rows }: DiscordSectionProps) {
         </select>
       )}
       <form
-        className={shared.actions}
-        style={{ marginTop: 0 }}
+        className={`${shared.actions} ${shared.flushTop}`}
         onSubmit={(e) => {
           e.preventDefault()
           manualLink.mutate()
@@ -200,13 +200,13 @@ export default function DiscordSection({ rows }: DiscordSectionProps) {
       >
         <input
           type="text"
-          className={shared.input}
-          style={{ width: 200 }}
+          className={`${shared.input} ${shared.w200}`}
+          aria-label="Discord user id"
           placeholder="Discord user id"
           value={manualDiscordId}
           onChange={(e) => setManualDiscordId(e.target.value)}
         />
-        <select className={shared.input} style={{ width: 160 }} value={manualUserId} onChange={(e) => setManualUserId(e.target.value)}>
+        <select className={`${shared.input} ${shared.w160}`} aria-label="vesta account" value={manualUserId} onChange={(e) => setManualUserId(e.target.value)}>
           <option value="">vesta account…</option>
           {users.data?.users.map((u) => (
             <option key={u.id} value={u.id}>
@@ -219,7 +219,7 @@ export default function DiscordSection({ rows }: DiscordSectionProps) {
         </button>
       </form>
       {manualLink.isError && (
-        <div className={shared.errorBox} style={{ marginTop: 8 }}>
+        <div className={`${shared.errorBox} ${shared.gapTop}`}>
           {manualLink.error instanceof ApiError ? manualLink.error.message : 'Could not link that account.'}
         </div>
       )}

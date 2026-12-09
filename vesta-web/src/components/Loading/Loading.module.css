@@ -1,9 +1,9 @@
 .root {
   display: flex;
   align-items: center;
-  gap: 12px;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
+  gap: 10px;
+  color: var(--muted);
+  font: var(--ts-text);
   animation: nt-fade-in var(--dur-med) var(--ease) both;
 }
 

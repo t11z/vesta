@@ -67,7 +67,7 @@ export interface Ticket {
   allowed_transitions: string[]
   allowed_blocks: string[]
   can_unblock: boolean
-  /** Whether the ticket's own Ask-kenny composer can be driven at all. */
+  /** Whether the ticket's own Ask vesta composer can be driven at all. */
   assistant_available: boolean
   /** Whether there's a Discord thread to optionally mirror a chat turn into. Present on the single-ticket GET only. */
   discord_thread?: boolean

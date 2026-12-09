@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Modal from '../../components/Modal/Modal'
-import { X, ICON_STROKE_WIDTH } from '../../components/icons'
+import Panel from '../../components/Panel/Panel'
 import { useCaptureScreenshot } from './api'
 import styles from './ScreenshotCard.module.css'
 
@@ -36,38 +36,31 @@ export default function ScreenshotCard({ agentId }: ScreenshotCardProps) {
   }
 
   return (
-    <div>
-      <div className={styles.head}>
-        <span className={styles.eyebrow}>Last screenshot</span>
-        <button type="button" className={styles.recapture} onClick={recapture} disabled={capture.isPending}>
+    <Panel
+      title="Last screenshot"
+      actions={
+        <button type="button" className="ts-btn" onClick={recapture} disabled={capture.isPending}>
           {capture.isPending ? 'Capturing…' : 'Recapture'}
         </button>
-      </div>
+      }
+    >
       <div className={styles.frame}>
         {broken ? (
-          <span>none yet</span>
+          <span>None yet</span>
         ) : (
           <button type="button" className={styles.zoom} onClick={() => setEnlarged(true)} aria-label="Enlarge screenshot">
-            <img key={bust} src={src} alt="" className={styles.image} onError={() => setBroken(true)} />
+            <img key={bust} src={src} alt="" className={`${styles.image} kc-swap`} onError={() => setBroken(true)} />
           </button>
         )}
       </div>
       {capture.isError && (
-        <p style={{ color: 'var(--danger)', fontSize: 'var(--text-xs)', marginTop: 6 }}>
+        <p role="status" className={`${styles.error} kc-reveal`}>
           Could not capture a screenshot: {capture.error instanceof Error ? capture.error.message : 'Unknown error.'}
         </p>
       )}
-      <Modal open={enlarged && !broken} onClose={() => setEnlarged(false)} labelledBy="screenshot-modal-title" width={1280}>
-        <div className={styles.modalHeader}>
-          <span id="screenshot-modal-title" className={styles.modalTitle}>
-            Screenshot · {agentId}
-          </span>
-          <button type="button" className={styles.close} onClick={() => setEnlarged(false)} aria-label="Close">
-            <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-          </button>
-        </div>
+      <Modal open={enlarged && !broken} onClose={() => setEnlarged(false)} width={1280} title={`Screenshot · ${agentId}`}>
         <img src={src} alt={`Screenshot of ${agentId}`} className={styles.full} />
       </Modal>
-    </div>
+    </Panel>
   )
 }

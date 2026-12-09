@@ -58,21 +58,21 @@ export default function ModePanel({ steward, canManage }: ModePanelProps) {
       <h3 className={styles.heading} id={headingId}>
         Mode
       </h3>
-      <div role="group" aria-labelledby={headingId} className={styles.modeButtons}>
-        {MODES.map(({ mode, label, help }) => (
+      <div role="group" aria-labelledby={headingId} className={`ts-seg ${styles.modeButtons}`}>
+        {MODES.map(({ mode, label, help }) => {
+          // The current mode stays drawn as chosen, never greyed out: choosing it
+          // again does nothing — except act while unbound, which re-binds it.
+          const current = steward.mode === mode && !(mode === 'act' && steward.act_bound === false)
+          return (
           <button
             key={mode}
             type="button"
-            className={styles.modeButton}
+            className="ts-seg__opt"
             aria-pressed={steward.mode === mode}
             title={help}
-            disabled={
-              !canManage ||
-              change.isPending ||
-              (steward.mode === mode && !(mode === 'act' && steward.act_bound === false)) ||
-              (mode === 'act' && !steward.effective_hash)
-            }
+            disabled={!canManage || change.isPending || (mode === 'act' && !steward.effective_hash && !current)}
             onClick={() => {
+              if (current) return
               if (mode === 'act') setConfirmingAct(true)
               else {
                 setConfirmingAct(false)
@@ -82,30 +82,31 @@ export default function ModePanel({ steward, canManage }: ModePanelProps) {
           >
             {label}
           </button>
-        ))}
+          )
+        })}
       </div>
       <p className={shared.help}>{MODES.find((m) => m.mode === steward.mode)?.help}</p>
 
       {!canManage && (
-        <p className={shared.help} style={{ marginTop: 8 }}>
+        <p className={`${shared.help} ${shared.gapTop}`}>
           Choosing a mode is a superuser&apos;s decision, made signed in to the dashboard.
         </p>
       )}
 
       {canManage && confirmingAct && (
-        <div className={shared.warnBox} role="group" aria-label="Confirm act" style={{ marginTop: 12 }}>
-          <p style={{ margin: '0 0 8px' }}>
+        <div className={`${shared.warnBox} ${styles.notice} kc-reveal`} role="group" aria-label="Confirm act">
+          <p className={styles.noticeText}>
             In <strong>act</strong> this steward makes the changes its limits allow, without asking each time. It is bound to
             the version you are looking at (hash <span className={styles.hash}>{shortHash(steward.effective_hash)}</span>):
             any later change to its spec or parameters drops it back to shadow. A normal change still needs a standing
             authorization below.
           </p>
-          <div className={shared.actions} style={{ marginTop: 0 }}>
+          <div className={`${shared.actions} ${shared.flushTop}`}>
+            <button type="button" className={shared.btnGhost} onClick={() => setConfirmingAct(false)} disabled={change.isPending}>
+              Cancel
+            </button>
             <button type="button" className={shared.btnPrimary} onClick={() => change.mutate('act')} disabled={change.isPending}>
               {change.isPending ? 'Setting…' : 'Confirm act'}
-            </button>
-            <button type="button" className={shared.btn} onClick={() => setConfirmingAct(false)} disabled={change.isPending}>
-              Cancel
             </button>
           </div>
         </div>
@@ -113,12 +114,12 @@ export default function ModePanel({ steward, canManage }: ModePanelProps) {
 
       <div aria-live="polite">
         {outcome && (
-          <div className={outcome.tone === 'ok' ? shared.okBox : shared.warnBox} style={{ marginTop: 12 }}>
+          <div className={`${outcome.tone === 'ok' ? shared.okBox : shared.warnBox} ${styles.notice} kc-reveal`}>
             {outcome.text}
           </div>
         )}
         {change.isError && (
-          <div className={shared.errorBox} role="alert" style={{ marginTop: 12 }}>
+          <div className={`${shared.errorBox} ${styles.notice}`} role="alert">
             {consentErrorMessage(change.error, 'Could not change the mode.')}
             {isHashChanged(change.error) && (
               <>

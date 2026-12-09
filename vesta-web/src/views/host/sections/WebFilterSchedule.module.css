@@ -1,13 +1,13 @@
 .empty {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
+  color: var(--muted);
+  font-size: 13px;
   padding: 4px 0 16px;
 }
 
 .windowList {
   display: flex;
   flex-direction: column;
-  border-top: 1px solid var(--border-strong);
+  border-top: 1px solid var(--line-strong);
   margin-bottom: 20px;
 }
 
@@ -18,7 +18,7 @@
   gap: 12px;
   flex-wrap: wrap;
   padding: 12px 4px;
-  border-bottom: 1px solid var(--border-line);
+  border-bottom: 1px solid var(--line);
 }
 
 .windowMeta {
@@ -35,40 +35,14 @@
 }
 
 .windowLabel {
-  font-size: var(--text-sm);
+  font-size: 13px;
   font-weight: 600;
-}
-
-.activeTag {
-  font-family: var(--font-display);
-  font-size: 9px;
-  border: 1px solid var(--brass-600);
-  border-radius: var(--radius-pill);
-  color: var(--brass-600);
-  padding: 1px 6px;
-  white-space: nowrap;
-  max-width: 100%;
-  overflow: clip;
-  text-overflow: ellipsis;
-}
-
-.offTag {
-  font-family: var(--font-display);
-  font-size: 9px;
-  color: var(--text-faint);
-  border: 1px solid var(--border-mid);
-  border-radius: var(--radius-pill);
-  padding: 1px 6px;
-  white-space: nowrap;
-  max-width: 100%;
-  overflow: clip;
-  text-overflow: ellipsis;
+  color: var(--ink);
 }
 
 .windowDetail {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-muted);
+  font: var(--ts-data);
+  color: var(--muted);
   margin-bottom: 6px;
 }
 
@@ -79,12 +53,11 @@
 }
 
 .chip {
-  font-family: var(--font-display);
-  font-size: 9px;
-  border: 1px solid var(--border-mid);
+  font: var(--ts-small);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-pill);
-  color: var(--text-muted);
-  padding: 1px 6px;
+  color: var(--muted);
+  padding: 1px 8px;
 }
 
 .removeButton {
@@ -93,7 +66,7 @@
 }
 
 .form {
-  border-top: 1px solid var(--border-strong);
+  border-top: 1px solid var(--line-strong);
   padding-top: 16px;
 }
 
@@ -105,28 +78,18 @@
 }
 
 .input {
-  flex: 1;
-  min-width: 140px;
-  padding: 9px 10px;
-  border: 1px solid var(--border-line);
-  background: var(--paper-white);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text-body);
+  min-width: 0;
 }
 
 .timeField {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: var(--text-xs);
-  color: var(--text-muted);
+  gap: 6px;
   flex: 1;
-  min-width: 120px;
+  min-width: 140px;
 }
 
 .fieldLabel {
-  composes: ts-field__label from global;
   margin: 12px 0 6px;
 }
 
@@ -136,20 +99,45 @@
   flex-wrap: wrap;
 }
 
+/* A selectable pill: the checkbox stays for keyboard and screen readers, the
+   pill shows its state with Deep Field's selected-chip edge. */
 .pickChip {
   display: flex;
   align-items: center;
-  gap: 5px;
-  font-size: var(--text-xs);
-  border: 1px solid var(--border-mid);
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-pill);
-  padding: 5px 9px;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.pickChip:hover {
+  border-color: var(--ink-soft);
+}
+
+.pickChip:has(input:checked) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--ink);
 }
 
 .pickChip input {
   width: 13px;
   height: 13px;
-  accent-color: var(--brass-500);
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pickChip {
+    transition: none;
+  }
 }
 
 .formActions {
@@ -170,12 +158,12 @@
 }
 
 .hint {
-  font-size: var(--text-xs);
-  color: var(--text-faint);
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .error {
-  color: var(--danger);
-  font-size: var(--text-xs);
+  color: var(--alert);
+  font-size: 12px;
   margin-top: 8px;
 }

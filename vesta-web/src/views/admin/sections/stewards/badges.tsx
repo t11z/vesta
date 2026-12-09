@@ -16,8 +16,8 @@ export const FALLBACK_NEVER_AUTHORIZED: readonly string[] = ['shell_exec', 'powe
 export const FALLBACK_MAX_EXPIRY_DAYS = 180
 
 const MODE_CLASS: Record<StewardMode, string> = {
-  off: styles.toneMuted,
-  shadow: styles.toneBrass,
+  off: styles.toneNeutral,
+  shadow: styles.toneNeutral,
   act: styles.toneOk,
 }
 
@@ -29,7 +29,7 @@ const MODE_HELP: Record<StewardMode, string> = {
 
 /**
  * The mode as text first, colour second ("status is never colour-only"). `act` whose
- * binding no longer matches the effective hash reads `ACT UNBOUND`: the choice was
+ * binding no longer matches the effective hash reads "Act unbound": the choice was
  * made for something the steward no longer is, so it is not acting.
  */
 export function ModeBadge({ steward }: { steward: Pick<Steward, 'mode' | 'act_bound'> }) {
@@ -41,7 +41,7 @@ export function ModeBadge({ steward }: { steward: Pick<Steward, 'mode' | 'act_bo
       </span>
       {unbound && (
         <span
-          className={`${styles.tag} ${styles.toneWarn}`}
+          className={`${styles.tag} ${styles.toneNeutral}`}
           title="act was chosen for a version of this steward that no longer exists. Choose act again to bind it to what you see now."
         >
           Act unbound
@@ -58,35 +58,35 @@ const TIER_LABEL: Record<ToolTier, string> = {
 }
 
 const TIER_CLASS: Record<ToolTier, string> = {
-  read_only: styles.toneMuted,
-  standard_change: styles.toneBrass,
-  normal_change: styles.toneWarn,
+  read_only: styles.toneNeutral,
+  standard_change: styles.toneNeutral,
+  normal_change: styles.toneNeutral,
 }
 
 export function TierBadge({ tier }: { tier: ToolTier }) {
-  return <span className={`${styles.tag} ${TIER_CLASS[tier] ?? styles.toneMuted}`}>{TIER_LABEL[tier] ?? stateWord(String(tier))}</span>
+  return <span className={`${styles.tag} ${TIER_CLASS[tier] ?? styles.toneNeutral}`}>{TIER_LABEL[tier] ?? stateWord(String(tier))}</span>
 }
 
 const RUN_CLASS: Record<StewardRunStatus, string> = {
-  running: styles.toneBrass,
+  running: styles.toneNeutral,
   completed: styles.toneOk,
   failed: styles.toneDanger,
-  skipped: styles.toneMuted,
+  skipped: styles.toneNeutral,
 }
 
 export function RunStatusTag({ status }: { status: StewardRunStatus }) {
-  return <span className={`${styles.tag} ${RUN_CLASS[status] ?? styles.toneMuted}`}>{stateWord(status)}</span>
+  return <span className={`${styles.tag} ${RUN_CLASS[status] ?? styles.toneNeutral}`}>{stateWord(status)}</span>
 }
 
 const AUTH_CLASS: Record<AuthorizationStatus, string> = {
   live: styles.toneOk,
   revoked: styles.toneDanger,
-  voided: styles.toneWarn,
-  expired: styles.toneMuted,
+  voided: styles.toneNeutral,
+  expired: styles.toneNeutral,
 }
 
 export function AuthorizationStateTag({ status }: { status: AuthorizationStatus }) {
-  return <span className={`${styles.tag} ${AUTH_CLASS[status] ?? styles.toneMuted}`}>{stateWord(status)}</span>
+  return <span className={`${styles.tag} ${AUTH_CLASS[status] ?? styles.toneNeutral}`}>{stateWord(status)}</span>
 }
 
 export function triggerLabel(steward: Pick<Steward, 'trigger'>): string {

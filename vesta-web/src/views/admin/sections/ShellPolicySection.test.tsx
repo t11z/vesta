@@ -93,7 +93,7 @@ it('offers only the two command surfaces for an allow rule', async () => {
   // `self_protection` cannot carry one — the deny form still offers all four.
   wire({ allow: [] })
   renderSection('allowlist')
-  await screen.findByText('ALLOW RULES')
+  await screen.findByText('Allow rules')
   const selects = screen.getAllByRole('combobox')
   const allowOptions = Array.from(selects[0].querySelectorAll('option')).map((o) => o.getAttribute('value'))
   const denyOptions = Array.from(selects[1].querySelectorAll('option')).map((o) => o.getAttribute('value'))
@@ -105,12 +105,12 @@ it('posts a new allow rule and refreshes the list', async () => {
   wire({ allow: [] })
   apiPostMock.mockResolvedValue({ mode: 'allowlist', allow: [rule()] })
   renderSection('allowlist')
-  await screen.findByText('ALLOW RULES')
+  await screen.findByText('Allow rules')
 
   fireEvent.change(screen.getAllByLabelText(/^ID$/i)[0], { target: { value: 'al_uname' } })
   fireEvent.change(screen.getAllByLabelText(/PATTERN/i)[0], { target: { value: 'uname -a' } })
   fireEvent.change(screen.getAllByLabelText(/^REASON$/i)[0], { target: { value: 'read kernel' } })
-  fireEvent.click(screen.getByRole('button', { name: 'ADD ALLOW RULE' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Add allow rule' }))
 
   await waitFor(() =>
     expect(apiPostMock).toHaveBeenCalledWith('/api/policy/shell-allow', {
@@ -128,7 +128,9 @@ it('removes an allow rule through its own route', async () => {
   renderSection('allowlist')
   await screen.findByText('al_uname')
 
-  fireEvent.click(screen.getAllByRole('button', { name: 'REMOVE' })[0])
+  fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0])
+  expect(apiDeleteMock).not.toHaveBeenCalled()
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove rule' }))
   await waitFor(() => expect(apiDeleteMock).toHaveBeenCalledWith('/api/policy/shell-allow/al_uname'))
 })
 
@@ -137,10 +139,10 @@ it('shows the built-in catalog read-only', async () => {
   const builtin = [rule({ id: 'posix_rm_rf_root', pattern: 'rm -rf /', reason: 'recursive delete of root' })]
   wire({ allow: [rule()], builtin })
   renderSection('allowlist')
-  expect(await screen.findByText(/BUILT-IN DENY RULES \(1\)/)).toBeInTheDocument()
+  expect(await screen.findByText(/Built-in deny rules \(1\)/)).toBeInTheDocument()
   expect(screen.getByText('posix_rm_rf_root')).toBeInTheDocument()
-  // One REMOVE button: the allow rule's. The built-in has none.
-  expect(screen.getAllByRole('button', { name: 'REMOVE' })).toHaveLength(1)
+  // One Remove button: the allow rule's. The built-in has none.
+  expect(screen.getAllByRole('button', { name: 'Remove' })).toHaveLength(1)
 })
 
 // -- shipped defaults -----------------------------------------------------------
@@ -155,8 +157,8 @@ it('says when the list matches the shipped defaults and offers no reset', async 
   wire({ allow: shipped, defaults: shipped })
   renderSection('allowlist')
   expect(await screen.findByText(/matches the shipped defaults \(3 rules\)/i)).toBeInTheDocument()
-  expect(screen.getAllByText('DEFAULT')).toHaveLength(3)
-  expect(screen.queryByRole('button', { name: 'RESET TO DEFAULTS' })).not.toBeInTheDocument()
+  expect(document.querySelectorAll('[data-provenance="default"]')).toHaveLength(3)
+  expect(screen.queryByRole('button', { name: 'Reset to defaults' })).not.toBeInTheDocument()
 })
 
 it('names how the list drifted and tags each rule', async () => {
@@ -165,22 +167,23 @@ it('names how the list drifted and tags each rule', async () => {
   wire({ allow, defaults: shipped })
   renderSection('allowlist')
   expect(await screen.findByText(/differs from the shipped defaults: 1 custom, 1 changed, 1 removed/i)).toBeInTheDocument()
-  expect(screen.getAllByText('DEFAULT')).toHaveLength(1)
-  expect(screen.getAllByText('CHANGED')).toHaveLength(1)
+  expect(document.querySelectorAll('[data-provenance="default"]')).toHaveLength(1)
+  expect(document.querySelectorAll('[data-provenance="changed"]')).toHaveLength(1)
 })
 
 it('resets to the shipped defaults only after the operator confirms', async () => {
   wire({ allow: [rule({ id: 'al_mine' })], defaults: shipped })
   apiPostMock.mockResolvedValue({ mode: 'allowlist', allow: shipped, defaults: shipped })
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
   renderSection('allowlist')
-  const button = await screen.findByRole('button', { name: 'RESET TO DEFAULTS' })
+  const button = await screen.findByRole('button', { name: 'Reset to defaults' })
 
   fireEvent.click(button)
-  expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/replace all 1 allow rules with the 3 shipped defaults/i))
+  expect(await screen.findByText(/replace all 1 allow rules with the 3 shipped defaults/i)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
   expect(apiPostMock).not.toHaveBeenCalled()
 
   fireEvent.click(button)
+  fireEvent.click(await screen.findByRole('button', { name: 'Replace allow rules' }))
   await waitFor(() => expect(apiPostMock).toHaveBeenCalledWith('/api/policy/shell-allow/reset', {}))
 })
 
@@ -188,18 +191,17 @@ it('loads the shipped defaults into an empty list without asking', async () => {
   // Nothing would be lost, so there is nothing to confirm.
   wire({ allow: [], defaults: shipped })
   apiPostMock.mockResolvedValue({ mode: 'allowlist', allow: shipped, defaults: shipped })
-  const confirm = vi.spyOn(window, 'confirm')
   renderSection('allowlist')
-  fireEvent.click(await screen.findByRole('button', { name: 'LOAD SHIPPED DEFAULTS' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Load shipped defaults' }))
   await waitFor(() => expect(apiPostMock).toHaveBeenCalledWith('/api/policy/shell-allow/reset', {}))
-  expect(confirm).not.toHaveBeenCalled()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
 it('offers no reset when the server ships no defaults', async () => {
   wire({ allow: [], defaults: [] })
   renderSection('allowlist')
-  await screen.findByText('ALLOW RULES')
-  expect(screen.queryByRole('button', { name: 'LOAD SHIPPED DEFAULTS' })).not.toBeInTheDocument()
+  await screen.findByText('Allow rules')
+  expect(screen.queryByRole('button', { name: 'Load shipped defaults' })).not.toBeInTheDocument()
   expect(screen.queryByText(/shipped defaults \(/i)).not.toBeInTheDocument()
 })
 

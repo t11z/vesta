@@ -163,7 +163,7 @@ describe('AboutModal', () => {
     renderModal()
     await waitFor(() => expect(screen.getByText('Could not reach GitHub for release notes.')).toBeInTheDocument())
     expect(valueOf('server version')).toBe('2.2.0')
-    expect(screen.getByRole('link', { name: /view full changelog/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /View full changelog/ })).toBeInTheDocument()
   })
 
   it('renders and keeps the repo fallback when /api/about fails', async () => {
@@ -181,7 +181,7 @@ describe('AboutModal', () => {
     mockApi({ '/api/about': { ...ABOUT, repo: null } })
     renderModal()
     await waitFor(() =>
-      expect(screen.getByRole('link', { name: /view full changelog/ })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: /View full changelog/ })).toHaveAttribute(
         'href',
         'https://github.com/t11z/vesta/releases',
       ),

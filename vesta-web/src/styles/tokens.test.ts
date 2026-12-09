@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
  * declaration silently falls back to its inherited or initial value. A banner
  * button written against `--border` instead of `--border-mid` simply loses its
  * border, and nothing but a careful look at a screenshot notices. Deep Field
- * (`@t11z/deepfield`) and the bridge to it (styles/tokens/, global.css) are one
+ * (`@t11z/deepfield`) and the console's own token files (styles/tokens/, global.css) are one
  * half of this seam; every stylesheet and inline style that reads them is the
  * other.
  *
@@ -66,8 +66,10 @@ describe('design tokens', () => {
   it('reads the app sources', () => {
     // A walker that matched nothing would pass the assertion below vacuously.
     expect(Object.keys(SOURCES).length).toBeGreaterThan(100)
-    expect(DECLARED.has('--text-body')).toBe(true)
-    expect(USED.size).toBeGreaterThan(50)
+    // Deep Field's own declarations were read, and the app reads a real set of them.
+    expect(DECLARED.has('--accent')).toBe(true)
+    expect(DECLARED.has('--ts-ctl-h')).toBe(true)
+    expect(USED.size).toBeGreaterThan(25)
   })
 
   it('declares every custom property the app reads', () => {
@@ -84,7 +86,6 @@ describe('design tokens', () => {
    */
   it.each([
     ['Deep Field tokens', DEEPFIELD_TOKENS, '[data-theme="dark"]', '[data-theme="light"]'],
-    ['tokens/effects.css', SOURCES[join('styles', 'tokens', 'effects.css')], "[data-theme='dark']", "[data-theme='light']"],
   ])('%s declare the same properties for light and dark', (name, raw, darkSelector, lightSelector) => {
     const css = uncomment(raw)
     const block = (selector: string) => {
@@ -98,13 +99,18 @@ describe('design tokens', () => {
   })
 
   /**
-   * The bridge is the only place the console's own token names get a value, and
-   * every one of them must come from Deep Field: a literal colour here is a
-   * colour the design system does not know about.
+   * Deep Field owns every colour. The console's own stylesheets and inline
+   * styles name its tokens; a literal colour anywhere in them is a colour the
+   * design system does not know about. (Canvas/WebGL code is exempt: it draws
+   * outside CSS and reads the tokens at runtime.)
    */
-  it('gives the bridge no colour of its own', () => {
-    const bridge = uncomment(SOURCES[join('styles', 'tokens', 'bridge.css')])
-    expect(bridge.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/g) ?? []).toEqual([])
+  it('declares no colour of its own', () => {
+    const offenders = Object.entries(SOURCES)
+      .filter(([file]) => file.endsWith('.css'))
+      .flatMap(([file, raw]) =>
+        (uncomment(raw).match(/#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\(/g) ?? []).map((m) => `${file}: ${m}`),
+      )
+    expect(offenders).toEqual([])
   })
 
   /**

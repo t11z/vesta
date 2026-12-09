@@ -28,7 +28,7 @@ export default function InvalidStewardDetail({ steward, canManage }: { steward: 
   return (
     <div>
       <Link to="/admin/stewards" className={styles.back}>
-        ← ALL STEWARDS
+        ← All stewards
       </Link>
       <div className={styles.detailHead}>
         <h2 className={styles.detailTitle}>{steward.title}</h2>
@@ -38,14 +38,14 @@ export default function InvalidStewardDetail({ steward, canManage }: { steward: 
         </span>
       </div>
       {steward.description && (
-        <p className={shared.help} style={{ marginBottom: 12 }}>
+        <p className={`${shared.help} ${styles.lead}`}>
           {steward.description}
         </p>
       )}
       <div className={shared.errorBox} role="alert">
         <strong>This steward does not run.</strong> What it was saved with no longer validates on this server, so it is kept
         here until a person fixes it. Its standing authorizations are void.
-        <ul style={{ margin: '8px 0 0', paddingLeft: 18 }} aria-label="Why it is invalid">
+        <ul className={styles.errorList} aria-label="Why it is invalid">
           {steward.errors.map((e, i) => (
             <li key={i}>
               <span className={shared.mono}>{e.field}</span>: {e.error}
@@ -53,7 +53,7 @@ export default function InvalidStewardDetail({ steward, canManage }: { steward: 
           ))}
         </ul>
       </div>
-      <p className={shared.help} style={{ marginBottom: 16 }}>
+      <p className={`${shared.help} ${styles.banner}`}>
         Built in the dashboard{steward.source ? ` (${steward.source})` : ''}
         {steward.version !== undefined ? `, version ${steward.version}` : ''} · hash{' '}
         <span className={styles.hash}>{shortHash(steward.effective_hash)}</span>

@@ -16,7 +16,7 @@ export interface SparklineProps {
   color?: string
   /** Area fill under the line, or omit for a stroke-only line (the Fleet host detail variant). */
   fill?: string
-  /** Baseline rule at the bottom, matching the prototype's `<line>`. Default `var(--ink-200)`. */
+  /** Baseline rule at the bottom, matching the prototype's `<line>`. Default `var(--line)`. */
   baselineColor?: string
   className?: string
   /**
@@ -37,9 +37,9 @@ export default function Sparkline({
   values,
   height = 56,
   viewBoxWidth = 400,
-  color = 'var(--green-600)',
+  color = 'var(--ink-soft)',
   fill,
-  baselineColor = 'var(--ink-200)',
+  baselineColor = 'var(--line)',
   className,
   reference,
   label = 'Trend',
@@ -73,20 +73,28 @@ export default function Sparkline({
       aria-label={label}
     >
       {areaPath && <path d={areaPath} fill={fill} className={styles.area} />}
-      {/* pathLength normalises the stroke to 1 so the draw-in needs no measuring. */}
-      <path d={linePath} fill="none" stroke={color} strokeWidth="1.5" pathLength={1} className={styles.line} />
+      {/* The viewBox stretches to the container; non-scaling strokes keep every line its drawn width. */}
+      <path
+        d={linePath}
+        fill="none"
+        stroke={color}
+        strokeWidth="1.5"
+        vectorEffect="non-scaling-stroke"
+        className={styles.line}
+      />
       {hasReference && (
         <line
           x1="0"
           y1={yOf(reference)}
           x2={viewBoxWidth}
           y2={yOf(reference)}
-          stroke="var(--warn)"
+          stroke="var(--ink-soft)"
           strokeDasharray="4 3"
+          vectorEffect="non-scaling-stroke"
           data-testid="sparkline-reference"
         />
       )}
-      <line x1="0" y1={height - 0.5} x2={viewBoxWidth} y2={height - 0.5} stroke={baselineColor} />
+      <line x1="0" y1={height - 0.5} x2={viewBoxWidth} y2={height - 0.5} stroke={baselineColor} vectorEffect="non-scaling-stroke" />
     </svg>
   )
 }

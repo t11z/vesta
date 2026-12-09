@@ -268,17 +268,17 @@ describe('availability card', () => {
     expect(
       await screen.findByRole('img', { name: 'Availability over 30 days: 50.0 %, 1 outage, 1 reboot' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('AVAILABILITY · 30 DAYS')).toBeInTheDocument()
+    expect(screen.getByText('Availability · 30 days')).toBeInTheDocument()
     expect(apiGetMock).toHaveBeenCalledWith('/api/agent/crit-pc/availability?days=30')
   })
 
   it('asks for the 7-day window when it is chosen', async () => {
     renderAt('/fleet/crit-pc?tab=activity', null)
-    await screen.findByText('AVAILABILITY · 30 DAYS')
+    await screen.findByText('Availability · 30 days')
 
     fireEvent.click(screen.getByRole('button', { name: '7 D' }))
 
-    expect(await screen.findByText('AVAILABILITY · 7 DAYS')).toBeInTheDocument()
+    expect(await screen.findByText('Availability · 7 days')).toBeInTheDocument()
     await waitFor(() => expect(apiGetMock).toHaveBeenCalledWith('/api/agent/crit-pc/availability?days=7'))
   })
 })

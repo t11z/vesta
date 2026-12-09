@@ -24,15 +24,53 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   column-gap: var(--space-3);
   row-gap: 2px;
-  align-items: baseline;
+  align-items: center;
   text-align: left;
+  border-radius: 0;
   cursor: pointer;
   color: inherit;
   font: inherit;
 }
 
+.entry {
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
 .entry:hover {
   background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.end {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-self: end;
+}
+
+/* The row opens in place: a small chevron says so, and turns when it is open. */
+.more {
+  width: 6px;
+  height: 6px;
+  margin: 0 2px 3px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.entry[aria-expanded='true'] .more {
+  transform: translateY(3px) rotate(-135deg);
+}
+
+.entry:hover .more {
+  border-color: var(--ink-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entry,
+  .more {
+    transition: none;
+  }
 }
 
 .chip {

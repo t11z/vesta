@@ -2,6 +2,7 @@ import KeyValueRow from '../../../components/KeyValueRow/KeyValueRow'
 import { humanizeSectionName } from '../sections'
 import { formatGenericValue } from '../format'
 import type { RawSection } from '../types'
+import styles from './GenericBody.module.css'
 
 export interface GenericBodyProps {
   data: RawSection
@@ -16,11 +17,11 @@ export default function GenericBody({ data }: GenericBodyProps) {
   const entries = Object.entries(data).filter(([key]) => !HIDDEN_KEYS.has(key))
 
   if (entries.length === 0) {
-    return <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}>No further detail reported for this section.</p>
+    return <p className={styles.empty}>No further detail reported for this section.</p>
   }
 
   return (
-    <div style={{ borderTop: '1px solid var(--border-strong)' }}>
+    <div className={styles.rows}>
       {entries.map(([key, value]) => (
         <KeyValueRow key={key} label={humanizeSectionName(key)} value={formatGenericValue(value)} />
       ))}

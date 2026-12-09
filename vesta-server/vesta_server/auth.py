@@ -410,7 +410,6 @@ _PAGE_STYLE = """
   :root {{ --void:#040811; --surface:#0a1120; --glass:#ffffff0d; --line:#d3deee33;
     --line-strong:#d3deee73; --ink:#f2f5fa; --ink-soft:#c3ccdb; --muted:#9aa7bd;
     --accent:#f1ae6b; --on-accent:#061022; --alert:#ff6b57; --ok:#7fe3c4;
-    --sunken:transparent; --fg:var(--ink); --border:var(--line-strong);
     color-scheme:dark; }}
   * {{ box-sizing:border-box; }}
   body {{ margin:0; min-height:100vh; display:grid; place-items:center; padding:48px 24px;
@@ -456,8 +455,12 @@ _PAGE_STYLE = """
   input:focus {{ outline:none; border-color:var(--ink); }}
   button {{ margin-top:24px; width:100%; height:44px; border-radius:999px; border:1px solid var(--accent);
     background:var(--accent); color:var(--on-accent); font:inherit; font-size:15px; font-weight:500;
-    cursor:pointer; transition:background 120ms ease; }}
+    cursor:pointer; transition:background 120ms ease, border-color 120ms ease; }}
   button:hover {{ background:color-mix(in srgb, var(--accent) 86%, var(--ink)); }}
+  /* The secondary decision (Deny on the consent page): an outlined pill. */
+  button.ghost {{ margin-top:10px; background:transparent; color:var(--ink);
+    border-color:var(--line-strong); }}
+  button.ghost:hover {{ background:transparent; border-color:var(--ink); }}
   .err {{ color:var(--alert); margin:14px 0 0; font-size:14px; }}
   .muted {{ color:var(--ink-soft); font-size:14px; margin-top:14px; }}
   .foot {{ font-family:'IBM Plex Mono', ui-monospace, monospace; font-size:11px;
@@ -482,7 +485,7 @@ _LOGIN_HTML = (
 <html lang="en"><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>vesta — sign in</title>
-<link rel="icon" href="/assets/kenny-favicon.png" />
+<link rel="icon" type="image/svg+xml" href="/assets/vesta-favicon.svg" />
 """
     + _PAGE_STYLE
     + """</head>
@@ -565,7 +568,7 @@ _SETUP_HTML = (
 <html lang="en"><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>vesta — first-run setup</title>
-<link rel="icon" href="/assets/kenny-favicon.png" />
+<link rel="icon" type="image/svg+xml" href="/assets/vesta-favicon.svg" />
 """
     + _PAGE_STYLE
     + """</head>

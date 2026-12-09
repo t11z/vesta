@@ -1,3 +1,4 @@
+import Status, { type StatusTone } from '../../../components/Status/Status'
 import { stateWord } from '../../../components/format'
 import { useMemo, useState, type FormEvent } from 'react'
 import type { WebfilterDomainAction, WebfilterEnforcement, WebfilterHistory, WebfilterOverview } from '../types'
@@ -15,10 +16,10 @@ export interface WebFilterBodyProps {
   overview: WebfilterOverview
 }
 
-const ACTION_COLOR: Record<WebfilterDomainAction, string> = {
-  block: 'var(--danger)',
-  allow: 'var(--ok)',
-  watch: 'var(--text-muted)',
+const ACTION_TONE: Record<WebfilterDomainAction, StatusTone> = {
+  block: 'alert',
+  allow: 'ok',
+  watch: 'neutral',
 }
 
 const ENFORCEMENT_OPTIONS: { value: WebfilterEnforcement; label: string; help: string }[] = [
@@ -141,10 +142,10 @@ export default function WebFilterBody({ agentId, overview }: WebFilterBodyProps)
         {!config.collecting && (
           <p className={styles.status}>This host does not collect web activity.</p>
         )}
-        <div className={styles.dohRow}>
+        <label className={styles.dohRow}>
           <span>DNS-over-HTTPS</span>
           <select
-            className={styles.select}
+            className={`ts-input ${styles.select}`}
             value={config.doh_policy}
             onChange={(e) => setConfig.mutate({ doh_policy: e.target.value as 'disable' | 'leave' })}
             disabled={setConfig.isPending}
@@ -152,7 +153,7 @@ export default function WebFilterBody({ agentId, overview }: WebFilterBodyProps)
             <option value="disable">Disable (recommended — DoH bypasses filtering)</option>
             <option value="leave">Leave as-is</option>
           </select>
-        </div>
+        </label>
         {setConfig.isError && (
           <p className={`${styles.status} ${styles.statusError}`}>
             {setConfig.error instanceof Error ? setConfig.error.message : 'Could not save that setting.'}
@@ -185,22 +186,24 @@ export default function WebFilterBody({ agentId, overview }: WebFilterBodyProps)
         <div className={styles.eyebrow}>Custom domains · {custom.length}</div>
         <form className={styles.domainForm} onSubmit={onAddDomain}>
           <input
-            className={styles.domainInput}
+            className={`ts-input ${styles.domainInput}`}
+            aria-label="Domain"
             placeholder="example.com"
             value={domain}
             onChange={(e) => setDomain(e.target.value)}
           />
           <select
-            className={styles.select}
+            className={`ts-input ${styles.select}`}
+            aria-label="Action"
             value={action}
             onChange={(e) => setAction(e.target.value as WebfilterDomainAction)}
           >
-            <option value="block">block</option>
-            <option value="allow">allow</option>
-            <option value="watch">watch</option>
+            <option value="block">Block</option>
+            <option value="allow">Allow</option>
+            <option value="watch">Watch</option>
           </select>
-          <select className={styles.select} value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value="">no category — always applies</option>
+          <select className={`ts-input ${styles.select}`} aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)}>
+            <option value="">No category (always applies)</option>
             {categories.map((c) => (
               <option key={c.key} value={c.key}>
                 {c.label}
@@ -224,9 +227,9 @@ export default function WebFilterBody({ agentId, overview }: WebFilterBodyProps)
             {custom.map((d) => (
               <div key={d.domain} className={styles.domainRow}>
                 <span className={styles.domainName}>{d.domain}</span>
-                <span className={styles.actionChip} style={{ color: ACTION_COLOR[d.action] }}>
+                <Status tone={ACTION_TONE[d.action]} className={styles.actionChip}>
                   {stateWord(d.action)}
-                </span>
+                </Status>
                 {d.category && <span className={styles.categoryChip}>{d.category}</span>}
                 <span className={styles.added}>{formatRelativeTime(d.added_at)}</span>
                 <button

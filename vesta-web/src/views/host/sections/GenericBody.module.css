@@ -1,0 +1,9 @@
+.empty {
+  margin: 0;
+  font: var(--ts-text);
+  color: var(--muted);
+}
+
+.rows {
+  border-top: 1px solid var(--line);
+}

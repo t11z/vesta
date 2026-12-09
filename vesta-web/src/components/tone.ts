@@ -1,57 +1,19 @@
-import { stateWord } from './format'
 import type { Severity } from '../api/types'
 
-/** `Severity` → the CSS custom property that colours it, matching the prototype's palette. */
+/**
+ * `Severity` → the Deep Field colour of its mark. There are two state colours:
+ * a warning is the neutral ink, told apart from a critical finding by its word.
+ */
 export function severityColor(severity: Severity): string {
   switch (severity) {
     case 'ok':
       return 'var(--ok)'
-    case 'posture':
-      return 'var(--text-muted)'
-    case 'warn':
-      return 'var(--warn)'
     case 'crit':
-      return 'var(--danger)'
-    case 'unknown':
-      return 'var(--text-faint)'
-  }
-}
-
-export function severityLabel(severity: Severity): string {
-  switch (severity) {
-    case 'ok':
-      return 'HEALTHY'
-    case 'posture':
-      return 'POSTURE'
+      return 'var(--alert)'
     case 'warn':
-      return 'WARNING'
-    case 'crit':
-      return 'CRITICAL'
+      return 'var(--ink-soft)'
+    case 'posture':
     case 'unknown':
-      return 'UNKNOWN'
+      return 'var(--muted)'
   }
-}
-
-/**
- * `TicketPriority` → the CSS custom property that colours its badge.
- *
- * Deliberately not exhaustive over the union: `tickets.PRIORITIES` is server
- * vocabulary, and a value added there must render dully rather than crash the
- * queue. The same applies to `priorityLabel`.
- */
-export function priorityColor(priority: string): string {
-  switch (priority) {
-    case 'urgent':
-      return 'var(--danger)'
-    case 'high':
-      return 'var(--warn)'
-    case 'low':
-      return 'var(--text-faint)'
-    default:
-      return 'var(--text-muted)'
-  }
-}
-
-export function priorityLabel(priority: string): string {
-  return stateWord(priority || 'normal')
 }

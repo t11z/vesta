@@ -23,7 +23,7 @@ export default function SectionsTab({ sections, onOpenSection }: SectionsTabProp
     )
   }
   return (
-    <div className={styles.sections}>
+    <div className={`${styles.sections} kc-stagger`}>
       {lookupOrder(sections).map((s) => {
         const tone = severityTone(s.status)
         return (
@@ -33,11 +33,14 @@ export default function SectionsTab({ sections, onOpenSection }: SectionsTabProp
             className={`${styles.section} ${s.attention ? (tone === 'alert' ? styles.sectionAlert : styles.sectionWarn) : ''}`}
             onClick={() => onOpenSection(s)}
           >
-            <span className={`ts-status ts-status--${tone} ${styles.sectionName}`}>
-              <i className="ts-status__dot" aria-hidden="true" />
-              {humanizeSectionName(s.name)}
+            <span className={styles.sectionHead}>
+              <span className={`ts-status ts-status--${tone} ${styles.sectionName}`}>
+                <i className="ts-status__dot" aria-hidden="true" />
+                {humanizeSectionName(s.name)}
+              </span>
+              <span className={styles.sectionWord}>{severityWord(s.status)}</span>
             </span>
-            <span className={styles.sectionReason}>{s.reason ?? s.summary ?? severityWord(s.status)}</span>
+            {(s.reason ?? s.summary) && <span className={styles.sectionReason}>{s.reason ?? s.summary}</span>}
           </button>
         )
       })}

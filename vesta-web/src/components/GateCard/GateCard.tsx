@@ -25,6 +25,8 @@ export interface GateCardProps {
   /** Disables all three actions while a decision is in flight. */
   busy?: boolean
   className?: string
+  /** id for the eyebrow, so a dialog holding the card can be labelled by it. */
+  titleId?: string
 }
 
 /**
@@ -117,6 +119,7 @@ export default function GateCard({
   onDeny,
   busy = false,
   className,
+  titleId,
 }: GateCardProps) {
   const metaParts = [toolClass, agentId].filter((p): p is string => Boolean(p))
   const views = viewArgs(tool, args)
@@ -125,7 +128,7 @@ export default function GateCard({
 
   return (
     <div className={`${styles.card}${className ? ` ${className}` : ''}`}>
-      <div className={`${styles.eyebrow} kc-caps`}>{eyebrow}</div>
+      <div id={titleId} className={`${styles.eyebrow} kc-caps`}>{eyebrow}</div>
       <div className={styles.call}>
         <span className={styles.tool}>{tool}</span>
         {metaParts.length > 0 && <span className={styles.meta}> · {metaParts.join(' · ')}</span>}

@@ -3,6 +3,7 @@ import { useAiFeature } from '../../api/aiStatus'
 import { streamChatEvents } from '../../api/sse'
 import { useHardwareTrends } from './api'
 import { formatDaysUntil } from './sections/hardwareHistory'
+import Panel from '../../components/Panel/Panel'
 import styles from './ForecastPanel.module.css'
 
 export interface ForecastPanelProps {
@@ -10,7 +11,7 @@ export interface ForecastPanelProps {
 }
 
 /**
- * The inverse-ink Forecast panel — `POST /api/forecast/stream`, text-only
+ * The Forecast panel — `POST /api/forecast/stream`, text-only
  * (the route only ever emits `text_delta` then `done`, or `error`;
  * `vesta_server/webui/__init__.py::api_forecast_stream`). Unlike the
  * recommendation stream this route always answers 200 (a deterministic
@@ -64,11 +65,10 @@ export default function ForecastPanel({ agentId }: ForecastPanelProps) {
   }, [agentId])
 
   return (
-    <div className={styles.panel}>
-      <div className={styles.head}>
-        <span className={styles.eyebrow}>Forecast</span>
-        {generatedAt && <span className={styles.meta}>generated {generatedAt}{aiOn ? ' · AI' : ''}</span>}
-      </div>
+    <Panel
+      title="Forecast"
+      actions={generatedAt ? <span className={styles.meta}>generated {generatedAt}{aiOn ? ' · AI' : ''}</span> : undefined}
+    >
       <p className={styles.text}>
         {error
           ? `Could not generate a forecast: ${error}`
@@ -76,7 +76,7 @@ export default function ForecastPanel({ agentId }: ForecastPanelProps) {
       </p>
       {atRisk.length > 0 && (
         <div className={styles.risk}>
-          <span className={styles.eyebrow}>Hardware at risk</span>
+          <span className="ts-label">Hardware at risk</span>
           <ul className={styles.riskList}>
             {atRisk.map((f) => {
               const when = formatDaysUntil(f.days_until)
@@ -91,6 +91,6 @@ export default function ForecastPanel({ agentId }: ForecastPanelProps) {
           </ul>
         </div>
       )}
-    </div>
+    </Panel>
   )
 }

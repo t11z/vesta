@@ -80,7 +80,7 @@ See [ADR-0045](adr/0045-tiered-tool-classification.md) for why the tier and the 
 kept apart, and [ADR-0009](adr/0009-server-hosted-claude-chat.md) for the dashboard
 confirm-gate this refines.
 
-![The Ask vesta overlay's confirm-gate pausing a state-changing winget_update until the operator approves.](assets/screenshots/ask-kenny.png)
+![The Ask vesta overlay's confirm-gate pausing a state-changing winget_update until the operator approves.](assets/screenshots/ask-vesta.png)
 *The confirm-gate pausing a `winget_update` until the operator approves. It is a
 `standard_change` — which the Discord surface runs on its own, and Ask vesta still
 confirms. That difference is the point of the table above: the tier describes the tool, the

@@ -8,19 +8,19 @@ export interface KeyValueRowAction {
 
 export interface KeyValueRowSourceBadge {
   label: string
-  /** A CSS colour value, e.g. `var(--brass-600)` or `var(--text-faint)` — see `ConfigSource`'s three states. */
+  /** A CSS colour value: `var(--muted)` for the quiet states, `var(--ink-soft)` for one that needs a look. Never the accent — a tint is not a state. */
   color: string
 }
 
 export interface KeyValueRowProps {
   label: string
   help?: string
-  /** Usually a plain string; a `ReactNode` so a value can carry its own colour/formatting (e.g. `<span style={{color:'var(--ok)'}}>enabled</span>`). Rendered in mono, `white-space:nowrap` (`kc-value`) — a value like `thomas#1121` must never break mid-token. */
+  /** Usually a plain string; a `ReactNode` so a value can carry its own mark (e.g. `<Status tone="ok">Enabled</Status>`). Rendered in mono, `white-space:nowrap` (`kc-value`) — a value like `thomas#1121` must never break mid-token. */
   value: ReactNode
   /** Wrap the value instead of truncating it (`kc-evidence`, not `kc-value`): for free-form text whose
    * whole length matters, such as an Admin setting holding a comma list, where an ellipsis would hide entries. */
   wrapValue?: boolean
-  /** The Profile-style trailing button ("CHANGE", "MANAGE", "ROTATE" …). */
+  /** The Profile-style trailing button ("Change", "Manage", "Rotate" …). */
   action?: KeyValueRowAction
   /** The Admin-style trailing source chip (default/env/custom — see `ConfigSource`). */
   sourceBadge?: KeyValueRowSourceBadge
@@ -29,7 +29,7 @@ export interface KeyValueRowProps {
   className?: string
 }
 
-/** The label / help / value / action row shared by Profile and Admin. */
+/** The label / help / value / action row shared by Profile and Admin, in the compact register. */
 export default function KeyValueRow({ label, help, value, wrapValue, action, sourceBadge, flag, className }: KeyValueRowProps) {
   return (
     <div className={`${styles.row}${className ? ` ${className}` : ''}`}>
@@ -49,7 +49,7 @@ export default function KeyValueRow({ label, help, value, wrapValue, action, sou
         </span>
       )}
       {action && (
-        <button type="button" className={`ts-btn ts-btn--ghost ${styles.action}`} onClick={action.onClick}>
+        <button type="button" className={`ts-btn ${styles.action}`} onClick={action.onClick}>
           {action.label}
         </button>
       )}

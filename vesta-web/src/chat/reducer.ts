@@ -35,7 +35,7 @@ export function startUserTurn(state: ChatSessionState, message: string): ChatSes
 }
 
 /**
- * A steward run offered from a quick action rather than by kenny: the same
+ * A steward run offered from a quick action rather than by vesta: the same
  * pending card a `steward_run_proposal` event makes, added client-side. It
  * starts nothing -- only the card's buttons do.
  */

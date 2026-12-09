@@ -3,7 +3,7 @@ import { useAgentBinary } from '../../api/agentBinary'
 import { api } from '../../api/client'
 import type { AgentBinaryTarget, ShareLinkResponse } from '../../api/types'
 import Modal from '../Modal/Modal'
-import { AppWindow, Download, Link, Server, X, ICON_STROKE_WIDTH } from '../icons'
+import { AppWindow, Download, Link, Server, ICON_STROKE_WIDTH } from '../icons'
 import styles from './Wizard.module.css'
 
 export interface WizardProps {
@@ -99,7 +99,7 @@ export default function Wizard({ open, onClose, onProvisioned }: WizardProps) {
 
   function handleClose() {
     onClose()
-    // Deferred so the closing animation doesn't visibly reset mid-flight.
+    // Deferred past the modal's 200ms exit, so the steps don't visibly reset while it fades.
     setTimeout(reset, 200)
   }
 
@@ -150,36 +150,36 @@ export default function Wizard({ open, onClose, onProvisioned }: WizardProps) {
   }
 
   return (
-    <Modal open={open} onClose={handleClose} width={520}>
-      <div className={styles.header}>
-        <span className={styles.title}>Add a PC</span>
-        <button type="button" className={styles.close} onClick={handleClose} aria-label="Close">
-          <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-        </button>
-      </div>
-
-      <div className={styles.steps}>
+    <Modal open={open} onClose={handleClose} width={520} title="Add a PC">
+      <ol className={styles.steps} aria-label="Steps">
         {STEP_LABELS.map((label, i) => (
-          <div key={label} className={`${styles.step}${i === step ? ` ${styles.stepActive}` : i < step ? ` ${styles.stepDone}` : ''}`}>
+          <li
+            key={label}
+            className={`${styles.step}${i === step ? ` ${styles.stepActive}` : i < step ? ` ${styles.stepDone}` : ''}`}
+            aria-current={i === step ? 'step' : undefined}
+          >
+            <i className={styles.stepDot} aria-hidden="true" />
             {label}
-          </div>
+          </li>
         ))}
-      </div>
+      </ol>
 
-      <div className={styles.body}>
+      <div key={step} className={`${styles.body} kc-swap`}>
         {step === 0 && (
           <>
             <label className={styles.label} htmlFor="wizard-name">
               Name the machine
             </label>
-            <input
-              id="wizard-name"
-              className={styles.nameInput}
-              placeholder="e.g. tante-laptop"
-              value={name}
-              onChange={(e) => setName(e.target.value.toLowerCase())}
-              autoFocus
-            />
+            <div className={`ts-input ${styles.field}${name.length > 0 && !nameValid ? ' ts-input--invalid' : ''}`}>
+              <input
+                id="wizard-name"
+                className={`ts-input__el ${styles.mono}`}
+                placeholder="e.g. tante-laptop"
+                value={name}
+                onChange={(e) => setName(e.target.value.toLowerCase())}
+                autoFocus
+              />
+            </div>
             {name.length > 0 && !nameValid ? (
               <p className={styles.nameError}>Lowercase letters, numbers and hyphens only — no spaces.</p>
             ) : (
@@ -224,28 +224,30 @@ export default function Wizard({ open, onClose, onProvisioned }: WizardProps) {
                 so this is an override, not a required step. */}
             {archChoices.length > 0 && (
               <>
-                <label className={styles.label} htmlFor="wizard-arch" style={{ marginTop: 18 }}>
+                <label className={`${styles.label} ${styles.labelSpaced}`} htmlFor="wizard-arch">
                   Processor architecture
                 </label>
-                <select
-                  id="wizard-arch"
-                  className={styles.archSelect}
-                  value={arch ?? ''}
-                  onChange={(e) => setArch(e.target.value || null)}
-                >
-                  <option value="">Detect on the machine</option>
-                  {archChoices.map((t) => (
-                    <option key={t.arch} value={t.arch}>
-                      {t.arch}
-                    </option>
-                  ))}
-                </select>
+                <div className={`ts-input ts-select ${styles.field}`}>
+                  <select
+                    id="wizard-arch"
+                    className={`ts-input__el ${styles.mono}`}
+                    value={arch ?? ''}
+                    onChange={(e) => setArch(e.target.value || null)}
+                  >
+                    <option value="">Detect on the machine</option>
+                    {archChoices.map((t) => (
+                      <option key={t.arch} value={t.arch}>
+                        {t.arch}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <p className={styles.hint}>Only architectures vesta has a binary staged for are listed.</p>
               </>
             )}
 
             {!osAvailable && (
-              <p className={styles.unavailable}>
+              <p className={`ts-callout ${styles.unavailable}`}>
                 No {os === 'windows' ? 'Windows' : 'Linux'} agent binary is staged on the server, so there is nothing
                 to hand this machine yet. Fleet explains why, and offers a retry when vesta can fetch one itself.
               </p>
@@ -308,15 +310,17 @@ export default function Wizard({ open, onClose, onProvisioned }: WizardProps) {
               <p className={styles.handoverError}>Could not create the link: {shareState.message}. Try again, or use the download instead.</p>
             )}
             {handover === 'share' && shareState.status === 'done' && (
-              <div className={styles.handoverResult}>
+              <div className={`${styles.handoverResult} kc-reveal`}>
                 <div className={styles.linkRow}>
-                  <input
-                    className={styles.linkInput}
-                    readOnly
-                    value={shareState.link.url}
-                    onFocus={(e) => e.target.select()}
-                    aria-label="Share link"
-                  />
+                  <div className={`ts-input ${styles.linkField}`}>
+                    <input
+                      className={`ts-input__el ${styles.mono}`}
+                      readOnly
+                      value={shareState.link.url}
+                      onFocus={(e) => e.target.select()}
+                      aria-label="Share link"
+                    />
+                  </div>
                   <button type="button" className={styles.copyButton} onClick={() => void copyValue('url', shareState.link.url)}>
                     {copied === 'url' ? 'Copied' : 'Copy'}
                   </button>
@@ -326,13 +330,15 @@ export default function Wizard({ open, onClose, onProvisioned }: WizardProps) {
                     command is what actually gets handed over. */}
                 {shareState.link.oneliner && (
                   <div className={styles.linkRow}>
-                    <input
-                      className={styles.linkInput}
-                      readOnly
-                      value={shareState.link.oneliner}
-                      onFocus={(e) => e.target.select()}
-                      aria-label="Install one-liner"
-                    />
+                    <div className={`ts-input ${styles.linkField}`}>
+                      <input
+                        className={`ts-input__el ${styles.mono}`}
+                        readOnly
+                        value={shareState.link.oneliner}
+                        onFocus={(e) => e.target.select()}
+                        aria-label="Install one-liner"
+                      />
+                    </div>
                     <button
                       type="button"
                       className={styles.copyButton}
@@ -355,7 +361,7 @@ export default function Wizard({ open, onClose, onProvisioned }: WizardProps) {
             onClick={() => setStep((s) => Math.max(0, s - 1))}
             style={{ visibility: step === 0 ? 'hidden' : 'visible' }}
           >
-            ← BACK
+            Back
           </button>
           <button type="button" className={styles.next} onClick={handleNext} disabled={!canAdvance}>
             {nextLabel}

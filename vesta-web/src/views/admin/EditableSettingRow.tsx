@@ -41,13 +41,13 @@ function displayValue(text: string): ReactNode {
 
 /**
  * One config row. View mode is `KeyValueRow` (label / help / value / source
- * badge + an EDIT action, the same Profile-row pattern the design already
+ * badge + an Edit action, the same Profile-row pattern the design already
  * uses). Edit mode swaps in a control matched to the setting's real type —
- * a toggle for `bool`, a `<select>` for `enum`, a number input with its
- * min/max for `int`/`float`, otherwise text — plus RESET when the value is
+ * an On/Off segmented control for `bool`, a `<select>` for `enum`, a number input with its
+ * min/max for `int`/`float`, otherwise text — plus Reset when the value is
  * a `custom` override. Rows the server would reject (`row.editable === false`,
  * the server's own `SettingSpec.writable`) never get an edit control at all.
- * A `restart` setting says so in its editor, and carries a RESTART PENDING
+ * A `restart` setting says so in its editor, and carries a "Restart pending"
  * chip while its stored value is not yet the one the server runs with.
  */
 export default function EditableSettingRow({ row }: EditableSettingRowProps) {
@@ -100,9 +100,17 @@ export default function EditableSettingRow({ row }: EditableSettingRowProps) {
       <KeyValueRow
         label={row.label}
         help={row.help}
-        value={row.value === null || row.value === '' ? <span style={{ color: 'var(--text-faint)' }}>not set</span> : displayValue(String(row.value))}
+        value={
+          row.value === null || row.value === '' ? (
+            <span className={styles.unset}>not set</span>
+          ) : row.type === 'bool' ? (
+            row.value === true ? 'On' : 'Off'
+          ) : (
+            displayValue(String(row.value))
+          )
+        }
         wrapValue
-        flag={row.pendingRestart ? { label: 'Restart pending', color: 'var(--warn)' } : undefined}
+        flag={row.pendingRestart ? { label: 'Restart pending', color: 'var(--ink-soft)' } : undefined}
         sourceBadge={row.source === 'default' ? undefined : { label: CONFIG_SOURCE_LABEL[row.source], color: CONFIG_SOURCE_COLOR[row.source] }}
         action={row.editable ? { label: 'Edit', onClick: openEditor } : undefined}
       />
@@ -112,7 +120,7 @@ export default function EditableSettingRow({ row }: EditableSettingRowProps) {
   const busy = save.isPending || reset.isPending
 
   return (
-    <div className={styles.editRow}>
+    <div className={`${styles.editRow} kc-reveal`}>
       <div className={styles.meta}>
         <div className={styles.label}>{row.label}</div>
         {row.help && <div className={styles.help}>{row.help}</div>}
@@ -123,22 +131,24 @@ export default function EditableSettingRow({ row }: EditableSettingRowProps) {
       <div className={styles.editor}>
         <div className={styles.controlRow}>
           {row.type === 'bool' ? (
-            <>
+            <div className="ts-seg" role="group" aria-label={row.label}>
               <button
                 type="button"
-                className={`${styles.toggleBtn}${draft === 'true' ? ` ${styles.active}` : ''}`}
+                className="ts-seg__opt"
+                aria-pressed={draft === 'true'}
                 onClick={() => setDraft('true')}
               >
-                Enabled
+                On
               </button>
               <button
                 type="button"
-                className={`${styles.toggleBtn}${draft === 'false' ? ` ${styles.active}` : ''}`}
+                className="ts-seg__opt"
+                aria-pressed={draft === 'false'}
                 onClick={() => setDraft('false')}
               >
-                Disabled
+                Off
               </button>
-            </>
+            </div>
           ) : row.type === 'enum' && row.choices ? (
             <select className={styles.input} value={draft} onChange={(e) => setDraft(e.target.value)}>
               {row.choices.map((c) => (
@@ -168,14 +178,6 @@ export default function EditableSettingRow({ row }: EditableSettingRowProps) {
           )}
           <button
             type="button"
-            className={styles.saveBtn}
-            onClick={submit}
-            disabled={busy || (row.type === 'secret' && draft.trim() === '')}
-          >
-            {save.isPending ? 'Saving…' : 'Save'}
-          </button>
-          <button
-            type="button"
             className={styles.cancelBtn}
             onClick={() => {
               setEditing(false)
@@ -184,6 +186,14 @@ export default function EditableSettingRow({ row }: EditableSettingRowProps) {
             disabled={busy}
           >
             Cancel
+          </button>
+          <button
+            type="button"
+            className={styles.saveBtn}
+            onClick={submit}
+            disabled={busy || (row.type === 'secret' && draft.trim() === '')}
+          >
+            {save.isPending ? 'Saving…' : 'Save'}
           </button>
         </div>
         {row.source === 'db' && (

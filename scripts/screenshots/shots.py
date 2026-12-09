@@ -26,8 +26,8 @@ Selector strategy (the dashboard is CSS Modules — no hand-written class names)
   since only one is ever mounted at a time.
 * Where neither exists, a small number of ``data-shot="<name>"`` attributes were
   added directly to the view/component markup (``ticket-timeline`` on the ticket
-  detail's event rail, ``history-row-<id>`` on each Ask Kenny history row,
-  ``ask-kenny-transcript`` on the drawer's transcript pane) — see each of those
+  detail's event rail, ``history-row-<id>`` on each Ask vesta history row,
+  ``ask-vesta-transcript`` on the drawer's transcript pane) — see each of those
   files for the attribute in context.
 * Clicking a button is done by matching its visible text via ``_click_button``,
   not a class name — the label copy is the one thing about a button this
@@ -53,7 +53,7 @@ class Shot:
     # "full_page" | "viewport" | "element".
     #
     # Use "viewport" for anything built on a fixed-position overlay — the Ask
-    # kenny drawer, a modal and its backdrop. A full-page capture scrolls the
+    # vesta drawer, a modal and its backdrop. A full-page capture scrolls the
     # document while the overlay stays pinned to the viewport, so the page
     # renders undimmed below the fold and the resulting image shows a drawer
     # floating over a half-lit page, which is not what an operator ever sees.
@@ -97,11 +97,11 @@ _WIZARD_NAME_JS = (
     "el.dispatchEvent(new Event('input', { bubbles: true }));"
 )
 
-# Open the Ask Kenny drawer (from a host page, so its scope chip reads
+# Open the Ask vesta drawer (from a host page, so its scope chip reads
 # "scope: <host>"), then switch to the History panel and wait for the seeded
-# conversations to list. Shared by chat-history (stops here) and ask-kenny
+# conversations to list. Shared by chat-history (stops here) and ask-vesta
 # (goes on to load one).
-_OPEN_ASK_KENNY_HISTORY: list[dict[str, Any]] = [
+_OPEN_ASK_VESTA_HISTORY: list[dict[str, Any]] = [
     {"wait_for": ".kc-hostactions"},
     {"sleep": 200},
     _click_button("Ask vesta"),
@@ -183,22 +183,22 @@ MANIFEST: list[Shot] = [
             {"sleep": SETTLE_MS},
         ],
     ),
-    # -- Ask kenny (⌘K overlay) ------------------------------------------------
+    # -- Ask vesta (⌘K overlay) ------------------------------------------------
     Shot(
         name="chat-history",
         hash="#/fleet/study-pc",
         mode="element",
         selector=".kc-chat",
-        actions=[*_OPEN_ASK_KENNY_HISTORY, {"sleep": SETTLE_MS}],
+        actions=[*_OPEN_ASK_VESTA_HISTORY, {"sleep": SETTLE_MS}],
     ),
     Shot(
-        name="ask-kenny",
+        name="ask-vesta",
         hash="#/fleet/study-pc",
         mode="viewport",
         actions=[
-            *_OPEN_ASK_KENNY_HISTORY,
+            *_OPEN_ASK_VESTA_HISTORY,
             {"eval": "document.querySelector('[data-shot=history-row-conv-study-disk]').click()"},
-            {"wait_for": "[data-shot=ask-kenny-transcript]"},
+            {"wait_for": "[data-shot=ask-vesta-transcript]"},
             {"sleep": SETTLE_MS},
         ],
     ),
@@ -214,7 +214,7 @@ MANIFEST: list[Shot] = [
         name="ticket-detail",
         hash="#/inbox/ticket/demo-tkt-flush",
         mode="full_page",
-        note="the grandpa-pc Wi-Fi ticket, read as a story: what was asked, what kenny looked at and changed, the gate somebody answered, the resolution.",
+        note="the grandpa-pc Wi-Fi ticket, read as a story: what was asked, what vesta looked at and changed, the gate somebody answered, the resolution.",
         actions=[{"wait_for": "[data-shot=ticket-timeline]"}, {"sleep": SETTLE_MS}],
     ),
     Shot(
@@ -222,7 +222,7 @@ MANIFEST: list[Shot] = [
         hash="#/inbox/ticket/demo-tkt-phantom",
         mode="full_page",
         note=(
-            "an alert kenny investigated unprompted and closed out: the linked alerts "
+            "an alert vesta investigated unprompted and closed out: the linked alerts "
             "and whether they still hold, the verdict, what it checked, and the "
             "one-click mute it proposes (ADR-0056)."
         ),

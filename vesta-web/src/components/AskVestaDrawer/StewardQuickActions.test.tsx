@@ -9,7 +9,7 @@ vi.mock('../../api/client', async (importOriginal) => ({
 vi.mock('../../api/sse', () => ({ streamChatEvents: vi.fn() }))
 
 const { chatStore } = await import('../../chat/chatStore')
-const { default: AskKennyDrawer } = await import('./AskKennyDrawer')
+const { default: AskVestaDrawer } = await import('./AskVestaDrawer')
 const { default: StewardQuickActions } = await import('./StewardQuickActions')
 
 const COMMANDS = {
@@ -69,11 +69,11 @@ describe('StewardQuickActions', () => {
   })
 })
 
-describe('AskKennyDrawer — quick actions', () => {
+describe('AskVestaDrawer — quick actions', () => {
   it('on a host page, the empty conversation offers that PC’s stewards; choosing one adds a pending card and starts no run', async () => {
     serve()
     window.location.hash = '#/fleet/study-pc'
-    render(<AskKennyDrawer />)
+    render(<AskVestaDrawer />)
 
     fireEvent.click(await screen.findByRole('button', { name: /Package updates/ }))
 
@@ -88,7 +88,7 @@ describe('AskKennyDrawer — quick actions', () => {
 
   it('offers nothing on a fleet-wide conversation', async () => {
     serve()
-    render(<AskKennyDrawer />)
+    render(<AskVestaDrawer />)
     await screen.findByText(/Ask vesta anything about this fleet/)
     expect(apiGetMock).not.toHaveBeenCalledWith(expect.stringContaining('/api/stewards/commands'))
     expect(screen.queryByTestId('steward-quick-actions')).toBeNull()

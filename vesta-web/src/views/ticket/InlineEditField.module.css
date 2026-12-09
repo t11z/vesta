@@ -13,14 +13,11 @@
 }
 
 .label {
-  font: 500 11px/16px var(--font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
+  margin: 0;
 }
 
 .value {
-  font: 400 14px/20px var(--font-body);
+  font: var(--ts-text);
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -29,18 +26,21 @@
   justify-self: end;
 }
 
-.input,
-.select {
+/* Editing: the control takes the value's column, Cancel and Save sit side by
+ * side under it. */
+.editing {
+  grid-template-columns: 76px minmax(0, 1fr);
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
   min-width: 0;
 }
 
-/* Editing: the control takes the value's column, the two buttons wrap under it. */
-.row:has(.input),
-.row:has(.select) {
-  grid-template-columns: 76px minmax(0, 1fr);
-}
-.row:has(.input) > button,
-.row:has(.select) > button {
-  grid-column: 2;
-  justify-self: start;
+.input,
+.select {
+  min-width: 0;
+  width: 100%;
 }

@@ -43,16 +43,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     [adoptTheme],
   )
 
+  // Side effects stay outside the state updater: StrictMode runs updaters
+  // twice, which would PUT the theme twice.
   const toggleTheme = useCallback(() => {
-    fadeThemeChange()
-    setThemeState((prev) => {
-      const next: Theme = prev === 'dark' ? 'light' : 'dark'
-      applyThemeToDocument(next)
-      persistTheme(next)
-      persistThemeForAccount(next)
-      return next
-    })
-  }, [])
+    setTheme(theme === 'dark' ? 'light' : 'dark')
+  }, [theme, setTheme])
 
   const value = useMemo(
     () => ({ theme, toggleTheme, setTheme, adoptTheme }),

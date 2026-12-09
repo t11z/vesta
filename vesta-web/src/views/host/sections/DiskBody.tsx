@@ -1,6 +1,5 @@
 import { stateWord } from '../../../components/format'
 import type { DiskNvmeHealth, DiskSection, DiskSmartRow, DiskSmartSection, HardwareTrends } from '../types'
-import { severityColor } from '../../../components/tone'
 import { formatBytes } from '../format'
 import { DASH, finite, formatCount, formatPercent, formatPowerOnHours, formatTemp, isNonZero } from './hardwareFormat'
 import { EmptyNote, Eyebrow, HwCard, HwCards, HwChip, Note, StatList, Subhead, type StatItem, type Tone } from './HardwareParts'
@@ -237,7 +236,9 @@ function PhysicalDisks({ diskSmart, history }: { diskSmart?: DiskSmartSection; h
 }
 
 function Volumes({ disk }: { disk: DiskSection }) {
-  const color = severityColor(disk.status)
+  // The worst mount carries the section's state: alert when critical, ink
+  // otherwise; every other volume is a quiet neutral bar.
+  const color = disk.status === 'crit' ? 'var(--alert)' : 'var(--ink)'
   const worstMount = worstMountPrefix(disk.reason)
   const topDirs = disk.top_dirs ?? []
 
@@ -253,10 +254,10 @@ function Volumes({ disk }: { disk: DiskSection }) {
               <span className={styles.bar}>
                 <span
                   className={`${styles.fill} kc-fill-x`}
-                  style={{ width: `${pct}%`, background: highlighted ? color : 'var(--ink-200)' }}
+                  style={{ width: `${pct}%`, background: highlighted ? color : 'var(--ink-soft)' }}
                 />
               </span>
-              <span className={styles.used} style={{ color: highlighted ? color : 'var(--text-muted)' }}>
+              <span className={styles.used} style={{ color: highlighted ? color : 'var(--muted)' }}>
                 {formatBytes(v.total_bytes - v.free_bytes)} / {formatBytes(v.total_bytes)} ({pct.toFixed(0)}%)
               </span>
             </div>

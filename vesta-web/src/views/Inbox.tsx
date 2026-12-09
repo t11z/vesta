@@ -62,9 +62,14 @@ export default function Inbox() {
         <div className="ts-stat">
           <div className="ts-label">Needs you</div>
           <div className="ts-stat__value">{counts ? counts.needs_you : '—'}</div>
-          {group === 'needs_you' && oldest !== null && (
-            <div className="ts-stat__delta ts-stat__delta--alert">oldest {formatAge(oldest)}</div>
-          )}
+          {/* Always laid out, so switching group never moves the band. */}
+          <div
+            className={`ts-stat__delta ts-stat__delta--alert ${styles.delta}`}
+            aria-hidden={group === 'needs_you' && oldest !== null ? undefined : true}
+            data-hidden={group === 'needs_you' && oldest !== null ? undefined : ''}
+          >
+            {group === 'needs_you' && oldest !== null ? `oldest ${formatAge(oldest)}` : '\u00a0'}
+          </div>
         </div>
         <HeadStat label="Waiting on a user" value={counts?.waiting} />
         <HeadStat label="In progress" value={counts?.working} />
@@ -111,7 +116,7 @@ export default function Inbox() {
         {inbox.data && items.length === 0 && <EmptyState title="Nothing waits here" />}
 
         {items.length > 0 && (
-          <div className={styles.list}>
+          <div key={group} className={`${styles.list} kc-swap`}>
             {items.map((item) => (
               <InboxRow key={item.id} item={item} />
             ))}

@@ -3,11 +3,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../../../api/client'
 import Modal from '../../../components/Modal/Modal'
 import EmptyState from '../../../components/EmptyState/EmptyState'
-import { X, Trash2, ICON_STROKE_WIDTH } from '../../../components/icons'
 import type { AvatarsResponse } from '../../profile/types'
 import type { FleetResponse, Role } from '../../../api/types'
 import type { AdminUser, ToolClassesResponse } from '../types'
 import shared from '../shared.module.css'
+import styles from './UserDetailModal.module.css'
+import Status from '../../../components/Status/Status'
 import Loading from '../../../components/Loading/Loading'
 
 export interface UserDetailModalProps {
@@ -25,7 +26,7 @@ function formatDate(iso: string | null): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
-/** Admin → Users → a row's MANAGE. Every capability from the Users endpoint table in one modal. */
+/** Admin → Users → a row's Manage. Every capability from the Users endpoint table in one modal. */
 export default function UserDetailModal({ userId, onClose, ownId }: UserDetailModalProps) {
   const queryClient = useQueryClient()
   const open = userId !== null
@@ -119,44 +120,31 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
   }
 
   return (
-    <Modal open={open} onClose={handleClose} labelledBy="user-detail-title" width={560}>
-      <div id="user-detail-title" className={shared.cardTitle} style={{ padding: '20px 22px 0' }}>
-        {detail.data?.username ?? 'User'}
-        <button
-          type="button"
-          onClick={handleClose}
-          style={{ float: 'right', background: 'transparent', border: 'none', color: 'var(--text-muted)' }}
-          aria-label="Close"
-        >
-          <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} />
-        </button>
-      </div>
+    <Modal open={open} onClose={handleClose} title={detail.data?.username ?? 'User'} width={560}>
 
       {detail.isLoading && <Loading className={shared.loading}>Loading…</Loading>}
       {detail.isError && <EmptyState title="Could not load this user" message="Something went wrong. Reload to try again." />}
 
       {detail.data && (
-        <div style={{ padding: '16px 22px', display: 'flex', flexDirection: 'column', gap: 20, maxHeight: '68vh', overflowY: 'auto' }}>
+        <div className={styles.body}>
           {/* Identity */}
-          <div>
-            <div className={shared.fieldLabel} style={{ marginBottom: 8 }}>
-              Identity
-            </div>
+          <div className={shared.card}>
+            <div className={shared.cardTitle}>Identity</div>
             {saveIdentity.isError && (
               <div className={shared.errorBox}>{saveIdentity.error instanceof ApiError ? saveIdentity.error.message : 'Could not save.'}</div>
             )}
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <label className={shared.field} style={{ flex: 1, minWidth: 140 }}>
+            <div className={styles.fieldRow}>
+              <label className={`${shared.field} ${styles.grow}`}>
                 <span className={shared.fieldLabel}>Username</span>
                 <input type="text" className={shared.input} value={username} onChange={(e) => setUsername(e.target.value)} />
               </label>
-              <label className={shared.field} style={{ flex: 1, minWidth: 140 }}>
+              <label className={`${shared.field} ${styles.grow}`}>
                 <span className={shared.fieldLabel}>Email</span>
                 <input type="email" className={shared.input} value={email} onChange={(e) => setEmail(e.target.value)} />
               </label>
             </div>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 10 }}>
-              <label className={shared.field} style={{ minWidth: 140 }}>
+            <div className={`${styles.fieldRow} ${styles.spaced}`}>
+              <label className={`${shared.field} ${styles.fixed}`}>
                 <span className={shared.fieldLabel}>Role</span>
                 <select className={shared.input} value={role} onChange={(e) => setRole(e.target.value as Role)}>
                   {ROLES.map((r) => (
@@ -166,34 +154,21 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
                   ))}
                 </select>
               </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--text-sm)', marginTop: 20 }}>
+              <label className={`${shared.check} ${styles.disabledCheck}`}>
                 <input type="checkbox" checked={disabled} onChange={(e) => setDisabled(e.target.checked)} />
                 Disabled
               </label>
             </div>
             {avatars.data && (
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+              <div className={`${styles.avatars} ${styles.spaced}`}>
                 {avatars.data.avatars.map((a) => (
-                  <button
-                    key={a}
-                    type="button"
-                    onClick={() => setAvatar(a)}
-                    style={{
-                      width: 36,
-                      height: 36,
-                      padding: 0,
-                      border: `2px solid ${avatar === a ? 'var(--brass-500)' : 'var(--border-line)'}`,
-                      background: 'var(--surface-card)',
-                      overflow: 'hidden',
-                    }}
-                    aria-pressed={avatar === a}
-                  >
-                    <img src={`/assets/${a}.png`} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <button key={a} type="button" onClick={() => setAvatar(a)} className={styles.avatar} aria-pressed={avatar === a}>
+                    <img src={`/assets/${a}.png`} alt="" />
                   </button>
                 ))}
               </div>
             )}
-            <div className={shared.actions} style={{ marginTop: 10 }}>
+            <div className={shared.actions}>
               <button type="button" className={shared.btnSmall} onClick={() => saveIdentity.mutate()} disabled={saveIdentity.isPending}>
                 {saveIdentity.isPending ? 'Saving…' : 'Save identity'}
               </button>
@@ -202,12 +177,10 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
 
           {/* Capability profile */}
           {toolClasses.data && (
-            <div>
-              <div className={shared.fieldLabel} style={{ marginBottom: 8 }}>
-                Capability profile
-              </div>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                <select className={shared.input} style={{ width: 220 }} value={profile} onChange={(e) => setProfile(e.target.value)}>
+            <div className={shared.card}>
+              <div className={shared.cardTitle}>Capability profile</div>
+              <div className={styles.inline}>
+                <select className={`${shared.input} ${styles.w220}`} value={profile} onChange={(e) => setProfile(e.target.value)}>
                   <option value="">default</option>
                   {Object.keys(toolClasses.data.profiles).map((p) => (
                     <option key={p} value={p}>
@@ -224,19 +197,17 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
 
           {/* Host scope */}
           {role === 'user' && (
-            <div>
-              <div className={shared.fieldLabel} style={{ marginBottom: 8 }}>
-                Host scope
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div className={`${shared.card} kc-reveal`}>
+              <div className={shared.cardTitle}>Host scope</div>
+              <div className={shared.checkList}>
                 {fleet.data?.agents.map((a) => (
-                  <label key={a.agent_id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--text-sm)' }}>
+                  <label key={a.agent_id} className={shared.check}>
                     <input type="checkbox" checked={hosts.includes(a.agent_id)} onChange={() => toggleHost(a.agent_id)} />
                     {a.agent_id}
                   </label>
                 ))}
               </div>
-              <div className={shared.actions} style={{ marginTop: 8 }}>
+              <div className={shared.actions}>
                 <button type="button" className={shared.btnSmall} onClick={() => saveHosts.mutate()} disabled={saveHosts.isPending}>
                   {saveHosts.isPending ? 'Saving…' : 'Save host scope'}
                 </button>
@@ -245,16 +216,14 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
           )}
 
           {/* Password + 2FA */}
-          <div>
-            <div className={shared.fieldLabel} style={{ marginBottom: 8 }}>
-              Password & two-factor
-            </div>
+          <div className={shared.card}>
+            <div className={shared.cardTitle}>Password &amp; two-factor</div>
             {resetPassword.isSuccess && <div className={shared.okBox}>Password reset.</div>}
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <div className={styles.inline}>
               <input
                 type="password"
-                className={shared.input}
-                style={{ width: 200 }}
+                className={`${shared.input} ${styles.w200}`}
+                aria-label="New password"
                 placeholder="new password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
@@ -268,32 +237,30 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
                 </button>
               )}
             </div>
-            <p className={shared.help} style={{ marginTop: 6 }}>
+            <p className={`${shared.help} ${styles.note}`}>
               Two-factor: {detail.data.totp_enabled ? 'enabled' : 'disabled'}
             </p>
           </div>
 
           {/* PATs */}
-          <div>
-            <div className={shared.fieldLabel} style={{ marginBottom: 8 }}>
-              Personal access tokens
-            </div>
+          <div className={shared.card}>
+            <div className={shared.cardTitle}>Personal access tokens</div>
             {justCreatedToken ? (
               <>
                 <div className={shared.okBox}>This token will not be shown again. Copy it now.</div>
                 <input type="text" readOnly className={shared.input} value={justCreatedToken} onFocus={(e) => e.currentTarget.select()} />
-                <div className={shared.actions} style={{ marginTop: 8 }}>
+                <div className={shared.actions}>
                   <button type="button" className={shared.btnSmall} onClick={() => setJustCreatedToken(null)}>
                     Done
                   </button>
                 </div>
               </>
             ) : (
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <div className={styles.inline}>
                 <input
                   type="text"
-                  className={shared.input}
-                  style={{ width: 200 }}
+                  className={`${shared.input} ${styles.w200}`}
+                  aria-label="Token label"
                   placeholder="label (optional)"
                   value={patLabel}
                   onChange={(e) => setPatLabel(e.target.value)}
@@ -304,7 +271,7 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
               </div>
             )}
             {(detail.data.pats?.length ?? 0) > 0 && (
-              <div className={shared.table} style={{ marginTop: 8 }}>
+              <div className={`${shared.table} ${styles.spaced}`}>
                 {detail.data.pats!.map((p) => (
                   <div key={p.id} className={shared.tableRow}>
                     <div className={shared.tableMeta}>
@@ -314,13 +281,10 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
                       </div>
                     </div>
                     {p.revoked ? (
-                      <span className={shared.tag} style={{ color: 'var(--text-faint)' }}>
-                        Revoked
-                      </span>
+                      <Status tone="neutral">Revoked</Status>
                     ) : (
                       <button type="button" className={shared.btnDanger} onClick={() => revokePat.mutate(p.id)} disabled={revokePat.isPending}>
-                        <Trash2 width={14} height={14} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
-                        &nbsp;REVOKE
+                        Revoke
                       </button>
                     )}
                   </div>
@@ -331,20 +295,18 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
 
           {/* Delete */}
           {userId !== ownId && (
-            <div>
-              <div className={shared.fieldLabel} style={{ marginBottom: 8, color: 'var(--danger)' }}>
-                Danger
-              </div>
+            <div className={shared.card}>
+              <div className={shared.cardTitle}>Delete user</div>
               {deleteUser.isError && (
                 <div className={shared.errorBox}>{deleteUser.error instanceof ApiError ? deleteUser.error.message : 'Could not delete this user.'}</div>
               )}
               {deleteArmed ? (
-                <div className={shared.actions} style={{ marginTop: 0 }}>
-                  <button type="button" className={shared.btnDanger} onClick={() => deleteUser.mutate()} disabled={deleteUser.isPending}>
-                    {deleteUser.isPending ? 'Deleting…' : `CONFIRM DELETE ${detail.data.username}`}
-                  </button>
-                  <button type="button" className={shared.btn} onClick={() => setDeleteArmed(false)}>
+                <div className={`${shared.actions} ${styles.flushActions} kc-reveal`}>
+                  <button type="button" className="ts-btn ts-btn--ghost" onClick={() => setDeleteArmed(false)}>
                     Cancel
+                  </button>
+                  <button type="button" className={shared.btnDanger} onClick={() => deleteUser.mutate()} disabled={deleteUser.isPending}>
+                    {deleteUser.isPending ? 'Deleting…' : `Delete ${detail.data.username} for good`}
                   </button>
                 </div>
               ) : (

@@ -1,0 +1,89 @@
+.body {
+  display: flex;
+  flex-direction: column;
+}
+
+.fieldRow {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.grow {
+  flex: 1;
+  min-width: 140px;
+}
+
+.fixed {
+  min-width: 140px;
+}
+
+.spaced {
+  margin-top: 10px;
+}
+
+.disabledCheck {
+  min-height: var(--ts-ctl-h);
+}
+
+.inline {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.w200 {
+  width: 200px;
+  max-width: 100%;
+}
+
+.w220 {
+  width: 220px;
+  max-width: 100%;
+}
+
+.note {
+  margin-top: 6px;
+}
+
+.flushActions {
+  margin-top: 0;
+}
+
+/* Avatar picker: round, a line-strong edge, the chosen one ringed in accent. */
+.avatars {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.avatar {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  overflow: hidden;
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.avatar:hover {
+  border-color: var(--ink-soft);
+}
+.avatar[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar {
+    transition: none;
+  }
+}
