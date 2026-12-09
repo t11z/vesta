@@ -1,0 +1,61 @@
+/* A card in the transcript: a compact Deep Field panel. Shared by the ticket
+ * draft, the steward run proposal and the steward draft. */
+.card {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  padding: var(--ts-panel-pad);
+  margin: 4px 0;
+}
+
+/* What the card is, as a sentence: quiet, above its contents. */
+.heading {
+  margin: 0 0 12px;
+  font: var(--ts-small);
+  color: var(--muted);
+}
+
+/* A card that has been dealt with collapses to one quiet line. */
+.done {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font: var(--ts-text);
+  color: var(--muted);
+}
+
+.link {
+  color: var(--accent);
+}
+
+.error {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 12px;
+  font: var(--ts-text);
+  color: var(--ink);
+}
+.error::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--alert);
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dismiss {
+  composes: ts-btn ts-btn--ghost from global;
+}
+
+.create {
+  composes: ts-btn ts-btn--primary from global;
+}

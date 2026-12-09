@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import type { FleetAgent } from '../../api/types'
 import { formatAvailabilityPct } from '../../components/availability'
+import Loading from '../../components/Loading/Loading'
 import Panel from '../../components/Panel/Panel'
 import Status, { SeverityStatus } from '../../components/Status/Status'
 import { useAgentDetail } from '../host/api'
@@ -30,13 +31,16 @@ export default function SelectedMachine({ machine: m }: { machine: FleetAgent })
         </Link>
       }
     >
+      <div key={m.agent_id} className="kc-swap">
       <div className={styles.selectedHead}>
         {m.online ? <SeverityStatus severity={m.overall} /> : <Status tone="alert">Offline</Status>}
         <p className={styles.selectedSummary}>{m.summary}</p>
       </div>
 
+      {detail.isPending && <Loading className={styles.findingsLoading}>Loading findings…</Loading>}
+
       {open.length > 0 && (
-        <ul className={styles.findings}>
+        <ul className={`${styles.findings} kc-swap`}>
           {open.map((s) => (
             <li key={s.name}>
               <Link
@@ -46,7 +50,10 @@ export default function SelectedMachine({ machine: m }: { machine: FleetAgent })
                 {humanizeSectionName(s.name)}
               </Link>
               <span className={styles.findingMeta}>
-                {[s.reason ?? s.summary, formatSince(s.age_seconds)].filter(Boolean).join(' · ')}
+                {/* A reason that only repeats the summary above is left out. */}
+                {[(s.reason ?? s.summary) === m.summary ? null : (s.reason ?? s.summary), formatSince(s.age_seconds)]
+                  .filter(Boolean)
+                  .join(' · ')}
               </span>
             </li>
           ))}
@@ -61,6 +68,7 @@ export default function SelectedMachine({ machine: m }: { machine: FleetAgent })
         <dt>Online, 7 days</dt>
         <dd>{formatAvailabilityPct(m.availability_7d?.online_pct)}</dd>
       </dl>
+      </div>
     </Panel>
   )
 }

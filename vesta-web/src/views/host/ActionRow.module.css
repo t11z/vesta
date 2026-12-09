@@ -1,81 +1,41 @@
 .row {
   display: flex;
-  gap: 8px;
-  margin: 16px 0 4px;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 var(--space-1);
   flex-wrap: wrap;
 }
 
 .message {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-  margin: 0 0 16px;
+  font: var(--ts-small);
+  color: var(--muted);
+  margin: 0 0 var(--space-4);
 }
 
 .messageError {
-  color: var(--danger);
-}
-
-.confirmBody {
-  padding: 24px;
+  color: var(--alert);
 }
 
 .confirmText {
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  line-height: var(--leading-body);
-  margin: 0 0 20px;
-}
-
-.confirmActions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  border-top: 1px solid var(--border-line);
-  padding-top: 16px;
-}
-
-.cancelButton {
-  composes: ts-btn from global;
-}
-
-.confirmRemoveButton {
-  composes: ts-btn ts-btn--danger from global;
-}
-
-.modalHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 18px 24px;
-  border-bottom: 1px solid var(--border-line);
-}
-
-.modalTitle {
-  font-family: var(--font-display);
-  font-size: 12px;
+  margin: 0;
+  font: var(--ts-text);
+  color: var(--ink-soft);
 }
 
 .shareBody {
-  padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 .linkRow {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .linkInput {
   flex: 1;
   min-width: 0;
-  padding: 10px;
-  border: 1px solid var(--border-line);
-  background: var(--paper-white);
   font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text-body);
 }
 
 .copyButton {
@@ -87,15 +47,18 @@
   text-overflow: ellipsis;
 }
 
+.retry {
+  align-self: flex-start;
+}
+
 .shareMeta {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-muted);
+  font: var(--ts-small);
+  color: var(--muted);
   margin: 0;
 }
 
 .shareError {
-  font-size: var(--text-xs);
-  color: var(--danger);
+  font: var(--ts-small);
+  color: var(--alert);
   margin: 0;
 }

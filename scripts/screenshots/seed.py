@@ -223,12 +223,12 @@ async def _seed_users(user_store: Any) -> tuple[dict[str, int], str]:
         "thomas",
         "demo-password-0",
         "superuser",
-        email="thomas@kenny.example",
+        email="thomas@vesta.example",
         totp_secret=security.generate_totp_secret(),
     )
     await user_store.create_pat(thomas["id"], label="claude-desktop")
     session_id = await user_store.create_session(
-        thomas["id"], ip="127.0.0.1", user_agent="kenny-screenshots"
+        thomas["id"], ip="127.0.0.1", user_agent="vesta-screenshots"
     )
     user_ids = {
         "operator": operator["id"],
@@ -530,7 +530,7 @@ async def _seed_tickets(tickets: Any, base: datetime, user_ids: dict[str, int]) 
             fields={"agent_id": "grandpa-pc"},
         )
         # A dashboard-chat exchange (ADR-0049): unlike a Discord-origin message, a
-        # dashboard message and every kenny reply carry their verbatim wording in
+        # dashboard message and every vesta reply carry their verbatim wording in
         # the trail, which is what the ticket-detail screenshot needs to show off.
         _at(hours=2, minutes=5)
         await tickets.append_event(
@@ -656,7 +656,7 @@ async def _seed_tickets(tickets: Any, base: datetime, user_ids: dict[str, int]) 
             reason="waiting for an operator to pick this up",
         )
 
-        # -- an alert kenny investigated by itself and closed out --------------
+        # -- an alert vesta investigated by itself and closed out --------------
         #
         # The real case from the operator's own fleet: a disk error naming a
         # device that is not on that PC. It is the shot worth having because it

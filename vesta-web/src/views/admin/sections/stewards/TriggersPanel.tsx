@@ -247,7 +247,7 @@ function TriggersForm({ steward, data }: FormProps) {
       )}
 
       <div className={styles.row}>
-        {differs ? <span className={`${styles.tag} ${styles.toneBrass}`}>Differs from default</span> : <span className={shared.help}>This is the default.</span>}
+        {differs ? <span className={`${styles.tag} ${styles.toneNeutral}`}>Differs from default</span> : <span className={shared.help}>This is the default.</span>}
         <button type="button" className={shared.btn} disabled={!differs} onClick={() => setDraft(toDraft(baseline))}>
           Reset to default
         </button>

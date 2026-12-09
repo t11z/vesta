@@ -31,13 +31,13 @@ function ConstraintItem({ constraint, steward }: { constraint: StewardConstraint
   let kind: string
   let values: string
   if (constraint.param !== undefined) {
-    kind = 'PARAM'
+    kind = 'Param'
     values = `${constraint.param} — currently ${describeValues(steward.params[constraint.param])}`
   } else if (constraint.evidence !== undefined) {
-    kind = 'EVIDENCE'
+    kind = 'Evidence'
     values = `computed at run start from ${constraint.evidence}`
   } else {
-    kind = 'LITERAL'
+    kind = 'Literal'
     values = describeValues(constraint.allowed)
   }
   return (
@@ -78,13 +78,13 @@ export default function StewardDetail({ steward, canManage }: StewardDetailProps
   return (
     <div>
       <Link to="/admin/stewards" className={styles.back}>
-        ← ALL STEWARDS
+        ← All stewards
       </Link>
       <div className={styles.detailHead}>
         <h2 className={styles.detailTitle}>{steward.title}</h2>
         <ModeBadge steward={steward} />
       </div>
-      <p className={shared.help} style={{ marginBottom: 20 }}>
+      <p className={`${shared.help} ${styles.intro}`}>
         {steward.description}
       </p>
       {notice && (
@@ -125,7 +125,7 @@ export default function StewardDetail({ steward, canManage }: StewardDetailProps
             <span className={styles.hash} title={steward.effective_hash ?? undefined}>
               {shortHash(steward.effective_hash)}
             </span>{' '}
-            <span className={shared.help} style={{ display: 'inline' }}>
+            <span className={`${shared.help} ${styles.inline}`}>
               (the spec and its parameters together; act and every authorization are bound to it)
             </span>
           </dd>

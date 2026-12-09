@@ -1,21 +1,19 @@
 .box {
   composes: kc-box from global;
-  border: 1px solid var(--brass-400);
-  border-radius: var(--radius-3);
-  background: var(--brass-100);
-  padding: 16px 18px;
-  margin-bottom: 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: var(--space-4);
 }
 
 .eyebrow {
-  composes: ts-field__label from global;
+  composes: ts-label from global;
+  display: block;
   margin-bottom: 8px;
 }
 
 .prose {
-  font-size: var(--text-sm);
-  line-height: var(--leading-body);
-  color: var(--ink-950);
+  font: var(--ts-text);
+  color: var(--ink);
 }
 
 .line {

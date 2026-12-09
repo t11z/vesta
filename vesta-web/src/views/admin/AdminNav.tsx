@@ -10,7 +10,7 @@ export interface AdminNavProps {
   items: AdminNavItem[]
 }
 
-/** The 220px section nav (a horizontal scroller below 760px via the global `.kc-adminnav` rule). */
+/** The 200px section nav (a horizontal scroller below 760px via the global `.kc-adminnav` rule). */
 export default function AdminNav({ items }: AdminNavProps) {
   return (
     <nav className={`${styles.nav} kc-adminnav`}>
@@ -18,9 +18,10 @@ export default function AdminNav({ items }: AdminNavProps) {
         <NavLink
           key={item.key}
           to={`/admin/${item.key}`}
-          className={({ isActive }) => `${styles.item}${isActive ? ` ${styles.active}` : ''}`}
+          className={styles.item}
         >
-          {item.label}
+          <i className="ts-sidenav__dot" aria-hidden="true" />
+          <span className={styles.label}>{item.label}</span>
         </NavLink>
       ))}
     </nav>

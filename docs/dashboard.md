@@ -263,8 +263,9 @@ A scoped `user` sees only refresh and remote help on its assigned hosts; the res
 operator+.
 
 Under the actions, four tabs: **Overview**, **Sections**, **Activity** and **Screenshot**.
-They are folder tabs on the lower edge of the header: the open one joins the content below,
-and **Sections** carries the number of reported sections as a badge. The arrow keys, Home
+They sit on the lower edge of the header; the open one is underlined in the accent, and
+**Sections** carries the number of reported sections beside its name. Switching tabs
+cross-fades the content. The arrow keys, Home
 and End move between them. The URL carries the open tab (`#/fleet/{host}?tab=sections`); Overview is the bare URL.
 
 ### Overview
@@ -1626,8 +1627,8 @@ editable account: Profile, PATs, and 2FA are all hidden for it.
 ## Ask vesta
 
 <figure markdown>
-  ![The Ask vesta overlay, with a confirm-gate](assets/screenshots/ask-kenny.png)
-  <figcaption>Ask kenny: an assistant reply, an auto-run read-only tool, and the confirm-gate pausing a state-changing call until you approve.</figcaption>
+  ![The Ask vesta overlay, with a confirm-gate](assets/screenshots/ask-vesta.png)
+  <figcaption>Ask vesta: an assistant reply, an auto-run read-only tool, and the confirm-gate pausing a state-changing call until you approve.</figcaption>
 </figure>
 
 The **server-hosted Claude** chat, opened from anywhere with **⌘K** (Ctrl+K), the header

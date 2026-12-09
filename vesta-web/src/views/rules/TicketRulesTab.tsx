@@ -6,6 +6,7 @@ import type { TicketRuleVocabulary } from '../admin/types'
 import { formatRelativeTime } from '../host/format'
 import { decisionWord, eventWord, TICKET_DEFAULTS, type TrackedTicketRule } from './model'
 import styles from './Rules.module.css'
+import ConfirmModal from '../admin/ConfirmModal'
 
 export interface TicketRulesTabProps {
   rules: TrackedTicketRule[]
@@ -39,10 +40,9 @@ export default function TicketRulesTab({ rules, vocabulary, agentIds }: TicketRu
     onSuccess: () => void invalidate(),
   })
 
-  function onRemove(rule: TrackedTicketRule) {
-    if (!rule.agent_id && !window.confirm(`Remove the rule for ${eventWord(rule.event_type)} on all machines?`)) return
-    remove.mutate(rule.id)
-  }
+  // Kept apart from `open` so the dialog's text stays put while it fades out.
+  const [confirm, setConfirm] = useState<{ open: boolean; rule: TrackedTicketRule | null }>({ open: false, rule: null })
+  const closeConfirm = () => setConfirm((c) => ({ ...c, open: false }))
 
   const sections = eventType && vocabulary ? (vocabulary.sections[eventType] ?? []) : []
   const error = [add, remove].map((m) => (m.error instanceof ApiError ? m.error.message : m.isError ? 'Something went wrong. Try again.' : null)).find(Boolean)
@@ -89,7 +89,12 @@ export default function TicketRulesTab({ rules, vocabulary, agentIds }: TicketRu
                     <span className={styles.sub}>{r.match_count ?? 0} total</span>
                   </td>
                   <td className={styles.right}>
-                    <button type="button" className="ts-btn ts-btn--ghost" onClick={() => onRemove(r)} disabled={remove.isPending}>
+                    <button
+                      type="button"
+                      className="ts-btn ts-btn--danger"
+                      onClick={() => setConfirm({ open: true, rule: r })}
+                      disabled={remove.isPending && remove.variables === r.id}
+                    >
                       Remove
                     </button>
                   </td>
@@ -178,6 +183,21 @@ export default function TicketRulesTab({ rules, vocabulary, agentIds }: TicketRu
         {error && <p className={styles.error}>{error}</p>}
         {warnings.length > 0 && <p className={styles.notice}>{warnings.join(' ')}</p>}
       </Panel>
+
+      <ConfirmModal
+        open={confirm.open}
+        title="Remove rule"
+        confirmLabel={remove.isPending ? 'Removing…' : 'Remove rule'}
+        onConfirm={() => confirm.rule && remove.mutate(confirm.rule.id, { onSettled: closeConfirm })}
+        onClose={closeConfirm}
+        busy={remove.isPending}
+      >
+        <p className={styles.confirmText}>
+          {confirm.rule
+            ? `Remove the rule for ${eventWord(confirm.rule.event_type)} on ${confirm.rule.agent_id || 'all machines'}? Its alerts follow the built-in defaults again.`
+            : ''}
+        </p>
+      </ConfirmModal>
     </>
   )
 }

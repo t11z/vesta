@@ -16,46 +16,78 @@
 }
 
 .key {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--text-faint);
+  font: var(--ts-data);
+  color: var(--muted);
   overflow-wrap: anywhere;
 }
 
 .unused {
   margin-top: 16px;
-  border: 1px solid var(--border-line);
-  border-radius: var(--radius-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   padding: 0 12px;
 }
 
 .unusedHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   cursor: pointer;
   padding: 9px 0;
-  font-family: var(--font-display);
-  font-size: 9px;
-  color: var(--text-muted);
+  list-style: none;
+  font: var(--ts-label);
+  letter-spacing: var(--ts-label-ls);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.unusedHead::-webkit-details-marker {
+  display: none;
+}
+
+/* Deep Field's disclosure mark: a ring that fills when open. */
+.unusedHead::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+  box-sizing: border-box;
+}
+
+.unused[open] > .unusedHead::after {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.unused[open] > :not(summary) {
+  animation: nt-fade-in var(--dur-med) var(--ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unused[open] > :not(summary) {
+    animation: none;
+  }
 }
 
 .unusedNote {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
+  font-size: 12px;
+  color: var(--muted);
   margin: 0 0 8px;
 }
 
 .unusedList {
   margin: 0 0 12px;
   padding-left: 16px;
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font: var(--ts-data);
   overflow-wrap: anywhere;
 }
 
 .errors {
   margin: 8px 0 0;
   padding-left: 16px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-faint);
+  font: var(--ts-data);
+  color: var(--muted);
   overflow-wrap: anywhere;
 }

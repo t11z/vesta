@@ -111,12 +111,12 @@ function ToolMeta({ tool }: { tool: BuilderTool }) {
     <>
       <TierBadge tier={tool.tier} />
       {tool.os && (
-        <span className={`${styles.tag} ${styles.toneMuted}`} title={`Runs on ${tool.os.join(', ')} only`}>
+        <span className={`${styles.tag} ${styles.toneNeutral}`} title={`Runs on ${tool.os.join(', ')} only`}>
           {tool.os.map(stateWord).join(' / ')} only
         </span>
       )}
       {tool.sensitive && (
-        <span className={`${styles.tag} ${styles.toneWarn}`} title="Reads private data: needs sensitive_ok">
+        <span className={`${styles.tag} ${styles.toneNeutral}`} title="Reads private data: needs sensitive_ok">
           Sensitive
         </span>
       )}
@@ -325,7 +325,7 @@ export default function BuilderPanel({
               <li key={r.key} className={b.constraintRow}>
                 <div className={b.constraintHead}>
                   <span className={styles.toolName}>{r.arg}</span>
-                  {required && <span className={`${styles.tag} ${styles.toneMuted}`}>Required</span>}
+                  {required && <span className={`${styles.tag} ${styles.toneNeutral}`}>Required</span>}
                   {arg && <span className={shared.help} style={{ display: 'inline' }}>{arg.type}</span>}
                   <select
                     className={shared.input}
@@ -589,7 +589,7 @@ export default function BuilderPanel({
             {form.params.map((p) => (
               <li key={p} className={b.chip}>
                 <span className={styles.toolName}>{p}</span>
-                <span className={`${styles.tag} ${styles.toneMuted}`}>{stateWord(kindOf(p))}</span>
+                <span className={`${styles.tag} ${styles.toneNeutral}`}>{stateWord(kindOf(p))}</span>
                 <button
                   type="button"
                   className={styles.linkButton}

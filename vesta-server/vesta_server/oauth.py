@@ -39,7 +39,7 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.routing import Route
 
-from .auth import COOKIE_NAME, _PAGE_STYLE
+from .auth import _MARK_SVG, _PAGE_STYLE, COOKIE_NAME
 from .urls import mcp_resource_url, public_base_url
 
 logger = logging.getLogger("vesta.oauth")
@@ -130,11 +130,12 @@ def _error_page(message: str, status: int = 400) -> HTMLResponse:
         "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\" />"
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />"
         "<title>vesta — authorization error</title>"
-        "<link rel=\"icon\" href=\"/assets/kenny-favicon.png\" />"
+        "<link rel=\"icon\" type=\"image/svg+xml\" href=\"/assets/vesta-favicon.svg\" />"
         + _PAGE_STYLE
         + "</head><body><form onsubmit=\"return false\">"
-        "<div class=\"brand\"><img src=\"/assets/kenny-mark-64.png\" alt=\"kenny\" "
-        "width=\"40\" height=\"40\" /><div><div class=\"name\">vesta</div>"
+        "<div class=\"brand\">"
+        + _MARK_SVG
+        + "<div><div class=\"name\">vesta</div>"
         "<div class=\"sub\">authorization error</div></div></div>"
         f"<p class=\"err\">{message}</p>"
         "<p class=\"muted\">Close this window and try connecting again.</p>"
@@ -148,13 +149,14 @@ _CONSENT_HTML = (
     "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\" />"
     "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />"
     "<title>vesta — authorize</title>"
-    "<link rel=\"icon\" href=\"/assets/kenny-favicon.png\" />"
+    "<link rel=\"icon\" type=\"image/svg+xml\" href=\"/assets/vesta-favicon.svg\" />"
     + _PAGE_STYLE
     + """</head>
 <body>
   <form method="post" action="/authorize/consent">
-    <div class="brand">
-      <img src="/assets/kenny-mark-64.png" alt="vesta" width="40" height="40" />
+    <div class="brand">"""
+    + _MARK_SVG
+    + """
       <div><div class="name">vesta</div><div class="sub">authorize connection</div></div>
     </div>
     <p class="muted" style="margin-top:0">
@@ -164,10 +166,7 @@ _CONSENT_HTML = (
     </p>
     {fields}
     <button type="submit" name="action" value="allow">Allow</button>
-    <button type="submit" name="action" value="deny"
-      style="margin-top:10px;background:var(--sunken);color:var(--fg);border:1px solid var(--border)">
-      Deny
-    </button>
+    <button type="submit" name="action" value="deny" class="ghost">Deny</button>
   </form>
 </body></html>"""
 )

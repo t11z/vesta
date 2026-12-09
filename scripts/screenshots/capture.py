@@ -138,7 +138,7 @@ async def run(only: list[str] | None, out: str) -> int:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate kenny dashboard screenshots.")
+    parser = argparse.ArgumentParser(description="Generate vesta dashboard screenshots.")
     parser.add_argument("--only", help="comma-separated shot names to render", default=None)
     parser.add_argument("--out", help=f"output directory (default {DEFAULT_OUT})", default=DEFAULT_OUT)
     args = parser.parse_args()

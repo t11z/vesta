@@ -96,12 +96,12 @@ describe('verdictTone', () => {
     expect(verdictLabel('benign_known')).toBe('Known and harmless')
     expect(verdictLabel('resolved_itself')).toBe('Already over')
     expect(verdictLabel('actionable')).toBe('Needs action')
-    expect(verdictLabel('inconclusive')).toBe('UNCLEAR')
+    expect(verdictLabel('inconclusive')).toBe('Unclear')
   })
 
   it('never leaks a verdict word this build has not heard of', () => {
     // Same direction `verdictTone` errs in: a newer server's vocabulary is not
     // dressed up as a conclusion, and it is not printed raw either.
-    expect(verdictLabel('something_new')).toBe('UNCLEAR')
+    expect(verdictLabel('something_new')).toBe('Unclear')
   })
 })

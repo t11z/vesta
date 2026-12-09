@@ -9,8 +9,16 @@
   max-width: 100%;
 }
 
+.results {
+  transition: opacity var(--dur-fast) var(--ease);
+}
+/* The previous filter's rows, shown while the new ones load. */
+.stale {
+  opacity: 0.55;
+}
+
 .day + .day {
-  border-top: 1px solid var(--line-strong);
+  border-top: 1px solid var(--line);
 }
 
 .dayHead {
@@ -23,7 +31,8 @@
   grid-template-columns: 52px 92px minmax(0, 150px) minmax(0, 1fr);
   gap: var(--space-4);
   align-items: baseline;
-  padding: 9px var(--ts-panel-pad, 20px);
+  min-height: var(--ts-row);
+  padding: 8px var(--ts-panel-pad, 20px);
   border-top: 1px solid var(--line);
 }
 
@@ -45,7 +54,7 @@
 
 .line {
   display: block;
-  font-size: var(--text-sm);
+  font: var(--ts-text);
 }
 
 /* Grid cell holding the line and, when open, its popover. The popover lays
@@ -58,12 +67,15 @@
 .expandable {
   cursor: pointer;
 }
+.expandable .msg {
+  transition: color var(--dur-fast) var(--ease);
+}
 .expandable:hover .msg {
-  color: var(--text-body);
+  color: var(--ink);
 }
 .expandable:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .popover {
@@ -73,10 +85,11 @@
   right: -10px;
   z-index: 10;
   padding: 8px 9px;
-  background: var(--surface-card);
-  border: 1px solid var(--border-mid);
-  box-shadow: var(--shadow-2);
-  font-size: var(--text-sm);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  font: var(--ts-text);
+  animation: nt-fade-in var(--dur-fast) var(--ease) both;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   max-height: 60vh;
@@ -88,11 +101,12 @@
 
 .what {
   font-family: var(--font-mono);
-  font-weight: 600;
+  font-weight: 500;
+  color: var(--ink);
 }
 
 .msg {
-  color: var(--text-muted);
+  color: var(--muted);
 }
 
 .host {
@@ -106,8 +120,18 @@
 
 .loading {
   padding: 24px 4px;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
+  font: var(--ts-text);
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results,
+  .expandable .msg {
+    transition: none;
+  }
+  .popover {
+    animation: none;
+  }
 }
 
 /* On a phone the date stacks above the time instead of taking the message's width. */

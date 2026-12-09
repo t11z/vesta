@@ -315,9 +315,9 @@ describe('StewardsSection — the detail', () => {
     expect(within(listRow).getByText('Read-only')).toBeInTheDocument()
 
     const constraints = screen.getByRole('list', { name: 'Argument constraints' })
-    expect(within(constraints).getByText('PARAM')).toBeInTheDocument()
+    expect(within(constraints).getByText('Param')).toBeInTheDocument()
     expect(within(constraints).getByText(/packages — currently 7zip\.7zip/)).toBeInTheDocument()
-    expect(within(constraints).getByText('LITERAL')).toBeInTheDocument()
+    expect(within(constraints).getByText('Literal')).toBeInTheDocument()
     expect(within(constraints).getByText('Mozilla.Firefox')).toBeInTheDocument()
     expect(screen.getByText(/at most 600 s/)).toBeInTheDocument()
   })

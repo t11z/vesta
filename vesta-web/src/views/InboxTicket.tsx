@@ -20,7 +20,7 @@ import Timeline from "./ticket/Timeline";
 import { formatAge } from "./inbox/age";
 import { actorLabel } from "./ticket/eventFormat";
 import { chatStore } from "../chat/chatStore";
-import { ASK_KENNY_OPEN_EVENT } from "./host/askKenny";
+import { ASK_VESTA_OPEN_EVENT } from "./host/askVesta";
 import { TICKET_TURN_EVENT } from "../chat/ticketTurn";
 import {
   ticketAlertsKey,
@@ -251,7 +251,7 @@ export default function InboxTicket() {
               // reader has to know which before they read anything else. The
               // reopen button below is the ordinary `resolved -> in_progress`
               // affordance — no special case needed to disagree with it.
-              <Status tone="accent" className={styles.auto}>
+              <Status tone="neutral" className={styles.auto}>
                 Resolved by vesta
               </Status>
             )}
@@ -336,7 +336,7 @@ export default function InboxTicket() {
             type="button"
             className="ts-btn"
             onClick={() =>
-              window.dispatchEvent(new CustomEvent(ASK_KENNY_OPEN_EVENT))
+              window.dispatchEvent(new CustomEvent(ASK_VESTA_OPEN_EVENT))
             }
           >
             Answer in Ask vesta
@@ -345,7 +345,7 @@ export default function InboxTicket() {
       )}
 
       <Panel
-        title={tab === "analysis" ? "Analysis" : "Audit"}
+        title={tab === "analysis" ? "What happened" : "Every stored row"}
         flush
         foot={
           isOperator ? (
@@ -357,21 +357,29 @@ export default function InboxTicket() {
           ) : undefined
         }
       >
-        <div className={styles.stream} {...tabPanelProps("ticket", tab)}>
-          {tab === "analysis"
-            ? timeline.data && (
-                <Timeline
-                  entries={timeline.data.entries}
-                  directory={directory.data?.users}
-                  agentId={t.agent_id}
-                />
-              )
-            : events.data && (
-                <AuditTrail
-                  events={events.data.events}
-                  directory={directory.data?.users}
-                />
-              )}
+        <div
+          key={tab}
+          className={`${styles.stream} kc-swap`}
+          {...tabPanelProps("ticket", tab)}
+        >
+          {tab === "analysis" ? (
+            timeline.data ? (
+              <Timeline
+                entries={timeline.data.entries}
+                directory={directory.data?.users}
+                agentId={t.agent_id}
+              />
+            ) : (
+              timeline.isPending && <Loading>Reading the ticket…</Loading>
+            )
+          ) : events.data ? (
+            <AuditTrail
+              events={events.data.events}
+              directory={directory.data?.users}
+            />
+          ) : (
+            events.isPending && <Loading>Loading the trail…</Loading>
+          )}
         </div>
       </Panel>
     </Page>

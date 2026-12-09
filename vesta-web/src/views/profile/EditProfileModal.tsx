@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../../api/client'
 import Modal from '../../components/Modal/Modal'
-import { X, ICON_STROKE_WIDTH } from '../../components/icons'
 import type { AvatarsResponse, ProfileMe } from './types'
 import shared from './shared.module.css'
 import styles from './EditProfileModal.module.css'
@@ -46,13 +45,7 @@ export default function EditProfileModal({ open, onClose, me }: EditProfileModal
   })
 
   return (
-    <Modal open={open} onClose={onClose} labelledBy="edit-profile-title" width={460}>
-      <div id="edit-profile-title" className={shared.header}>
-        Edit profile
-        <button type="button" className={shared.closeBtn} onClick={onClose} aria-label="Close">
-          <X width={16} height={16} strokeWidth={ICON_STROKE_WIDTH} />
-        </button>
-      </div>
+    <Modal open={open} onClose={onClose} title="Edit profile" width={460}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -91,11 +84,11 @@ export default function EditProfileModal({ open, onClose, me }: EditProfileModal
           </div>
         </div>
         <div className={shared.footer}>
+          <button type="button" className={shared.btnGhost} onClick={onClose}>
+            Cancel
+          </button>
           <button type="submit" className={shared.btnPrimary} disabled={save.isPending}>
             {save.isPending ? 'Saving…' : 'Save profile'}
-          </button>
-          <button type="button" className={shared.btn} onClick={onClose}>
-            Cancel
           </button>
         </div>
       </form>

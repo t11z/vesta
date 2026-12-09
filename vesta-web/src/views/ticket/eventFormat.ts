@@ -11,17 +11,20 @@ export function formatEventTime(at: string): string {
  * `TicketService`'s actor string, verbatim: `"operator:<uid>"`,
  * `"user:<uid>"`, bare `"operator"`/`"user"` (shared-token/no user row),
  * `"assistant"` (vesta itself), or `"system"`.
+ *
+ * The name as it reads in a sentence ("opened by grandpa"). The rail sets it
+ * as a label, where CSS adds the capitals.
  */
 export function actorLabel(actor: string, directory: DirectoryUser[] | undefined): string {
-  if (actor === 'assistant') return 'VESTA'
-  if (actor === 'triage') return 'VESTA · UNPROMPTED'
-  if (actor === 'system') return 'SYSTEM'
+  if (actor === 'assistant') return 'vesta'
+  if (actor === 'triage') return 'vesta · unprompted'
+  if (actor === 'system') return 'system'
   const [role, idPart] = actor.split(':')
   const id = idPart !== undefined ? Number(idPart) : NaN
   const user = Number.isFinite(id) ? directory?.find((u) => u.id === id) : undefined
-  if (user) return user.username.toUpperCase()
-  if (Number.isFinite(id)) return `${role.toUpperCase()} #${id}`
-  return role.toUpperCase()
+  if (user) return user.username
+  if (Number.isFinite(id)) return `${role} #${id}`
+  return role
 }
 
 /**
@@ -33,22 +36,29 @@ export function isAssistant(actor: string): boolean {
   return actor === 'assistant' || actor === 'triage'
 }
 
+/** vesta speaks in the project's accent (identity, not a state); people in ink, the system muted. */
 export function actorColor(actor: string): string {
-  if (isAssistant(actor)) return 'var(--brass-600)'
-  if (actor === 'system') return 'var(--text-faint)'
-  return 'var(--text-muted)'
+  if (isAssistant(actor)) return 'var(--accent)'
+  if (actor === 'system') return 'var(--muted)'
+  return 'var(--ink-soft)'
 }
 
-export function actorDot(actor: string): string {
-  if (isAssistant(actor)) return 'var(--brass-500)'
-  if (actor === 'system') return 'var(--ink-200)'
-  return 'var(--ink-300)'
+/**
+ * The rail mark: a filled dot for whoever spoke (vesta in the accent, people
+ * in ink), a hollow ring for the system's own bookkeeping.
+ */
+export type ActorMark = 'vesta' | 'person' | 'system'
+
+export function actorMark(actor: string): ActorMark {
+  if (isAssistant(actor)) return 'vesta'
+  if (actor === 'system') return 'system'
+  return 'person'
 }
 
 export interface FormattedEvent {
   who: string
   whoColor: string
-  dot: string
+  mark: ActorMark
   text: string
   /** Rendered verbatim in mono, same discipline as a gate's frozen args — never reformatted. */
   mono: string | null
@@ -77,9 +87,9 @@ export function formatEvent(event: TicketEvent, directory: DirectoryUser[] | und
   const who = actorLabel(event.actor, directory)
   const fields = asRecord(event.fields)
   const base = {
-    who: event.kind === 'message' && fields?.surface === 'discord' ? `${who} · DISCORD` : who,
+    who: event.kind === 'message' && fields?.surface === 'discord' ? `${who} · Discord` : who,
     whoColor: actorColor(event.actor),
-    dot: actorDot(event.actor),
+    mark: actorMark(event.actor),
   }
 
   switch (event.kind) {

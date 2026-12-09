@@ -55,7 +55,7 @@ export default function DiskTrendChart({ trend }: { trend: DiskTrend }) {
     <figure className={styles.chart}>
       <figcaption className={styles.chartHead}>
         <span className="ts-label">
-          {trend.mount} · {history.length} days
+          {trend.mount}{trend.mount.endsWith(':') ? ' ' : ' · '}{history.length} days
         </span>
         <span className={styles.chartNow}>
           {point ? `${shortDay(point.day)} · ${point.percent.toFixed(1)} %` : `now ${last.percent.toFixed(1)} %`}
@@ -75,7 +75,7 @@ export default function DiskTrendChart({ trend }: { trend: DiskTrend }) {
         </text>
         <line x1={PAD.left} x2={W - PAD.right} y1={y(floor)} y2={y(floor)} className={styles.chartAxis} />
         <text x={PAD.left - 6} y={y(floor) + 3.5} textAnchor="end">
-          {floor}
+          {floor} %
         </text>
         <text x={x(0)} y={H - 6}>
           {shortDay(history[0].day)}

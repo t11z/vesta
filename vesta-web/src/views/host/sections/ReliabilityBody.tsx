@@ -13,6 +13,8 @@ import {
   shortDay,
   type EventSeverity,
 } from './reliability'
+import Modal from '../../../components/Modal/Modal'
+import Status, { type StatusTone } from '../../../components/Status/Status'
 import styles from './ReliabilityBody.module.css'
 
 export interface ReliabilityBodyProps {
@@ -22,11 +24,10 @@ export interface ReliabilityBodyProps {
   details?: Record<string, unknown>
 }
 
-function levelColor(level: string): string {
+function levelTone(level: string): StatusTone {
   const l = level.toLowerCase()
-  if (l === 'error' || l === 'critical' || l === 'crit') return 'var(--danger)'
-  if (l === 'warn' || l === 'warning') return 'var(--warn)'
-  return 'var(--text-muted)'
+  if (l === 'error' || l === 'critical' || l === 'crit') return 'alert'
+  return 'neutral'
 }
 
 /**
@@ -36,17 +37,17 @@ function levelColor(level: string): string {
  * of the annotation. A `critical`-level event judged benign should read as
  * settled, not as a second alarm next to the first.
  */
-const SEVERITY_STYLE: Record<EventSeverity, { label: string; color: string }> = {
-  serious: { label: 'Serious', color: 'var(--danger)' },
-  notable: { label: 'Notable', color: 'var(--warn)' },
-  benign: { label: 'Benign', color: 'var(--ok)' },
-  unknown: { label: 'Unclassified', color: 'var(--text-faint)' },
+const SEVERITY_STYLE: Record<EventSeverity, { label: string; tone: StatusTone }> = {
+  serious: { label: 'Serious', tone: 'alert' },
+  notable: { label: 'Notable', tone: 'neutral' },
+  benign: { label: 'Benign', tone: 'ok' },
+  unknown: { label: 'Unclassified', tone: 'neutral' },
 }
 
 /**
  * Category x day grid over the collector's window.
  *
- * Shading is opacity against one colour, scaled to the busiest cell, and every
+ * Shading is opacity against one neutral ink, scaled to the busiest cell, and every
  * cell also carries its count as a `title` — density here is a shape to notice
  * (one bad day, or a steady drip), never a value to read off the colour.
  */
@@ -99,15 +100,17 @@ function EventCard({
   event,
   pattern,
   windowDays,
+  onRemoveFleetRule,
 }: {
   agentId: string
   event: ReliabilityEvent
   pattern: ReliabilityPattern | undefined
   windowDays: number
+  /** A fleet-wide rule is removed only after the body's confirm modal. */
+  onRemoveFleetRule: (id: string) => void
 }) {
   const addSuppression = useAddSuppression()
   const removeSuppression = useRemoveSuppression()
-  const color = levelColor(event.level)
   const severity = SEVERITY_STYLE[severityOf(event)]
   // Whether this is still happening is the other half of the verdict: a
   // `serious` pattern that stopped a week ago and a `notable` one firing every
@@ -118,12 +121,10 @@ function EventCard({
     <div className={styles.eventCard}>
       <div className={styles.eventHead}>
         <span className={styles.source}>{event.source}</span>
-        <span className={styles.levelChip} style={{ color }}>
+        <Status tone={levelTone(event.level)}>
           {stateWord(event.level)} · #{event.event_id}
-        </span>
-        <span className={styles.severityChip} style={{ color: severity.color, borderColor: severity.color }}>
-          {severity.label}
-        </span>
+        </Status>
+        <Status tone={severity.tone}>{severity.label}</Status>
         {activity && (
           <span className={styles.activityChip} data-tone={activity.tone}>
             {activity.label}
@@ -140,7 +141,7 @@ function EventCard({
         {event.suppressed ? (
           <>
             <span className={styles.suppressedBadge}>
-              SUPPRESSED{event.suppressed_by?.scope === 'fleet' ? ' · FLEET-WIDE' : ''}
+              Suppressed{event.suppressed_by?.scope === 'fleet' ? ' · fleet-wide' : ''}
             </span>
             {event.suppressed_by && (
               <button
@@ -148,8 +149,9 @@ function EventCard({
                 className={styles.suppressButton}
                 disabled={removeSuppression.isPending}
                 onClick={() => {
-                  if (event.suppressed_by?.scope === 'fleet' && !window.confirm('Remove this fleet-wide suppression?')) return
-                  removeSuppression.mutate(event.suppressed_by!.id)
+                  const rule = event.suppressed_by!
+                  if (rule.scope === 'fleet') onRemoveFleetRule(rule.id)
+                  else removeSuppression.mutate(rule.id)
                 }}
               >
                 Un-suppress
@@ -196,6 +198,7 @@ export default function ReliabilityBody({ agentId, reliability, details }: Relia
   const [eventId, setEventId] = useState('')
   const [note, setNote] = useState('')
   const [scope, setScope] = useState<'host' | 'fleet'>('host')
+  const [confirmRuleId, setConfirmRuleId] = useState<string | null>(null)
 
   const relevantRules = (suppressions.data?.rules ?? []).filter((r) => r.agent_id === '' || r.agent_id === agentId)
   const events = reliability.events ?? []
@@ -243,7 +246,7 @@ export default function ReliabilityBody({ agentId, reliability, details }: Relia
         </p>
       )}
 
-      <div className={styles.eyebrow}>EVENTS · {events.length}{reliability.truncated ? '+' : ''}</div>
+      <div className={styles.eyebrow}>Events · {events.length}{reliability.truncated ? '+' : ''}</div>
       {events.length === 0 ? (
         <p className={styles.empty}>
           {reading ? 'No error/critical events in the window.' : 'No breakdown in this push.'}
@@ -260,9 +263,7 @@ export default function ReliabilityBody({ agentId, reliability, details }: Relia
                 <details key={group.category} className={styles.group} open={i === 0}>
                   <summary className={styles.groupHead}>
                     <span className={styles.groupName}>{group.category}</span>
-                    <span className={styles.severityChip} style={{ color: severity.color, borderColor: severity.color }}>
-                      {severity.label}
-                    </span>
+                    <Status tone={severity.tone}>{severity.label}</Status>
                     <span className={styles.spacer} />
                     <span className={styles.count}>
                       {group.total}× · {group.events.length} pattern{group.events.length === 1 ? '' : 's'}
@@ -276,6 +277,7 @@ export default function ReliabilityBody({ agentId, reliability, details }: Relia
                         event={ev}
                         pattern={patterns.get(patternKey(ev))}
                         windowDays={windowDays}
+                        onRemoveFleetRule={setConfirmRuleId}
                       />
                     ))}
                   </div>
@@ -303,8 +305,8 @@ export default function ReliabilityBody({ agentId, reliability, details }: Relia
                 className={styles.suppressButton}
                 disabled={removeSuppression.isPending}
                 onClick={() => {
-                  if (!r.agent_id && !window.confirm('Remove this fleet-wide suppression?')) return
-                  removeSuppression.mutate(r.id)
+                  if (!r.agent_id) setConfirmRuleId(r.id)
+                  else removeSuppression.mutate(r.id)
                 }}
               >
                 Remove
@@ -316,29 +318,70 @@ export default function ReliabilityBody({ agentId, reliability, details }: Relia
 
       <form className={styles.form} onSubmit={onAddRule}>
         <input
-          className={styles.input}
-          placeholder="source (blank = any)"
+          className={`ts-input ${styles.input}`}
+          aria-label="Event source"
+          placeholder="Source (blank for any)"
           value={source}
           onChange={(e) => setSource(e.target.value)}
         />
         <input
-          className={styles.input}
-          placeholder="event id"
+          className={`ts-input ${styles.input} ${styles.eventId}`}
+          aria-label="Event id"
+          placeholder="Event id"
           inputMode="numeric"
           value={eventId}
           onChange={(e) => setEventId(e.target.value)}
-          style={{ width: 90 }}
         />
-        <input className={styles.input} placeholder="note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
-        <select className={styles.select} value={scope} onChange={(e) => setScope(e.target.value as 'host' | 'fleet')}>
-          <option value="host">this host</option>
-          <option value="fleet">fleet-wide</option>
+        <input
+          className={`ts-input ${styles.input}`}
+          aria-label="Note"
+          placeholder="Note (optional)"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+        <select
+          className={`ts-input ${styles.select}`}
+          aria-label="Scope"
+          value={scope}
+          onChange={(e) => setScope(e.target.value as 'host' | 'fleet')}
+        >
+          <option value="host">This host</option>
+          <option value="fleet">Fleet-wide</option>
         </select>
         <button type="submit" className={styles.addButton} disabled={addSuppression.isPending || !eventId.trim()}>
           Add rule
         </button>
       </form>
       {addSuppression.isError && <p className={styles.error}>Could not add that rule.</p>}
+
+      <Modal
+        open={confirmRuleId !== null}
+        onClose={() => setConfirmRuleId(null)}
+        width={440}
+        title="Remove fleet-wide suppression"
+        actions={
+          <>
+            <button type="button" className="ts-btn ts-btn--ghost" onClick={() => setConfirmRuleId(null)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="ts-btn ts-btn--danger"
+              disabled={removeSuppression.isPending}
+              onClick={() => {
+                if (confirmRuleId !== null) removeSuppression.mutate(confirmRuleId, { onSuccess: () => setConfirmRuleId(null) })
+              }}
+            >
+              Remove suppression
+            </button>
+          </>
+        }
+      >
+        <p className={styles.confirmText}>
+          The rule mutes this pattern on every machine. Once removed, it counts toward each machine&apos;s
+          reliability verdict again.
+        </p>
+      </Modal>
     </div>
   )
 }

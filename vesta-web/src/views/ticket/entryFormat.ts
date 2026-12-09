@@ -32,7 +32,7 @@ const VERDICT_LABELS: Record<string, string> = {
   benign_known: 'Known and harmless',
   resolved_itself: 'Already over',
   actionable: 'Needs action',
-  inconclusive: 'UNCLEAR',
+  inconclusive: 'Unclear',
 }
 
 export function verdictLabel(verdict: string): string {
@@ -40,7 +40,7 @@ export function verdictLabel(verdict: string): string {
   // direction `verdictTone` errs in, and for the same reason: a word from a
   // newer server must not be dressed up as a conclusion by this one. Never the
   // raw token, which would put the vocabulary back on screen.
-  return VERDICT_LABELS[verdict] ?? 'UNCLEAR'
+  return VERDICT_LABELS[verdict] ?? 'Unclear'
 }
 
 /** A suppression an investigation proposed — a suggestion, never a rule. */

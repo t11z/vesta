@@ -12,9 +12,11 @@
   align-items: start;
 }
 
-/* The section's rows run edge to edge of the panel; its own blocks pad themselves. */
-.section :global(.ts-panel__body) {
-  padding: 0;
+/* Native checkboxes and radios that are not drawn as Deep Field's ts-check
+ * take the accent, not the browser's blue. */
+.section :global(input[type='checkbox']),
+.section :global(input[type='radio']) {
+  accent-color: var(--accent);
 }
 
 .loading {

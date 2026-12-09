@@ -22,11 +22,13 @@ export interface TabsProps<K extends string> {
 }
 
 /**
- * vesta's tab strip: folder tabs on the lower edge of a page's header band.
- * The selected tab joins the content below it, so the strip reads as tabs
- * and not as a row of links. Arrow keys move between tabs (WAI-ARIA tabs
- * pattern, automatic activation); the panel is rendered by the caller with
- * `tabPanelProps(idBase, value)`.
+ * vesta's tab strip, on Deep Field's Tabs (`ts-tabs__list`/`ts-tabs__tab`):
+ * the selected tab carries a 2px accent stroke on its lower edge, which sits
+ * on the header band's bottom line. Arrow keys move between tabs (WAI-ARIA
+ * tabs pattern, automatic activation); the panel is rendered by the caller
+ * with `tabPanelProps(idBase, value)` — key that element on `value` and give
+ * it `kc-swap` so a switch cross-fades. On a narrow viewport the strip
+ * scrolls sideways and fades at the edge it continues past.
  */
 export default function Tabs<K extends string>({ tabs, value, onChange, label, idBase, className }: TabsProps<K>) {
   function onKey(event: KeyboardEvent<HTMLDivElement>) {
@@ -43,7 +45,7 @@ export default function Tabs<K extends string>({ tabs, value, onChange, label, i
 
   return (
     <div className={`${styles.strip}${className ? ` ${className}` : ''}`}>
-      <div className={styles.list} role="tablist" aria-label={label} onKeyDown={onKey}>
+      <div className={`ts-tabs__list ${styles.list}`} role="tablist" aria-label={label} onKeyDown={onKey}>
         {tabs.map((t) => {
           const selected = t.key === value
           return (
@@ -52,7 +54,7 @@ export default function Tabs<K extends string>({ tabs, value, onChange, label, i
               id={`${idBase}-tab-${t.key}`}
               type="button"
               role="tab"
-              className={styles.tab}
+              className={`ts-tabs__tab ${styles.tab}`}
               aria-selected={selected}
               aria-controls={`${idBase}-panel`}
               tabIndex={selected ? 0 : -1}

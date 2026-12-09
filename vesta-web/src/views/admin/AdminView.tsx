@@ -189,6 +189,7 @@ export default function AdminView() {
       <div className={`kc-adminwrap ${styles.wrap}`}>
         <AdminNav items={navItems} />
         <Panel title={title} className={styles.section}>
+          <div key={section} className="kc-swap">
           {section === 'alerts-notifications' ? (
             <AlertsSection rows={rows} />
           ) : section === 'ai' ? (
@@ -208,6 +209,7 @@ export default function AdminView() {
           ) : (
             <EmptyState title="Unknown section" message="This section does not exist. Pick one from the list on the left." />
           )}
+          </div>
         </Panel>
       </div>
     </Page>

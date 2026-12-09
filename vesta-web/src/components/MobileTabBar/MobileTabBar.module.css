@@ -1,16 +1,19 @@
-/* `display` is intentionally NOT set here — it's owned entirely by the
+/* `display` is intentionally NOT set on `.root` — it is owned entirely by the
  * global `.kc-mobilebar` class (src/styles/global.css): `display:none` by
  * default, `display:grid !important` under the 760px breakpoint. Setting
  * `display` here too would fight that toggle on specificity. */
-.bar {
+.root {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
   z-index: 20;
-  grid-template-columns: repeat(5, 1fr);
-  background: var(--kc-inv-bg);
-  border-top: 1px solid var(--kc-inv-line);
+}
+
+.bar {
+  display: grid;
+  background: var(--void);
+  border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
@@ -23,12 +26,20 @@
   min-height: 52px;
   text-decoration: none;
   position: relative;
-  color: var(--kc-inv-soft);
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  transition: color var(--dur-fast) var(--ease);
 }
-.tab[data-active='true'] {
-  color: var(--kc-inv-fg);
+.tab:hover {
+  color: var(--ink-soft);
 }
-/* A brass rule draws in across the top of the active tab. */
+.tab[data-active='true'],
+.tab[data-open='true'] {
+  color: var(--ink);
+}
+/* An accent stroke draws in across the top of the active tab. */
 .tab[data-active='true']::before {
   content: '';
   position: absolute;
@@ -36,26 +47,80 @@
   left: 25%;
   right: 25%;
   height: 2px;
-  background: var(--kc-inv-accent);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
   animation: kc-draw var(--dur-slow) var(--ease) both;
 }
 
 .label {
-  font-family: var(--font-display);
-  font-size: 8px;
-  letter-spacing: var(--track-caps);
+  font: var(--ts-label);
+  font-size: 10px;
+  letter-spacing: var(--ts-label-ls);
+  text-transform: uppercase;
 }
 
+/* Something waiting on the operator: the alert ring, as the sidebar's badge. */
 .badgeDot {
   position: absolute;
-  top: 6px;
+  top: 7px;
   right: calc(50% - 18px);
-  width: 7px;
-  height: 7px;
-  background: var(--kc-inv-accent);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--alert);
+  box-sizing: border-box;
+}
+
+/* The "More" sheet: a compact surface standing on the bar. */
+.sheet {
+  margin: 0 8px 8px;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+
+.sheetItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-xs);
+  font: var(--ts-text);
+  color: var(--ink-soft);
+  text-decoration: none;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+.sheetItem:hover {
+  color: var(--ink);
+}
+.sheetItem[aria-current='page'] {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.sheetItem[aria-current='page'] :global(.ts-sidenav__dot) {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.sheetFoot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tab,
+  .sheetItem {
+    transition: none;
+  }
   .tab[data-active='true']::before {
     animation: none;
   }

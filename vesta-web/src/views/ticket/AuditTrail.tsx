@@ -32,8 +32,8 @@ export default function AuditTrail({ events, directory }: AuditTrailProps) {
       {events.map((event) => {
         const f = formatEvent(event, directory)
         return (
-          <div key={event.id} className={styles.entry}>
-            <span className={styles.dot} style={{ background: f.dot }} />
+          <div key={event.id} className={`${styles.entry} kc-stagger-row`}>
+            <span className={`${styles.dot} ${styles[f.mark]}`} />
             <div className={styles.headRow}>
               <span className={styles.who} style={{ color: f.whoColor }}>
                 {f.who}

@@ -52,17 +52,18 @@ function MasterSwitch({ row }: { row: AdminRow }) {
               Reset
             </button>
           )}
-          <button
-            type="button"
-            role="switch"
-            aria-checked={on}
-            aria-label="AI features"
-            className={styles.switch}
-            onClick={() => save.mutate(!on)}
-            disabled={busy || !row.editable}
-          >
-            <span className={styles.knob} />
-          </button>
+          <label className={`ts-switch${busy || !row.editable ? ' ts-switch--disabled' : ''}`}>
+            <input
+              type="checkbox"
+              role="switch"
+              aria-checked={on}
+              aria-label="AI features"
+              checked={on}
+              onChange={() => save.mutate(!on)}
+              disabled={busy || !row.editable}
+            />
+            <span className="ts-switch__track" aria-hidden="true" />
+          </label>
         </div>
       </div>
       {error && (
@@ -112,7 +113,7 @@ export default function AiSection({ rows }: AiSectionProps) {
     <div>
       {master && <MasterSwitch row={master} />}
 
-      <p className={shared.help} style={{ marginBottom: 16 }}>
+      <p className={`${shared.help} ${styles.status}`}>
         {!aiOn
           ? 'AI is switched off — no feature runs.'
           : configured
@@ -121,7 +122,7 @@ export default function AiSection({ rows }: AiSectionProps) {
         A key or gateway headers saved here are not included in backups; set them again after a restore.
       </p>
 
-      <div className={shared.actions} style={{ marginTop: 0, marginBottom: 16 }}>
+      <div className={`${shared.actions} ${styles.testRow}`}>
         <button type="button" className={shared.btn} onClick={() => test.mutate()} disabled={test.isPending || !configured}>
           {test.isPending ? 'Testing…' : 'Test connection'}
         </button>

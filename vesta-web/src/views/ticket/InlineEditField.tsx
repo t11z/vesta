@@ -13,13 +13,13 @@ export interface InlineEditFieldProps {
    * A field that is shown here but not settable here — the host a ticket is
    * about, fixed when it is opened. Rendered as a row rather than left out, so
    * the reader sees the value where they look for the ticket's attributes
-   * instead of having to infer it; the EDIT affordance is simply absent.
+   * instead of having to infer it; the Edit affordance is simply absent.
    */
   readOnly?: boolean
   onSave?: (value: string) => void
 }
 
-/** One `PATCH /api/tickets/{id}` field — label, current value, an EDIT toggle. */
+/** One `PATCH /api/tickets/{id}` field — label, current value, an Edit toggle. */
 export default function InlineEditField({
   label,
   value,
@@ -35,7 +35,7 @@ export default function InlineEditField({
   if (readOnly) {
     return (
       <div className={styles.row}>
-        <span className={styles.label}>{label}</span>
+        <span className={`ts-label ${styles.label}`}>{label}</span>
         <span className={styles.value}>{displayValue ?? value}</span>
       </div>
     )
@@ -44,7 +44,7 @@ export default function InlineEditField({
   if (!editing) {
     return (
       <div className={styles.row}>
-        <span className={styles.label}>{label}</span>
+        <span className={`ts-label ${styles.label}`}>{label}</span>
         <span className={styles.value}>{displayValue ?? value}</span>
         <button
           type="button"
@@ -66,31 +66,41 @@ export default function InlineEditField({
   }
 
   return (
-    <div className={styles.row}>
-      <span className={styles.label}>{label}</span>
-      {options ? (
-        <select className={`ts-input ${styles.select}`} value={draft} onChange={(e) => setDraft(e.target.value)} disabled={saving}>
-          {options.map((o) => (
-            <option key={o} value={o}>
-              {o}
-            </option>
-          ))}
-        </select>
-      ) : (
-        <input
-          className={`ts-input ${styles.input}`}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          disabled={saving}
-          autoFocus
-        />
-      )}
-      <button type="button" className="ts-btn ts-btn--primary" onClick={commit} disabled={saving}>
-        Save
-      </button>
-      <button type="button" className="ts-btn ts-btn--ghost" onClick={() => setEditing(false)} disabled={saving}>
-        Cancel
-      </button>
+    <div className={`${styles.row} ${styles.editing}`}>
+      <span className={`ts-label ${styles.label}`}>{label}</span>
+      <div className={`${styles.editor} kc-reveal`}>
+        {options ? (
+          <select className={`ts-input ${styles.select}`} value={draft} onChange={(e) => setDraft(e.target.value)} disabled={saving}>
+            {options.map((o) => (
+              <option key={o} value={o}>
+                {optionLabel(o)}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            className={`ts-input ${styles.input}`}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            disabled={saving}
+            autoFocus
+          />
+        )}
+        <div className="ts-row">
+          <button type="button" className="ts-btn ts-btn--ghost" onClick={() => setEditing(false)} disabled={saving}>
+            Cancel
+          </button>
+          <button type="button" className="ts-btn ts-btn--primary" onClick={commit} disabled={saving}>
+            Save
+          </button>
+        </div>
+      </div>
     </div>
   )
+}
+
+/** A vocabulary word as the read view shows it: "normal" reads "Normal", the empty choice "None". */
+function optionLabel(option: string): string {
+  if (!option) return 'None'
+  return option.charAt(0).toUpperCase() + option.slice(1).replace(/_/g, ' ')
 }

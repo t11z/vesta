@@ -19,9 +19,9 @@ describe('AvailabilityStrip', () => {
     expect(parseFloat(cells[0].getAttribute('x')!)).toBe(0)
     expect(parseFloat(cells[84].getAttribute('x')!)).toBeCloseTo(50, 5)
     expect(cells[0].getAttribute('fill')).toBe('var(--ok)')
-    expect(cells[10].getAttribute('fill')).toBe('var(--warn)')
-    expect(cells[20].getAttribute('fill')).toBe('var(--danger)')
-    expect(cells[30].getAttribute('fill')).toBe('var(--border-mid)')
+    expect(cells[10].getAttribute('fill')).toBe('var(--ink-soft)')
+    expect(cells[20].getAttribute('fill')).toBe('var(--alert)')
+    expect(cells[30].getAttribute('fill')).toBe('var(--line-strong)')
   })
 
   it('carries its percentage as its name and tooltip', () => {

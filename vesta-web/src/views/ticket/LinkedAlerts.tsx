@@ -42,9 +42,12 @@ function asSeverity(status: string): Severity {
   return (SEVERITIES.has(status) ? status : 'unknown') as Severity
 }
 
+/** "Dec 8, 09:36 PM": the rail's clock, with the day an alert history needs. */
 function formatTime(iso: string): string {
   const ts = new Date(iso)
-  return Number.isNaN(ts.getTime()) ? iso : ts.toLocaleString()
+  return Number.isNaN(ts.getTime())
+    ? iso
+    : ts.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
 /**
@@ -91,10 +94,13 @@ export default function LinkedAlerts({ data }: { data: TicketAlertsResponse }) {
                     <SeverityStatus severity={asSeverity(f.status)} className={styles.chip} />
                     <span className={styles.name}>{f.name.replace(/_/g, ' ')}</span>
                     <span className={styles.detail}>{f.reason || f.summary}</span>
-                    {f.age_seconds > 0 && <span className={styles.age}>{formatAge(f.age_seconds)}</span>}
+                    <span className={styles.end}>
+                      {f.age_seconds > 0 && <span className={styles.age}>{formatAge(f.age_seconds)}</span>}
+                      <span className={styles.more} aria-hidden="true" />
+                    </span>
                   </button>
                   {isOpen && (
-                    <div className={styles.expanded}>
+                    <div className={`${styles.expanded} kc-reveal`}>
                       {f.summary && <p className={styles.body}>{f.summary}</p>}
                       <p className={styles.faint}>
                         {f.since ? `${f.status} since ${formatTime(f.since)}` : `currently ${f.status}`}
@@ -128,10 +134,13 @@ export default function LinkedAlerts({ data }: { data: TicketAlertsResponse }) {
                       className={styles.chip}
                     />
                     <span className={styles.name}>{formatTime(a.at)}</span>
+                    <span className={styles.end}>
+                      <span className={styles.more} aria-hidden="true" />
+                    </span>
                     <span className={styles.detail}>{a.title}</span>
                   </button>
                   {isOpen && (
-                    <div className={styles.expanded}>
+                    <div className={`${styles.expanded} kc-reveal`}>
                       {a.body && <p className={styles.body}>{a.body}</p>}
                       <p className={styles.faint}>
                         {[a.event_type, a.priority && `priority ${a.priority}`, a.agent_id]

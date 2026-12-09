@@ -12,7 +12,9 @@ export function osLabel(os: string): string {
     case 'macos':
       return 'macOS'
     default:
-      return os || 'Unknown'
+      // A build string the agent reported as-is ("windows 10 pro 22h2"):
+      // capitalise its first letter so it reads like the families above.
+      return os ? os.charAt(0).toUpperCase() + os.slice(1) : 'Unknown'
   }
 }
 

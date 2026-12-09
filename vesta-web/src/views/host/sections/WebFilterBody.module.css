@@ -3,7 +3,7 @@
 }
 
 .eyebrow {
-  composes: ts-field__label from global;
+  composes: ts-label from global;
   margin-bottom: 10px;
 }
 
@@ -11,14 +11,14 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: var(--text-sm);
+  font-size: 13px;
   padding: 8px 0;
 }
 
 .toggleRow input {
   width: 16px;
   height: 16px;
-  accent-color: var(--brass-500);
+  accent-color: var(--accent);
   flex: none;
 }
 
@@ -29,30 +29,29 @@
 }
 
 .levelLegend {
-  font-size: var(--text-sm);
+  font-size: 13px;
   padding: 8px 0 0;
 }
 
 .help {
-  color: var(--text-faint);
-  font-size: var(--text-xs);
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .dohRow {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: var(--text-sm);
+  flex-wrap: wrap;
+  gap: var(--space-2) 10px;
+  font-size: 13px;
   padding: 8px 0;
 }
 
 .select {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  padding: 6px 8px;
-  border: 1px solid var(--border-mid);
-  background: var(--paper-white);
-  color: var(--text-body);
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  cursor: pointer;
 }
 
 .applyRow {
@@ -68,12 +67,12 @@
 }
 
 .status {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .statusError {
-  color: var(--danger);
+  color: var(--alert);
 }
 
 .domainForm {
@@ -85,13 +84,9 @@
 
 .domainInput {
   flex: 1;
+  width: auto;
   min-width: 160px;
-  padding: 10px;
-  border: 1px solid var(--border-line);
-  background: var(--paper-white);
   font-family: var(--font-mono);
-  font-size: 13px;
-  color: var(--text-body);
 }
 
 .addButton {
@@ -101,7 +96,7 @@
 .domainList {
   display: flex;
   flex-direction: column;
-  border-top: 1px solid var(--border-strong);
+  border-top: 1px solid var(--line-strong);
 }
 
 .domainRow {
@@ -110,7 +105,7 @@
   gap: 12px;
   flex-wrap: wrap;
   padding: 10px 4px;
-  border-bottom: 1px solid var(--border-line);
+  border-bottom: 1px solid var(--line);
 }
 
 .domainName {
@@ -122,36 +117,21 @@
 }
 
 .actionChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font: var(--ts-small);
   flex-shrink: 0;
 }
-.actionChip::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  border: 1.5px solid currentColor;
-  flex: none;
-}
-
 
 .categoryChip {
-  font-family: var(--font-display);
-  font-size: 9px;
-  border: 1px solid var(--border-mid);
+  font: var(--ts-small);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-pill);
-  color: var(--text-muted);
-  padding: 2px 6px;
+  color: var(--muted);
+  padding: 1px 8px;
   flex-shrink: 0;
 }
 
 .added {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--text-faint);
+  font: var(--ts-data);
+  color: var(--muted);
   flex-shrink: 0;
 }
 
@@ -161,7 +141,7 @@
 }
 
 .empty {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
+  color: var(--muted);
+  font-size: 13px;
   padding: 12px 0;
 }

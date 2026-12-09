@@ -1,5 +1,5 @@
 .rail {
-  border-left: 1px solid var(--border-line);
+  border-left: 1px solid var(--line);
   padding-left: 24px;
   display: flex;
   flex-direction: column;
@@ -10,12 +10,30 @@
   position: relative;
 }
 
+/* The rail mark: a filled dot for whoever spoke, a hollow ring for
+ * bookkeeping (the system's own rows and lifecycle changes). Centred on the
+ * rail line (24px + 4px). */
 .dot {
   position: absolute;
-  left: -29px;
+  left: -28px;
   top: 4px;
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+.vesta {
+  background: var(--accent);
+}
+
+.person {
+  background: var(--ink-soft);
+}
+
+.system {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
 }
 
 .headRow {
@@ -27,29 +45,31 @@
 }
 
 .who {
-  font-family: var(--font-display);
-  font-size: 10px;
+  font: var(--ts-label);
+  letter-spacing: var(--ts-label-ls);
+  text-transform: uppercase;
 }
 
 .time {
+  font: var(--ts-small);
   font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--text-faint);
+  color: var(--muted);
 }
 
 .text {
-  font-size: var(--text-sm);
-  line-height: var(--leading-body);
-  color: var(--text-body);
+  font: var(--ts-text);
+  color: var(--ink);
   overflow-wrap: break-word;
 }
 
 .mono {
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--text-muted);
-  background: var(--surface-inset);
-  border: 1px solid var(--border-line);
+  line-height: 1.5;
+  color: var(--ink-soft);
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
   padding: 8px 12px;
   margin-top: 8px;
   overflow-wrap: break-word;
@@ -59,14 +79,14 @@
  *
  * The one timeline row that is a finding rather than a line of history, so it
  * is the one that gets a frame. Everything the reader needs to accept or
- * reject the verdict sits inside it: what vesta concluded, and what it looked
- * at to conclude that. */
+ * reject the verdict sits inside it: what vesta concluded (a state mark and
+ * its word), and what it looked at to conclude that. */
 
 .verdict {
   margin-top: 8px;
-  border: 1px solid var(--border-line);
-  border-left: 2px solid var(--verdict-accent, var(--ink-300));
-  background: var(--surface-inset);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
   padding: 10px 14px;
 }
 
@@ -77,28 +97,9 @@
   flex-wrap: wrap;
 }
 
-.verdictChip {
-  font-family: var(--font-display);
-  font-size: 10px;
-  color: var(--verdict-accent, var(--ink-300));
-}
-
-.settled {
-  --verdict-accent: var(--ok, var(--brass-600));
-}
-
-.attention {
-  --verdict-accent: var(--danger);
-}
-
-.unclear {
-  --verdict-accent: var(--warn);
-}
-
 .finding {
-  font-size: var(--text-sm);
-  line-height: var(--leading-body);
-  color: var(--text-body);
+  font: var(--ts-text);
+  color: var(--ink);
   margin: 6px 0 0;
   overflow-wrap: break-word;
 }
@@ -106,9 +107,8 @@
 /* The evidence is the reason to believe the verdict, so it sits with it —
  * never behind a click. */
 .evidence {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-muted);
+  font: var(--ts-small);
+  color: var(--muted);
   margin-top: 8px;
   overflow-wrap: break-word;
 }
@@ -120,30 +120,27 @@
   flex-wrap: wrap;
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px solid var(--border-line);
+  border-top: 1px solid var(--line);
 }
 
 .suggestionText {
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--text-muted);
+  color: var(--muted);
 }
 
 .suggestButton {
   composes: ts-btn from global;
 }
 
-
-
 .done {
-  font-family: var(--font-display);
-  font-size: 10px;
-  color: var(--text-faint);
+  font: var(--ts-small);
+  color: var(--muted);
 }
 
 .error {
-  font-size: 11px;
-  color: var(--danger);
+  font: var(--ts-small);
+  color: var(--alert);
   margin-top: 6px;
 }
 
@@ -163,14 +160,14 @@
  * enough to place them.
  */
 .lifecycle {
-  font-size: 11px;
-  color: var(--text-faint);
+  font: var(--ts-small);
+  color: var(--muted);
 }
 
 /* Something that failed or was refused. Named, not coloured like an alarm:
  * it explains a gap in the story, it is not itself the finding. */
 .problem {
-  color: var(--text-muted);
+  color: var(--ink-soft);
 }
 
 /*
@@ -180,6 +177,6 @@
 .sourceId {
   font-family: var(--font-mono);
   font-size: 10px;
-  color: var(--text-faint);
+  color: var(--muted);
   margin-left: auto;
 }

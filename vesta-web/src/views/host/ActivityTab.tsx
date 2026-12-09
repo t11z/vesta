@@ -22,6 +22,8 @@ function dayClass(overall: Severity): 'ok' | 'alert' | 'neutral' | 'unknown' {
   }
 }
 
+const LEGEND_WORD = { ok: 'Healthy', neutral: 'Warning', alert: 'Critical', unknown: 'No data' } as const
+
 /** How many of the machine's log rows the tab lists; the Log view has the rest. */
 const EVENT_ROWS = 12
 
@@ -57,6 +59,14 @@ export default function ActivityTab({ agentId, history }: ActivityTabProps) {
                 className={styles[`day_${dayClass(h.overall)}`]}
                 title={`${h.collected_at.slice(0, 10)}: ${severityWord(h.overall)}`}
               />
+            ))}
+          </div>
+          <div className={styles.legend} aria-hidden="true">
+            {(['ok', 'neutral', 'alert', 'unknown'] as const).map((k) => (
+              <span key={k} className={styles.legendItem}>
+                <i className={styles[`day_${k}`]} />
+                {LEGEND_WORD[k]}
+              </span>
             ))}
           </div>
         </Panel>

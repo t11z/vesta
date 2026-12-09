@@ -1,9 +1,10 @@
 import type { DirectoryUser, TimelineEntry } from './types'
 import type { TriageFinding } from './entryFormat'
-import { actorColor, actorDot, actorLabel, formatEventTime } from './eventFormat'
+import { actorColor, actorLabel, actorMark, formatEventTime } from './eventFormat'
 import { findingOf, verdictLabel, verdictTone } from './entryFormat'
 import { useAddSuppression } from '../host/api'
 import Markdown from '../../components/Markdown/Markdown'
+import Status, { type StatusTone } from '../../components/Status/Status'
 import styles from './Timeline.module.css'
 
 export interface TimelineProps {
@@ -11,6 +12,13 @@ export interface TimelineProps {
   directory?: DirectoryUser[]
   /** The ticket's frozen host, for a suppression a verdict proposes. */
   agentId?: string | null
+}
+
+/** A verdict's tone as a state mark: settled is ok, your turn is alert, unknown is neutral. */
+const VERDICT_TONE: Record<'settled' | 'attention' | 'unclear', StatusTone> = {
+  settled: 'ok',
+  attention: 'alert',
+  unclear: 'neutral',
 }
 
 /**
@@ -32,9 +40,9 @@ function Verdict({ finding, agentId }: { finding: TriageFinding; agentId?: strin
   const suggestion = finding.suggestion
 
   return (
-    <div className={`${styles.verdict} ${styles[tone]}`} data-shot="triage-verdict">
+    <div className={styles.verdict} data-shot="triage-verdict">
       <div className={styles.verdictHead}>
-        <span className={styles.verdictChip}>{verdictLabel(finding.verdict)}</span>
+        <Status tone={VERDICT_TONE[tone]}>{verdictLabel(finding.verdict)}</Status>
       </div>
       {finding.finding && <p className={styles.finding}>{finding.finding}</p>}
       {finding.evidence && <div className={styles.evidence}>checked: {finding.evidence}</div>}
@@ -44,7 +52,7 @@ function Verdict({ finding, agentId }: { finding: TriageFinding; agentId?: strin
             mute {suggestion.source} · #{suggestion.event_id}?
           </span>
           {addSuppression.isSuccess ? (
-            <span className={styles.done}>Muted</span>
+            <span className={`${styles.done} kc-reveal`}>Muted</span>
           ) : (
             <button
               type="button"
@@ -63,7 +71,7 @@ function Verdict({ finding, agentId }: { finding: TriageFinding; agentId?: strin
                 })
               }
             >
-              MUTE ON THIS PC
+              Mute on this PC
             </button>
           )}
         </div>
@@ -98,9 +106,8 @@ export default function Timeline({ entries, directory, agentId }: TimelineProps)
         const key = entry.source_event_ids.join('-')
         return (
           <div key={key} className={`${styles.entry} kc-stagger-row`}>
-            {!muted && (
-              <span className={styles.dot} style={{ background: actorDot(entry.actor) }} />
-            )}
+            {/* Bookkeeping rows (lifecycle) take the hollow ring whoever caused them. */}
+            <span className={`${styles.dot} ${styles[muted ? 'system' : actorMark(entry.actor)]}`} />
             <div className={styles.headRow}>
               <span className={styles.who} style={{ color: actorColor(entry.actor) }}>
                 {actorLabel(entry.actor, directory)}

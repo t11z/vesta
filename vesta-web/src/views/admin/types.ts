@@ -64,10 +64,11 @@ export interface MappedAdminSection extends AdminSection {
   rows: AdminRow[]
 }
 
+/** A setting's source is metadata, not a state: the word carries it, in muted ink. */
 export const CONFIG_SOURCE_COLOR: Record<ConfigSource, string> = {
-  default: 'var(--text-faint)',
-  env: 'var(--text-muted)',
-  db: 'var(--accent)',
+  default: 'var(--muted)',
+  env: 'var(--muted)',
+  db: 'var(--ink-soft)',
 }
 
 /**

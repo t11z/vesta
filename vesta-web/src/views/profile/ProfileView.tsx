@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import Page from '../../components/Page/Page'
 import Panel from '../../components/Panel/Panel'
+import Status from '../../components/Status/Status'
 import KeyValueRow from '../../components/KeyValueRow/KeyValueRow'
 import EmptyState from '../../components/EmptyState/EmptyState'
 import { initialsOf, roleLabel } from '../../components/format'
@@ -94,7 +95,7 @@ export default function ProfileView() {
       {me.data && (
         <>
           {me.data.is_shared_token ? (
-            <div className={styles.sharedNotice}>
+            <div className={`ts-callout ${styles.sharedNotice}`}>
               You are signed in with a legacy shared token, which has no editable account. Password, two-factor and personal
               access tokens are managed per user account, not for this identity.
             </div>
@@ -102,16 +103,16 @@ export default function ProfileView() {
             <Panel title="Sign-in and access" flush>
               <KeyValueRow
                 label="Password"
-                value={<span style={{ color: 'var(--text-muted)' }}>••••••••</span>}
+                value={<span className={styles.quiet}>••••••••</span>}
                 action={{ label: 'Change', onClick: () => setOpenModal('password') }}
               />
               <KeyValueRow
                 label="Two-factor"
                 help="TOTP app"
                 value={
-                  <span style={{ color: me.data.totp_enabled ? 'var(--ok)' : 'var(--text-muted)' }}>
-                    {me.data.totp_enabled ? 'enabled' : 'disabled'}
-                  </span>
+                  <Status tone={me.data.totp_enabled ? 'ok' : 'neutral'}>
+                    {me.data.totp_enabled ? 'Enabled' : 'Disabled'}
+                  </Status>
                 }
                 action={{ label: 'Manage', onClick: () => setOpenModal('totp') }}
               />
@@ -119,7 +120,7 @@ export default function ProfileView() {
                 label="MCP tokens"
                 help="Personal access tokens for MCP clients and the API"
                 value={
-                  <span style={{ color: 'var(--text-muted)' }}>
+                  <span className={styles.quiet}>
                     {pats.data ? `${pats.data.pats.filter((p) => !p.revoked).length} active` : '…'}
                   </span>
                 }
@@ -128,7 +129,7 @@ export default function ProfileView() {
               <KeyValueRow
                 label="Sessions"
                 value={
-                  <span style={{ color: 'var(--text-muted)' }}>
+                  <span className={styles.quiet}>
                     {sessions.data ? `${sessions.data.sessions.length} active` : '…'}
                   </span>
                 }
@@ -137,9 +138,13 @@ export default function ProfileView() {
               <KeyValueRow
                 label="Discord"
                 value={
-                  <span style={{ color: discord.data?.linked ? 'var(--ok)' : 'var(--text-muted)' }}>
-                    {discord.data ? (discord.data.linked ? 'linked' : 'not linked') : '…'}
-                  </span>
+                  discord.data ? (
+                    <Status tone={discord.data.linked ? 'ok' : 'neutral'}>
+                      {discord.data.linked ? 'Linked' : 'Not linked'}
+                    </Status>
+                  ) : (
+                    <span className={styles.quiet}>…</span>
+                  )
                 }
                 action={{ label: 'Manage', onClick: () => setOpenModal('discord') }}
               />
