@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { api } from '../api/client'
 import type { FleetAgent, FleetResponse } from '../api/types'
 import { formatAvailabilityPct } from '../components/availability'
@@ -12,7 +12,6 @@ import Page from '../components/Page/Page'
 import Panel from '../components/Panel/Panel'
 import Status, { SeverityStatus } from '../components/Status/Status'
 import UpdateBanner from '../components/UpdateBanner/UpdateBanner'
-import { useMediaQuery } from '../hooks/useMediaQuery'
 import {
   FLEET_FILTERS,
   countByFilter,
@@ -23,7 +22,6 @@ import {
   relativePush,
   type FleetFilter,
 } from './fleet/format'
-import SelectedMachine from './fleet/SelectedMachine'
 import WizardMount from './fleet/WizardMount'
 import styles from './fleet/Fleet.module.css'
 
@@ -31,8 +29,9 @@ type FleetLayout = 'cards' | 'table'
 
 /**
  * Every machine, worst first (the server's order, untouched), filterable by
- * state. Selecting one shows its open findings beside the list; below 1100px
- * there is no room for that column, so a card opens the machine directly.
+ * state. A card carries what an operator needs to triage the machine — its
+ * state, the finding, the sections that need attention — and opens the
+ * machine's page; so does a row of the table.
  */
 export default function Fleet() {
   const { data, isPending, isError, error } = useQuery({
@@ -41,15 +40,10 @@ export default function Fleet() {
   })
   const [filter, setFilter] = useState<FleetFilter>('all')
   const [layout, setLayout] = useState<FleetLayout>('cards')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const stacked = useMediaQuery('(max-width: 1100px)')
 
   const agents = data?.agents ?? []
   const counts = countByFilter(agents)
   const shown = agents.filter((a) => matchesFilter(a, filter))
-  // The selection follows the filter: a machine filtered out of the list
-  // cannot stay in the detail column.
-  const selected = stacked ? null : (shown.find((a) => a.agent_id === selectedId) ?? shown[0] ?? null)
 
   const online = agents.filter((a) => a.online)
   const critical = agents.filter((a) => a.overall === 'crit')
@@ -77,11 +71,7 @@ export default function Fleet() {
   )
 
   return (
-    <Page
-      header={header}
-      headerClassName={styles.wash}
-      aside={selected ? <SelectedMachine machine={selected} /> : undefined}
-    >
+    <Page header={header} headerClassName={styles.wash}>
       {/* Above the list and next to Add a PC: an operator about to onboard a
           machine needs to know there is nothing to hand it before they start. */}
       <BinaryBanner />
@@ -142,18 +132,11 @@ export default function Fleet() {
                   key={m.agent_id}
                   machine={m}
                   system={`${osLabel(m.os)} · agent ${m.agent_version || 'unknown'} · last push ${relativePush(m.collected_at)}`}
-                  selected={selected?.agent_id === m.agent_id}
-                  onSelect={stacked ? undefined : () => setSelectedId(m.agent_id)}
                 />
               ))}
             </div>
           ) : (
-            <MachineTable
-              key={`table-${filter}`}
-              machines={shown}
-              selectedId={selected?.agent_id ?? null}
-              onSelect={stacked ? undefined : setSelectedId}
-            />
+            <MachineTable key={`table-${filter}`} machines={shown} />
           )}
         </Panel>
       )}
@@ -188,18 +171,15 @@ function Stat({
   )
 }
 
-function MachineTable({
-  machines,
-  selectedId,
-  onSelect,
-}: {
-  machines: FleetAgent[]
-  selectedId: string | null
-  onSelect?: (agentId: string) => void
-}) {
+/**
+ * The fleet as rows. A row opens its machine on click; the name inside it is
+ * the real link, so the keyboard and a middle click reach the page the same way.
+ */
+function MachineTable({ machines }: { machines: FleetAgent[] }) {
+  const navigate = useNavigate()
   return (
     <div className={`${styles.scroll} kc-swap`}>
-      <table className={`ts-table${onSelect ? ' ts-table--selectable' : ''}`}>
+      <table className="ts-table ts-table--selectable">
         <caption className="ts-sr">Machines, worst first</caption>
         <thead>
           <tr>
@@ -221,8 +201,12 @@ function MachineTable({
             <tr
               key={m.agent_id}
               className="kc-stagger-row"
-              aria-selected={onSelect ? selectedId === m.agent_id : undefined}
-              onClick={onSelect ? () => onSelect(m.agent_id) : undefined}
+              onClick={(e) => {
+                // The name's own link already navigates; a click on it must not
+                // navigate twice.
+                if ((e.target as HTMLElement).closest('a')) return
+                navigate(`/fleet/${encodeURIComponent(m.agent_id)}`)
+              }}
             >
               <td className="ts-table__lead">
                 <Link to={`/fleet/${encodeURIComponent(m.agent_id)}`} className={styles.tableLink}>
