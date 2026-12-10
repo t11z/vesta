@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { persistThemeForAccount } from './api'
-import { applyThemeToDocument, fadeThemeChange, persistTheme, readStoredTheme, type Theme } from './theme'
+import { applyThemeToDocument, persistTheme, readStoredTheme, switchThemeVisibly, type Theme } from './theme'
 
 interface ThemeContextValue {
   theme: Theme
@@ -34,10 +35,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     persistTheme(next)
   }, [])
 
+  // The document follows React's value whatever path changed it, so the
+  // attribute on <html> and the label on the switch can never disagree.
+  useLayoutEffect(() => {
+    applyThemeToDocument(theme)
+  }, [theme])
+
   const setTheme = useCallback(
     (next: Theme) => {
-      fadeThemeChange()
-      adoptTheme(next)
+      // flushSync: the cross-fade snapshots the page once `apply` returns, so
+      // React's re-render (the switch's own label included) must be in it.
+      switchThemeVisibly(() => flushSync(() => adoptTheme(next)))
       persistThemeForAccount(next)
     },
     [adoptTheme],

@@ -5,11 +5,12 @@ import { api } from '../../api/client'
 import { useAiFeature } from '../../api/aiStatus'
 import type { FleetResponse, Me, TicketSummary } from '../../api/types'
 import { useTheme } from '../../theme/ThemeProvider'
+import Avatar from '../Avatar/Avatar'
 import Monogram from '../Monogram/Monogram'
 import MobileTabBar from '../MobileTabBar/MobileTabBar'
 import { NAV_GROUPS, activeNavKey, navItemsFor, type NavKey } from '../navItems'
 import { X, ICON_STROKE_WIDTH } from '../icons'
-import { initialsOf, roleLabel } from '../format'
+import { roleLabel } from '../format'
 import { deriveCrumbs } from './crumb'
 import AskVestaDrawer from '../AskVestaDrawer/AskVestaDrawer'
 import { ticketFromHash } from '../../chat/scope'
@@ -18,8 +19,8 @@ import FetchBar from '../FetchBar/FetchBar'
 import { useAbout } from '../AboutModal/api'
 import styles from './Shell.module.css'
 
-/** How long the drawer's exit plays; matches --dur-slow. */
-const DRAWER_EXIT_MS = 320
+/** How long the drawer's exit plays; matches --dur-med (`.kc-chat-out`). */
+const DRAWER_EXIT_MS = 200
 
 /**
  * Keep an overlay mounted through its exit: `mounted` stays true for one
@@ -201,9 +202,13 @@ export default function Shell() {
         <div className="ts-shell__sidefoot">
           <div className={styles.userRow}>
             <Link to="/profile" className={styles.userLink}>
-              <span className="ts-avatar" aria-hidden="true">
-                {me.data ? initialsOf(me.data.username) : '··'}
-              </span>
+              {me.data ? (
+                <Avatar username={me.data.username} gravatar={me.data.gravatar} />
+              ) : (
+                <span className="ts-avatar" aria-hidden="true">
+                  ··
+                </span>
+              )}
               <span className={styles.userText}>
                 <b className={styles.username}>{me.data?.username ?? '—'}</b>
                 <span className="ts-label">{me.data ? roleLabel(me.data.role) : ''}</span>

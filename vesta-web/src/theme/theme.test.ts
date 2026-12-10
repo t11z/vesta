@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { resolveInitialTheme } from './theme'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { resolveInitialTheme, switchThemeVisibly } from './theme'
 
 describe('resolveInitialTheme', () => {
   it('defaults to dark when nothing is stored', () => {
@@ -16,5 +16,30 @@ describe('resolveInitialTheme', () => {
 
   it('falls back to dark for an unrecognised stored value', () => {
     expect(resolveInitialTheme('sepia')).toBe('dark')
+  })
+})
+
+describe('switchThemeVisibly', () => {
+  afterEach(() => {
+    delete (document as { startViewTransition?: unknown }).startViewTransition
+  })
+
+  it('applies the change inside a view transition when the browser has one', () => {
+    const start = vi.fn((cb: () => void) => cb())
+    ;(document as { startViewTransition?: unknown }).startViewTransition = start
+    const apply = vi.fn()
+
+    switchThemeVisibly(apply)
+
+    expect(start).toHaveBeenCalledTimes(1)
+    expect(apply).toHaveBeenCalledTimes(1)
+  })
+
+  it('applies the change directly where the browser has none', () => {
+    const apply = vi.fn()
+
+    switchThemeVisibly(apply)
+
+    expect(apply).toHaveBeenCalledTimes(1)
   })
 })

@@ -211,7 +211,8 @@ a {
  * Entrances and exits
  *   kc-view          each top-level view's root: fade-up on mount
  *   kc-backdrop      modal/drawer scrim: fade-in (kc-backdrop-out: fade-out)
- *   kc-chat          Ask vesta drawer: fades in from 16px right (kc-chat-out)
+ *   kc-chat          Ask vesta drawer: slides in from the right edge, its full
+ *                    width (kc-chat-out slides it back out)
  *   kc-modal         modal panel positioned translate(-50%,-50%): fade-up
  *                    (kc-modal-out: fade-down)
  *   kc-swap          content replaced in place (tab panel, wizard step,
@@ -228,27 +229,23 @@ a {
  * Activity
  *   kc-live          a status mark breathes (opacity only) while something
  *                    is genuinely in progress — never for a steady state
- *   kc-theme-fade    set briefly on <html> by ThemeProvider so a theme switch
- *                    cross-fades instead of snapping
+ *   (theme switch)   a View Transition cross-fades the page; see
+ *                    ::view-transition-*(root) below
  */
 @keyframes kc-chat-in {
   from {
-    opacity: 0;
-    transform: translateX(16px);
+    transform: translateX(100%);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }
 @keyframes kc-chat-out {
   from {
-    opacity: 1;
     transform: none;
   }
   to {
-    opacity: 0;
-    transform: translateX(16px);
+    transform: translateX(100%);
   }
 }
 @keyframes kc-modal-out {
@@ -312,7 +309,7 @@ a {
   animation: kc-chat-in var(--dur-slow) var(--ease) both;
 }
 .kc-chat-out {
-  animation: kc-chat-out var(--dur-slow) var(--ease) both;
+  animation: kc-chat-out var(--dur-med) var(--ease-exit) both;
 }
 
 /* Pair with a panel positioned `position:fixed; top:50%; left:50%;
@@ -366,16 +363,12 @@ a {
   animation: kc-live 2400ms var(--ease) infinite;
 }
 
-.kc-theme-fade,
-.kc-theme-fade *,
-.kc-theme-fade *::before,
-.kc-theme-fade *::after {
-  transition:
-    background-color var(--dur-med) var(--ease),
-    border-color var(--dur-med) var(--ease),
-    color var(--dur-med) var(--ease),
-    fill var(--dur-med) var(--ease),
-    stroke var(--dur-med) var(--ease) !important;
+/* A theme switch the operator makes cross-fades the whole page as one image
+ * (see switchThemeVisibly in src/theme). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--dur-slow);
+  animation-timing-function: var(--ease);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -401,10 +394,12 @@ a {
   .ts-seg__opt,
   .ts-switch__track,
   .ts-switch__track::after,
-  .ts-tip__bubble,
-  .kc-theme-fade,
-  .kc-theme-fade * {
+  .ts-tip__bubble {
     transition: none !important;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
   }
 }
 
