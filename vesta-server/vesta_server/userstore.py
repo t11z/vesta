@@ -31,6 +31,7 @@ expired/revoked rows, so authorization upstream can trust a returned row.
 
 from __future__ import annotations
 
+import hashlib
 from datetime import datetime, timedelta, timezone
 
 import aiosqlite
@@ -46,7 +47,7 @@ CREATE TABLE IF NOT EXISTS users (
     totp_secret        TEXT,
     email              TEXT,
     role               TEXT NOT NULL,
-    avatar             TEXT,
+    avatar             TEXT,  -- unused; kept so existing databases need no migration
     disabled           INTEGER NOT NULL DEFAULT 0,
     capability_profile TEXT,
     theme              TEXT,
@@ -94,6 +95,19 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def gravatar_hash(email: str | None) -> str | None:
+    """The Gravatar key for an address: SHA-256 of the trimmed, lower-cased email.
+
+    Computed here rather than in the browser because ``crypto.subtle`` exists only
+    in a secure context, and a console on a LAN is often served over plain HTTP.
+    The hash, not the address, is what leaves the server's pages: the browser asks
+    ``gravatar.com`` for ``/avatar/<hash>``.
+    """
+
+    normalized = (email or "").strip().lower()
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest() if normalized else None
+
+
 def _public_user(row: aiosqlite.Row) -> dict:
     """Row → API-safe dict (no password hash, TOTP presence not secret)."""
 
@@ -102,7 +116,7 @@ def _public_user(row: aiosqlite.Row) -> dict:
         "username": row["username"],
         "email": row["email"],
         "role": row["role"],
-        "avatar": row["avatar"],
+        "gravatar": gravatar_hash(row["email"]),
         "disabled": bool(row["disabled"]),
         "totp_enabled": row["totp_secret"] is not None,
         "capability_profile": row["capability_profile"],
@@ -166,7 +180,6 @@ class UserStore:
         role: str,
         *,
         email: str | None = None,
-        avatar: str | None = None,
         totp_secret: str | None = None,
     ) -> dict:
         """Create an account (password hashed here). Raises :class:`UserExists`."""
@@ -180,16 +193,15 @@ class UserStore:
         try:
             cur = await self._conn.execute(
                 "INSERT INTO users "
-                "(username, password_hash, totp_secret, email, role, avatar, "
+                "(username, password_hash, totp_secret, email, role, "
                 " disabled, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)",
+                "VALUES (?, ?, ?, ?, ?, 0, ?, ?)",
                 (
                     username,
                     security.hash_password(password),
                     totp_secret,
                     (email.strip() or None) if email else None,
                     role,
-                    avatar,
                     now,
                     now,
                 ),
@@ -244,7 +256,7 @@ class UserStore:
 
         Unlike :meth:`list_users` (superuser-only, full account row), this is
         exposed to any operator+ account so it can render another account's
-        id as a name: just ``{id, username, role}``, no email, avatar,
+        id as a name: just ``{id, username, role}``, no email, Gravatar key,
         capability profile, or any other auth-sensitive field.
         """
 
@@ -278,7 +290,6 @@ class UserStore:
         username: str | None = None,
         email: str | None = None,
         role: str | None = None,
-        avatar: str | None = None,
         disabled: bool | None = None,
     ) -> dict | None:
         """Patch mutable account fields (not password/TOTP — see dedicated methods)."""
@@ -296,9 +307,6 @@ class UserStore:
                 raise ValueError(f"invalid role {role!r}")
             sets.append("role = ?")
             args.append(role)
-        if avatar is not None:
-            sets.append("avatar = ?")
-            args.append(avatar)
         if disabled is not None:
             sets.append("disabled = ?")
             args.append(1 if disabled else 0)

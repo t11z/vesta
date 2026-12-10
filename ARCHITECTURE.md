@@ -218,6 +218,11 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   consent) › `operator` (whole fleet) › `user` (assigned hosts only; may read and operate,
   not remove). Enforced by `webui/authz.py` guards on routes and `_require_scope`/role checks
   inside MCP tools; fleet/audit reads are filtered for `user`.
+- **An account's picture is its email's Gravatar.** The server derives the key
+  (`userstore.gravatar_hash`: SHA-256 of the trimmed, lower-cased address) and the API
+  carries only that key, never a picture or a choice of one. The browser asks
+  `gravatar.com` for it with `d=404` and no referrer; no email, no Gravatar, or no route to
+  gravatar.com all leave the account's initials, so the console never depends on it.
 - Passwords: scrypt. Optional TOTP (RFC 6238, in-house). PATs are password-equivalent: shown
   once, revocable, `last_used` tracked, and bypass TOTP by nature.
 - **OAuth 2.1** for MCP clients: vesta is its own authorization server (discovery, dynamic

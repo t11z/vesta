@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../../api/client'
 import Modal from '../../components/Modal/Modal'
-import type { AvatarsResponse, ProfileMe } from './types'
+import type { ProfileMe } from './types'
 import shared from './shared.module.css'
-import styles from './EditProfileModal.module.css'
 
 export interface EditProfileModalProps {
   open: boolean
@@ -14,30 +13,20 @@ export interface EditProfileModalProps {
 
 /**
  * Profile identity card → EDIT PROFILE. `PATCH /api/me` only accepts
- * `{email, avatar}` — the account's username is not user-editable
- * server-side, so this modal does not offer a name field.
+ * `{email}` — the account's username is not user-editable server-side, so
+ * this modal does not offer a name field. The picture is the address's
+ * Gravatar, so the email is also where the picture is changed.
  */
 export default function EditProfileModal({ open, onClose, me }: EditProfileModalProps) {
   const queryClient = useQueryClient()
   const [email, setEmail] = useState(me.email ?? '')
-  const [avatar, setAvatar] = useState(me.avatar)
 
   useEffect(() => {
-    if (open) {
-      setEmail(me.email ?? '')
-      setAvatar(me.avatar)
-    }
-  }, [open, me.email, me.avatar])
-
-  const avatars = useQuery({
-    queryKey: ['avatars'],
-    queryFn: () => api.get<AvatarsResponse>('/api/avatars'),
-    enabled: open,
-    staleTime: Infinity,
-  })
+    if (open) setEmail(me.email ?? '')
+  }, [open, me.email])
 
   const save = useMutation({
-    mutationFn: () => api.patch<ProfileMe>('/api/me', { email: email.trim() || null, avatar }),
+    mutationFn: () => api.patch<ProfileMe>('/api/me', { email: email.trim() || null }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['me'] })
       onClose()
@@ -61,27 +50,10 @@ export default function EditProfileModal({ open, onClose, me }: EditProfileModal
           <label className={shared.field}>
             <span className={shared.fieldLabel}>Email</span>
             <input type="email" className={shared.input} value={email} onChange={(e) => setEmail(e.target.value)} />
+            <span className={shared.help}>
+              Your picture is this address's Gravatar. Without one, your initials stand in.
+            </span>
           </label>
-          <div className={shared.field}>
-            <span className={shared.fieldLabel}>Avatar</span>
-            {avatars.isLoading && <p className={shared.help}>Loading avatars…</p>}
-            {avatars.data && (
-              <div className={styles.avatarGrid}>
-                {avatars.data.avatars.map((a) => (
-                  <button
-                    key={a}
-                    type="button"
-                    className={`${styles.avatarBtn}${avatar === a ? ` ${styles.selected}` : ''}`}
-                    onClick={() => setAvatar(a)}
-                    aria-pressed={avatar === a}
-                    aria-label={a.replace(/-/g, ' ')}
-                  >
-                    <img src={`/assets/${a}.png`} alt="" />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
         <div className={shared.footer}>
           <button type="button" className={shared.btnGhost} onClick={onClose}>

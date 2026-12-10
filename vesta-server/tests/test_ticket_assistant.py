@@ -189,7 +189,6 @@ class World:
             role=role,
             hosts=frozenset({AGENT}) if role == "user" else frozenset(),
             email=self.kid["email"],
-            avatar=self.kid["avatar"],
         )
 
     def root_principal(self) -> Principal:
@@ -199,7 +198,6 @@ class World:
             role="operator",
             hosts=frozenset(),
             email=self.root["email"],
-            avatar=self.root["avatar"],
         )
 
 
