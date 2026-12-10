@@ -3,7 +3,7 @@
 Two families, both gated by the auth middleware + :mod:`authz`:
 
 * ``/api/me*`` — any authenticated user manages *their own* account (email,
-  avatar, theme, password, TOTP, personal access tokens, and browser sessions —
+  theme, password, TOTP, personal access tokens, and browser sessions —
   list them, or sign every other one out).
 * ``/api/users*`` — **superuser only**: list/create/edit/delete accounts, set
   roles, manage host scope, reset TOTP, and mint/revoke PATs for others.
@@ -29,17 +29,6 @@ from ..store import TelemetryStore
 from ..userstore import THEMES, UserExists, UserStore
 from . import _known_ids
 from .authz import guard, principal_of, require_user
-
-# Selectable profile avatars (rasterized dog-breed PNGs served from /assets).
-AVATARS: tuple[str, ...] = (
-    "dog-border-collie",
-    "dog-labrador",
-    "dog-corgi",
-    "dog-dachshund",
-    "dog-husky",
-    "dog-pug",
-)
-
 
 async def _body(request: Request) -> dict[str, Any]:
     try:
@@ -104,7 +93,7 @@ def build_user_routes(
                     "username": principal.username,
                     "role": principal.role,
                     "email": None,
-                    "avatar": None,
+                    "gravatar": None,
                     "totp_enabled": False,
                     # No backing row, so no stored preference. The key is present
                     # so the response shape does not change with the identity.
@@ -125,14 +114,7 @@ def build_user_routes(
         if principal.user_id is None:
             return _err("shared-token session has no editable profile")
         body = await _body(request)
-        avatar = body.get("avatar")
-        if avatar is not None and avatar not in AVATARS:
-            return _err("unknown avatar")
-        user = await user_store.update_user(
-            principal.user_id,
-            email=body.get("email"),
-            avatar=avatar,
-        )
+        user = await user_store.update_user(principal.user_id, email=body.get("email"))
         return JSONResponse(user)
 
     async def api_me_theme(request: Request) -> JSONResponse:
@@ -324,9 +306,6 @@ def build_user_routes(
         ok = pid is not None and await user_store.revoke_pat(principal.user_id, pid)
         return JSONResponse({"ok": ok})
 
-    async def api_avatars(_request: Request) -> JSONResponse:
-        return JSONResponse({"avatars": list(AVATARS)})
-
     # -- superuser user management (/api/users) -------------------------------
 
     async def _user_detail(uid: int) -> dict | None:
@@ -355,17 +334,12 @@ def build_user_routes(
         username = str(body.get("username", "")).strip()
         password = str(body.get("password", ""))
         role = str(body.get("role", "user"))
-        avatar = body.get("avatar")
         if not username or not password:
             return _err("username and password are required")
         if not security.is_valid_role(role):
             return _err("invalid role")
-        if avatar is not None and avatar not in AVATARS:
-            return _err("unknown avatar")
         try:
-            user = await user_store.create_user(
-                username, password, role, email=body.get("email"), avatar=avatar
-            )
+            user = await user_store.create_user(username, password, role, email=body.get("email"))
         except UserExists:
             return _err("username already taken", 409)
         hosts = body.get("hosts")
@@ -386,9 +360,6 @@ def build_user_routes(
         if target is None:
             return _err("user not found", 404)
         body = await _body(request)
-        avatar = body.get("avatar")
-        if avatar is not None and avatar not in AVATARS:
-            return _err("unknown avatar")
         role = body.get("role")
         disabled = body.get("disabled")
         # Guard against removing the last enabled superuser via demotion/disable.
@@ -405,7 +376,6 @@ def build_user_routes(
                 username=body.get("username"),
                 email=body.get("email"),
                 role=role,
-                avatar=avatar,
                 disabled=disabled,
             )
         except UserExists:
@@ -488,7 +458,6 @@ def build_user_routes(
 
     su = {"min_role": "superuser"}
     return [
-        Route("/api/avatars", guard(api_avatars)),
         Route("/api/me", guard(api_me)),
         Route("/api/me", guard(api_me_update), methods=["PATCH"]),
         Route("/api/me/theme", guard(api_me_theme), methods=["PUT"]),

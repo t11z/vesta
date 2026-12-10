@@ -252,7 +252,7 @@ export interface AdminUser {
   username: string
   email: string | null
   role: 'superuser' | 'operator' | 'user'
-  avatar: string | null
+  gravatar: string | null
   disabled: boolean
   totp_enabled: boolean
   capability_profile: string | null

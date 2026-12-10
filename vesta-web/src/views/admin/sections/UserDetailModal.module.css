@@ -53,37 +53,3 @@
 }
 
 /* Avatar picker: round, a line-strong edge, the chosen one ringed in accent. */
-.avatars {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.avatar {
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 1px solid var(--line-strong);
-  border-radius: 50%;
-  background: var(--surface);
-  overflow: hidden;
-  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
-}
-.avatar:hover {
-  border-color: var(--ink-soft);
-}
-.avatar[aria-pressed='true'] {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-.avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .avatar {
-    transition: none;
-  }
-}

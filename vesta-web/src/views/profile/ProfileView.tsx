@@ -6,7 +6,8 @@ import Panel from '../../components/Panel/Panel'
 import Status from '../../components/Status/Status'
 import KeyValueRow from '../../components/KeyValueRow/KeyValueRow'
 import EmptyState from '../../components/EmptyState/EmptyState'
-import { initialsOf, roleLabel } from '../../components/format'
+import Avatar from '../../components/Avatar/Avatar'
+import { roleLabel } from '../../components/format'
 import type { DiscordMeStatus, Pat, ProfileMe, SessionRow } from './types'
 import PasswordModal from './PasswordModal'
 import TotpModal from './TotpModal'
@@ -63,9 +64,7 @@ export default function ProfileView() {
       header={
         me.data ? (
           <div className={styles.identity}>
-            <div className={styles.avatar}>
-              {me.data.avatar ? <img src={`/assets/${me.data.avatar}.png`} alt="" /> : initialsOf(me.data.username)}
-            </div>
+            <Avatar username={me.data.username} gravatar={me.data.gravatar} size={56} className={styles.avatar} />
             <div className={styles.identityText}>
               <h1 className={styles.username}>{me.data.username}</h1>
               <div className={styles.meta}>

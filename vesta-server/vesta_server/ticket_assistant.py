@@ -604,7 +604,6 @@ async def _principal_from_row(users: UserStore, row: Any, *, role: str | None = 
         role=effective,
         hosts=hosts,
         email=row["email"],
-        avatar=row["avatar"],
     )
 
 

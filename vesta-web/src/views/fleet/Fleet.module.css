@@ -56,63 +56,6 @@
   padding-bottom: 8px !important;
 }
 
-/* ── Selected machine ───────────────────────────────────────────────────── */
-
-.selectedHead {
-  padding: var(--ts-panel-pad);
-}
-
-.selectedSummary {
-  margin: var(--space-2) 0 0;
-  font: var(--ts-text);
-  color: var(--ink);
-}
-
-.findings {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--line);
-}
-
-.findings li {
-  padding: 10px var(--ts-panel-pad);
-  border-bottom: 1px solid var(--line);
-}
-
-.findingName {
-  display: block;
-  color: var(--ink);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.findingName:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.findingMeta {
-  display: block;
-  font: var(--ts-small);
-  color: var(--muted);
-}
-
-.findingsLoading {
-  padding: 10px var(--ts-panel-pad);
-  border-top: 1px solid var(--line);
-}
-
-.facts {
-  margin: 0;
-  padding: var(--ts-panel-pad);
-}
-
-.openButton {
-  flex: 1;
-  justify-content: center;
-}
-
 /* Below about 900px the five numbers no longer fit one line (Deep Field's stat
  * row never wraps): the 7-day figure, the least urgent, steps out. */
 @media (max-width: 900px) {
