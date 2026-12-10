@@ -411,7 +411,10 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   `_MAX_TRAIL_TEXT_CHARS`); a Discord family member's message is stored as a summary only.
   `ticket_timeline.project()` is a pure projection for display: every entry carries
   `source_event_ids`, every unpresented row is matched by a named `DROP_RULES` entry, and a
-  test asserts nothing is invented or lost. Deterministic prose states only what the trail
+  test asserts nothing is invented or lost. `project(replies=True)` is the ticket's
+  conversation (`/api/tickets/{id}/conversation`): the same projection with only the
+  `CONVERSATION_KEEPS` rules lifted, so vesta's replies appear there and nowhere else in
+  the presented views (tested). Deterministic prose states only what the trail
   records; tool phrases must cover `TOOL_CLASSES` (tested). An autonomous `standard_change`
   is always shown as a change nobody was asked about. Model-written lines (`ticket_summary`,
   ≤ 600 chars, non-empty) are presented as messages from vesta, never as status.
@@ -424,9 +427,14 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   when the actor is the requester. The per-ticket turn cap and rate limit bound unattended
   work and exempt operator+-driven turns. Tickets must not file tickets: copilot ticket tools
   are in `EXCLUDED_TOOLS`.
-- **Gates are answered on the ticket page**, beside the frozen call; the inbox and the Ask
-  drawer show that a decision is pending but never offer it. A ticket route the drawer is not
-  bound to renders "not ready", never as fleet chat.
+- **Gates are answered on the ticket page**, on the card in its conversation tab, beside the
+  frozen call; the inbox and the Ask drawer show that a decision is pending but never offer
+  it. The ticket page's conversation and the drawer on a ticket route are one session
+  (`chatStore`), bound by the page; a ticket route the drawer is not bound to renders "not
+  ready", never as fleet chat.
+- **Vesta cannot move a ticket's lifecycle.** No assistant tool resolves, closes, cancels or
+  reassigns; resolving from the conversation is the person's
+  `POST /api/tickets/{id}/transition`, offered only where `allowed_transitions` licenses it.
 - **The inbox is the ticket queue:** only tickets appear; counts are `TicketStore.counts()`.
   Standing findings without a ticket are read on Fleet/Today, and a cancelled finding is not
   re-raised.

@@ -13,3 +13,5 @@ export const ticketEventsKey = (id: string) => ['ticket', id, 'events'] as const
 export const ticketTimelineKey = (id: string) => ['ticket', id, 'timeline'] as const
 export const ticketApprovalKey = (id: string) => ['approvals', id] as const
 export const ticketAlertsKey = (id: string) => ['ticket', id, 'alerts'] as const
+/** The same rows again, read as the ticket's conversation (vesta's replies kept). */
+export const ticketConversationKey = (id: string) => ['ticket', id, 'conversation'] as const

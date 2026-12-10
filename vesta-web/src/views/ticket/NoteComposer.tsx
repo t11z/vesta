@@ -11,13 +11,12 @@ export interface NoteComposerProps {
 }
 
 /**
- * `POST /api/tickets/{id}/note` — operator-only, and the ticket's only inline
- * composer.
+ * `POST /api/tickets/{id}/note` — operator-only.
  *
  * A note is written *onto* a ticket; asking vesta is a conversation *about*
- * one, and that lives in the Ask vesta drawer bound to this ticket.
- * Two permanent input boxes under one timeline made the reader
- * choose between them before knowing which they wanted.
+ * one. Both live under the ticket's conversation, and one toggle
+ * (`TicketConversation`) chooses which of the two the composer is, so the
+ * reader never faces two input boxes under one stream.
  *
  * A textarea, not a single line: a note can be a paragraph, and Enter follows
  * the same `vesta-enter-send` preference every other composer does

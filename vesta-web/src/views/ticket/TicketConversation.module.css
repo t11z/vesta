@@ -1,0 +1,52 @@
+.root {
+  display: flex;
+  flex-direction: column;
+}
+
+.stream {
+  padding: var(--space-2) var(--ts-panel-pad, 20px) var(--space-4);
+}
+
+.empty {
+  margin: 0;
+  font: var(--ts-text);
+  color: var(--muted);
+}
+
+/* The live turn continues the timeline's rail (Timeline.module.css: a 1px
+   line, rows 24px in), so the turn under way reads as the next part of the
+   same stream rather than a second one. */
+.live {
+  margin: 0 var(--ts-panel-pad, 20px);
+  padding: 0 0 var(--space-4) 24px;
+  border-left: 1px solid var(--line);
+}
+
+.gate {
+  margin: 0 var(--ts-panel-pad, 20px) var(--space-4);
+}
+
+.compose {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The note field drawn the way the chat composer is (Composer.module.css):
+   a hairline above, the panel's inset either side. */
+.note {
+  border-top: 1px solid var(--line);
+  padding: 12px var(--ts-panel-pad, 20px);
+}
+
+/* Under the composer: what it does, and the move that ends the work. */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: 0 var(--ts-panel-pad, 20px) 12px;
+}
+
+.end {
+  height: 1px;
+}
