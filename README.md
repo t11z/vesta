@@ -2,7 +2,7 @@
 
 <img src="docs/assets/vesta-mark.svg" alt="vesta" width="72" height="72" />
 
-# 🐕 vesta
+# vesta
 
 **Self-hosted remote administration _and fleet monitoring_ for Windows and Linux, driven by Claude (MCP) and a web dashboard.**
 
