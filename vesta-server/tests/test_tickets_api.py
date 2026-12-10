@@ -310,6 +310,14 @@ def test_user_reads_own_ticket_not_others(tmp_path) -> None:
             c.get(f"/api/tickets/{s['kid_ticket_id']}/timeline", headers=_hdr(s["kid_pat"])
                   ).status_code == 200
         )
+        # And so is the conversation: the same rows, vesta's replies included.
+        assert (
+            c.get(f"/api/tickets/{s['kid_ticket_id']}/conversation", headers=_hdr(s["sib_pat"])
+                  ).status_code == 403
+        )
+        r = c.get(f"/api/tickets/{s['kid_ticket_id']}/conversation", headers=_hdr(s["kid_pat"]))
+        assert r.status_code == 200
+        assert isinstance(r.json()["entries"], list)
 
 
 def test_list_returns_only_own_rows_for_user(tmp_path) -> None:

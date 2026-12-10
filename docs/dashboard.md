@@ -550,9 +550,29 @@ from a cold load, not just from clicking through the queue. It shows:
   sections read healthy. A live callback shows its state, its attempts and its expiry,
   with **Withdraw**; an ended one shows how it ended. See
   [Ticket callbacks](#ticket-callbacks).
-- **What happened**, in two tabs over the same rows.
+- **What happened**, in three tabs over the same rows.
 
-    **Analysis** (the default) is the ticket read as a story, oldest first: findings, what
+    **Conversation** (the default) is where the work on a ticket happens. It is the
+    Analysis reading below with vesta's own replies kept, so everything said on the
+    ticket — on this page, in the drawer, in Discord where wording is kept — is still there
+    after a reload. Under it, on the same rail, the turn under way streams in: vesta's
+    folded reasoning, each check as it runs, the answer as it is written. Once the turn has
+    closed it is read back from the trail and the live copy gives way to the stored one, so
+    nothing appears twice; reasoning is never stored and goes with it. While you are at the
+    bottom of the page it follows the conversation down as it grows; scroll up to read and
+    it stays where you put it, until you send something.
+
+    The composer under the conversation has a toggle: **Ask vesta** (the default) or
+    **Note**. Asking vesta is open to anyone who may see the ticket; a note is
+    operator+, and someone who may not write one sees the chat composer alone. Where vesta
+    cannot work the ticket — the assistant is off, the ticket has no target machine, or it
+    is closed — **Ask vesta** is disabled with the reason as its tooltip and the composer
+    starts on **Note**. Next to the toggle, **Resolve ticket** (shown only when the ticket
+    may be resolved by you) resolves it from where the work happened, with an optional line
+    on what fixed it that the timeline shows beside the move. Vesta cannot resolve a ticket
+    itself; this button is the same move as the header's.
+
+    **Analysis** is the ticket read as a story, oldest first: findings, what
     people wrote, what vesta found or changed, and the moves somebody decided. Each line is
     already a sentence — a person's own words as plain escaped text, and everything vesta
     did as plain prose written from the trail: *"I looked at the agent's health, the event
@@ -563,8 +583,7 @@ from a cold load, not just from clicking through the queue. It shows:
     set quietly, as time anchors. A Discord-origin family message still shows only its
     existing one-line summary — no verbatim text is stored for it.
 
-    What vesta *said* is not here. A conversation belongs to the surface it was had on —
-    the [Ask vesta](#ask-kenny) drawer, or the Discord thread — and the ticket keeps the
+    What vesta *said* is not here; it is in **Conversation**. The record keeps the
     outcome instead: at the end of a turn that found something out, changed something, or
     reached a conclusion, vesta writes one or two sentences onto the ticket saying what is
     now true. That line is rendered through the same markdown renderer Ask vesta uses, and
@@ -579,13 +598,13 @@ from a cold load, not just from clicking through the queue. It shows:
     is dropped here and nothing is parsed: an audit shows what is stored. Both tabs answer
     to the same ownership check; the analysis tab is a reading, never a permission.
 
-- A **held gate** shows on the ticket as one line — what vesta is waiting to run, on which
-  PC — and a button that opens the [Ask vesta](#ask-kenny) drawer, where the decision is
-  made. Nothing on the ticket page decides it: every exchange with vesta, the gate
-  included, happens in the drawer, so there is one place in the console where vesta asks
-  and one place where it is answered. What the decision must not lose is unchanged — the
-  card in the drawer shows the exact tool and its frozen arguments, and deciding beside a
-  bare title in a list is still refused.
+- A **held gate** is decided inline, on a card in the **Conversation** tab directly above
+  the composer it locks — no dialog. It shows whoever raised it: this conversation, a
+  Discord message, or an investigation nobody started. The card shows the exact tool and
+  its frozen arguments, and deciding streams the work it releases straight back into the
+  same conversation. This is the one place in the console where a ticket's gate is
+  answered: the [Ask vesta](#ask-kenny) drawer on a ticket names what vesta is waiting for
+  and offers no buttons, and deciding beside a bare title in a list is still refused.
 
   **The card reads as code, not as JSON.** A script or command argument is shown as the
   exact string the interpreter receives — real line breaks, line numbers, syntax colour —
@@ -596,21 +615,19 @@ from a cold load, not just from clicking through the queue. It shows:
   bidi overrides, control characters) are drawn as labelled markers instead of being
   skipped. The card adds no button besides the decision itself.
 
-  **The ticket's gate is dismissible**; the fleet copilot's is not. Closing the drawer on a
-  ticket gate is a legitimate "not yet": the gate is durable, the ticket goes on saying it
+  **The ticket's gate is dismissible**; the fleet copilot's is not. Leaving a ticket gate
+  unanswered is a legitimate "not yet": the gate is durable, the ticket goes on saying it
   is waiting, and a different operator may answer it. The copilot's own confirm-gate is a
   modal whose only exits are Confirm & run and Cancel, because nothing there is durable —
   that asymmetry is on purpose, so closing a ticket's gate can never be confused with
-  denying a fleet-chat action. Answering a gate in the drawer streams the work it releases
-  straight back into the same conversation, rather than leaving the transcript frozen at
-  the question.
-- A **note** field, for an operator+, is the page's only composer. A note is something you
-  write *onto* a ticket; asking vesta is a conversation *about* one, and it belongs in the
-  drawer with every other conversation — which is why there is no second "ask about this
-  ticket" button here: ⌘K on a ticket opens the drawer already bound to it. Enter follows
-  the same `Enter to send` preference here as everywhere else.
+  denying a fleet-chat action.
+- **One composer, two jobs.** A note is something you write *onto* a ticket; asking vesta is
+  a conversation *about* one. The toggle under the conversation chooses which the composer
+  does, so there are never two input boxes under one stream. Enter follows the same
+  `Enter to send` preference in both.
 
-  In the drawer, a ticket is a second context rather than a second chat: the scope chip
+  ⌘K on a ticket opens the drawer on the same conversation. There, a ticket is a second
+  context rather than a second chat: the scope chip
   reads `ticket #76 · pc-02`, there is no conversation history to browse because the
   ticket's own timeline is its history, and the turn runs against the ticket's frozen PC
   under the ticket's gate. There is no host to leave: the target PC is the ticket's and
@@ -628,8 +645,8 @@ from a cold load, not just from clicking through the queue. It shows:
   thread"** — appears only when the ticket has a bound thread, defaults off, and applies
   the same redaction a Discord-bound reply has always gone through. The composer is
   disabled with a visible reason when it can't be used right now: *"The AI assistant is not
-  configured on this server."*, *"This ticket has no target machine."*, or, while a gate is
-  open, *"Waiting on the decision on this ticket…"*
+  available on this server."*, *"This ticket has no target machine."*, *"This ticket is
+  closed."*, or, while a gate is open, *"Waiting on the confirmation above…"*
 - Every action button below is rendered from the ticket's own `allowed_transitions`/
   `can_unblock` — an option only ever appears if the API would actually accept it for the
   account looking at it. There are at most three, and usually two: the one move that

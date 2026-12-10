@@ -170,11 +170,12 @@ which host it targets — the target PC stays exactly as frozen as it always was
   wait for an operator**, no matter who is asking or what PC it is on.
 
 This is a **property of the ticket's chat**, not of the tools themselves. Talking about a
-ticket in the dashboard happens in the **Ask vesta** drawer, which binds to the ticket you
-have open and says so in its scope chip — that is the surface these rules apply to. The
-same drawer on any other page is the global assistant, tied to no ticket, and it still
-confirms *both* change tiers exactly as it always has. One panel, two contexts, and the
-chip is how you tell which one is in force.
+ticket in the dashboard happens in the ticket's **Conversation** tab — or in the **Ask
+vesta** drawer, which shows the same conversation while the ticket is open and says so in
+its scope chip — and that is the surface these rules apply to. A normal change vesta holds
+there is decided on a card inline in the conversation. The drawer on any other page is the
+global assistant, tied to no ticket, and it still confirms *both* change tiers exactly as it
+always has. The chip is how you tell which context is in force.
 See [Tool reference § the confirm-gate](tools.md#three-tiers-and-who-enforces-what) for the
 surface-by-surface table, [ARCHITECTURE.md §5](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#5-tools-and-gates) for why the
 tier and the gate are kept apart on purpose, and

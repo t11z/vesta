@@ -13,18 +13,18 @@ import Tabs, { tabPanelProps } from "../components/Tabs/Tabs";
 import AuditTrail from "./ticket/AuditTrail";
 import InlineEditField from "./ticket/InlineEditField";
 import LinkedAlerts, { type TicketAlertsResponse } from "./ticket/LinkedAlerts";
-import NoteComposer from "./ticket/NoteComposer";
 import StewardCallback from "./ticket/StewardCallback";
 import TicketActions from "./ticket/TicketActions";
 import Timeline from "./ticket/Timeline";
+import TicketConversation from "./ticket/TicketConversation";
 import { formatAge } from "./inbox/age";
 import { actorLabel } from "./ticket/eventFormat";
 import { chatStore } from "../chat/chatStore";
-import { ASK_VESTA_OPEN_EVENT } from "./host/askVesta";
 import { TICKET_TURN_EVENT } from "../chat/ticketTurn";
 import {
   ticketAlertsKey,
   ticketApprovalKey,
+  ticketConversationKey,
   ticketEventsKey,
   ticketKey,
   ticketTimelineKey,
@@ -40,9 +40,10 @@ import type {
 } from "./ticket/types";
 import styles from "./ticket/InboxTicket.module.css";
 
-type ActivityTab = "analysis" | "audit";
+type ActivityTab = "conversation" | "analysis" | "audit";
 
 const ACTIVITY_TABS: { key: ActivityTab; label: string }[] = [
+  { key: "conversation", label: "Conversation" },
   { key: "analysis", label: "Analysis" },
   { key: "audit", label: "Audit" },
 ];
@@ -56,40 +57,36 @@ interface DirectoryResponse {
 
 /**
  * `#/inbox/ticket/:id` — status, origin, the alerts this ticket is about and
- * whether they still hold, what happened on it, the gate, every lifecycle
- * action, and a note field.
+ * whether they still hold, what happened on it, the conversation with vesta,
+ * the gate, and every lifecycle action.
  *
- * What happened is shown twice over, and the difference is the point.
- * *Analysis* is the ticket read as a story: findings, what people said, what
- * vesta changed — each already a sentence, composed by the server
- * (`ticket_timeline.py`). *Audit* is the trail itself, every row with the
- * arguments a call ran with. Neither is a permission boundary; the
- * server applies the same ownership check to both.
+ * What happened is shown three ways, and the difference is the point.
+ * *Conversation* is where the work happens: the ticket read with vesta's
+ * replies kept, the live turn under it, the gate, and one composer that asks
+ * vesta or writes a note (`TicketConversation`). *Analysis* is the ticket read
+ * as a story: findings, what people said, what vesta changed — each already a
+ * sentence, composed by the server (`ticket_timeline.py`). *Audit* is the trail
+ * itself, every row with the arguments a call ran with. None is a permission
+ * boundary; the server applies the same ownership check to all three.
  *
- * Talking to vesta about the ticket happens in the Ask vesta drawer, which
- * binds to this ticket while the page is open (`chatStore.openForTicket`) and
- * runs under the ticket's own gate. The only composer here is the
- * note, because a note is a thing you write *onto* a ticket rather than a
- * conversation you have about it.
- *
- * Nothing on this page talks back to vesta — not the gate either. A ticket
- * waiting on an approval says so, and the decision is made in the drawer,
- * beside the frozen call and in the conversation the gate interrupted. What
- * the inbox rule requires of that decision is unchanged and is still met: it is made
- * next to the call it would run, never beside a title in a list.
+ * The conversation is the ticket's own chat (`chatStore.openForTicket`), the
+ * same one the Ask vesta drawer shows while this page is open, and it runs
+ * under the ticket's gate. That gate is decided on this page, on the card in
+ * the conversation tab, beside the frozen call it would run — never beside a
+ * title in a list.
  */
 export default function InboxTicket() {
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<ActivityTab>("analysis");
+  const [tab, setTab] = useState<ActivityTab>("conversation");
 
   const me = useQuery({
     queryKey: ["me"],
     queryFn: () => api.get<Me>("/api/me"),
   });
   const isOperator = me.data ? me.data.role !== "user" : false;
-  // The same answer the shell gates the drawer on: the decision is made there,
-  // so with the assistant switched off there is nowhere to make it.
+  // The same answer the shell gates the drawer on: with the assistant switched
+  // off there is nobody to talk to and no gate to decide.
   const assistantOn = useAiFeature("ticket_assistant");
 
   const directory = useQuery({
@@ -123,6 +120,13 @@ export default function InboxTicket() {
     enabled: !!id,
   });
 
+  const conversation = useQuery({
+    queryKey: id ? ticketConversationKey(id) : ["ticket", "missing", "conversation"],
+    queryFn: () =>
+      api.get<{ entries: TimelineEntry[] }>(`/api/tickets/${id}/conversation`),
+    enabled: !!id && tab === "conversation",
+  });
+
   // The raw trail is fetched only when somebody asks for it: it is the larger
   // of the two and the one nobody reads by default.
   const events = useQuery({
@@ -154,6 +158,7 @@ export default function InboxTicket() {
     if (!id) return;
     void queryClient.invalidateQueries({ queryKey: ticketKey(id) });
     void queryClient.invalidateQueries({ queryKey: ticketTimelineKey(id) });
+    void queryClient.invalidateQueries({ queryKey: ticketConversationKey(id) });
     void queryClient.invalidateQueries({ queryKey: ticketEventsKey(id) });
   }
 
@@ -189,10 +194,10 @@ export default function InboxTicket() {
     });
   }, [loaded, openApproval]);
 
-  // A turn run from the drawer writes to this ticket's trail as it goes. The
-  // drawer cannot reach this page's query client, so it says which ticket
-  // moved and the page reads the durable record back — the transcript in the
-  // drawer is the live view, the timeline below is the record.
+  // A turn writes to this ticket's trail as it goes. The chat store cannot
+  // reach this page's query client, so it says which ticket moved and the page
+  // reads the durable record back — the live transcript is the view, the
+  // conversation and timeline read from the trail are the record.
   useEffect(() => {
     function onTurn(event: Event) {
       const detail = (event as CustomEvent<{ ticketId: string }>).detail;
@@ -323,46 +328,36 @@ export default function InboxTicket() {
 
   return (
     <Page header={header} headerClassName={styles.wash} aside={aside}>
-      {openApproval && assistantOn && (
-        // Said, not offered. The card that can answer this is in the drawer,
-        // bound to this ticket by the effect above; this button only opens it,
-        // which is why it is the one thing on the page that still points there.
-        <div className={`ts-callout ${styles.waiting}`}>
-          <span>
-            Waiting on a decision: <code>{openApproval.tool}</code>
-            {openApproval.agent_id ? ` on ${openApproval.agent_id}` : ""}
-          </span>
-          <button
-            type="button"
-            className="ts-btn"
-            onClick={() =>
-              window.dispatchEvent(new CustomEvent(ASK_VESTA_OPEN_EVENT))
-            }
-          >
-            Answer in Ask vesta
-          </button>
-        </div>
-      )}
-
       <Panel
-        title={tab === "analysis" ? "What happened" : "Every stored row"}
-        flush
-        foot={
-          isOperator ? (
-            <NoteComposer
-              ticketId={id}
-              requesterLabel={requesterDisplayName}
-              onPosted={refetchTicket}
-            />
-          ) : undefined
+        title={
+          tab === "conversation"
+            ? "Conversation"
+            : tab === "analysis"
+              ? "What happened"
+              : "Every stored row"
         }
+        flush
       >
         <div
           key={tab}
-          className={`${styles.stream} kc-swap`}
+          // The conversation lays out its own insets: its live turn, gate and
+          // composer run edge to edge under the stream.
+          className={`${tab === "conversation" ? "" : styles.stream} kc-swap`}
           {...tabPanelProps("ticket", tab)}
         >
-          {tab === "analysis" ? (
+          {tab === "conversation" ? (
+            <TicketConversation
+              key={t.id}
+              ticket={t}
+              entries={conversation.data?.entries}
+              entriesUpdatedAt={conversation.dataUpdatedAt}
+              directory={directory.data?.users}
+              isOperator={isOperator}
+              assistantOn={assistantOn}
+              requesterLabel={requesterDisplayName}
+              onMutated={refetchTicket}
+            />
+          ) : tab === "analysis" ? (
             timeline.data ? (
               <Timeline
                 entries={timeline.data.entries}

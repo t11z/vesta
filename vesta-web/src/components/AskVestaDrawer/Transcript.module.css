@@ -8,9 +8,18 @@
   gap: 16px;
 }
 
+/* The same rows inside a page (`inline`): no pane of their own, so no scroll,
+   no padding and no flex growth — the page lays them out and scrolls them. */
+.inline {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 /* Each row fades up once, when it arrives. A streaming answer re-renders in
    place and does not replay it. */
-.root > * {
+.root > *,
+.inline > * {
   animation: nt-fade-up var(--dur-med) var(--ease) both;
 }
 
@@ -234,6 +243,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .root > *,
+  .inline > *,
   .thinking[open] .thinkingBody {
     animation: none;
   }
