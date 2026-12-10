@@ -1,6 +1,6 @@
 """Server-DB backup/restore engine: consistent snapshots, fan-out, restore staging.
 
-Context (see the backup/restore ADR): vesta persists everything in one WAL-mode
+Context: vesta persists everything in one WAL-mode
 SQLite file. Syncing that *live* file (e.g. with Syncthing) causes lock
 contention and can replicate an inconsistent copy. :class:`BackupManager`
 produces a consistent snapshot via ``VACUUM INTO`` into a local "backups"
@@ -41,7 +41,7 @@ DEFAULT_RETENTION = 7
 # Backup file names are generated exclusively by ``create()`` in this exact
 # shape; every public method taking a ``name`` validates against this pattern
 # as a defense against path traversal once this is wired to HTTP routes.
-# ``kenny-`` is the pre-rename prefix (ADR-0077): those backups stay listable and restorable.
+# ``kenny-`` is the pre-rename prefix: those backups stay listable and restorable.
 _NAME_RE = re.compile(r"^(?:vesta|kenny)-backup-\d{8}T\d{6}Z\.sqlite$")
 
 
@@ -94,7 +94,7 @@ async def _scrub_excluded_settings(path: str) -> None:
     """Remove every ``backup_excluded`` setting from the snapshot at ``path``.
 
     Runs on the staged copy before it is hashed, checked or pushed anywhere, so
-    no backup — local or remote — ever holds such a value (ADR-0066). The live
+    no backup — local or remote — ever holds such a value. The live
     database is untouched; after a restore the value is simply unset and the
     environment, if it has one, applies again. A snapshot of a database that
     predates the settings table has nothing to scrub.

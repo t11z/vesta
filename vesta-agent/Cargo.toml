@@ -27,12 +27,12 @@ chrono = { version = "0.4", features = ["serde"] }
 base64 = "0.23"
 regex = "1"
 sysinfo = "0.39"
-# Per-agent mutual-auth (ADR-0022): Ed25519 keypair + signatures over the handshake
+# Per-agent mutual-auth: Ed25519 keypair + signatures over the handshake
 # transcript. NOT windows-gated so keygen/signing/verification build and test on Linux CI.
 ed25519-dalek = { version = "3", features = ["rand_core"] }
 rand_core = "0.10"
 getrandom = { version = "0.4", features = ["sys_rng"] }
-# Hybrid Ed25519 + ML-DSA-65 mutual auth (ADR-0076): the ML-DSA-65 half (FIPS 204) comes
+# Hybrid Ed25519 + ML-DSA-65 mutual auth: the ML-DSA-65 half (FIPS 204) comes
 # from AWS-LC, a production-grade, FIPS-validated C library (RustCrypto `ml-dsa` is
 # unaudited and deliberately not used). `prebuilt-nasm` keeps the Windows MSVC build free
 # of a NASM install. NOT windows-gated, like ed25519-dalek above.
@@ -43,7 +43,7 @@ aws-lc-rs = { version = "1.19", features = ["prebuilt-nasm"] }
 # provider itself, so both features are on and `main` installs aws-lc-rs as the process
 # default (`tunnel::install_crypto_provider`); tokio-tungstenite uses that default.
 rustls = { version = "0.23.27", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
-# Synchronous HTTP client, reused for the one-time enrollment POST (ADR-0022) and the
+# Synchronous HTTP client, reused for the one-time enrollment POST and the
 # self-update download. Not windows-gated: enrollment runs on every platform's tunnel.
 ureq = { version = "2", default-features = false, features = ["tls", "json"] }
 # Portable PNG encoder for screen_capture. NOT windows-gated so encode_png can be
@@ -64,8 +64,8 @@ sha2 = "0.11"
 [build-dependencies]
 embed-manifest = "1"
 # Embed a Windows VERSIONINFO resource (CompanyName/ProductName/FileVersion/…) and the
-# exe icon so AV/anti-cheat heuristics and the user see identifiable publisher software
-# (ADR-0035). Unconditional build-dep like embed-manifest; only invoked inside the
+# exe icon so AV/anti-cheat heuristics and the user see identifiable publisher software.
+# Unconditional build-dep like embed-manifest; only invoked inside the
 # `CARGO_CFG_WINDOWS` guard in build.rs, so it never runs for Linux/musl targets.
 winresource = "0.1"
 
@@ -79,7 +79,7 @@ windows = { version = "0.62", features = [
     "Win32_System_Threading",
     "Win32_System_LibraryLoader",
     # Activate the packaged Quick Assist app by AUMID (IApplicationActivationManager),
-    # the same way the Start menu does — a bare spawn cannot launch a Store app (ADR-0021).
+    # the same way the Start menu does — a bare spawn cannot launch a Store app.
     "Win32_System_Com",
     "Win32_System_Pipes",
     "Win32_Storage_FileSystem",
@@ -89,7 +89,7 @@ windows = { version = "0.62", features = [
     # ShellExecuteExW + SHELLEXECUTEINFOW (setup's UAC relaunch) live behind this feature.
     "Win32_System_Registry",
     "Win32_Security",
-    # screen_capture pipe hardening (ADR-0018): explicit DACL from SDDL + verifying the
+    # screen_capture pipe hardening: explicit DACL from SDDL + verifying the
     # pipe server's owning SID on connect (SID string conversion, SD from SDDL).
     "Win32_Security_Authorization",
     # DeviceIoControl control codes for the raw-disk reads (NVMe health log, ATA SMART).

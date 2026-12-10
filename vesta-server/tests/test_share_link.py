@@ -12,7 +12,7 @@ safe, and each one is asserted here against the real app rather than the store:
 2. **Redemption is open, and must stay open.** The person opening the link is
    not signed in and cannot become signed in. ``/d/*`` carries its own
    credential (the nonce), so it must NOT be guarded; a 401 there is a broken
-   onboarding flow, not a security win. See ADR-0053.
+   onboarding flow, not a security win.
 3. **Single use.** The second fetch of a redeemed nonce fails.
 4. **An unredeemed link mints no credential.** The agent token is created at
    fetch time, never at mint time, so a link that is never opened — or that
@@ -144,7 +144,7 @@ def _pat_for(c, username: str) -> str:
 def test_minting_rejects_an_under_privileged_principal(tmp_path, binary) -> None:
     """A scoped ``user`` may not mint — not for a foreign host, not for their own.
 
-    This is the gap ADR-0053 closes. Before the routes were wrapped in
+    This is the gap guarded minting closes. Before the routes were wrapped in
     ``guard()``, the blanket auth middleware let any authenticated principal
     through, so the ``user`` below could have provisioned an enrollment path for
     a machine they cannot even read telemetry from. Host scope is not the

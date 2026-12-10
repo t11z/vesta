@@ -32,10 +32,10 @@ Three pieces:
 ``sensitive`` is an orthogonal axis, not a synonym for ``env_only``: it says the
 value is never serialised back out (``describe()`` reports ``set``/``not set``),
 whatever its lifecycle. The alert push channels are ``live`` *and* ``sensitive``
-— writable from the dashboard, never readable back (ADR-0054).
+— writable from the dashboard, never readable back.
 
-Anything touching the agent wire contract stays ``env_only`` and is deferred to a
-future ADR (see ADR for runtime settings).
+Anything touching the agent wire contract stays ``env_only``: changing it at runtime
+would be a contract change.
 """
 
 from __future__ import annotations
@@ -219,7 +219,7 @@ _SPECS: list[SettingSpec] = [
           "Digest day", lifecycle="live", choices=_DAYS),
     _spec("VESTA_DIGEST_HOUR", "Alerts & notifications", "int", "8",
           "Digest hour (0-23)", lifecycle="live", min=0, max=23),
-    # Alert push channels (ADR-0054): resolved per dispatch by
+    # Alert push channels: resolved per dispatch by
     # notify.NotifierProvider through this resolver, so a change applies to the
     # next alert without a restart. Every one of them is a secret: an ntfy topic
     # URL and a webhook URL are both bearer-equivalent, so they are stored but
@@ -242,7 +242,7 @@ _SPECS: list[SettingSpec] = [
           help="Incoming-webhook URL used as a push notification channel for "
                "alerts. Independent of the bot surface. Empty means the "
                "channel is off."),
-    # -- AI (ai.AiAccess resolves the key and every switch per call; ADR-0066) --
+    # -- AI (ai.AiAccess resolves the key and every switch per call) --
     # The one secret the dashboard stores that is billed per use: it is kept out
     # of every backup copy (backup_excluded), so a remote backup target never
     # holds it. After a restore it is set again, or the environment supplies it.
@@ -257,7 +257,7 @@ _SPECS: list[SettingSpec] = [
                "environment and is not included in backups — set it again after a "
                "restore. Behind a gateway that holds the provider key, leave it "
                "empty."),
-    # The AI gateway (ADR-0068): every model call goes to this base URL with
+    # The AI gateway: every model call goes to this base URL with
     # these headers instead of straight to the Anthropic API. The headers are
     # the gateway's credentials, so they get the key's treatment.
     _spec("ANTHROPIC_BASE_URL", "AI", "str", "",
@@ -325,7 +325,7 @@ _SPECS: list[SettingSpec] = [
           help="How many model round-trips one investigation may take. Spending "
                "them all produces no verdict: the ticket stays open with what "
                "was found so far."),
-    # Stewards (ADR-0071): read by stewards.runner.StewardRunner before
+    # Stewards: read by stewards.runner.StewardRunner before
     # every run, before any model call.
     _spec("VESTA_STEWARDS_ENABLED", "AI", "bool", "1",
           "Stewards", lifecycle="live",
@@ -439,7 +439,7 @@ _SPECS: list[SettingSpec] = [
           "Backup retention (count)", lifecycle="live", min=1,
           help="Number of newest backups kept per target; older ones are pruned "
                "after each run."),
-    # -- Updates (live; operator-approved rollout, ADR-0040) -------------------
+    # -- Updates (live; operator-approved rollout) -------------------
     _spec("VESTA_AGENT_ROLLOUT_ON_CONNECT", "Updates", "bool", "0",
           "Auto-apply approved campaign on connect", lifecycle="live",
           help="When an operator has approved an agent update campaign, apply it "
@@ -476,7 +476,7 @@ _SPECS: list[SettingSpec] = [
                "told not to collect. 'full' keeps every observed domain. A host "
                "keeps the value it got; changing this affects new hosts only."),
     # -- Shell policy ----------------------------------------------------------
-    # ADR-0064. Superuser-only by construction: /api/settings is superuser-gated, and a
+    # Superuser-only by construction: /api/settings is superuser-gated, and a
     # principal that can call shell_exec must not also be able to relax the mode that
     # governs it, or the control is circular.
     _spec("VESTA_SHELL_POLICY_MODE", "Shell policy", "enum", "unrestricted",
@@ -497,11 +497,11 @@ _SPECS: list[SettingSpec] = [
                "main lever on disk usage. Lowering it prunes on the next alert "
                "cycle (~60s), not on a restart. Deleting rows frees space for "
                "reuse but does not shrink the database file — restore from a "
-               "backup (ADR-0039) or VACUUM offline to reclaim disk."),
+               "backup or VACUUM offline to reclaim disk."),
     _spec("VESTA_HW_HISTORY_RETENTION_DAYS", "System", "int", "730",
           "Hardware history retention (days)", lifecycle="live", min=30,
           help="How long the compact per-device daily hardware metrics are kept "
-               "(ADR-0070): disk wear and error counters, GPU link width, fan "
+               ": disk wear and error counters, GPU link width, fan "
                "speed per duty band and hardware-error counts. They are rolled "
                "up from snapshots once a day and are what wear-out, counter and "
                "fan-drift forecasts are fitted on, so a short window hides slow "
@@ -545,7 +545,7 @@ _SPECS: list[SettingSpec] = [
           "Seed agent tokens", lifecycle="env_only", sensitive=True),
     _spec("VESTA_ALLOW_TOKEN_AUTH", ENV_GROUP, "bool", "1",
           "Allow legacy token auth", lifecycle="env_only",
-          help="Wire-contract knob for the agent handshake (deferred to a future ADR)."),
+          help="Wire-contract knob for the agent handshake (environment only)."),
     _spec("VESTA_LOGIN_MAX_ATTEMPTS", ENV_GROUP, "int", "5",
           "Login max attempts", lifecycle="env_only", min=1),
     _spec("VESTA_LOGIN_LOCKOUT_SECS", ENV_GROUP, "float", "60",
@@ -553,7 +553,7 @@ _SPECS: list[SettingSpec] = [
     _spec("VESTA_SESSION_TTL_SECS", ENV_GROUP, "int", "604800",
           "Login session lifetime (s)", lifecycle="env_only", min=60,
           help="How long a browser login session stays valid before re-login "
-               "(default 7 days). Read at login time (ADR-0033)."),
+               "(default 7 days). Read at login time."),
     _spec("VESTA_OAUTH_ACCESS_TTL_SECS", ENV_GROUP, "int", "3600",
           "OAuth access token lifetime (s)", lifecycle="env_only", min=1,
           help="MCP/Claude OAuth bearer token lifetime (default 1 hour). Read "
@@ -574,20 +574,20 @@ _SPECS: list[SettingSpec] = [
     _spec("VESTA_SERVER_PQ_PRIVATE_KEY", ENV_GROUP, "secret", "",
           "Server ML-DSA-65 private key (seed)", lifecycle="env_only", sensitive=True,
           help="Base64 32-byte FIPS 204 seed for the hybrid half of the server identity "
-               "(ADR-0076). Generated and stored in the database when unset."),
+               ". Generated and stored in the database when unset."),
     _spec("VESTA_SERVER_PQ_PRIVATE_KEY_FILE", ENV_GROUP, "str", "",
           "Server ML-DSA-65 private key file", lifecycle="env_only"),
     _spec("VESTA_REQUIRE_HYBRID_AGENT_AUTH", ENV_GROUP, "bool", "0",
           "Require hybrid agent auth", lifecycle="env_only",
           help="Refuse agents that do not complete the hybrid Ed25519 + ML-DSA-65 "
                "handshake (pre-0.24 agents and the legacy token path). Turn on once the "
-               "whole fleet runs 0.24 (ADR-0076)."),
+               "whole fleet runs 0.24."),
     _spec("VESTA_KEY_GRACE_SECS", ENV_GROUP, "int", "604800",
           "Rotated key grace (s)", lifecycle="env_only",
-          help="Wire-contract knob (deferred to a future ADR)."),
+          help="Wire-contract knob (environment only)."),
     _spec("VESTA_TOKEN_GRACE_SECS", ENV_GROUP, "int", "604800",
           "Rotated token grace (s)", lifecycle="env_only",
-          help="Wire-contract knob (deferred to a future ADR)."),
+          help="Wire-contract knob (environment only)."),
     _spec("VESTA_MAX_FRAME_BYTES", ENV_GROUP, "int", "8388608",
           "Max WS frame (bytes)", lifecycle="env_only"),
     _spec("VESTA_MAX_TELEMETRY_BYTES", ENV_GROUP, "int", "262144",
@@ -597,19 +597,19 @@ _SPECS: list[SettingSpec] = [
     _spec("VESTA_TELEMETRY_INTERVAL_SECS", ENV_GROUP, "int", "900",
           "Agent push interval (s)", lifecycle="env_only",
           help="Advertised to agents at install time. Agent-facing "
-               "(deferred to a future ADR)."),
+               "(environment only)."),
     _spec("VESTA_SQLITE_BUSY_TIMEOUT_MS", ENV_GROUP, "int", "20000",
           "SQLite busy timeout (ms)", lifecycle="env_only",
           help="How long a write waits for a contended SQLite lock before "
-               "raising 'database is locked' (ADR-0051). Read once at import "
+               "raising 'database is locked'. Read once at import "
                "time, so it cannot be changed live from the dashboard."),
     _spec("VESTA_GITHUB_REPO", ENV_GROUP, "str", "t11z/vesta",
           "Agent GitHub repo", lifecycle="env_only"),
     _spec("VESTA_GITHUB_TOKEN", ENV_GROUP, "secret", "",
           "GHCR token", lifecycle="env_only", sensitive=True,
-          help="Only for polling a private vesta-server package on GHCR (ADR-0040). "
+          help="Only for polling a private vesta-server package on GHCR. "
                "The agent binary and the changelog are read from GitHub anonymously "
-               "(ADR-0057) and ignore this entirely."),
+               " and ignore this entirely."),
     _spec("VESTA_AGENT_VERSION", ENV_GROUP, "str", "0.2.0",
           "Agent version", lifecycle="env_only"),
     _spec("VESTA_SERVER_VERSION", ENV_GROUP, "str", "0.0.0-dev",

@@ -7,7 +7,7 @@ export interface GateCardProps {
   tool: string
   /**
    * Frozen at hold time — the resolved target is fixed before the gate
-   * runs, so a later host switch can't retarget the call (ADR-0038).
+   * runs, so a later host switch can't retarget the call.
    * Shown in full: never truncated, never edited. The structured view and
    * the RAW JSON beneath it are two readings of this same object.
    */

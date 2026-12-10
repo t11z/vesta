@@ -94,7 +94,7 @@ mod tests {
 
     #[test]
     fn printers_never_grades_the_host() {
-        // Report, do not grade (ADR-0058): the verdict is `health_rules._rule_printers`'s.
+        // Report, do not grade: the verdict is `health_rules._rule_printers`'s.
         assert_eq!(collect().into_value()["status"], "ok");
     }
 }

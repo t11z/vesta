@@ -21,7 +21,7 @@ from . import hardware_catalog
 
 Status = str  # "ok" | "posture" | "warn" | "crit"
 
-# ``posture`` is a server-side verdict only (ADR-0058): a standing configuration
+# ``posture`` is a server-side verdict only: a standing configuration
 # fact -- an unencrypted system drive, a remote-access port that is meant to be
 # open, an updater service that is idle by design -- that is worth listing and
 # ageing but is neither new nor time-bound, so it never alarms and never rolls
@@ -437,7 +437,7 @@ def _rule_disk_smart(
     own grade stands. Whether a counter is *rising* is the trend layer's job.
 
     Worst-of across disks; the reason joins up to three findings, most severe
-    first, in symptoms (ADR-0065). ``details`` is ``{"disks": [{model, serial,
+    first, in symptoms. ``details`` is ``{"disks": [{model, serial,
     status, symptom}, ...]}`` -- a dict, because :func:`evaluate_section` only
     carries dict details.
     """
@@ -505,7 +505,7 @@ _HWE_CRASH_PROVIDERS = frozenset({"kernel-power", "bugcheck", "wer-systemerrorre
 # The Windows providers that report a recovered graphics-driver reset.
 _HWE_GPU_RESET_PROVIDERS = frozenset({"display", "nvlddmkm"})
 
-# Who the symptom is about, per component (ADR-0065: name the part, not the
+# Who the symptom is about, per component (name the part, not the
 # event).
 _HWE_SUBJECT = {
     "cpu": "The processor",
@@ -606,7 +606,7 @@ def _rule_hardware_errors(
       resets without corroboration. Whether a corrected rate is *rising* is the
       trend layer's job.
 
-    Reasons are symptoms (ADR-0065), never event ids. Defers (``None``) only
+    Reasons are symptoms, never event ids. Defers (``None``) only
     when the payload has none of ``groups`` / ``edac`` / ``aer`` (an old or
     broken agent). Malformed entries are skipped, never raised on.
     """
@@ -805,7 +805,7 @@ def _gpu_findings(gpu: dict[str, Any]) -> list[tuple[Status, str]]:
     """``(status, symptom)`` pairs for one adapter.
 
     The symptom completes the sentence "The graphics card <name> ..." and says
-    what the card is doing, not which counter tripped (ADR-0065).
+    what the card is doing, not which counter tripped.
     """
 
     found: list[tuple[Status, str]] = []
@@ -1002,7 +1002,7 @@ def _rule_fans(payload: dict[str, Any], now: datetime) -> "tuple[Status, str] | 
 # os_support
 # =============================================================================
 
-# The microcode finding is worded as a symptom (ADR-0065): the reader needs to
+# The microcode finding is worded as a symptom: the reader needs to
 # know what to do, not which advisory it came from.
 _CPU_MICROCODE_REASON = "The CPU needs a BIOS/microcode update to prevent permanent damage"
 
@@ -1091,7 +1091,7 @@ def _number(value: Any) -> float | None:
 # evidence the agent already sends is enough: ``by_day``, ``last_seen``,
 # ``boot_sessions`` and the group's count.
 #
-# Note what changes about counts. ADR-0041 and ADR-0058 rejected count
+# Note what changes about counts. Suppression and time-aware findings avoid count
 # thresholds because a count could not tell "3439 identical harmless lines"
 # from "3439 individually relevant errors". Applied to a pattern that has
 # *already* been established to have a user-visible impact, that ambiguity is
@@ -1121,8 +1121,8 @@ _RELIABILITY_NAMED_PATTERNS = 3
 # The Windows Reliability Index (0-10) is an independent, agent-computed
 # signal that pattern scoring can't see into, so it always applies on top. It
 # is deliberately NOT suppressible -- an operator muting a noisy event pattern
-# must never be able to hide a genuinely unstable machine (issue #166 /
-# ADR-0041). When it is what decided, the reason says so by name: a status
+# must never be able to hide a genuinely unstable machine (issue
+# #166). When it is what decided, the reason says so by name: a status
 # whose reason lists nothing the reader can act on is indistinguishable from
 # a bug.
 _RELIABILITY_SI_CRIT = 3
@@ -1146,12 +1146,12 @@ _RELIABILITY_CLASSIFICATION_STATES = frozenset({"classified", "pending", "unavai
 # -- including when it returned nothing, which is what keeps this section
 # working on a deployment with no API key.
 #
-# This is a hand-maintained table, which ADR-0026 and ADR-0041 both rejected
-# for this space, so the distinction matters: those rejected enumerating the
+# This is a hand-maintained table, which vesta avoids for this space, so the
+# distinction matters: what is avoided is enumerating the
 # open-ended set of event sources in order to classify them. This enumerates
 # one unambiguous *event*, the one whose absence would otherwise be read as
 # health. It does not grow with the fleet, and a pattern the operator has
-# explicitly suppressed is exempt (ADR-0041: explicit intent overrides an
+# explicitly suppressed is exempt (explicit intent overrides an
 # automatic escalation, or a suppressed marker could never be muted).
 _RELIABILITY_CRASH_MARKERS = frozenset(
     {
@@ -1274,7 +1274,7 @@ def reliability_patterns(payload: dict[str, Any], now: datetime) -> list[dict[st
 
     ``source``, ``event_id``, ``level``, ``count``, ``category``, ``cause``,
     ``severity``, ``suppressed``, ``classification_state`` -- copied from the
-    group (ADR-0026 / ADR-0041 read-path annotations); ``severity`` degrades
+    group (read-path annotations); ``severity`` degrades
     to ``unknown`` when absent or unrecognized and is presentation only since
     the impact model.
 
@@ -1422,8 +1422,8 @@ def _reliability_reason(
     those are the vocabulary of the log, not of the person who has to act.
 
     Every clause that is *not* a finding is still counted, so a quiet section
-    can be told apart from a blind one: patterns the operator suppressed
-    (ADR-0041), patterns still awaiting a verdict, and a deployment where the
+    can be told apart from a blind one: patterns the operator suppressed,
+    patterns still awaiting a verdict, and a deployment where the
     classifier cannot run at all. When the Windows stability index is what
     decided the status, it is named -- a red status whose reason lists nothing
     is indistinguishable from a bug.
@@ -1491,8 +1491,8 @@ def _rule_reliability(
 ) -> "tuple[Status, str, dict[str, Any]] | None":
     # `events` is the grouped Error/Critical breakdown; `stability_index` is the
     # Windows Reliability Index (0-10). Scoring reads `user_impact` -- what a
-    # person would have noticed -- from the ADR-0026 annotation (persisted
-    # server-side, ADR-0058), so every consumer reaches the same verdict.
+    # person would have noticed -- from the annotation (persisted
+    # server-side), so every consumer reaches the same verdict.
     #
     # The shape of the verdict: an impact has to have happened more than once
     # before it is critical -- one unexpected restart on an otherwise healthy
@@ -1561,7 +1561,7 @@ _WEB_ACTIVITY_SERIOUS = {"custom", "seed", "external_adult"}
 
 
 def _rule_web_activity(payload: dict[str, Any], now: datetime) -> "tuple[Status, str] | None":
-    # `flagged` is a server-internal annotation added at insert time (ADR-0024).
+    # `flagged` is a server-internal annotation added at insert time.
     # Absent => the host is not configured for parental controls; defer.
     flagged = payload.get("flagged")
     if flagged is None:
@@ -1625,7 +1625,7 @@ def _rule_local_accounts(
         # only crit when the account has ALSO genuinely never had a password set
         # (`password_last_set is None`). A real password means this is a benign
         # OEM flag. Auth-probing to be certain is deliberately out of scope
-        # (account-lockout risk). See ADR-0028.
+        # (account-lockout risk).
         if (
             account.get("is_admin")
             and account.get("password_required") is False
@@ -1635,7 +1635,7 @@ def _rule_local_accounts(
         # An *enabled* built-in administrator is a finding on Windows, where RID 500
         # ships disabled and something must have turned it on. On Linux the same
         # flag marks root, which is enabled by definition — scoring it would put
-        # every Linux host at a permanent warn for being a Linux host (ADR-0043).
+        # every Linux host at a permanent warn for being a Linux host.
         if is_windows and account.get("builtin_admin"):
             warns.append("built-in Administrator enabled")
         if account.get("builtin_guest"):
@@ -1644,7 +1644,7 @@ def _rule_local_accounts(
         # while also being denied logon types. Both were set deliberately, so one of
         # them is stale — most often a demotion that was reverted, or deny rights
         # left on an account that has since been promoted back. Worth a look rather
-        # than an alarm, since neither state is dangerous on its own (ADR-0042).
+        # than an alarm, since neither state is dangerous on its own.
         if account.get("is_admin") and account.get("deny_logon"):
             warns.append(
                 f"'{account.get('name', '?')}' is an admin with denied logon rights"
@@ -1664,7 +1664,7 @@ def _rule_logon_failures(payload: dict[str, Any], now: datetime) -> "tuple[Statu
     """Warn on a burst of failed sign-ins against a single account.
 
     Deliberately never ``crit``: a failed logon is not, by itself, a compromised
-    machine, and vesta reports rather than judges here (the ADR-0029 stance). The
+    machine, and vesta reports rather than judges here (the stance). The
     per-account threshold matters more than the total — twenty failures spread over
     five accounts is a household forgetting passwords, twenty against one account is
     someone working at it.
@@ -1731,7 +1731,7 @@ def _rule_net_quality(payload: dict[str, Any], now: datetime) -> "tuple[Status, 
     return None
 
 
-# -- sections the agent used to grade itself (ADR-0058) ------------------------
+# -- sections the agent used to grade itself ------------------------
 #
 # ``services``, ``encryption``, ``printers``, ``time_sync`` and ``uptime`` carried
 # only the collector's own verdict, which this module could never lower -- the
@@ -1878,9 +1878,9 @@ RULES: dict[str, Rule | OsAwareRule] = {
 # Update / KB numbers, the registry reboot-pending flags, and System Restore /
 # File History / OneDrive backup evidence). A non-Windows agent emits an
 # "n/a on this platform" stub for these; scoring them would mislead. They are
-# skipped for agents whose OS is not Windows (see ADR-0031).
+# skipped for agents whose OS is not Windows.
 #
-# ``logon_failures`` was in this set until ADR-0043 gave it a real Linux arm
+# ``logon_failures`` is not in this set: it has a real Linux arm
 # (sshd/PAM failures from the journal). Its thresholds are OS-neutral, so it is
 # now scored everywhere.
 WINDOWS_ONLY_SECTIONS: frozenset[str] = frozenset(
@@ -1949,7 +1949,7 @@ def evaluate_section(
     ``fleet_stats``, the dashboard's ``_overview``, the MCP ``agent_health``
     tool) reads them straight off this dict rather than re-deriving them from
     ``status``. A ``posture`` section is not ``attention``: it is listed and
-    aged, never alarmed on (ADR-0058).
+    aged, never alarmed on.
 
     **A rule's verdict is final, not a floor over the agent's own.** When a
     section has a rule and that rule reaches a verdict, that verdict *is* the
@@ -1957,7 +1957,7 @@ def evaluate_section(
     agent computes its own status from a handful of local constants it cannot
     change without being redeployed, which is exactly the judgement this module
     exists to own; letting it raise a verdict it can never lower means a
-    server-side threshold change (or an operator suppression, ADR-0041) can
+    server-side threshold change (or an operator suppression) can
     only ever tighten a section, never relax one. ``reliability`` showed what
     that costs: the collector reports ``warn`` at 20 error events in 7 days, a
     bar every real Windows PC clears, so no amount of server-side scoring could
@@ -2014,7 +2014,7 @@ def evaluate_snapshot(
     it defaults to ``windows`` so legacy/unknown agents keep their current
     behavior. For non-Windows agents the Windows-only sections
     (:data:`WINDOWS_ONLY_SECTIONS`) are skipped rather than scored against their
-    ``n/a`` stubs (see ADR-0031). Portable sections (e.g. ``listening_ports``,
+    ``n/a`` stubs. Portable sections (e.g. ``listening_ports``,
     ``local_accounts``) apply for every OS.
 
     Returns ``{"overall": status, "sections": {name: {status, summary, reason?}}}``.

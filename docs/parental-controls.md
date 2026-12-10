@@ -12,7 +12,7 @@ and — on demand — block a set of known-harmful domains. There are two featur
     consent of the people who use them. vesta takes **host names only** — never full URLs,
     page titles, form data, or which user visited. Data lives behind the operator token,
     is treated as untrusted in chat context, and is retained like the rest of telemetry
-    (~30 days). See [ADR-0024](adr/0024-parental-controls-web-activity-and-webfilter.md).
+    (~30 days). See [ARCHITECTURE.md §11](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#11-parental-controls-and-privacy).
 
 ## The server matches, the agent enforces
 
@@ -27,12 +27,12 @@ self-protected names. No matching logic ever rides the wire.
     Observability does not depend on blocking. A parent gets an **alarm** the next snapshot
     after a listed site is reached, whether or not blocking was on or was bypassed
     (admin rights, a VPN, or a portable browser defeat host-level blocking). See
-    [ADR-0024](adr/0024-parental-controls-web-activity-and-webfilter.md).
+    [ARCHITECTURE.md §11](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#11-parental-controls-and-privacy).
 
 ## Enforcement and history
 
 Each host has two independent settings
-([ADR-0069](adr/0069-web-filter-enforcement-and-history-per-host.md)):
+([ARCHITECTURE.md §11](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#11-parental-controls-and-privacy)):
 
 | Setting | Values | What it decides |
 |---------|--------|-----------------|
@@ -144,11 +144,10 @@ was last applied, so a pass over an unchanged fleet costs nothing on the wire. S
 The schedule **only ever adds a category to what already blocks**. It is not screen-time
 enforcement: it does not limit how long a PC may be used, does not lock anyone out, and
 carries no concept of a session or a time budget. vesta deliberately has no screen-time
-enforcement at all — see [ADR-0029](adr/0029-screen-time-aggregated-session-minutes.md).
+enforcement at all — see [ARCHITECTURE.md §11](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#11-parental-controls-and-privacy).
 
-The rationale for making this a standing, unattended rule — where vesta had previously
-never changed a machine's state without a human present — is recorded in
-[ADR-0055](adr/0055-scheduled-web-filter-enforcement.md); read it there rather than here.
+The bounds that make this standing, unattended rule acceptable are stated in
+[ARCHITECTURE.md §11](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#11-parental-controls-and-privacy).
 
 ## Bypass requests
 
@@ -279,7 +278,7 @@ payload shape structurally cannot express who was logged in or what ran.
 
 It appears as horizontal per-day bars in the `screen_time` section detail and is summarized
 in the **weekly digest**. No health rule judges it — the section is always `ok`; vesta
-reports, parents judge. See [ADR-0029](adr/0029-screen-time-aggregated-session-minutes.md).
+reports, parents judge. See [ARCHITECTURE.md §11](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#11-parental-controls-and-privacy).
 
 ## Driving it from Ask vesta
 
@@ -306,6 +305,6 @@ and returns `bad_args` when the effective list is over the agent's cap — see
 - [`dashboard.md`](dashboard.md) — Fleet, the host page, and the Log page.
 - [`telemetry.md`](telemetry.md) — how sections, collectors, and health rules fit together.
 - [`alerting.md`](alerting.md) — how `warn` / `crit` surface and the weekly digest.
-- [ADR-0024](adr/0024-parental-controls-web-activity-and-webfilter.md) — web activity + web filter.
-- [ADR-0029](adr/0029-screen-time-aggregated-session-minutes.md) — screen time.
-- [ADR-0055](adr/0055-scheduled-web-filter-enforcement.md) — scheduled web-filter enforcement.
+- [ARCHITECTURE.md §11](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#11-parental-controls-and-privacy) — web activity + web filter.
+- [ARCHITECTURE.md §11](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#11-parental-controls-and-privacy) — screen time.
+- [ARCHITECTURE.md §11](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#11-parental-controls-and-privacy) — scheduled web-filter enforcement.

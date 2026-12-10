@@ -117,7 +117,7 @@ def test_sha256_helper(tmp_path):
     assert _sha256_file(str(p)) == hashlib.sha256(BINARY_BYTES).hexdigest()
 
 
-# -- enrollment endpoint (ADR-0022) -----------------------------------------
+# -- enrollment endpoint -----------------------------------------
 
 
 def _agent_pubkey() -> str:
@@ -191,7 +191,7 @@ def test_enroll_missing_public_key_400(tmp_path):
         assert r.status_code == 400
 
 
-# -- agent-binary status / fetch / precedence (ADR-0015) --------------------
+# -- agent-binary status / fetch / precedence --------------------
 
 
 def test_agent_binary_status_unavailable(tmp_path, monkeypatch):
@@ -205,7 +205,7 @@ def test_agent_binary_status_unavailable(tmp_path, monkeypatch):
         body = r.json()
         assert body["available"] is False
         assert body["source"] == "none"
-        assert "github_configured" not in body  # the gate it reported is gone (ADR-0057)
+        assert "github_configured" not in body  # the gate it reported is gone
         assert "releases/latest" in body["message"]
 
 
@@ -217,7 +217,7 @@ def test_agent_binary_status_manual(tmp_path, binary):
         assert body["source"] == "manual"
 
 
-# -- Linux agent distribution (ADR-0031 Phase 4 / ADR-0034) -----------------
+# -- Linux agent distribution -------------------------------------------------
 
 
 @pytest.fixture
@@ -280,7 +280,7 @@ def test_install_sh_omits_absent_pubkey_and_token():
 
 
 def test_install_sh_pinned_arch_skips_uname_detection():
-    """An operator-pinned arch (ADR-0036) is emitted literally; the script never
+    """An operator-pinned arch is emitted literally; the script never
     shells out to `uname -m` to decide it."""
 
     script = _install_sh(
@@ -366,7 +366,7 @@ def test_share_link_linux_oneliner_and_install_flow(tmp_path, linux_binary):
 
 
 def test_share_link_pinned_arch_survives_mint_to_fetch_gap(tmp_path, monkeypatch):
-    """An operator-pinned ``?arch=`` (ADR-0036) rides on both the install and the
+    """An operator-pinned ``?arch=`` rides on both the install and the
     binary nonce, so `public_install` recovers it at fetch time and the script it
     renders skips `uname -m` detection — proving the pin, not `uname`, decided it."""
 
@@ -532,7 +532,7 @@ def test_agent_binary_status_by_os(tmp_path, linux_binary, monkeypatch):
 
 
 def test_agent_binary_status_targets_reflect_per_arch_availability(tmp_path, monkeypatch):
-    """The dashboard's arch dropdown (ADR-0036) is driven by ``targets``: every
+    """The dashboard's arch dropdown is driven by ``targets``: every
     combination we could ever ship, each flagged by whether a binary is actually
     configured for it right now."""
 
@@ -553,7 +553,7 @@ def test_agent_binary_status_targets_reflect_per_arch_availability(tmp_path, mon
         }
 
 
-# -- dev channel (ADR-0048) ---------------------------------------------------
+# -- dev channel ---------------------------------------------------
 
 
 def test_agent_binary_path_dev_resolves_channel_cache(tmp_path, monkeypatch):
@@ -664,7 +664,7 @@ def test_agent_binary_status_requires_auth(tmp_path, binary):
 
 
 def test_agent_binary_fetch_attempts_without_a_token(tmp_path, monkeypatch):
-    """No credential is a precondition any more (ADR-0057), so nothing refuses up front.
+    """No credential is a precondition any more, so nothing refuses up front.
 
     This route used to 400 without VESTA_GITHUB_TOKEN. Reads are anonymous now, so
     the attempt is always worth making; whether it succeeds is the network's answer,
@@ -724,7 +724,7 @@ def test_explicit_binary_wins_over_cache(tmp_path, monkeypatch):
 # only channel carrying *why* a refresh failed, so a restarted server showed a
 # months-old staged version with no reason attached — and the Fleet banner said
 # "no fetch has been attempted yet" while a real, repeated failure stood.
-# ``last_check`` is the same outcome read back off ADR-0040's availability row.
+# ``last_check`` is the same outcome read back off the update-availability row.
 
 
 def test_agent_binary_status_carries_the_durable_last_check(tmp_path, monkeypatch):
@@ -753,7 +753,7 @@ def test_agent_binary_status_carries_the_durable_last_check(tmp_path, monkeypatc
 def test_agent_binary_status_records_the_startup_attempt(tmp_path, monkeypatch):
     """Startup fetches without a credential now, and records how it went.
 
-    There is no "skipped, not configured" branch left to assert (ADR-0057): the
+    There is no "skipped, not configured" branch left to assert: the
     attempt always happens. Here it is the suite's network guard that fails it,
     which is exactly the shape a real unreachable GitHub would take.
     """

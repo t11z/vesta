@@ -1,13 +1,13 @@
-"""Best-effort fetch of the prebuilt agent binary from GitHub Releases (ADR-0015).
+"""Best-effort fetch of the prebuilt agent binary from GitHub Releases.
 
-The server serves a **prebuilt** ``vesta-agent.exe`` (ADR-0012). To avoid the
+The server serves a **prebuilt** ``vesta-agent.exe``. To avoid the
 first-agent chicken-and-egg (operator must hand-place the binary into the data
 volume before any installer can be downloaded), the server fetches the latest
 release asset itself. Best-effort, non-fatal, sha256-verified; the result is
 cached on the data volume, and an operator-placed ``VESTA_AGENT_BINARY`` always
 wins over that cache (see ``distribution.agent_binary_path``).
 
-The fetch is **unauthenticated** (ADR-0057, amending ADR-0015). Everything read
+The fetch is **unauthenticated**. Everything read
 here — the release list and its assets — is public, so vesta reads it the way
 the public does. Sending a credential for public data bought private-repo
 support the canonical deployment never used, and charged a single point of
@@ -38,7 +38,7 @@ DEFAULT_REPO = "t11z/vesta"
 #   windows: <prefix>-<tag>-x86_64-pc-windows-msvc.exe
 #   linux:   <prefix>-<tag>-<arch>-unknown-linux-musl  (arch: x86_64 | aarch64)
 # The release workflow publishes every binary under both prefixes until the
-# legacy one is retired (ADR-0077). The server accepts either and prefers the
+# legacy one is retired. The server accepts either and prefers the
 # current one, so it reads releases from before and during the transition.
 ASSET_PREFIX = "vesta-agent"
 LEGACY_ASSET_PREFIX = "kenny-agent"
@@ -50,7 +50,7 @@ ASSET_RE = re.compile(rf"^{_PREFIX_RE}-.*-x86_64-pc-windows-msvc\.exe$")
 LINUX_ASSET_RE = re.compile(rf"^{_PREFIX_RE}-.*-(x86_64|aarch64)-unknown-linux-musl$")
 LINUX_ARCHES = ("x86_64", "aarch64")
 # The (os, arch) combinations we actually ship a binary for — the authoritative list
-# behind the dashboard's "Add a PC" arch dropdown (ADR-0036) and its availability
+# behind the dashboard's "Add a PC" arch dropdown and its availability
 # check. Windows has only ever shipped one target; `agent_binary_path` doesn't
 # consult `arch` for windows at all.
 SUPPORTED_TARGETS: tuple[tuple[str, str], ...] = (("windows", "x86_64"),) + tuple(
@@ -77,8 +77,8 @@ def github_token() -> str | None:
     """The GitHub token, or None if unset.
 
     **Not** used for anything in this module: the release reads here are
-    anonymous (ADR-0057). Its one remaining consumer is the GHCR poll in
-    ``server_release`` (ADR-0040), where a private container package does still
+    anonymous. Its one remaining consumer is the GHCR poll in
+    ``server_release``, where a private container package does still
     need a credential. It lives here because that is where the environment
     variable has always been read.
     """
@@ -97,7 +97,7 @@ def cache_path(os_name: str = "windows", arch: str = "x86_64", channel: str = "s
       wins, preserving the pre-Linux, pre-channel behavior byte-identically).
     * windows/dev    -> ``vesta-agent-dev.exe``, next to the stable cache. No
       ``VESTA_AGENT_BINARY_CACHE``-style manual-placement override in this
-      iteration (ADR-0048) — dev has no operator-placed-binary path.
+      iteration — dev has no operator-placed-binary path.
     * linux          -> ``vesta-agent-linux-<arch>`` (``x86_64`` | ``aarch64``),
       with a ``-dev`` suffix for ``channel="dev"``.
     """
@@ -142,7 +142,7 @@ def _read_sidecar(binary_path: str) -> str | None:
 
 
 def resolve_agent_version(manual_path: str | None = None) -> str:
-    """Agent version, **led by the GitHub release tag** (ADR-0015).
+    """Agent version, **led by the GitHub release tag**.
 
     The tag of the served binary wins: it is written to a ``.version`` sidecar on
     fetch (and may be dropped next to a manually-placed binary). ``VESTA_AGENT_VERSION``
@@ -198,7 +198,7 @@ class FetchResult:
         }
 
 
-#: No ``Authorization`` header, deliberately and unconditionally (ADR-0057).
+#: No ``Authorization`` header, deliberately and unconditionally.
 #: ``tests/test_agent_release.py`` fails if one reappears.
 GITHUB_HEADERS = {
     "Accept": "application/vnd.github+json",
@@ -257,7 +257,7 @@ def describe_http_error(exc: httpx.HTTPStatusError, repo: str) -> str:
 
     Shared with ``changelog`` so the same response never gets two differently
     worded explanations — it used to, and the two drifted. Names no credential:
-    these reads are anonymous (ADR-0057), so there is none to blame.
+    these reads are anonymous, so there is none to blame.
     """
 
     response = exc.response
@@ -287,8 +287,8 @@ def _match_asset(
     """Return ``(asset, sha256_asset|None)`` for ``asset_re``, or None if absent."""
 
     assets = release.get("assets") or []
-    # The current prefix wins over the legacy one when a release carries both
-    # (ADR-0077); within a prefix the order is by name, as before.
+    # The current prefix wins over the legacy one when a release carries both;
+    # within a prefix the order is by name, as before.
     matched = sorted(
         (a for a in assets if asset_re.match(str(a.get("name", "")))),
         key=lambda a: (
@@ -389,7 +389,7 @@ def _fetch_asset(
 
 
 def _select_release(client: httpx.Client, repo: str, channel: str) -> dict[str, Any] | None:
-    """Resolve the release JSON to fetch assets from, per channel (ADR-0048).
+    """Resolve the release JSON to fetch assets from, per channel.
 
     ``stable`` -> ``GET /releases/latest`` (unchanged, excludes prereleases by
     GitHub's own construction). ``dev`` -> ``GET /releases``, the non-draft
@@ -434,7 +434,7 @@ def fetch_latest_agent_binary(
     """Resolve the latest release, then download+verify+cache **every** known
     asset it can match: the Windows exe plus each Linux musl arch present.
 
-    Reads GitHub anonymously (ADR-0057); no credential is required or sent.
+    Reads GitHub anonymously; no credential is required or sent.
     Each asset is best-effort/non-fatal, cached to its own ``cache_path`` with a
     ``.version`` sidecar. The Windows result (to ``dest`` if given) leads the
     return value for back-compat; when there is no Windows asset but a Linux one
@@ -507,7 +507,7 @@ def binary_status(
     ``manual_path`` is the resolved binary path (``distribution.agent_binary_path``)
     so precedence stays in one place. ``source`` distinguishes an operator-placed
     binary (via the per-(os, arch) env var) from the GitHub cache. Dev has no
-    manual-override env in this iteration (ADR-0048), so for ``channel="dev"``
+    manual-override env in this iteration, so for ``channel="dev"``
     ``source`` is always ``"cache"`` when a file exists at ``manual_path``.
     """
 

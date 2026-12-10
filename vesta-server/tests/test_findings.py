@@ -1,4 +1,4 @@
-"""Age stamping and Today ranking over evaluated health (ADR-0058)."""
+"""Age stamping and Today ranking over evaluated health."""
 
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ def test_rank_today_items_crit_first_then_newest_and_drops_posture() -> None:
     assert [i["host"] for i in ranked] == ["unseen", "new", "old", "a", "b"]
 
 
-# -- the MCP surface carries the same tiers and ages (ADR-0058) --------------
+# -- the MCP surface carries the same tiers and ages --------------
 
 
 async def test_mcp_fleet_overview_and_agent_health_carry_posture_and_age(tmp_path) -> None:

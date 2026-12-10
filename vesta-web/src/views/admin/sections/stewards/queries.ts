@@ -100,7 +100,7 @@ export function useFleetHosts() {
 /**
  * What a refused consent write (mode, parameters, grant, revoke) means to the person
  * who made it. The server's reason is the fallback; the two statuses that have a
- * fixed meaning (ADR-0072 rule 2) get a sentence that says what to do.
+ * fixed meaning get a sentence that says what to do.
  */
 export function consentErrorMessage(err: unknown, fallback: string): string {
   if (err instanceof ApiError) {

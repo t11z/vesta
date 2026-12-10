@@ -1,4 +1,4 @@
-"""User-management and self-service account routes (ADR-0033).
+"""User-management and self-service account routes.
 
 Two families, both gated by the auth middleware + :mod:`authz`:
 
@@ -83,7 +83,7 @@ def build_user_routes(
     """Routes for ``/api/me*`` (self) and ``/api/users*`` (superuser)."""
 
     async def _revoke_oauth(user_id: int) -> None:
-        """Revoke a user's OAuth tokens alongside their sessions (ADR-0037).
+        """Revoke a user's OAuth tokens alongside their sessions.
 
         A credential change / disable / delete must not leave a live OAuth grant
         that keeps reaching ``/mcp`` as that account.
@@ -169,7 +169,7 @@ def build_user_routes(
 
         Every session id being killed here also owns a per-principal
         active-agent slot in the registry, keyed ``s:<session_id>``
-        (ADR-0033, ``Principal.active_key``). Without clearing those too, a
+        (``Principal.active_key``). Without clearing those too, a
         stale slot lingers in memory for a session that no longer exists in
         the database.
         """
@@ -253,7 +253,7 @@ def build_user_routes(
         )
 
     async def api_me_sessions(request: Request) -> JSONResponse:
-        """List the caller's own sessions — never another user's (ADR-0033).
+        """List the caller's own sessions — never another user's.
 
         The raw session id (a bearer credential) is never put on the wire;
         each row is reduced to what a "where am I signed in" UI needs, plus

@@ -5,10 +5,10 @@
 //! push. The first snapshot is collected as soon as `first_push_after` resolves — the
 //! tunnel resolves it once the session's first `policy` frame is applied, or after a
 //! short bound — so the server sees fresh data right after register, already gated by
-//! `policy.collect` (ADR-0069). See ADR-0007.
+//! `policy.collect`.
 //!
 //! The wait between pushes is the configured `interval` normally, but stretches while a
-//! protected game is running (anti-cheat coexistence, ADR-0035) so the process/port
+//! protected game is running (anti-cheat coexistence) so the process/port
 //! enumeration in the snapshot backs off — see [`crate::coexist::telemetry_delay`].
 
 use std::future::Future;

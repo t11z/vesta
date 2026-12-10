@@ -699,7 +699,7 @@ async def test_an_unassigned_ticket_cannot_read_a_foreign_host(bench: Bench) -> 
     skipped, so the model's ``id`` argument survives and a scoped requester reads
     another household member's full telemetry snapshot.
 
-    Since ADR-0062 a ticket's host cannot be moved at all, so the NULL is no
+    A ticket's host cannot be moved at all, so the NULL is no
     longer something an operator can be talked into producing — but it is still
     reachable, because a ticket may be *created* without a host (the dashboard
     shows those as "no host yet"). The guard therefore still has to hold, and

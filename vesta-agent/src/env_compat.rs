@@ -1,4 +1,4 @@
-//! Read the pre-rename `KENNY_*` variables as their `VESTA_*` names (ADR-0077).
+//! Read the pre-rename `KENNY_*` variables as their `VESTA_*` names.
 //!
 //! Runs first thing in `main`, before clap or any module reads the environment:
 //! every `KENNY_<NAME>` whose `VESTA_<NAME>` is unset is copied across, so the

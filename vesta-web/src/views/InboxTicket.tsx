@@ -63,19 +63,19 @@ interface DirectoryResponse {
  * *Analysis* is the ticket read as a story: findings, what people said, what
  * vesta changed — each already a sentence, composed by the server
  * (`ticket_timeline.py`). *Audit* is the trail itself, every row with the
- * arguments a call ran with (ADR-0046). Neither is a permission boundary; the
+ * arguments a call ran with. Neither is a permission boundary; the
  * server applies the same ownership check to both.
  *
  * Talking to vesta about the ticket happens in the Ask vesta drawer, which
  * binds to this ticket while the page is open (`chatStore.openForTicket`) and
- * runs under the ticket's own gate (ADR-0050). The only composer here is the
+ * runs under the ticket's own gate. The only composer here is the
  * note, because a note is a thing you write *onto* a ticket rather than a
  * conversation you have about it.
  *
  * Nothing on this page talks back to vesta — not the gate either. A ticket
  * waiting on an approval says so, and the decision is made in the drawer,
  * beside the frozen call and in the conversation the gate interrupted. What
- * ADR-0059 requires of that decision is unchanged and is still met: it is made
+ * the inbox rule requires of that decision is unchanged and is still met: it is made
  * next to the call it would run, never beside a title in a list.
  */
 export default function InboxTicket() {

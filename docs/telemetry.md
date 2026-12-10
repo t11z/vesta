@@ -19,7 +19,7 @@ wire shape see [`protocol.md`](protocol.md).
   per-device table kept for **two years** (`VESTA_HW_HISTORY_RETENTION_DAYS`, default 730),
   because wear and bearing drift unfold over months, longer than raw snapshots live. The
   [hardware forecasts](alerting.md#forecasts) are fitted on it. See
-  [ADR-0070](adr/0070-long-lived-per-device-hardware-history.md).
+  [ARCHITECTURE.md §7](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#7-telemetry-health-and-findings).
 - The server evaluates **health rules server-side** ([`health_rules.py`](https://github.com/t11z/vesta/blob/main/vesta-server/vesta_server/health_rules.py)).
   These rules are **authoritative** for fleet aggregation: thresholds can change without
   redeploying agents.
@@ -30,8 +30,8 @@ wire shape see [`protocol.md`](protocol.md).
   that defers because the payload lacks the fields it scores. An agent's **overall health**
   is the worst-of all its sections.
 
-See [ADR-0007](adr/0007-telemetry-push-model-and-sqlite-storage.md) for the push-model and
-storage decision.
+See [ARCHITECTURE.md §7](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#7-telemetry-health-and-findings) for the push model and
+storage rules.
 
 ## Status model
 
@@ -40,7 +40,7 @@ Every section, every agent, and the fleet header use the same four-state model:
 | Symbol | Status | Meaning |
 |--------|--------|---------|
 | Filled dot, *Healthy* | `ok` | nothing flagged |
-| Ring, *Posture* | `posture` | a standing configuration fact (e.g. system drive not encrypted, a remote-access port open on purpose, updater services idle) — listed on the host page with its age and once in the weekly digest; never rolls up into a host's overall status and never pushes an alert ([ADR-0058](adr/0058-time-aware-findings-and-incident-posture-split.md)). Server-side only: an agent never sends it |
+| Ring, *Posture* | `posture` | a standing configuration fact (e.g. system drive not encrypted, a remote-access port open on purpose, updater services idle) — listed on the host page with its age and once in the weekly digest; never rolls up into a host's overall status and never pushes an alert ([ARCHITECTURE.md §7](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#7-telemetry-health-and-findings)). Server-side only: an agent never sends it |
 | Ring, *Warning* | `warn` | needs attention (e.g. disk > 80 %, aging battery) |
 | Ring in the alert colour, *Critical* | `crit` | acute problem (e.g. Defender real-time protection off, disk ≥ 95 %) |
 | Ring, *No data* / *Offline* | `unknown` / offline | no recent telemetry / agent not connected |
@@ -66,7 +66,7 @@ health mix (noted in the rule column).
 | Section | Reports | Server-side health rule |
 |---------|---------|-------------------------|
 | `disk` | Volumes, free space, largest directories | worst volume `percent_used` ≥ 95 → **crit**; > 80 → **warn**; else **ok** |
-| `disk_smart` | Per physical disk: identity (model, serial, bus and media type), the OS health status and SMART failure flag, the NVMe health log (critical warning, spare capacity, endurance used, media errors, unsafe shutdowns, temperature) or the ATA SMART attribute table, uncorrected read/write counters. Windows and Linux; a `paused` row (anti-cheat coexistence, [ADR-0035](adr/0035-anti-cheat-coexistence-and-publisher-legitimacy.md)) lacks only the raw NVMe log | Judged per **internal** disk (removable, USB and SD media are skipped), worst-of across disks, reported as a symptom (*Disk Samsung 980 reports that it is failing*). **crit** — `predictive_failure`, `health_status` `Unhealthy`, or an NVMe `critical_warning` bit for used-up spare capacity, degraded reliability, read-only mode or a failed power-loss backup. **warn** — `health_status` `Warning`, the NVMe temperature bit, or SMART 197 (pending sectors) above zero. **posture** — a non-zero lifetime media or uncorrected read/write counter, SMART 5 / 187 / 198 above zero on an HDD only (SSD vendors scale these differently), `percentage_used` ≥ 90, or an NVMe disk whose health log could not be read (an unreadable log is never *healthy*). An `Unknown` health status does not grade crit. A payload without any 0.22 field defers to the agent's own grade. Whether a counter is *rising*, or a wear curve is heading for 100 %, is the [hardware forecast](alerting.md#forecasts), not this rule |
+| `disk_smart` | Per physical disk: identity (model, serial, bus and media type), the OS health status and SMART failure flag, the NVMe health log (critical warning, spare capacity, endurance used, media errors, unsafe shutdowns, temperature) or the ATA SMART attribute table, uncorrected read/write counters. Windows and Linux; a `paused` row (anti-cheat coexistence, [ARCHITECTURE.md §3](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#3-agent)) lacks only the raw NVMe log | Judged per **internal** disk (removable, USB and SD media are skipped), worst-of across disks, reported as a symptom (*Disk Samsung 980 reports that it is failing*). **crit** — `predictive_failure`, `health_status` `Unhealthy`, or an NVMe `critical_warning` bit for used-up spare capacity, degraded reliability, read-only mode or a failed power-loss backup. **warn** — `health_status` `Warning`, the NVMe temperature bit, or SMART 197 (pending sectors) above zero. **posture** — a non-zero lifetime media or uncorrected read/write counter, SMART 5 / 187 / 198 above zero on an HDD only (SSD vendors scale these differently), `percentage_used` ≥ 90, or an NVMe disk whose health log could not be read (an unreadable log is never *healthy*). An `Unknown` health status does not grade crit. A payload without any 0.22 field defers to the agent's own grade. Whether a counter is *rising*, or a wear curve is heading for 100 %, is the [hardware forecast](alerting.md#forecasts), not this rule |
 | `defender` | Microsoft Defender state, last scan | `enabled` false **or** `realtime_protection` false → **crit**; last scan older than 14 days → **warn** |
 | `defender_quarantine` | Quarantined-threat inventory | *no rule — agent-reported* |
 | `av_thirdparty` | Registered third-party antivirus products | *no rule — agent-reported* |
@@ -75,13 +75,13 @@ health mix (noted in the rule column).
 | `win_update` | Recent Windows Update results | failed rows grouped by KB: a KB that failed ≥ 3 times across ≥ 2 days → **crit** (an update the machine cannot install); any failure → **warn**; `last_check` older than 7 days → **warn**. Reason names the KBs with attempts, first failure and last attempt; per-KB detail travels on `details.failed`. Recurrence is the signal — never the (localized) title, never the row count |
 | `app_updates` | Available third-party app updates | *no rule — agent-reported* |
 | `reboot_pending` | Pending-reboot flag and reasons | `pending` true → **warn** (reasons joined into the reason string) |
-| `os_support` | OS edition/end-of-life date, plus `arch` (`x86_64`/`aarch64`, mirrors `register.meta.arch`, protocol 0.13), `channel` (`stable`/`dev`, mirrors `register.meta.channel`, protocol 0.17, [ADR-0048](adr/0048-second-release-channel-dev-prereleases.md)) and `cpu` (vendor, brand, family/model/stepping and the running `microcode` revision, protocol 0.22) | Worst of two checks, every finding's reason joined. OS: `eol` true **or** `eol_date` in the past → **crit**; `eol_date` within 90 days → **warn**. CPU: an affected Intel 13th/14th Gen desktop part (Raptor Lake, family 6 model 0xB7/0xBF, i5/i7/i9 of 65 W and up) running microcode older than `0x12B` → **warn** (*The CPU needs a BIOS/microcode update to prevent permanent damage*). Mobile and 35 W parts, other CPUs and an unreadable microcode revision are never a finding |
+| `os_support` | OS edition/end-of-life date, plus `arch` (`x86_64`/`aarch64`, mirrors `register.meta.arch`, protocol 0.13), `channel` (`stable`/`dev`, mirrors `register.meta.channel`, protocol 0.17, [ARCHITECTURE.md §13](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#13-distribution-releases-and-updates)) and `cpu` (vendor, brand, family/model/stepping and the running `microcode` revision, protocol 0.22) | Worst of two checks, every finding's reason joined. OS: `eol` true **or** `eol_date` in the past → **crit**; `eol_date` within 90 days → **warn**. CPU: an affected Intel 13th/14th Gen desktop part (Raptor Lake, family 6 model 0xB7/0xBF, i5/i7/i9 of 65 W and up) running microcode older than `0x12B` → **warn** (*The CPU needs a BIOS/microcode update to prevent permanent damage*). Mobile and 35 W parts, other CPUs and an unreadable microcode revision are never a finding |
 | `memory` | RAM usage | `percent_used` > 95 → **crit**; > 85 → **warn** |
 | `thermals` | Temperature sensors | hottest sensor ≥ 95 °C → **crit**; ≥ 85 °C → **warn** |
 | `gpu` | Per graphics adapter: name, driver, utilization, temperature, power, PCIe link (current and maximum width), clock-event (throttle) reasons, and — where the driver exposes them — ECC, retired pages, row remapping and RAS counters. NVIDIA facts come from `nvidia-smi`, AMD RAS counters from `amdgpu` on Linux | Worst across adapters; the reason names the card and what it is doing. **crit** — uncorrected ECC / RAS errors above zero, a row-remap failure, or failing memory pending retirement. **warn** — a power-brake slowdown (a power-supply or cable signal) or a hardware slowdown that is not thermal. **posture** — a thermal hardware slowdown (cooling-limited), corrected-error counters, memory rows that were repaired. PCIe link width is not judged here: a narrower link than the card's maximum is by design in an x4 slot, so a *regression against the device's own history* is the [hardware forecast](alerting.md#forecasts). A transient flag must be confirmed by a newer collection before it alarms (`health_rules.CONFIRM_BEFORE_ALARM`), and a `warn` or `posture` here does not open a ticket by default. No adapter reported → agent status stands |
 | `fans` | Measured fan speeds: per fan a burst of RPM samples, the commanded duty where the board exposes it, and the mode. Linux through hwmon; Windows only when LibreHardwareMonitor or OpenHardwareMonitor is running and exposes its WMI namespace | **warn** only. A *stall* — every sample 0 RPM while the board drives the fan at ≥ 30 % duty (a fan-stop mode commands ~0 % and is not a stall); *instability* — at least 4 running samples, a mean ≥ 300 RPM and a coefficient of variation above 15 % at a constant setting (*possible bearing wear*). Fans flagged `idle_or_absent` are skipped. Slow drift against the fan's own baseline needs months of data and is the [hardware forecast](alerting.md#forecasts). Needs a newer collection to confirm before it alarms. No fan to judge → agent status stands |
 | `battery` | Battery health and charge (laptops) | `health_percent` < 50 → **crit**; < 70 → **warn**. Laptops only; `battery.present` drives the device (laptop/desktop) pie |
-| `reliability` | Grouped Error/Critical event-log breakdown, stability index, boot instants | Scored on **user-visible impact** and on nothing else. The Windows Error/Critical log is mostly internal component failures Windows itself tolerates, so a pattern is a finding only once the classifier ([ADR-0026](adr/0026-llm-categorization-of-reliability-events.md)) has established that someone would have noticed: `user_impact` ∈ `none`/`degraded`/`crashed`/`data_at_risk` (`unknown` when it cannot tell), plus a plain-language `symptom`. `category`/`severity`/`cause` are still stamped for the heatmap and the detail view; they decide nothing. Verdict: an active `crashed` or `data_at_risk` that **recurred** → **crit**; any other active impact — a single `crashed` or `data_at_risk`, or a `degraded` however long it persists — → **warn**; everything else → **ok**. One rule for every impact: critical means it is still happening, which a single occurrence cannot establish. The `stability_index` overlay still applies on top (< 3 → crit, < 6 → warn) and is **named in the reason** when it decides. Currency comes from the same evidence as before: *active* (seen within 48 h, or on ≥ 3 days whose last hit is under 72 h old), *recurring* (count ≥ 2 **or** ≥ 2 distinct days — a count is unambiguous once an impact is established), *burst* (one day holds ≥ 80 % and it has gone quiet). `Kernel-Power/41`, `BugCheck/1001` and `WER-SystemErrorReporting/1001` are floored at `crashed` whatever the classifier said or whether it ran at all, unless suppressed — the fallback that keeps this section working without an API key. Every group carries a `classification_state` (`classified`/`pending`/`unavailable`/`unclassified`) so a missing verdict is never read as a clean one, and the reason says which. The reason is written in symptoms and names no provider, event id or error code; per-pattern detail travels on `details.patterns`. A `reliability` incident must be confirmed by a newer collection before it alarms (`health_rules.CONFIRM_BEFORE_ALARM`), and a `warn` here does not open a ticket by default. See [ADR-0065](adr/0065-reliability-scored-on-user-visible-impact.md) |
+| `reliability` | Grouped Error/Critical event-log breakdown, stability index, boot instants | Scored on **user-visible impact** and on nothing else. The Windows Error/Critical log is mostly internal component failures Windows itself tolerates, so a pattern is a finding only once the classifier ([ARCHITECTURE.md §7](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#7-telemetry-health-and-findings)) has established that someone would have noticed: `user_impact` ∈ `none`/`degraded`/`crashed`/`data_at_risk` (`unknown` when it cannot tell), plus a plain-language `symptom`. `category`/`severity`/`cause` are still stamped for the heatmap and the detail view; they decide nothing. Verdict: an active `crashed` or `data_at_risk` that **recurred** → **crit**; any other active impact — a single `crashed` or `data_at_risk`, or a `degraded` however long it persists — → **warn**; everything else → **ok**. One rule for every impact: critical means it is still happening, which a single occurrence cannot establish. The `stability_index` overlay still applies on top (< 3 → crit, < 6 → warn) and is **named in the reason** when it decides. Currency comes from the same evidence as before: *active* (seen within 48 h, or on ≥ 3 days whose last hit is under 72 h old), *recurring* (count ≥ 2 **or** ≥ 2 distinct days — a count is unambiguous once an impact is established), *burst* (one day holds ≥ 80 % and it has gone quiet). `Kernel-Power/41`, `BugCheck/1001` and `WER-SystemErrorReporting/1001` are floored at `crashed` whatever the classifier said or whether it ran at all, unless suppressed — the fallback that keeps this section working without an API key. Every group carries a `classification_state` (`classified`/`pending`/`unavailable`/`unclassified`) so a missing verdict is never read as a clean one, and the reason says which. The reason is written in symptoms and names no provider, event id or error code; per-pattern detail travels on `details.patterns`. A `reliability` incident must be confirmed by a newer collection before it alarms (`health_rules.CONFIRM_BEFORE_ALARM`), and a `warn` here does not open a ticket by default. See [ARCHITECTURE.md §7](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#7-telemetry-health-and-findings) |
 | `hardware_errors` | Hardware events attributed to a component (processor, memory, PCIe, graphics, storage, power, platform) over a rolling window, from the Windows event log (WHEA, memory diagnostics, display and storage providers) or the Linux journal, plus `edac` memory counters and PCIe `aer` counters, and the crash-by-application summary used to spot instability | Judged by component, severity class and activity, and reported as "risk rising, component X, symptom Y". It escalates only on **uncorrected** errors and precursors, so it never double-alarms with `reliability`: crash records (Kernel-Power 41, bugchecks) attribute and corroborate but never raise a finding alone. **crit** — an *active, recurring* uncorrected-error group (WHEA 18, a hardware Xid); an *active* failed memory test; uncorrected EDAC counts; PCIe uncorrected errors while such a group is active. **warn** — one active uncorrected-error group; repeated graphics-driver resets (on ≥ 3 distinct days) corroborated by a GPU bugcheck or a hardware Xid; active, recurring retries on **internal** disks (USB and SD retries are set aside); crashes across ≥ 4 unrelated programs with ≥ 5 memory-access or illegal-instruction faults while a processor or memory symptom is active (*possible RAM or CPU instability*); PCIe uncorrected errors alone. **posture** — active corrected-error groups, an uncorrected group not seen recently, graphics resets without corroboration. Reasons are symptoms, never event ids. Confirmed by a newer collection before it alarms, and a `warn` or `posture` does not open a ticket by default. Whether a corrected rate is *rising* is the [hardware forecast](alerting.md#forecasts) |
 | `web_activity` | Observed domains (parental controls) | a serious flagged hit (`custom` / `seed` / `external_adult`) in 24 h → **crit**; a `bypass` hit in 24 h → **warn** (see [`parental-controls.md`](parental-controls.md)) |
 | `listening_ports` | Listening TCP/UDP ports | a non-loopback listener on **22 / 3389 / 5900 / 5985 / 5986** → **posture** (how the machine is set up, not an event; a port that *appears* is a change notification) |
@@ -123,7 +123,7 @@ five sections that used to carry the agent's own grade (`services`, `encryption`
 section as well as tighten it. A non-ok section also carries `since`/`age_seconds` on
 the read paths that have an alert-state store: how long it has held its *current* status,
 as recorded by the alert loop (so ages exist only while `VESTA_ALERT_INTERVAL_SECS` > 0).
-See [ADR-0058](adr/0058-time-aware-findings-and-incident-posture-split.md).
+See [ARCHITECTURE.md §7](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#7-telemetry-health-and-findings).
 
 ## Reliability categorization
 
@@ -143,8 +143,8 @@ boot · Windows service · Windows Update · Network · Security · Other.*
 genuinely unsure) and a short plain-language **suspected cause** for the pattern.
 
 The classification is done by the **connected LLM (Haiku)**, validated against fixed
-enums, and **persisted** by `(source, event_id)` in the `event_classifications` table
-(ADR-0058), mirrored in memory. A pattern is classified once, in the background, right
+enums, and **persisted** by `(source, event_id)` in the `event_classifications` table,
+mirrored in memory. A pattern is classified once, in the background, right
 after the telemetry push that first carries it lands — ingestion never waits for the
 model — and the persisted verdict is stamped onto every snapshot read from then on, on
 the same read-path seam as alarm suppression below. So push alerting, the weekly digest,
@@ -166,9 +166,8 @@ ago apart from a pattern firing every day (see the `reliability` row in the sect
 above). A group with `severity="serious"` also flags its heatmap cell **crit**, even when
 the agent-reported Windows `level` is plain `"error"`.
 
-See [ADR-0026](adr/0026-llm-categorization-of-reliability-events.md) for the categorization
-decision and [ADR-0058](adr/0058-time-aware-findings-and-incident-posture-split.md) for
-why the verdicts are persisted and scoring follows activity.
+See [ARCHITECTURE.md §7](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#7-telemetry-health-and-findings) for the rules behind
+the categorization, why verdicts are persisted, and why scoring follows activity.
 
 ## Alarm suppression
 
@@ -206,7 +205,7 @@ read path — the same seam the persisted classification above rides — so ever
 consumer sees it: push alerting, the weekly digest, the fleet list, and MCP's
 `agent_health`/`agent_snapshot` all see the same `suppressed` marker. Rules are managed via `/api/reliability/suppressions`
 (operator+ to write) or the `reliability_suppression_list`/`_add`/`_remove` MCP tools. See
-[ADR-0041](adr/0041-reliability-alarm-suppression.md).
+[ARCHITECTURE.md §7](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#7-telemetry-health-and-findings).
 
 ## Screen time
 
@@ -220,7 +219,7 @@ of the payload *cannot* express them.
     No health rule judges screen time — a number of hours is neither `warn` nor `crit`. The
     section always carries `status: "ok"` and surfaces as 7-day bars in the drill-down.
 
-See [ADR-0029](adr/0029-screen-time-aggregated-session-minutes.md), and the
+See [ARCHITECTURE.md §11](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#11-parental-controls-and-privacy), and the
 [`parental-controls.md`](parental-controls.md) guide.
 
 ## Retention & limits
@@ -243,7 +242,7 @@ See [`setup.md`](setup.md) for these and other environment variables, and
 - [`user-guide.md`](user-guide.md) — reading the fleet view and drill-down
 - [`dashboard.md`](dashboard.md) — the dashboard panels in detail
 - [`protocol.md`](protocol.md) — the agent ⇄ server wire contract
-- [ADR-0007](adr/0007-telemetry-push-model-and-sqlite-storage.md) — push model & SQLite storage
-- [ADR-0026](adr/0026-llm-categorization-of-reliability-events.md) — LLM reliability categorization
-- [ADR-0028](adr/0028-security-and-resilience-telemetry-sections.md) — security & resilience sections
-- [ADR-0029](adr/0029-screen-time-aggregated-session-minutes.md) — screen-time aggregation
+- [ARCHITECTURE.md §7](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#7-telemetry-health-and-findings) — push model & SQLite storage
+- [ARCHITECTURE.md §7](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#7-telemetry-health-and-findings) — LLM reliability categorization
+- [ARCHITECTURE.md §3](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#3-agent) — security & resilience sections
+- [ARCHITECTURE.md §11](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#11-parental-controls-and-privacy) — screen-time aggregation

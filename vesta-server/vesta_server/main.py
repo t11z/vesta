@@ -2,7 +2,7 @@
 
 Mounts:
 
-* the FastMCP **Streamable HTTP** MCP endpoint at ``/mcp`` (ADR 0006),
+* the FastMCP **Streamable HTTP** MCP endpoint at ``/mcp``,
 * the agent tunnel WebSocket at ``/agent/ws`` (``docs/protocol.md`` § Transport),
 * the dashboard ``/api/*`` JSON routes and the static web UI at ``/``.
 
@@ -149,7 +149,7 @@ def _env_float(key: str, default: float) -> float:
         return default
 
 
-#: The audit actor for a push the web-filter schedule makes on its own (ADR-0055):
+#: The audit actor for a push the web-filter schedule makes on its own:
 #: nobody is driving it, and the trail must say so rather than name nobody.
 SCHEDULE_ACTOR = "system:webfilter-schedule"
 
@@ -160,7 +160,7 @@ async def webfilter_schedule_pass(
     """One pass of the web-filter schedule: push where now differs from applied.
 
     For every host with an enabled schedule window whose enforcement level is
-    ``protect`` (ADR-0069), compare the list the schedule says applies *now* against the
+    ``protect``, compare the list the schedule says applies *now* against the
     ``applied_hash`` already on the host and forward ``webfilter_apply`` only
     when they differ — so a pass over an unchanged fleet costs nothing on the
     wire and re-running it is idempotent.
@@ -215,7 +215,7 @@ async def _webfilter_schedule_loop(
     interval_s: int,
     initial_delay_s: float,
 ) -> None:
-    """Periodically enact per-host web-filter schedule windows (ADR-0055)."""
+    """Periodically enact per-host web-filter schedule windows."""
 
     await asyncio.sleep(initial_delay_s)
     while True:
@@ -307,7 +307,7 @@ def _bind_triage(
     """Keep triage wired to new tickets exactly while it is enabled.
 
     A new ticket reaches the steward runner, which starts the ``triage`` steward
-    under the global steward bounds and records the run (ADR-0071); the runner
+    under the global steward bounds and records the run; the runner
     drives ``triage``.
 
     Wired only when a key or a gateway is actually configured. A constructed
@@ -350,7 +350,7 @@ def _bind_live_settings(
     ``build_app`` reads before the operator's overrides are loaded. The hooks
     registered here close that gap twice: ``settings.load()`` re-runs them for
     each stored override, and every later write or reset runs them again, so
-    the dashboard's ``live`` label holds (ADR-0032).
+    the dashboard's ``live`` label holds.
     """
 
     def ttl(value: Any) -> None:
@@ -509,7 +509,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
     settings_store = SettingsStore(db_path)
     settings = Settings(settings_store)
 
-    # The one door to the Anthropic API (ADR-0066): the key and every feature
+    # The one door to the Anthropic API: the key and every feature
     # switch resolve through ``settings`` per call. Everything below that needs a
     # client is handed ``ai_access.client``, so a key saved in the dashboard is
     # the one the next call uses.
@@ -525,12 +525,12 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
     oauth_store = OAuthStore(db_path)
     registry = AgentRegistry(token_store=token_store, key_store=key_store)
     store = TelemetryStore(db_path)
-    # Per-device daily hardware metrics rolled up from the snapshots (ADR-0070).
+    # Per-device daily hardware metrics rolled up from the snapshots.
     hw_history = HardwareHistoryStore(db_path)
     event_store = EventStore(db_path)
     # Availability (availability.py): tunnel sessions, server runs and reboots.
     presence = PresenceStore(db_path)
-    # Reliability alarm suppression (ADR-0041 / issue #166): an operator-authored
+    # Reliability alarm suppression (issue #166): an operator-authored
     # rule table + an in-memory mirror consulted synchronously by every health
     # read. Installed as `store`'s read-path annotator so every consumer of
     # TelemetryStore (alerting, digest, the fleet list, the dashboard, MCP) sees
@@ -538,7 +538,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
     # reliability_suppression.py.
     suppression_store = ReliabilitySuppressionStore(db_path)
     suppression = SuppressionList(suppression_store)
-    # Persisted LLM event classification (ADR-0026 made durable by ADR-0058):
+    # Persisted LLM event classification:
     # the verdicts ride the same read-path seam as suppression, so alerting,
     # the digest, the fleet list and MCP score reliability on the same
     # severity the dashboard shows -- one verdict per host. Order: suppression
@@ -554,26 +554,26 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
     # a ticket, nothing else does) -- see ticket_rules.py.
     ticket_rule_store = TicketRuleStore(db_path)
     ticket_rules = TicketRuleList(ticket_rule_store)
-    # Shared-catalog mirror + operator deny rules (ADR-0020). The engine loads the
+    # Shared-catalog mirror + operator deny rules. The engine loads the
     # catalog at construction and never raises if it is missing (fail-open).
     policy_store = PolicyStore(db_path)
     policy_engine = PolicyEngine()
-    # The fleet shell execution mode (ADR-0064). The mode itself is the setting
+    # The fleet shell execution mode. The mode itself is the setting
     # ``VESTA_SHELL_POLICY_MODE``; this store holds only its allow rules.
     shell_allow_store = ShellAllowStore(db_path)
     # What a new database starts with and what "reset to defaults" restores.
     shell_allow_defaults = load_shell_allow_defaults()
-    # Parental controls (ADR-0024): per-host store + external-list cache under a
+    # Parental controls: per-host store + external-list cache under a
     # dir derived from the DB path, wrapped in the service the tunnel/API/tools use.
-    # The telemetry store is where a history purge also empties stored snapshots
-    # (ADR-0069); the collect-change hook is wired to the tunnel below.
+    # The telemetry store is where a history purge also empties stored snapshots;
+    # the collect-change hook is wired to the tunnel below.
     webfilter_store = WebFilterStore(db_path)
     cache_dir = os.path.dirname(os.path.abspath(db_path)) or "."
     webfilter_cache = ExternalListCache(cache_dir, settings=settings)
     webfilter = WebFilterService(
         webfilter_store, webfilter_cache, settings=settings, telemetry_store=store
     )
-    # Backup/restore (ADR: server DB backup/restore): a local snapshot dir is
+    # Backup/restore: a local snapshot dir is
     # always active (that's what solves the Syncthing lock-contention problem);
     # remote fan-out targets are operator-configured via backup_target_store.
     backup_target_store = BackupTargetStore(db_path)
@@ -594,12 +594,12 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         webfilter=webfilter,
         # Classify newly seen reliability patterns in the background right
         # after each push lands, so the alert loop never scores an
-        # unclassified snapshot for want of a dashboard read (ADR-0058).
+        # unclassified snapshot for want of a dashboard read.
         after_insert=partial(event_categories.schedule_classification, client_factory=client_factory),
         presence=presence,
     )
     # A config change that flips whether a host collects web activity re-sends
-    # that host its `policy` frame (ADR-0069). The tunnel needs the service at
+    # that host its `policy` frame. The tunnel needs the service at
     # construction, so the hook is wired back afterwards.
     webfilter.on_collect_change = tunnel.push_policy
     call_log = CallLog(event_store=event_store)
@@ -607,7 +607,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
     chat_history_store = ChatHistoryStore(db_path)
     chat_sessions = ChatSessions(store=chat_history_store)
     share_links = ShareLinks()
-    # Scheduled update detection + operator-approved rollout (ADR-0040). Built
+    # Scheduled update detection + operator-approved rollout. Built
     # after `tunnel`/`share_links` (it calls through both) but `tunnel` needs
     # its on-connect hook wired the other way around, so the tunnel is
     # patched with the manager's bound method right after construction —
@@ -657,7 +657,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         )
 
     async def open_alert_ticket(note: Notification) -> str:
-        """Open the ticket an alert asks for (ADR-0027 stays best-effort).
+        """Open the ticket an alert asks for (alerting stays best-effort).
 
         ``origin='alert'`` and no requester: nobody asked for it, so it has no
         owner and is operator-only by the ticket API's own listing rule. The
@@ -736,13 +736,13 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         )
         return existing.id
 
-    # Push alerting (ADR-0027): transition detection over the health rules,
+    # Push alerting: transition detection over the health rules,
     # delivered best-effort on the configured channels (possibly none).
     alert_state = AlertStateStore(db_path)
     # The channels are *not* resolved here. The provider is asked again at every
     # dispatch and reads them through ``settings`` (DB > env > default), so a
     # channel added or cleared in the dashboard applies to the next alert
-    # without a restart (ADR-0054). Building it before ``settings.load()`` is
+    # without a restart. Building it before ``settings.load()`` is
     # deliberate and safe: nothing is read until the first notification.
     notifier_provider = NotifierProvider(settings=settings)
     # Agents that fall behind the staged version are announced once, batched,
@@ -769,20 +769,20 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         notifier_provider=notifier_provider,
         settings=settings,
         # (store, settings_key) pairs -- a store with an operator-facing
-        # retention setting (ADR-0051) is pruned with that key's live value;
+        # retention setting is pruned with that key's live value;
         # the rest keep pruning on their own hardcoded default.
         prunables=[
             (store, "VESTA_TELEMETRY_RETENTION_DAYS"),
             # Same key as the snapshots: before the presence record begins,
             # availability is rebuilt from snapshot arrival times.
             (presence, "VESTA_TELEMETRY_RETENTION_DAYS"),
-            # Its own, much longer window (ADR-0070).
+            # Its own, much longer window.
             (hw_history, "VESTA_HW_HISTORY_RETENTION_DAYS"),
             (event_store, None),
             (webfilter_store, None),
             (ticket_store, "VESTA_TICKET_RETENTION_DAYS"),
             (discord_identities, None),
-            # The channel messages a recovery edits in place (ADR-0067).
+            # The channel messages a recovery edits in place.
             (alert_state, None),
         ],
         open_ticket=open_alert_ticket,
@@ -804,7 +804,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         logging.getLogger("vesta.tickets").info(
             "the ticket assistant is disabled: no usable Anthropic client (%s)", exc
         )
-    # Stewards (ADR-0071): their modes and run history, and the
+    # Stewards: their modes and run history, and the
     # runner every run starts through. Built on every server; the ``triage``
     # steward is attached below once there is an assistant for it to run on.
     steward_store = StewardStore(db_path)
@@ -853,13 +853,13 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         steward_runner, steward_runner.catalog, _steward_params, steward_executor
     )
     # An alert or a change starts the stewards whose trigger configuration
-    # enables that event (ADR-0073). The engine is built before the runner, so the
+    # enables that event. The engine is built before the runner, so the
     # hook is set here; it only classifies and spawns, the alert loop never waits.
     steward_events = EventTrigger(
         steward_runner, steward_runner.catalog, _steward_params, steward_executor
     )
     alert_engine.set_alert_hook(steward_events.on_alert)
-    # Ticket callbacks (ADR-0075): a command run a superuser armed on a ticket,
+    # Ticket callbacks: a command run a superuser armed on a ticket,
     # started at the ticket's machine's next telemetry push and judged by the
     # alert engine's verdict on fresh telemetry, never by the model.
     callback_store = CallbackStore(db_path)
@@ -1054,12 +1054,12 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         # A callback left running lost its run with the previous process.
         await callback_store.recover()
         # Nothing runs yet, so a run still open belongs to a dead process. The
-        # built stewards (ADR-0074) are loaded into ``steward_runner.catalog`` —
+        # built stewards are loaded into ``steward_runner.catalog`` —
         # the object the scheduler and the event trigger hold — before anything
         # is unbound, so a restart keeps what was granted to them.
         await steward_runner.startup()
         steward_events.bind()  # alerts raised on any loop start their stewards on this one
-        # Telemetry retention (ADR-0051) is re-read here, after the overrides
+        # Telemetry retention is re-read here, after the overrides
         # loaded (settings bound through ``_bind_live_settings`` were re-applied
         # by ``settings.load()`` itself), before the
         # boot-time prune below, so a dashboard override applies from this
@@ -1078,13 +1078,13 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
             )
         # Load persisted operator rules into the mirror engine at startup.
         policy_engine.set_operator_rules(await policy_store.list())
-        # Same for the fleet shell execution mode (ADR-0064): the mirror must be
+        # Same for the fleet shell execution mode: the mirror must be
         # correct before the first tool call, not only after the first policy push.
         await tunnel.refresh_shell_policy()
         # Load persisted reliability suppression rules into their mirror too
-        # (ADR-0041 / issue #166) -- before any health evaluation can run.
+        # (issue #166) -- before any health evaluation can run.
         await suppression.load()
-        # Load persisted event classifications into their mirror (ADR-0058),
+        # Load persisted event classifications into their mirror,
         # then kick a background batch for whatever the latest snapshots
         # carry that is still unclassified -- so the first alert-loop pass
         # after an upgrade scores on severity, not on the next push.
@@ -1101,13 +1101,13 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         await ticket_rules.load()
         # The hardware-history rollup and the snapshot prune that must follow it
         # run in the background: the first rollup backfills every stored snapshot
-        # and must not delay serving (ADR-0070).
+        # and must not delay serving.
         startup_maintenance_task = alert_engine.start_startup_maintenance()
         await presence.prune()
         await event_store.prune()
         await webfilter_store.prune()
         await oauth_store.prune_expired()
-        # Periodically refresh the external adult/bypass lists (ADR-0024). The
+        # Periodically refresh the external adult/bypass lists. The
         # initial fetch is delayed so short-lived test app instances never reach
         # out; set VESTA_WEBFILTER_REFRESH_SECS=0 to disable entirely. The
         # enable/disable gate is decided here at startup (a "restart" decision);
@@ -1119,7 +1119,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
             webfilter_task = asyncio.create_task(
                 _webfilter_refresh_loop(webfilter_cache, settings, refresh_secs, initial_delay)
             )
-        # Web-filter schedule loop (ADR-0055). Only hosts that have an enabled
+        # Web-filter schedule loop. Only hosts that have an enabled
         # window are ever touched, so on a fleet with no schedule this is a
         # no-op query per pass. VESTA_WEBFILTER_SCHEDULE_SECS=0 disables it
         # entirely (a "restart" decision, like the loops around it); the initial
@@ -1133,14 +1133,14 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
                     webfilter, tunnel, call_log, schedule_secs, schedule_delay
                 )
             )
-        # Alert evaluation loop (ADR-0027). The initial delay keeps short-lived
+        # Alert evaluation loop. The initial delay keeps short-lived
         # test app instances silent; VESTA_ALERT_INTERVAL_SECS=0 disables.
         alert_secs = int(settings.get("VESTA_ALERT_INTERVAL_SECS"))
         alert_task: asyncio.Task | None = None
         if alert_secs > 0:
             alert_delay = float(settings.get("VESTA_ALERT_INITIAL_DELAY"))
             alert_task = asyncio.create_task(alert_engine.run(alert_secs, alert_delay))
-        # Scheduled stewards (ADR-0071). Nothing runs unless a steward
+        # Scheduled stewards. Nothing runs unless a steward
         # has a window, hosts and a mode other than off; the cadence is live.
         steward_schedule_task: asyncio.Task | None = asyncio.create_task(
             steward_scheduler.run(
@@ -1149,7 +1149,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
             )
         )
         # Ticket callbacks end on their own clock even for a machine that never
-        # comes back (ADR-0075).
+        # comes back.
         callback_task: asyncio.Task | None = asyncio.create_task(ticket_callbacks.run(3600.0))
         # Periodic DB backup loop (see backup.py). Always started: the cadence,
         # including 0 = paused, is re-read inside the loop.
@@ -1157,7 +1157,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         backup_task: asyncio.Task | None = asyncio.create_task(
             _backup_loop(backup_mgr, settings, backup_delay)
         )
-        # Scheduled update-detection loop (ADR-0040). VESTA_UPDATE_CHECK_INTERVAL_SECS=0
+        # Scheduled update-detection loop. VESTA_UPDATE_CHECK_INTERVAL_SECS=0
         # disables entirely (a "restart" decision, like the loops above); the
         # cadence itself is re-read live inside the loop. Detection only records
         # what's available — it never rolls anything out on its own.
@@ -1199,15 +1199,15 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         app.state.ticket_task = ticket_task
         app.state.discord_task = discord_task
         # Capture server-side log records onto a bounded queue and persist them
-        # via a background drain task (source='server'). See ADR-0017.
+        # via a background drain task (source='server').
         log_handler = StoreLogHandler()
         drain_task = asyncio.create_task(drain_log_queue(log_handler.queue, event_store))
         # Attach to root only: `kenny.*` records propagate up to root, so this one
         # handler captures them once (no duplicate persisted events).
         logging.getLogger().addHandler(log_handler)
         # Best-effort: fetch the prebuilt agent binary from GitHub unless an
-        # operator-placed binary overrides it (ADR-0015). Non-fatal, and needs no
-        # credential — the read is anonymous (ADR-0057).
+        # operator-placed binary overrides it. Non-fatal, and needs no
+        # credential — the read is anonymous.
         #
         # Both branches record an outcome, the one that decides not to fetch
         # included. A silent skip is what let a server run for weeks handing out
@@ -1384,7 +1384,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         settings=settings,
     )
     # The server-hosted copilot drives arbitrary capability tools over the
-    # process-global active agent, so it is gated to operator+ (ADR-0033). The
+    # process-global active agent, so it is gated to operator+. The
     # scoped ``user`` role uses the structured, per-host dashboard instead.
     chat_routes = [
         Route(
@@ -1426,7 +1426,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
     # The ticket queue (webui/inbox.py) -- deliberately its own module and
     # route builder, not folded into build_ticket_routes, so it stays out of
     # webui/tickets.py entirely. It reads the ticket store and nothing else:
-    # a queue row is a ticket (ADR-0059).
+    # a queue row is a ticket.
     inbox_routes = build_inbox_routes(ticket_store=ticket_store)
 
     # `operator_token` is the canonical single token (cookie value, tests);
@@ -1451,8 +1451,8 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
 
     # Operator auth gates /mcp, /api, and the UI; /agent/ws (agent token) is exempt.
     # The user store resolves per-user PATs and sessions; the OAuth store resolves
-    # audience-bound OAuth access tokens (ADR-0037); the shared token stays accepted
-    # as a back-compat superuser (ADR-0033).
+    # audience-bound OAuth access tokens; the shared token stays accepted
+    # as a back-compat superuser.
     middleware = [
         Middleware(
             OperatorAuthMiddleware,

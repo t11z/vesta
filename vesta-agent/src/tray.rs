@@ -5,13 +5,13 @@
 //! process (`vesta-agent tray`) that runs in the interactive user session — `install`
 //! auto-starts it at logon. It owns no connection; it only shows a notification-area
 //! icon whose context menu flips the shared control file via [`crate::control`]. The
-//! service (session 0) reads that file before every mutating tool. See ADR-0011.
+//! service (session 0) reads that file before every mutating tool.
 //!
 //! Two icon variants make the state legible at a glance: the normal "Vesta" badge when
 //! remote control is on, and a greyed/struck-through badge when it is off.
 //!
 //! The menu deliberately has **no "quit"**: the tray is load-bearing (it also hosts the
-//! screen-capture responder, ADR-0018, and the session-launch responder, ADR-0021), so
+//! screen-capture responder and the session-launch responder), so
 //! letting the user close it would silently break remote control. If it is ever killed anyway (Task Manager, a crash), a service restart
 //! relaunches it into the active session — see [`crate::service`]. The menu instead
 //! offers a read-only **"Protokoll anzeigen"** entry that opens the newest agent log.
@@ -163,11 +163,11 @@ mod windows_impl {
             }
 
             // Host the screen-capture responder for the session-0 service. Runs for
-            // the life of the process; the OS reclaims the thread on exit (ADR-0018).
+            // the life of the process; the OS reclaims the thread on exit.
             std::thread::spawn(crate::screencap_ipc::serve);
 
             // Host the session-launch responder so the session-0 service can open
-            // allow-listed remote-help apps (e.g. Quick Assist) on this desktop (ADR-0021).
+            // allow-listed remote-help apps (e.g. Quick Assist) on this desktop.
             std::thread::spawn(crate::session_launch_ipc::serve);
 
             let hmodule = GetModuleHandleW(None).context("GetModuleHandleW")?;

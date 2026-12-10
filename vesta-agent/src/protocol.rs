@@ -22,7 +22,7 @@ pub const PROTOCOL_VERSION: &str = "0.24";
 pub enum Frame {
     /// agent → server: identifies the agent right after connect.
     Register(Register),
-    /// server → agent: the server's signed nonce (mutual-auth step 2). See ADR-0022.
+    /// server → agent: the server's signed nonce (mutual-auth step 2).
     Challenge(Challenge),
     /// agent → server: the agent's signature over the transcript (mutual-auth step 3).
     Auth(Auth),
@@ -34,7 +34,7 @@ pub enum Frame {
     Telemetry(Telemetry),
     /// agent → server: a forwarded `tracing` log record.
     Log(Log),
-    /// server → agent: operator's append-only extra deny rules (ADR-0020). Additive to
+    /// server → agent: operator's append-only extra deny rules. Additive to
     /// the compiled-in built-ins; can never weaken or remove them.
     Policy(Policy),
     /// heartbeat (either direction).
@@ -54,7 +54,7 @@ pub struct Register {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub client_nonce: Option<String>,
     /// Per-agent bearer secret. Optional and legacy: honoured only during the migration
-    /// window when the signature path is not in use. See ADR-0022.
+    /// window when the signature path is not in use.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub token: Option<String>,
     pub meta: RegisterMeta,
@@ -63,7 +63,7 @@ pub struct Register {
 /// `challenge` frame body (server → agent): the server's signed nonce.
 ///
 /// `sig_alg` is absent in the legacy Ed25519-only form and `"ed25519+ml-dsa-65"` in the
-/// hybrid form (v0.24, ADR-0076), which also carries `server_pq_sig` and
+/// hybrid form (v0.24), which also carries `server_pq_sig` and
 /// `server_pq_public_key`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct Challenge {
@@ -109,7 +109,7 @@ pub struct RegisterMeta {
     pub version: String,
     /// Normalized CPU architecture: `x86_64` or `aarch64`.
     pub arch: String,
-    /// Release channel this binary was built from: `stable` or `dev` (ADR-0048).
+    /// Release channel this binary was built from: `stable` or `dev`.
     pub channel: String,
 }
 
@@ -180,16 +180,16 @@ pub enum ErrorCode {
     BadArgs,
     Internal,
     /// The agent is online but remote control was switched off locally at the
-    /// endpoint (via the tray menu); mutating tools are refused. See ADR-0011.
+    /// endpoint (via the tray menu); mutating tools are refused.
     Disabled,
     /// Refused by the agent's deterministic, always-on safety guard: a compiled-in
     /// policy that blocks individually dangerous calls regardless of operator approval
-    /// or kill-switch state. Cannot be turned off remotely. See ADR-0019.
+    /// or kill-switch state. Cannot be turned off remotely.
     Blocked,
     /// The agent is online but voluntarily stepped back because a protected game is
     /// running on the endpoint: it suspends its most anti-cheat-visible tools (today
     /// `screen_capture`) while the game runs, to avoid being mistaken for cheating
-    /// software. Automatic and game-scoped; clears when the game exits. See ADR-0035.
+    /// software. Automatic and game-scoped; clears when the game exits.
     Paused,
 }
 
@@ -219,9 +219,9 @@ pub struct Log {
     pub fields: Option<Value>,
 }
 
-/// `policy` frame body: the operator's current set of append-only deny rules (ADR-0020),
-/// the fleet's shell execution mode (ADR-0064), and this host's telemetry collection
-/// gate (ADR-0069).
+/// `policy` frame body: the operator's current set of append-only deny rules,
+/// the fleet's shell execution mode, and this host's telemetry collection
+/// gate.
 ///
 /// `shell` and `collect` are optional and skipped on serialize when absent, so a frame
 /// without them is byte-identical to a pre-0.18 frame. An agent that receives no `shell`
@@ -240,7 +240,7 @@ pub struct Policy {
 
 /// The fleet's shell execution mode and, under `allowlist`, what it permits.
 ///
-/// Deny rules say what must never run; this says what may run at all. See ADR-0064 and
+/// Deny rules say what must never run; this says what may run at all. See
 /// [`crate::policy::check`] for the matching rules every implementation must share.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ShellPolicy {
@@ -395,7 +395,7 @@ mod tests {
     /// Interop guard against the Python side: rebuild the transcript from the golden
     /// vectors, sign it with the agent seed, and assert it matches `agent_sig_b64`; then
     /// verify `server_sig_b64` against `server_public_key_b64`. If the transcript byte
-    /// layout drifts between Rust and Python, this fails. See ADR-0022.
+    /// layout drifts between Rust and Python, this fails.
     #[test]
     fn mutual_auth_vectors_interop() {
         use base64::engine::general_purpose::STANDARD;
@@ -455,7 +455,7 @@ mod tests {
             .expect("server signature must verify against the pinned public key");
     }
 
-    /// Joined seam for the hybrid handshake (ADR-0076) against the Python server: rebuild
+    /// Joined seam for the hybrid handshake against the Python server: rebuild
     /// both v2 transcripts, check them against the recorded length + SHA-256, check that
     /// aws-lc-rs derives the same ML-DSA-65 public keys from the seeds as pyca/cryptography,
     /// reproduce the deterministic Ed25519 signatures and verify all four signatures.
@@ -467,7 +467,7 @@ mod tests {
     fn mutual_auth_hybrid_vectors_interop() {
         use base64::engine::general_purpose::STANDARD;
         use base64::Engine as _;
-        // pqc-check: ignore PQC-PRIM-004 -- test-only: reproduces the Ed25519 half of the hybrid Ed25519+ML-DSA-65 golden vectors (ADR-0076)
+        // pqc-check: ignore PQC-PRIM-004 -- test-only: reproduces the Ed25519 half of the hybrid Ed25519+ML-DSA-65 golden vectors
         use ed25519_dalek::{Signer, SigningKey};
         use sha2::{Digest, Sha256};
 

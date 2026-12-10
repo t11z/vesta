@@ -1,9 +1,9 @@
-//! Per-agent Ed25519 key material and the mutual-auth transcript (ADR-0022).
+//! Per-agent Ed25519 key material and the mutual-auth transcript.
 //!
 //! Each agent owns an Ed25519 keypair whose **private seed never leaves the device**.
 //! The raw 32-byte seed is persisted as `vesta-agent.key` in an update-stable directory
 //! (the same shared `vesta` directory used by the kill-switch control file, NOT next to
-//! the swappable binary, which ADR-0013 self-update replaces). The agent signs the
+//! the swappable binary, which self-update replaces). The agent signs the
 //! handshake transcript with this key and verifies the server's signature against a
 //! **pinned** server public key delivered at install time.
 //!
@@ -13,13 +13,13 @@
 //! Administrators. The Windows lockdown matters because the seed lives in
 //! the state directory, the directory whose DACL the installer widens to
 //! Authenticated Users : Modify (inheritable) so a standard user's tray can write the
-//! kill-switch control file (ADR-0011); without an explicit restriction the key file
+//! kill-switch control file; without an explicit restriction the key file
 //! would inherit that grant and any local user could read or overwrite the agent's
 //! identity. The lockdown is re-asserted on every start (see [`AgentKey::load_or_generate`]),
-//! so the restart after a server-triggered self-update (ADR-0013) — which reuses the
+//! so the restart after a server-triggered self-update — which reuses the
 //! persisted seed — also repairs a key written by an older agent that lacked it.
 //!
-//! Hybrid signatures (v0.24, ADR-0076): next to the Ed25519 seed the agent keeps an
+//! Hybrid signatures (v0.24): next to the Ed25519 seed the agent keeps an
 //! ML-DSA-65 (FIPS 204) 32-byte seed in `vesta-agent.mldsa65.key`, generated on the first
 //! start of a v0.24 agent (an existing Ed25519 key is never touched), locked down the same
 //! way. The server's ML-DSA-65 public key is pinned in `vesta-agent.server-mldsa65.pub`
@@ -38,7 +38,7 @@ use ed25519_dalek::{Signer, SigningKey, VerifyingKey};
 /// Domain-separation label prefixed to the transcript (20 ASCII bytes). See protocol.md.
 const TRANSCRIPT_LABEL: &[u8] = b"kenny-mutual-auth-v1";
 
-/// Label of the v2 transcripts signed in the hybrid form (ADR-0076).
+/// Label of the v2 transcripts signed in the hybrid form.
 const TRANSCRIPT_LABEL_V2: &[u8] = b"kenny-mutual-auth-v2";
 
 /// `sig_alg` of the hybrid Ed25519 + ML-DSA-65 form. The legacy form omits `sig_alg`.
@@ -89,9 +89,9 @@ impl AgentKey {
     ///
     /// The Windows lockdown runs on **both** paths — after first-run generation and after
     /// loading an existing seed — so it is idempotently re-asserted on every start,
-    /// including the restart following a server-triggered self-update (ADR-0013). That
+    /// including the restart following a server-triggered self-update. That
     /// repairs a seed persisted by an older agent that predated the lockdown, or one that
-    /// inherited the widened the state directory DACL (ADR-0011).
+    /// inherited the widened the state directory DACL.
     pub fn load_or_generate() -> Result<Self> {
         let path = key_path();
         if path.exists() {
@@ -372,7 +372,7 @@ pub fn store_server_pq_pin(public_key_raw: &[u8]) -> Result<()> {
     }
     write_locked_down(&path, STANDARD.encode(public_key_raw).as_bytes())
         .with_context(|| format!("writing server ML-DSA-65 pin {}", path.display()))?;
-    // The pin is public, but only the service may replace it (ADR-0011 widens the dir).
+    // The pin is public, but only the service may replace it (the kill switch's ACL widens the dir).
     #[cfg(windows)]
     lock_down_key_file(&path);
     Ok(())
@@ -425,7 +425,7 @@ pub fn random_nonce_b64() -> String {
 
 /// The `icacls` arguments that restrict the key file to LocalSystem + Administrators and
 /// strip inherited ACEs (the Authenticated-Users grant it would pick up from
-/// the state directory, ADR-0011).
+/// the state directory).
 ///
 /// Pure and platform-neutral so the exact ACL is unit-testable on Linux CI even though the
 /// invocation itself is Windows-only. Well-known SIDs are locale-proof, unlike the
@@ -562,7 +562,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// Migration (ADR-0076): an installation with only an Ed25519 key gets an ML-DSA-65
+    /// Migration: an installation with only an Ed25519 key gets an ML-DSA-65
     /// seed on first start; the Ed25519 key is untouched and both reload unchanged.
     #[test]
     fn pq_key_is_generated_next_to_an_existing_ed25519_key() {

@@ -1,4 +1,4 @@
-"""The config-hygiene steward, joined end to end (ADR-0071, ADR-0072).
+"""The config-hygiene steward, joined end to end.
 
 What is guaranteed here, each where it can break:
 

@@ -79,7 +79,7 @@ function WindowRow({
  * is the supporting detail an operator drops into only when they want to
  * change *what's scheduled*, not to find out what's active right now.
  *
- * A window only ever adds categories (ADR-0055) — there is no "remove"
+ * A window only ever adds categories — there is no "remove"
  * category option here, and no enabled/disabled toggle on an existing
  * window because the API exposes only add + delete, not a patch.
  */

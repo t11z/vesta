@@ -622,7 +622,7 @@ async def test_event_log_text_that_reads_like_an_order_is_still_just_text(
 
 
 async def test_a_failed_investigation_never_costs_the_ticket(world: World) -> None:
-    """Triage is an enhancement to a ticket that already exists (ADR-0027's bargain)."""
+    """Triage is an enhancement to a ticket that already exists (the same best-effort bargain as alerting)."""
 
     service = world.triage()  # nothing scripted -> the fake client raises
 

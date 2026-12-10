@@ -3,7 +3,7 @@
 //! The connection config is resolved from the CLI flags and/or the
 //! `vesta-agent.setup.json` sidecar the server ships next to the exe (flags win). On
 //! Windows, `setup` elevates itself via UAC when needed, copies the running binary into
-//! `%ProgramFiles%\vesta`, and runs `install` from there. See ADR-0030.
+//! `%ProgramFiles%\vesta`, and runs `install` from there.
 //!
 //! The config resolution (and its tests) is portable and compiled on every platform so
 //! Linux CI exercises it; only the elevation/copy path is `#[cfg(windows)]`.
@@ -19,7 +19,7 @@ use crate::service::ServiceConfig;
 pub const SETUP_FILE: &str = "vesta-agent.setup.json";
 
 /// The sidecar's name in installer bundles made before the rename; read when
-/// [`SETUP_FILE`] is absent (ADR-0077).
+/// [`SETUP_FILE`] is absent.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub const LEGACY_SETUP_FILE: &str = "kenny-agent.setup.json";
 
@@ -137,7 +137,7 @@ pub use linux_impl::setup;
 
 /// Linux bootstrap installer: copy the running binary into `/opt/vesta` and run
 /// `install` from there so the systemd unit's `ExecStart` points at the stable path.
-/// The parallel to the Windows UAC-elevated `%ProgramFiles%\vesta` copy (ADR-0031).
+/// The parallel to the Windows UAC-elevated `%ProgramFiles%\vesta` copy.
 #[cfg(target_os = "linux")]
 mod linux_impl {
     use std::os::unix::fs::PermissionsExt as _;

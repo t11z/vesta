@@ -1,10 +1,10 @@
-"""Session visibility and revocation (ADR-0033).
+"""Session visibility and revocation.
 
 ``GET /api/me/sessions`` and ``POST /api/me/sessions/revoke-others``: a user
 sees only their own sessions, never someone else's, and revocation reuses the
 same "kill all, re-issue one for this device" mechanism a password/2FA change
 already uses -- including its side effect of clearing the per-session
-active-agent slot in the registry (``Principal.active_key``, ADR-0033), so a
+active-agent slot in the registry (``Principal.active_key``), so a
 revoked session doesn't leave a stale entry behind it.
 """
 
@@ -89,7 +89,7 @@ def test_revoke_others_signs_out_every_other_device_but_this_one(tmp_path) -> No
 
 def test_revoke_others_clears_the_registry_active_agent_slot(tmp_path) -> None:
     """A session's active-agent selection is keyed ``s:<session_id>`` in the
-    registry (ADR-0033, ``Principal.active_key``). Revoking sessions must not
+    registry (``Principal.active_key``). Revoking sessions must not
     leave a stale slot for a session id the database no longer has a row for
     -- that includes the caller's own pre-rotation session id, since
     ``revoke-others`` kills and re-issues it too, not just the siblings'.

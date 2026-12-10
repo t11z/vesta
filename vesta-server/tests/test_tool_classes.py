@@ -12,7 +12,7 @@ rot silently:
    registered in ``tools.py`` without a tier here would only be caught at
    runtime, by the fail-closed default.
 3. **Unknown fails closed**, so that runtime default is the safe one.
-4. **The agent agrees.** ADR-0023 requires the server's gate to match
+4. **The agent agrees.** The server's gate must to match
    ``control::is_mutating``; nothing but a test keeps the two lists in step.
 """
 
@@ -74,7 +74,7 @@ SINCE_LEGACY = frozenset(
         # resolves the ticket (vesta_server/triage.py).
         "ticket_triage_verdict",
         # Ends a steward's run; its handler may open a ticket for a
-        # finding (vesta_server/stewards, ADR-0071).
+        # finding (vesta_server/stewards).
         "steward_verdict",
         # Irreversible disk cleanup from the agent's fixed catalog, and a
         # bounded service restart (contract v0.23).
@@ -135,7 +135,7 @@ AGENT_MUTATING = (
 def test_no_behaviour_change_vs_legacy() -> None:
     """The tier map must not have made a single tool auto-executable.
 
-    ``LEGACY_STATE_CHANGING`` is the pre-ADR-0045 list, so it can only be
+    ``LEGACY_STATE_CHANGING`` is the old binary state-changing list, so it can only be
     compared against tools that existed then: a tool added later is not evidence
     that an old one was reclassified, which is the regression this guards. New
     names are named in :data:`SINCE_LEGACY` and subtracted, so adding one stays
@@ -206,7 +206,7 @@ def test_standard_change_is_the_short_deliberate_list() -> None:
 
 
 def test_agent_mutating_parity() -> None:
-    """Everything the agent calls mutating is state-changing here (ADR-0023)."""
+    """Everything the agent calls mutating is state-changing here."""
 
     for tool in AGENT_MUTATING:
         assert tool in TOOL_CLASSES, f"{tool} is mutating on the agent but has no tier"

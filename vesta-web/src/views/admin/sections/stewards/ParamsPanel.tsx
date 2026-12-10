@@ -347,7 +347,7 @@ export interface ParamsPanelProps {
   canManage: boolean
 }
 
-/** The parameters an install sets without a code change (ADR-0072): a window, the hosts, an allowlist. */
+/** The parameters an install sets without a code change: a window, the hosts, an allowlist. */
 export default function ParamsPanel({ steward, canManage }: ParamsPanelProps) {
   const query = useStewardParams(steward.id)
   const headingId = `params-${steward.id}`

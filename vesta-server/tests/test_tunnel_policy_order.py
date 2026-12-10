@@ -3,7 +3,7 @@
 The handshake authenticates, sends the agent its ``policy`` frame, and only then
 marks the connection online in the registry — so no forwarded request (for
 example ``telemetry_collect``) can reach the agent ahead of its deny rules,
-shell mode and ``collect`` gate (ADR-0020, ADR-0064, ADR-0069). Covered on both
+shell mode and ``collect`` gate. Covered on both
 handshake paths, since each authenticates separately.
 """
 

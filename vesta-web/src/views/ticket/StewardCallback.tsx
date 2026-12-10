@@ -70,7 +70,7 @@ function formatTime(iso: string | null): string {
 }
 
 /**
- * Hand an alert ticket to a steward for the machine's next return (ADR-0075).
+ * Hand an alert ticket to a steward for the machine's next return.
  *
  * The server decides everything shown here: which stewards may be named
  * (`stewards[].allowed`), whether this account may arm one (`can_arm`), and the

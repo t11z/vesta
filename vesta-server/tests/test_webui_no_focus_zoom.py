@@ -5,8 +5,8 @@ whose computed font-size is below 16px, and does not zoom back out. The active
 dashboard holds a 16px floor in ``vesta-web/src/styles/global.css``, guarded
 there by ``src/styles/noZoom.test.ts``. This module guards the other page the
 server can serve: ``_LEGACY_INDEX``, the hand-written prototype that
-``_entry_point()`` falls back to when no ``vesta-web`` build is present
-(ADR-0052). Nobody edits that file any more, which is exactly why nothing
+``_entry_point()`` falls back to when no ``vesta-web`` build is present.
+Nobody edits that file any more, which is exactly why nothing
 would notice if the block were dropped from it.
 
 The two pages are checked separately and never read each other's source: each

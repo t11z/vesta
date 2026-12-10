@@ -78,7 +78,7 @@ export interface AiSectionProps {
 }
 
 /**
- * Admin → AI (ADR-0066, ADR-0068). A master switch, the Anthropic API key, an
+ * Admin → AI. A master switch, the Anthropic API key, an
  * optional AI gateway, a check that the connection works, the models, and one
  * switch per AI feature. A feature runs only with the master switch on, a key or
  * gateway set and its own switch on — the status line says which ones may run

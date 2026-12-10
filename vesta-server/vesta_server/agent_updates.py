@@ -15,8 +15,8 @@ answers three things about that, for every surface alike:
   that lists every agent that has fallen behind, batched so a morning of
   reconnecting PCs is one message, not one per PC.
 
-An offer is not consent. Rolling out unattended is the pinned campaign of
-ADR-0040 and nothing here widens it.
+An offer is not consent. Rolling out unattended is the pinned campaign
+(``update_manager``) and nothing here widens it.
 """
 
 from __future__ import annotations
@@ -94,8 +94,8 @@ async def _desired_channel(update_store: Any, agent_id: str) -> str:
 async def outdated_agents(registry: AgentRegistry, update_store: Any) -> list[dict[str, Any]]:
     """Every known agent behind the binary staged for its own ``(os, arch, channel)``.
 
-    Online agents first, then by id. The channel is the agent's *desired* one
-    (ADR-0048), so a host an operator just moved to dev is compared with the dev
+    Online agents first, then by id. The channel is the agent's *desired* one,
+    so a host an operator just moved to dev is compared with the dev
     binary it is about to receive.
     """
 
@@ -228,7 +228,7 @@ async def update_outdated(
 class UpdateOffers:
     """Announces outdated agents to the operator, once per agent and staged version.
 
-    Best-effort by design, like every notification (ADR-0027): a failure here is
+    Best-effort by design, like every notification: a failure here is
     logged and never reaches the agent connection or the detection loop. The
     memory of what was already announced lives in the process; after a restart one
     outdated agent can be announced again, which is the safe direction.
@@ -343,7 +343,7 @@ class AgentUpdateTools:
     def mcp_session(principal: Any) -> Any:
         """A session stand-in for a caller with no conversation: its principal, no selected agent.
 
-        MCP clients carry no reliable per-conversation identity (ADR-0038), so an update
+        MCP clients carry no reliable per-conversation identity, so an update
         over MCP always names its agent; nothing here falls back to a selection.
         """
 

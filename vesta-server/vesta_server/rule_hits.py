@@ -1,6 +1,6 @@
 """When an operator rule last did anything: hit tracking for rule mirrors.
 
-Reliability suppressions (ADR-0041) and auto-ticket rules (``ticket_rules.py``)
+Reliability suppressions and auto-ticket rules (``ticket_rules.py``)
 are operator rules the server applies on its own — a suppression when it stamps
 a snapshot's event group, an auto-ticket rule when ``ticket_rules.decide``
 picks it for an alert. Each records *that it was applied*: ``last_matched_at``

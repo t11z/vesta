@@ -31,8 +31,8 @@ export function useAgentBinary(enabled: boolean = true) {
  * `POST /api/agent-binary/fetch` — go ask GitHub for the agent release now,
  * instead of waiting for the next restart.
  *
- * The server fetches the binary once at startup when a GitHub token is configured
- * (ADR-0015). When that attempt failed — the token was wrong, GitHub was down,
+ * The server fetches the binary once at startup when a GitHub token is configured.
+ * When that attempt failed — the token was wrong, GitHub was down,
  * no release matched — the fleet is left with no installer to hand out and, until
  * this route is called, the only remedy is restarting the container. Operator+
  * server-side.

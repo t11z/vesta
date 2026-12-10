@@ -26,5 +26,5 @@ agent tests.
 
 ## Don't
 
-- Don't put architecture rationale here — that's `../docs/adr/`.
+- Don't put architecture rationale here — that's `../ARCHITECTURE.md`.
 - Don't copy the tool/frame schemas here — that's the contract.

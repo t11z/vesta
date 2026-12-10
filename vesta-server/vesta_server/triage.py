@@ -68,8 +68,7 @@ logger = logging.getLogger("vesta.triage")
 __all__ = ["AUDIT_ACTOR", "TriageFailed", "TriageService", "may_resolve"]
 
 #: Who the forwarded-call audit names for every host call an investigation
-#: makes: the service identity of the ``triage`` steward (ADR-0071
-#: rule 5), not the ticket trail's :data:`~vesta_server.ticketstore.TRIAGE_ACTOR`.
+#: makes: the service identity of the ``triage`` steward, not the ticket trail's :data:`~vesta_server.ticketstore.TRIAGE_ACTOR`.
 #: ``tests/test_steward_runner.py`` joins it to the catalog entry's id.
 AUDIT_ACTOR = "steward:triage"
 
@@ -187,7 +186,7 @@ class TriageService:
         the live switch and the live :attr:`still_acting` predicate all say so:
         switching resolve off, triage off or every steward off mid-run takes
         effect at the verdict, switching any of them on mid-run does not (the
-        same rule the steward gate applies to a run's mode, ADR-0071).
+        same rule the steward gate applies to a run's mode).
         """
 
         ctx = self._runs.get(ticket_id)
@@ -305,7 +304,7 @@ class TriageService:
 
         Never raises. Triage is an enhancement to a ticket that already exists
         and is already the operator's to see; a failure here must cost the
-        analysis and nothing else — the same bargain ADR-0027 strikes for alert
+        analysis and nothing else — the same bargain alerting strikes for alert
         delivery, and for the same reason: the thing that must not be lost has
         already happened by the time this runs.
 

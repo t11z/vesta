@@ -183,7 +183,7 @@ the [dashboard reference](dashboard.md#ask-kenny) for Ask vesta in detail.
 
 ### Option B — a local Claude client over MCP
 
-vesta is a remote MCP server with a built-in **OAuth 2.1** authorization flow ([ADR-0037](adr/0037-oauth2-authorization-server-for-mcp.md)),
+vesta is a remote MCP server with a built-in **OAuth 2.1** authorization flow ([ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication)),
 so connecting Claude Desktop takes no token copy-paste:
 
 1. In Claude Desktop, open **Settings → Connectors → Add custom connector**.
@@ -231,7 +231,7 @@ with `error.code = "disabled"`; **telemetry and all read-only tools keep working
 the dashboard stays live. Remote control is **on by default** and the choice persists
 across restarts. The tray icon shows the state at a glance (normal Vesta = on, greyed
 with a red slash = off). To re-enable, open the menu and toggle it back on. See
-[ADR-0011](adr/0011-local-remote-control-kill-switch.md).
+[ARCHITECTURE.md §3](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#3-agent).
 
 ## Adding a PC to the fleet
 

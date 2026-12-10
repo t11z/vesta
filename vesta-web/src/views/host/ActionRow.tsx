@@ -14,7 +14,7 @@ export interface ActionRowProps {
   /** Family string (`windows`/`linux`/`macos`) — narrowed to what the
    * installer/share-link endpoints accept via `toShareOs`. */
   os: string
-  /** `meta.arch`, when telemetry has reported one (ADR-0036). Pinned onto
+  /** `meta.arch`, when telemetry has reported one. Pinned onto
    * the reinstall link so the operator doesn't fall back to `uname -m`
    * auto-detection for a box that already told us its arch. */
   arch?: string

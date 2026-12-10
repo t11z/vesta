@@ -19,7 +19,7 @@ function usedToday(a: StewardAuthorization): number {
 }
 
 /**
- * Rules → Steward authorizations (ADR-0072): what a steward may change on its
+ * Rules → Steward authorizations: what a steward may change on its
  * own, given ahead. Granting and revoking stay with the steward in Admin →
  * Stewards, where the spec the authorization is bound to is shown.
  */

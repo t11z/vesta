@@ -1,4 +1,4 @@
-"""The steward runner: the one place a steward's run starts (ADR-0071).
+"""The steward runner: the one place a steward's run starts.
 
 What these tests pin down, each of which is a seam between two halves that
 must agree:
@@ -489,7 +489,7 @@ async def test_a_ticket_on_a_host_a_steward_just_changed_starts_no_triage(world:
     """A patch breaks a service -> an alert -> an alert-origin ticket: no triage.
 
     The ticket is not steward-origin, so only the steward's own record of the
-    change can tell that this is the change's effect (ADR-0071 rule 6).
+    change can tell that this is the change's effect.
     """
 
     runner, change = await _patched(world)

@@ -21,7 +21,7 @@ const SERVER_SCOPE = 'server'
 const DEFAULT_EXPIRY_DAYS = 30
 const DEFAULT_ATTEMPTS = 3
 
-/** The `normal_change` tools of a steward that can be authorized ahead at all (ADR-0072 rule 1). */
+/** The `normal_change` tools of a steward that can be authorized ahead at all. */
 export function authorizableTools(
   steward: Pick<Steward, 'tools' | 'tool_classes'>,
   neverAuthorized: readonly string[],
@@ -238,7 +238,7 @@ export interface AuthorizationsPanelProps {
   canManage: boolean
 }
 
-/** Standing authorizations (ADR-0072): consent given ahead for one kind of `normal_change`. */
+/** Standing authorizations: consent given ahead for one kind of `normal_change`. */
 export default function AuthorizationsPanel({ steward, canManage }: AuthorizationsPanelProps) {
   const queryClient = useQueryClient()
   const query = useStewardAuthorizations(steward.id)

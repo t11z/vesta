@@ -2,7 +2,7 @@
 
 Compares two telemetry snapshots and reports what appeared, disappeared or
 changed in inventory-style sections (autostart entries, services, USB devices,
-installed software, ...). Collectors stay stateless (ADR-0007), so noticing
+installed software, ...). Collectors stay stateless, so noticing
 "something is new since yesterday" is exclusively the server's job: this module
 is pure and I/O-free (like ``fleet_stats``); the alert loop and the dashboard
 feed it snapshots from the store.
@@ -82,7 +82,7 @@ SPECS: dict[str, SectionSpec] = {
         changed_fields=("action",),
         detail_fields=("action", "run_as"),
     ),
-    # The drift signal for account governance (ADR-0042). Enforcement there is
+    # The drift signal for account governance. Enforcement there is
     # best-effort by design — the kill switch and a local admin can both undo it —
     # so noticing that an account appeared, gained admin, was re-enabled, or had its
     # logon rights cleared is the part that actually holds. `kind` is diffed because

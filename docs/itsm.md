@@ -10,7 +10,7 @@ This page is the operator's guide to running that surface: what a ticket is, wha
 may do without asking, how the two enrollment paths work, and the Discord application
 setup you have to do yourself. **Why it is built this way — the trust model, the four
 controls that make handing tool-use to a family member's chat message defensible — is
-covered in the ADRs**, linked throughout; this page is about running it, not justifying it.
+stated in `ARCHITECTURE.md`**, linked throughout; this page is about running it, not justifying it.
 
 !!! warning "Consent and scope"
     This is for machines **you** administer, in a family setting, with the knowledge and
@@ -53,7 +53,7 @@ approval and state change underneath it. Four things can open one:
   which read-only checks had already run in that conversation. Vesta can propose a ticket
   and look for one that is already open; it cannot start, block, resolve or reassign one
   — that happens on the ticket itself. See
-  [ADR-0063](adr/0063-the-copilot-proposes-a-ticket-it-does-not-open-one.md).
+  [ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets).
 
 The [Inbox](dashboard.md#inbox) is the queue of these tickets, and only of these tickets:
 every row there is a ticket, and every row opens its ticket. A standing critical or warning
@@ -66,8 +66,7 @@ without a Discord thread at all (or worked by an operator who isn't the requeste
 as fully workable as one that came in over `@kenny`. It lives in the Ask vesta drawer,
 bound to whichever ticket you have open. See
 [Ticket detail](dashboard.md#ticket-detail),
-[ADR-0050](adr/0050-the-ticket-is-its-own-chat-surface.md) and
-[ADR-0060](adr/0060-the-ticket-shows-findings-the-trail-stays-the-audit.md).
+[ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets).
 
 <figure markdown>
   ![The Inbox page, grouped by who a ticket is waiting on.](assets/screenshots/inbox.png)
@@ -80,7 +79,7 @@ either: there is no route, no button and no tool that retargets a ticket. That i
 deliberate: a ticket that could be quietly retargeted mid-conversation would undercut every
 other guarantee on this page, and a problem worth a ticket is a problem on one machine. If
 the wrong host was picked, cancel the ticket and open the right one. See
-[ADR-0046](adr/0046-ticket-as-entity-chat-thread-as-binding.md) for why the ticket, not the
+[ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets) for why the ticket, not the
 chat thread, is the thing that actually exists.
 
 ## The lifecycle, in plain language
@@ -177,9 +176,9 @@ same drawer on any other page is the global assistant, tied to no ticket, and it
 confirms *both* change tiers exactly as it always has. One panel, two contexts, and the
 chip is how you tell which one is in force.
 See [Tool reference § the confirm-gate](tools.md#three-tiers-and-who-enforces-what) for the
-surface-by-surface table, [ADR-0045](adr/0045-tiered-tool-classification.md) for why the
+surface-by-surface table, [ARCHITECTURE.md §5](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#5-tools-and-gates) for why the
 tier and the gate are kept apart on purpose, and
-[ADR-0050](adr/0050-the-ticket-is-its-own-chat-surface.md) for why the ticket detail view
+[ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets) for why the ticket detail view
 qualifies for the same autonomy Discord always had.
 
 When a step needs you, vesta posts an **approval card** — in the operator channel if you
@@ -294,9 +293,9 @@ one steward's effect cannot start another. That skip is recorded in the run hist
 does not read the machine's browsing history: a snapshot handed to it leaves the
 `web_activity` section out.
 
-See [ADR-0056](adr/0056-unprompted-ticket-triage.md) for the reasoning and the three
+See [ARCHITECTURE.md §10](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#10-unattended-work-stewards) for the reasoning and the three
 controls that bound it, and
-[ADR-0071](adr/0071-stewards-purpose-bound-unattended-sessions.md) for stewards.
+[ARCHITECTURE.md §10](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#10-unattended-work-stewards) for stewards.
 
 ## Operator approval vs. user consent — two different questions
 
@@ -316,7 +315,7 @@ interchangeable:
 If a single tool call needs both (opening remote help is a `standard_change` *and*
 privacy-sensitive), consent is asked first; once it is answered, the call re-enters the
 gate and — if it also needs an operator — asks for that next. A ticket only ever has **one**
-open ask at a time. See [ADR-0047](adr/0047-capability-profiles.md) for consent as an axis
+open ask at a time. See [ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication) for consent as an axis
 separate from authorization.
 
 ## Enrollment: linking a Discord account
@@ -351,12 +350,12 @@ again — no ticket, no reply, no model call, exactly as if they had never linke
 A user can also see and remove their **own** binding, from their [Profile](dashboard.md#profile)
 — the raw Discord account id only, never a display name. Unlinking is self-service because
 it only ever takes privilege away; *linking* stays the two-path operator-confirmed process
-above, on purpose ([ADR-0044](adr/0044-delegated-identity-from-a-chat-platform.md)).
+above, on purpose ([ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication)).
 
 ## Which PC a request is about
 
 A ticket is about exactly one machine, and that machine is fixed before the ticket exists
-— nothing said afterwards can move it ([ADR-0044](adr/0044-delegated-identity-from-a-chat-platform.md),
+— nothing said afterwards can move it ([ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication),
 control 1). So "my PC is slow" has to be resolved to one host up front, and vesta never
 infers it from the wording.
 
@@ -399,7 +398,7 @@ what an account's role would otherwise allow, never widens it. Set it per user i
 A profile applies everywhere that account acts — Discord and MCP alike — and it is
 checked **twice**: the disallowed tool is not even offered to the model, and dispatch
 refuses it again if it somehow got called anyway. See
-[ADR-0047](adr/0047-capability-profiles.md) for why this is a profile column rather than a
+[ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication) for why this is a profile column rather than a
 fourth role.
 
 ## What is recorded, and what is not
@@ -417,7 +416,7 @@ each call ran with. What the analysis view leaves out is machine bookkeeping (th
 individual read-only calls, which are condensed into one plain sentence naming what was
 checked. Nothing is lost: every line in the analysis view knows which trail rows it stands
 for, and a row it does not show is one the server named as bookkeeping — see
-[ADR-0060](adr/0060-the-ticket-shows-findings-the-trail-stays-the-audit.md).
+[ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets).
 
 **Whether a `message` row carries the actual wording depends on where it came from.** A
 message you type into the ticket's own chat in the dashboard, and every reply vesta sends —
@@ -429,8 +428,8 @@ record, the same way an unbounded Ask vesta chat history already is, while a fam
 side of a Discord conversation is not something vesta needs to keep verbatim to operate the
 system — vesta's own words are never a private conversation regardless of which door they
 went out, so they are always kept in full. See
-[ADR-0050](adr/0050-the-ticket-is-its-own-chat-surface.md) for the full reasoning, which
-amends [ADR-0046](adr/0046-ticket-as-entity-chat-thread-as-binding.md) on this point. One
+[ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets) for the full reasoning, which
+amends [ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets) on this point. One
 practical consequence: the trail was already never pruned, and it now grows with how much a
 ticket's chat is actually used — there is still no knob to bound that.
 
@@ -438,7 +437,7 @@ ticket's chat is actually used — there is still no knob to bound that.
 Audit tab; what the ticket *shows* of a turn is a line vesta writes for it — one or two
 sentences saying what it found or changed — because the conversation itself is legible on
 the surface it was had on and the ticket is a record, not a second transcript of it
-([ADR-0061](adr/0061-the-ticket-keeps-a-record-not-a-transcript.md)).
+([ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets)).
 
 The **raw transcript** — the verbatim back-and-forth vesta needs only to resume a ticket
 after a restart — is working state, not the record. It is pruned after
@@ -552,7 +551,7 @@ and **Copy ID** to get the snowflakes for:
 Restrict the operator channel to yourself as good hygiene — but understand what that is and
 is not. Deciding an approval requires the vesta `operator` role either way; channel
 visibility governs who *sees* the card, not who may act on it. Discord roles are never read
-as authorization ([ADR-0044](adr/0044-delegated-identity-from-a-chat-platform.md)), so this
+as authorization ([ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication)), so this
 is defence in depth, not the control.
 
 ### 6. Switch it on
@@ -581,7 +580,7 @@ not a fault.
 A server with no Discord configuration at all still runs the full ticket surface — the
 store, the lifecycle, the dashboard's Inbox and API all work with nothing pointed at
 Discord; only the bot connection itself is opt-in. See [`setup.md`](setup.md) for the
-complete environment-variable reference and [ADR-0044](adr/0044-delegated-identity-from-a-chat-platform.md)
+complete environment-variable reference and [ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication)
 for why Discord roles are never read as authorization, however tempting that shortcut looks.
 
 ## See also
@@ -591,17 +590,17 @@ for why Discord roles are never read as authorization, however tempting that sho
 - [`tools.md`](tools.md) — the three tool tiers and the full confirm-gate table.
 - [`alerting.md`](alerting.md) — how an alert opens a ticket, how to configure which ones do,
   and the Discord webhook notification channel.
-- [ADR-0044](adr/0044-delegated-identity-from-a-chat-platform.md) — delegated identity,
+- [ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication) — delegated identity,
   no parallel authorization.
-- [ADR-0045](adr/0045-tiered-tool-classification.md) — the tier belongs to the tool, the
+- [ARCHITECTURE.md §5](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#5-tools-and-gates) — the tier belongs to the tool, the
   gate to the surface.
-- [ADR-0046](adr/0046-ticket-as-entity-chat-thread-as-binding.md) — the ticket is the
+- [ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets) — the ticket is the
   entity; the chat thread is a binding.
-- [ADR-0047](adr/0047-capability-profiles.md) — capability profiles as a third
+- [ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication) — capability profiles as a third
   authorization axis.
 - [Alerting → which events open a ticket](alerting.md#which-events-open-a-ticket-is-configurable) — operator-configurable
   auto-ticket rules.
-- [ADR-0050](adr/0050-the-ticket-is-its-own-chat-surface.md) — the ticket detail view as a
+- [ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets) — the ticket detail view as a
   second chat surface, verbatim trail wording, and the closed lifecycle-notification gap.
-- [ADR-0060](adr/0060-the-ticket-shows-findings-the-trail-stays-the-audit.md) — why the
+- [ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets) — why the
   ticket shows findings while the trail, complete and one tab away, stays the audit.

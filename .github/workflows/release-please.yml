@@ -5,9 +5,9 @@ name: release-please
 # CHANGELOG.md and .release-please-manifest.json; the owner merges it to release. That merge's
 # push creates the tag (vX.Y.Z) and the GitHub Release with the changelog as its notes, then the
 # `publish` job calls release.yml, which builds, verifies and publishes the server image and the
-# agent binaries exactly as a tag push does (stable channel, ADR-0048). A tag or release created
+# agent binaries exactly as a tag push does (stable channel). A tag or release created
 # with GITHUB_TOKEN triggers no workflow, which is why release.yml is called explicitly.
-# The agent and server versions come from the tag at build time (ADR-0015), not from the
+# The agent and server versions come from the tag at build time, not from the
 # package manifests, so release-please bumps no version file.
 # The dev channel (release-dev.yml) is unchanged and skips the release PR's merge commit.
 #

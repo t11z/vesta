@@ -426,7 +426,7 @@ mod tests {
 
     #[test]
     fn time_sync_never_grades_the_host() {
-        // Report, do not grade (ADR-0058): even the worst live reading -- a
+        // Report, do not grade: even the worst live reading -- a
         // large skew from a non-network source -- is `Ok`, with the fields the
         // server's `health_rules._rule_time_sync` judges from carried intact.
         // Built from a synthetic status, never from a real `w32tm` probe: that

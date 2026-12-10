@@ -60,7 +60,7 @@ _MAX_TOOL_RESULT_CHARS = 100_000
 #: The tool an unprompted triage turn ends with (see ``vesta_server/triage.py``).
 TRIAGE_VERDICT_TOOL = "ticket_triage_verdict"
 
-#: How a steward's run ends (ADR-0071, ADR-0072). Not a ticket tool:
+#: How a steward's run ends. Not a ticket tool:
 #: a steward run has no ticket, and its handler (registered by the steward runner)
 #: decides — honouring the run's mode — whether a finding becomes one.
 STEWARD_VERDICT_TOOL = "steward_verdict"
@@ -72,24 +72,24 @@ STEWARD_VERDICTS: tuple[str, ...] = ("clean", "acted", "actionable", "inconclusi
 #: conversation. Both are READ_ONLY and neither writes a ticket: ``ticket_draft``
 #: proposes one for the operator to correct and submit through the ordinary
 #: create route, and ``ticket_find`` looks for one that already exists. The
-#: copilot proposes; the ticket's own surface works the lifecycle (ADR-0050).
+#: copilot proposes; the ticket's own surface works the lifecycle.
 #: They are withheld from every ticket-bound and triage turn by
 #: ``ticket_assistant.EXCLUDED_TOOLS``, not by this module.
 TICKET_DRAFT_TOOL = "ticket_draft"
 TICKET_FIND_TOOL = "ticket_find"
 
-#: The copilot's window onto stewards (ADR-0071), READ_ONLY all four.
+#: The copilot's window onto stewards, READ_ONLY all four.
 #: ``steward_run_list`` / ``steward_run_get`` read the run history; ``steward_run_propose``
 #: starts nothing -- it validates a request and hands it to the browser, which
 #: shows a card whose buttons the operator presses to start a preview or a command run
-#: (ADR-0063's pattern).
+#: (the copilot proposes, a person acts).
 #: Fleet-wide reads, so withheld from every ticket-bound turn by
 #: ``ticket_assistant.EXCLUDED_TOOLS`` and refused to every steward spec by the
 #: catalog: their ``steward_id`` names a *steward*, not a host.
 STEWARD_RUN_LIST_TOOL = "steward_run_list"
 STEWARD_RUN_GET_TOOL = "steward_run_get"
 STEWARD_RUN_PROPOSE_TOOL = "steward_run_propose"
-#: ``steward_draft_propose`` (ADR-0074 rule 4) is the same pattern for a *definition*:
+#: ``steward_draft_propose`` is the same pattern for a *definition*:
 #: it validates a draft steward with the builder's rules and saves nothing; the
 #: browser shows a card whose button opens the editor, and only a superuser's save
 #: there makes it a steward.
@@ -573,7 +573,7 @@ class Allow:
     """Execute the call now.
 
     ``authorization_id`` names the standing authorization that let a steward
-    run a ``normal_change`` (ADR-0072); the loop carries it to the audit row.
+    run a ``normal_change``; the loop carries it to the audit row.
     ``None`` for every other allow.
     """
 
@@ -666,7 +666,7 @@ def _capability_schema(tool: str, arg_keys: list[str]) -> dict[str, Any]:
         if not optional:
             required.append(key)
     # Every forwarded call accepts an optional per-call timeout, and an optional
-    # agent_id override (ADR-0038): the chat session already tracks a selected
+    # agent_id override: the chat session already tracks a selected
     # agent (the dashboard's "context" pill), so this is only needed to target a
     # different host for one call; omitted, it falls back to the session's
     # selection and fails closed if neither is set.
@@ -687,7 +687,7 @@ def build_tool_schemas(
     that exposes only part of the catalog). ``None`` — the default — emits the
     full catalog exactly as before.
 
-    ``unattended`` describes the tools as a steward run sees them (ADR-0071):
+    ``unattended`` describes the tools as a steward run sees them:
     nobody confirms anything there, and a run is fixed to one host, so the
     confirmation note and the per-call ``agent_id`` override would both tell
     the model something false.
@@ -960,7 +960,7 @@ class ToolExecutor:
         self.settings = settings
         #: Server tools handled by a collaborator rather than by this class, as
         #: ``handler(args, session) -> dict``. An additive seam, in the shape of
-        #: ``TelemetryStore.annotate`` (ADR-0041): the executor is shared by
+        #: ``TelemetryStore.annotate``: the executor is shared by
         #: every surface and deliberately knows nothing about tickets, so a tool
         #: that needs a ``TicketService`` registers itself here at wiring time
         #: instead of dragging that dependency into this module. Empty by
@@ -992,7 +992,7 @@ class ToolExecutor:
         handler = self.server_tool_handlers.get(tool)
         if handler is not None:
             # The standing authorization that let a steward make this call
-            # (ADR-0072 rule 5) reaches a handler that declares it, so the
+            # reaches a handler that declares it, so the
             # handler's own audit row can name it; every other handler is
             # called exactly as before.
             if "authorization_id" in inspect.signature(handler).parameters:
@@ -1004,7 +1004,7 @@ class ToolExecutor:
             result = await self._select_agent(str(args["id"]))
             if session is not None:
                 # The session's own selection is the only state this changes
-                # (ADR-0038) — no shared registry slot is written, so concurrent
+                # — no shared registry slot is written, so concurrent
                 # sessions can never clobber each other's target.
                 session.agent_id = result.get("active_agent") or session.agent_id
             return result
@@ -1043,11 +1043,11 @@ class ToolExecutor:
         the session's selected agent or an explicit per-call override — never
         the process-global registry slot, which is shared by every concurrent
         chat session and would let one session's selection bleed into another's
-        forwarded call (ADR-0038).
+        forwarded call.
 
         ``actor`` and ``run_id`` say who made the call and in which autonomous
         run, and ``authorization_id`` which standing authorization let a steward
-        make it (ADR-0072); all three go to the audit trail unchanged.
+        make it; all three go to the audit trail unchanged.
         """
 
         if not agent_id:
@@ -1135,7 +1135,7 @@ class ToolExecutor:
     async def _select_agent(self, agent_id: str) -> dict[str, Any]:
         """Validate ``agent_id`` and report it.
 
-        Deliberately does **not** write any registry slot (ADR-0038): the
+        Deliberately does **not** write any registry slot: the
         session's own ``agent_id`` (set by the caller in :meth:`run_server_tool`)
         is the only state that carries this selection forward, so it can never
         be shared with — or clobbered by — another concurrent session.
@@ -1260,7 +1260,7 @@ def withheld_sections(session: Any) -> frozenset[str]:
 
 
 def _resolve_chat_target(session: Any, args: dict[str, Any]) -> str:
-    """Routing target for a chat-forwarded capability call (ADR-0038).
+    """Routing target for a chat-forwarded capability call.
 
     An explicit ``agent_id`` in ``args`` overrides for this one call; otherwise
     falls back to the session's own selection (safe — each chat session is a
@@ -1286,7 +1286,7 @@ def _tier_auto_runs(tool: str) -> bool:
     Read from :func:`~vesta_server.tool_classes.classify` and nothing else, so
     this can never disagree with the tier map, and never varies with a session's
     scope or selected host: the tier is a property of the tool, the gate is a
-    property of the calling surface (ADR-0045). Used for the one ``tool_result``
+    property of the calling surface. Used for the one ``tool_result``
     the loop emits *before* reaching the gate (a routing failure); the events
     emitted after a gate decision report that decision directly instead.
     """
@@ -1707,8 +1707,8 @@ async def drive_events(
 
             # Resolve + freeze the routing target now, before any confirm-gate
             # pause, so a dashboard agent switch that happens while a
-            # state-changing call awaits confirmation can't retarget it
-            # (ADR-0038). Server-only tools name their own host via `id`, if any.
+            # state-changing call awaits confirmation can't retarget it.
+            # Server-only tools name their own host via `id`, if any.
             target: str | None = None
             try:
                 target = policy.resolve_target(session, tool, args)

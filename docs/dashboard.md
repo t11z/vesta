@@ -64,7 +64,7 @@ destinations.
 
 ## Accounts & roles (the user menu)
 
-vesta is multi-user (ADR-0033). On first run the dashboard shows a one-time **setup**
+vesta is multi-user. On first run the dashboard shows a one-time **setup**
 page; the first account you create becomes the **superuser**. After that, three roles
 gate what each destination shows:
 
@@ -82,7 +82,7 @@ gate what each destination shows:
 avatar from the dog-breed grid, change your password, enable/disable **two-factor
 (TOTP)**, mint/revoke **personal access tokens**, and set your theme. Claude Desktop
 normally connects with the built-in **OAuth flow**
-([ADR-0037](adr/0037-oauth2-authorization-server-for-mcp.md)) — no token needed; personal
+([ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication)) — no token needed; personal
 access tokens are the Bearer credential for scripts and other MCP clients that can't do
 OAuth, sent as `Authorization: Bearer <pat>` to `/mcp` and shown once at creation.
 
@@ -120,7 +120,7 @@ read in a few seconds, not studied.
 - **First · Posture · Inbox** — under the verdict: the machine and finding that rank
   first, the fleet's standing posture facts as one count (`N posture findings unchanged`,
   the `posture` tier of
-  [ADR-0058](adr/0058-time-aware-findings-and-incident-posture-split.md): counted here,
+  [ARCHITECTURE.md §7](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#7-telemetry-health-and-findings): counted here,
   never ranked, detailed on each host page), and how many Inbox items need you.
 - **The one button** — the page's single primary action is the next step for the finding
   that ranks first (*Free disk space*, *Review crash*); it opens that finding on its
@@ -308,7 +308,7 @@ and End move between them. The URL carries the open tab (`#/fleet/{host}?tab=sec
   change.
 - **Posture** *(right column)* — the **standing facts**: sections in
   the `posture` tier
-  ([ADR-0058](adr/0058-time-aware-findings-and-incident-posture-split.md)) — an
+  ([ARCHITECTURE.md §7](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#7-telemetry-health-and-findings)) — an
   unencrypted system drive, a remote-access port that is open on purpose, updater services
   idling, a month of Windows uptime. Each row shows the rule's reason and how long it has
   stood (`since 31 d`), opens the section's detail, and never counts toward the host's
@@ -399,7 +399,7 @@ breakdown, a panel lists and manages suppression rules: a manual form takes an *
 (required)**, an optional **source**, a fleet-wide/this-PC-only scope, and an optional
 note. Removing a fleet-wide rule asks for confirmation, since it re-arms the alarm on
 every PC. See [Alarm suppression](telemetry.md#alarm-suppression) and
-[ADR-0041](adr/0041-reliability-alarm-suppression.md).
+[ARCHITECTURE.md §7](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#7-telemetry-health-and-findings).
 
 ### Disk health, hardware errors, GPU and fans
 
@@ -491,8 +491,7 @@ drawer, beside the frozen call it would run.
 A standing critical or warning finding reaches this queue only as the ticket an
 [auto-ticket rule](#auto-tickets) opened from it. A finding with no ticket — a rule
 set to `never`, or a ticket somebody cancelled — is read where it is derived, on
-[Fleet](#the-host-page) and [Today](#today). The queue carries cases, not conditions
-(ADR-0059).
+[Fleet](#the-host-page) and [Today](#today). The queue carries cases, not conditions.
 
 ### New ticket
 
@@ -574,7 +573,7 @@ from a cold load, not just from clicking through the queue. It shows:
     reached a conclusion, vesta writes one or two sentences onto the ticket saying what is
     now true. That line is rendered through the same markdown renderer Ask vesta uses, and
     it is the one line on this tab vesta composed rather than the server
-    ([ADR-0061](adr/0061-the-ticket-keeps-a-record-not-a-transcript.md)). The replies
+    ([ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets)). The replies
     themselves are still stored, and the AUDIT tab shows them verbatim.
 
     **Audit** is the trail itself: every row the server stores, in order, with the
@@ -590,7 +589,7 @@ from a cold load, not just from clicking through the queue. It shows:
   included, happens in the drawer, so there is one place in the console where vesta asks
   and one place where it is answered. What the decision must not lose is unchanged — the
   card in the drawer shows the exact tool and its frozen arguments, and deciding beside a
-  bare title in a list is still refused (ADR-0059).
+  bare title in a list is still refused.
 
   **The card reads as code, not as JSON.** A script or command argument is shown as the
   exact string the interpreter receives — real line breaks, line numbers, syntax colour —
@@ -662,7 +661,7 @@ The **New ticket** modal (opened from [Inbox](#inbox)) includes a host picker, s
 opened from the dashboard can start with a real target machine — without one, the
 composer's "Ask vesta" side has nothing to run against and stays disabled. See
 [`itsm.md`](itsm.md#what-is-recorded-and-what-is-not) for what the composer's messages
-record, and [ADR-0050](adr/0050-the-ticket-is-its-own-chat-surface.md) for why this is a
+record, and [ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets) for why this is a
 second, equally-gated chat surface rather than an extension of Ask vesta.
 
 ---
@@ -725,7 +724,7 @@ effect.
   See [Suppressions](#suppressions).
 - **Shell** (superuser) — what the shell tools may run. See [Shell](#shell).
 - **Steward authorizations** (`#/rules/steward-authorizations`) — what a steward may
-  change on its own (ADR-0072): tool, daily limit, expiry, scope and uses in the last
+  change on its own: tool, daily limit, expiry, scope and uses in the last
   24 hours. Granting and revoking stay with the steward in
   [Stewards](#stewards-view), where the spec an authorization is bound to is shown.
 
@@ -756,14 +755,14 @@ Removing a fleet-wide rule asks for confirmation, since it re-arms the alarm on 
 source), an optional **host** (empty means fleet-wide), and an optional note. The host
 page's [Reliability section](#reliability) suppresses a pattern from the event itself; see
 [Alarm suppression](telemetry.md#alarm-suppression) and
-[ADR-0041](adr/0041-reliability-alarm-suppression.md).
+[ARCHITECTURE.md §7](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#7-telemetry-health-and-findings).
 
 ### Shell
 
 *(`#/rules/shell`, superuser)*
 
 What `powershell_exec` and `shell_exec` may run across the whole fleet
-([ADR-0064](adr/0064-fleet-wide-shell-execution-mode.md)). Three things on one page:
+([ARCHITECTURE.md §3](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#3-agent)). Three things on one page:
 
 - The **mode** — `unrestricted` (the default), `allowlist`, or `off`.
 - The **allow rules**, used only in `allowlist` mode. A command must match one *in full*:
@@ -824,7 +823,7 @@ Two settings let vesta act on its own — **Let triage resolve a ticket**
 (`VESTA_TRIAGE_RESOLVE`) and the global switch for the
 [stewards](#stewards) (`VESTA_STEWARDS_ENABLED`). Switching either on,
 or resetting it, needs a superuser signed in here, not an API token
-([ADR-0072](adr/0072-standing-authorizations-consent-given-ahead.md)); switching either
+([ARCHITECTURE.md §10](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#10-unattended-work-stewards)); switching either
 off works with any superuser credential.
 
 Every setting row shows its **label**, a description from the settings catalog, and its
@@ -855,8 +854,7 @@ alert:
 
 A master switch, the Anthropic API key, an optional AI gateway, one switch per AI feature,
 the models, and the assistant's limits
-([ADR-0066](adr/0066-anthropic-key-as-a-dashboard-setting-excluded-from-backups.md),
-[ADR-0068](adr/0068-llm-egress-through-an-operator-configured-gateway.md)):
+([ARCHITECTURE.md §6](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#6-ai-access)):
 
 - **AI features** — the master switch at the top of the section, on by default. One click
   turns every AI feature off at once, whatever its own switch says; each switch keeps its
@@ -910,7 +908,7 @@ triage.
 
 A steward is a purpose-bound session vesta starts on its own — triage is the first — with
 its own prompt, trigger, closed tool set and budget
-([ADR-0071](adr/0071-stewards-purpose-bound-unattended-sessions.md)). Each has a
+([ARCHITECTURE.md §10](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#10-unattended-work-stewards)). Each has a
 **mode**: `off`, `shadow` (the whole run happens; a change is refused and kept as a
 recommendation) or `act`. Triage's mode is its two settings above: *Investigate new
 tickets automatically* off (or AI unavailable) is `off`, *Let triage resolve a ticket*
@@ -1016,7 +1014,7 @@ included, and it stays there until a superuser chooses `act` again; `GET
 bound (`act_bound`).
 
 A `normal_change` a steward in `act` makes runs only under a standing authorization
-([ADR-0072](adr/0072-standing-authorizations-consent-given-ahead.md)): one tool, named hosts
+([ARCHITECTURE.md §10](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#10-unattended-work-stewards)): one tool, named hosts
 (an empty list is never "all"), an attempt budget per host per rolling 24 hours, an expiry
 at most 180 days out. `shell_exec`, `powershell_exec` and `agent_update` can never be
 authorized. An attempt is spent before the call runs, a failed call still counts, and the
@@ -1097,7 +1095,7 @@ to `shadow`, so a steward removed and shipped again later starts over in `shadow
 
 A superuser can define a steward in the dashboard — from an empty form, as a copy of a
 shipped steward, or from a draft Ask vesta proposed
-([ADR-0074](adr/0074-stewards-as-data.md)). A built steward runs through the same runner and
+([ARCHITECTURE.md §10](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#10-unattended-work-stewards)). A built steward runs through the same runner and
 gate as a shipped one, under every rule above; it only **chooses among and narrows** what the
 server provides, never adds to it.
 
@@ -1186,7 +1184,7 @@ chooses within), `tools`, `constraints` (each `{"tool", "arg", "allowed": [...]}
 A steward's spec declares a **ceiling** on what may start it: a schedule (its maintenance
 window), events from a closed set, and a command (a person starts it now). The install
 **configures** within that ceiling
-([ADR-0073](adr/0073-steward-triggers-are-configuration.md)); a release that narrows the
+([ARCHITECTURE.md §10](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#10-unattended-work-stewards)); a release that narrows the
 ceiling narrows every configuration with it. Triage is fixed: it runs on new tickets
 only, and its triggers cannot be edited.
 
@@ -1320,7 +1318,7 @@ must come from the dashboard's own origin as JSON (see [Stewards](#stewards)).
 
 A command run needs its machine online when you click. A ticket callback is that click
 given ahead, for a machine that is rarely there
-([ADR-0075](adr/0075-ticket-callbacks-a-command-given-ahead.md)):
+([ARCHITECTURE.md §10](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#10-unattended-work-stewards)):
 
 - Only an **alert ticket about health sections of its own machine** can take one: the
   alert engine's verdict on those sections is how vesta knows whether it was fixed. A
@@ -1387,7 +1385,7 @@ card and starts nothing. The model only ever proposes; a person presses the butt
 preview; changing a steward is a superuser's, signed in at the dashboard)*
 
 The view for the stewards vesta runs on its own
-([ADR-0071](adr/0071-stewards-purpose-bound-unattended-sessions.md)); the API it
+([ARCHITECTURE.md §10](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#10-unattended-work-stewards)); the API it
 reads is described under [AI → Stewards](#stewards). A banner appears
 when the global switch (Admin → AI) is off: no steward starts, whatever its mode says.
 
@@ -1480,7 +1478,7 @@ Syncthing) causes lock contention, because the sync tool watches and hashes a fi
 server is concurrently writing to. This section is vesta's own answer: it produces
 finished, static snapshot files that are safe to hand to any external sync/backup tool,
 and gives an operator a way to trigger, inspect, and restore them without touching the
-host filesystem by hand. See [ADR-0039](adr/0039-server-database-backup-and-restore.md)
+host filesystem by hand. See [ARCHITECTURE.md §14](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#14-storage-settings-and-backups)
 for the full rationale.
 
 - **Settings** — **backup interval** (`0` pauses automatic backups; a change retimes the
@@ -1508,7 +1506,7 @@ for the full rationale.
 
 vesta checks for newer agent releases (GitHub Releases) and a newer server image (GHCR,
 read-only) on a schedule and shows both here — see
-[ADR-0040](adr/0040-scheduled-update-detection-and-operator-approved-rollout.md).
+[ARCHITECTURE.md §13](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#13-distribution-releases-and-updates).
 Detection never applies anything by itself; every rollout is an explicit operator action.
 
 - **Server** — the running image ref, the latest known tag, and when a newer one exists: a
@@ -1714,7 +1712,7 @@ flight, it only hides the drawer.
   downloadable ZIP (the agent binary + a pre-filled `setup.bat` + a freshly minted token)
   or a one-time, expiring share link. On **Linux**, both paths produce the **one-line
   install command** (`curl -fsSL … | sudo sh`) — a nonce-gated, single-use script carrying
-  the same freshly minted one-time enrollment token (ADR-0034).
+  the same freshly minted one-time enrollment token.
 - On an existing PC, [the host page](#header-action-row)'s **reinstall** / **re-share**
   re-provision *that* agent id (rotating its token, so the old install stops reporting),
   and **update agent** pushes a server-triggered self-update. Update works on both Windows
@@ -1758,7 +1756,7 @@ The **staged agent version** is the binary currently on the server's data volume
 not a live query — so the row also carries why it last stood still: the last
 refresh and, if it failed, its reason. That reason survives a server restart.
 There is no "switched off" state to report: releases are read anonymously
-([ADR-0057](adr/0057-anonymous-github-reads-for-agent-distribution.md)), so the
+([ARCHITECTURE.md §13](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#13-distribution-releases-and-updates)), so the
 fetch is always attempted and always has an outcome. Because a release stamps the same git
 tag into the server and the agent, a staged version behind the running server is
 flagged as such (`expected 2.2.1 — this binary is from an older release`); nothing

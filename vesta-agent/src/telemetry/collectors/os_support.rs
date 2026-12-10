@@ -3,8 +3,8 @@
 //! Portable basics (name/version) via `sysinfo`; Windows enriches with build and
 //! support lifecycle. Also carries `arch` (protocol 0.13), mirroring
 //! `register.meta.arch` — a periodic, self-refreshing reconfirmation of the CPU
-//! architecture the update-serving path relies on (see ADR-0036). Since protocol
-//! 0.17 it likewise carries `channel`, mirroring `register.meta.channel` (ADR-0048), and
+//! architecture the update-serving path relies on. Since protocol
+//! 0.17 it likewise carries `channel`, mirroring `register.meta.channel`, and
 //! since 0.22 `cpu`: the CPU identity and microcode revision. The agent reports the
 //! facts; whether a model plus revision is a finding is the server's call.
 

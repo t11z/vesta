@@ -1,4 +1,4 @@
-"""The stewards vesta ships (ADR-0071), and the live catalog every consumer reads.
+"""The stewards vesta ships, and the live catalog every consumer reads.
 
 Every shipped spec is validated when this module is imported, so a malformed
 spec stops the server from starting instead of surfacing the first time it
@@ -6,7 +6,7 @@ would run.
 
 :class:`StewardCatalog` is what the runner, the scheduler, the event trigger and
 the API hold: the shipped specs, which never change while the server runs, plus
-the stewards a superuser built in the dashboard (ADR-0074), which the runner
+the stewards a superuser built in the dashboard, which the runner
 adds, replaces and removes in place. Every holder keeps the same object, so a
 built steward appears to, and disappears from, all of them at once. A built id
 starts with :data:`BUILT_ID_PREFIX`, which no shipped id may.
@@ -47,7 +47,7 @@ __all__ = [
     "get",
 ]
 
-#: The prefix of every built steward's id (ADR-0074); a shipped id never has it,
+#: The prefix of every built steward's id; a shipped id never has it,
 #: so a release can never ship a steward under an id an install already built.
 BUILT_ID_PREFIX = "custom_"
 
@@ -115,8 +115,8 @@ def check_dispatchable(spec: StewardSpec) -> StewardSpec:
                 f"steward {spec.id}: {tool}'s required argument(s) {', '.join(unbound)} "
                 "carry no constraint"
             )
-    # Evidence is computed at run start from the server's records (ADR-0072
-    # rule 6); values declared beside it would be a second, silent source.
+    # Evidence is computed at run start from the server's records;
+    # values declared beside it would be a second, silent source.
     declared = sorted(c.tool for c in spec.constraints if c.evidence is not None and c.allowed)
     if declared:
         raise SpecError(

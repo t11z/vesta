@@ -196,7 +196,7 @@ describe('Shell — the account theme', () => {
 
 /**
  * Ask vesta is offered only where it can answer: an operator or above (the chat
- * routes floor there) with the feature switched on and a key set (ADR-0066).
+ * routes floor there) with the feature switched on and a key set.
  * Anything else would be a button whose every turn answers 503.
  */
 describe('Shell — Ask vesta follows the AI switch', () => {

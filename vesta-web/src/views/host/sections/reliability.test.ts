@@ -133,8 +133,8 @@ describe('shortDay', () => {
 })
 
 /**
- * `details.patterns` is the health rule's own activity record per pattern
- * (ADR-0058). The console joins it onto the event cards and labels it; every
+ * `details.patterns` is the health rule's own activity record per pattern.
+ * The console joins it onto the event cards and labels it; every
  * threshold behind `active` / `recurring` / `burst` stays in `health_rules.py`.
  */
 function pattern(over: Partial<ReliabilityPattern> = {}): ReliabilityPattern {

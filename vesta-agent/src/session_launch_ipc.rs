@@ -3,18 +3,18 @@
 //! The agent runs as a LocalSystem service in **session 0** (no desktop), so it cannot
 //! start a GUI app like Quick Assist where the user can see it. The tray helper
 //! (`vesta-agent tray`) already runs in the interactive session, so — exactly like the
-//! screenshot path (ADR-0018) — the service asks the tray to do it over a local named
+//! screenshot path — the service asks the tray to do it over a local named
 //! pipe (`\\.\pipe\vesta-agent-session-launch`). Unlike the screencap pipe this one is
 //! **duplex**: the service writes a launch request and reads back the result.
 //!
 //! **The allow-list is the trust boundary.** The tray launches *only* the apps in
 //! [`ALLOWED_APPS`]; the session-0 service can never have it start an arbitrary program.
-//! See ADR-0021. Wire framing is shared with [`crate::ipc`].
+//! Wire framing is shared with [`crate::ipc`].
 
 use serde::{Deserialize, Serialize};
 
 /// An app the tray may launch on the session-0 service's behalf. The set of entries IS the
-/// trust boundary (ADR-0021): the service can never have the tray start anything not listed
+/// trust boundary: the service can never have the tray start anything not listed
 /// here. `aumid` decides *how* it is launched — a packaged (MSIX/Store) app is activated by
 /// its Application User Model ID, exactly the way the Start menu does it; a classic desktop
 /// binary is launched by a plain spawn.
@@ -32,7 +32,7 @@ struct AllowedApp {
 /// does not resolve, and the packaged binary under `%ProgramFiles%\WindowsApps` denies
 /// direct execution (ACL). It is therefore activated by AUMID instead. Room is left to add
 /// classic desktop binaries later (`msra.exe` / `mstsc.exe` for LAN/VPN) with `aumid: None`,
-/// without widening the mechanism. See ADR-0021.
+/// without widening the mechanism.
 #[cfg_attr(not(windows), allow(dead_code))]
 const ALLOWED_APPS: &[AllowedApp] = &[AllowedApp {
     exe: "quickassist.exe",
@@ -249,7 +249,7 @@ mod windows_impl {
             return LaunchReply::err(format!("'{}' is not on the launch allow-list", req.exe));
         };
         // The tray already runs in the interactive user session, so the launch lands on the
-        // visible desktop — no token impersonation needed (cf. ADR-0018).
+        // visible desktop — no token impersonation needed.
         let launched = match app.aumid {
             // Packaged (MSIX/Store) app: activate by AUMID, exactly as the Start menu does.
             // A bare spawn cannot reach these (alias reparse point + WindowsApps ACL).

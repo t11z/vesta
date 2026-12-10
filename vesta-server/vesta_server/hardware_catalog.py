@@ -1,12 +1,12 @@
 """Closed attribution tables for the hardware-failure signals (server judgement).
 
 The agent reports raw facts (``hardware_errors``, ``os_support.cpu``, ...) and
-never says which component is failing (ADR-0007, ADR-0058). This module is the
+never says which component is failing. This module is the
 server's side of that split: which event points at which component, how bad a
 class of event is, what a bugcheck code implies, which NVIDIA Xids are hardware
 and which CPUs need a microcode update. None of it is part of the wire contract.
 
-It is deliberately *closed*. ADR-0026 and ADR-0041 rejected hand tables that grow
+It is deliberately *closed*. vesta does not keep hand tables that grow
 with the fleet (enumerating the open-ended set of event sources in order to
 classify them). Every table here is bounded by something that does not grow with
 the fleet -- the fixed list of events the agent queries (:data:`EVENT_QUERY`),
@@ -523,7 +523,7 @@ def _count(value: Any) -> int:
 # published guidance (the 0x129 / 0x12B "Vmin Shift Instability" updates) and
 # were not re-checked against it from this repository.
 #
-# This is a hand table, which ADR-0026 rejected for open-ended spaces. It is
+# This is a hand table, which vesta avoids for open-ended spaces. It is
 # kept because it is a closed set that does not grow with the fleet -- one
 # vendor, one defect, one fixed revision -- exactly like
 # ``health_rules._RELIABILITY_CRASH_MARKERS``. It errs towards silence: when the
