@@ -1,6 +1,7 @@
 /* Motion timing. Deep Field ships no motion tokens; these are the console's own. */
 :root {
   --ease: cubic-bezier(.2, 0, 0, 1); /* @kind other */
+  --ease-exit: cubic-bezier(.4, 0, 1, 1); /* @kind other */ /* leaving the screen: starts slow, leaves at speed */
   --dur-fast: 120ms; /* @kind other */
   --dur-med: 200ms; /* @kind other */
   --dur-slow: 320ms; /* @kind other */

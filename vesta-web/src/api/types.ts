@@ -197,6 +197,8 @@ export interface Me {
    * console adopts it on load — see `ThemePreference` below.
    */
   theme: 'light' | 'dark' | null
+  /** Gravatar key of the account's email; null without one or for a shared token. */
+  gravatar?: string | null
   /**
    * Legacy shared-token identity. Has no editable account: profile, PATs and 2FA
    * are hidden entirely when this is true.
@@ -225,6 +227,8 @@ export interface FleetAgent {
   severity_label: string
   /** Sections in the posture tier; absent from an older server. */
   posture_sections?: string[]
+  /** Every section that needs attention, in section order (`health_rules.py`). */
+  flagged_sections?: string[]
   os: string
   agent_version: string
   collected_at: string | null

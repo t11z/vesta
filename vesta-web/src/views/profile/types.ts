@@ -3,7 +3,7 @@ import type { Role } from '../../api/types'
 /**
  * `GET /api/me` — richer than the frozen `Me` (which only carries what the
  * Shell needs). Field names come from `userstore.py::_public_user` plus the
- * `hosts`/`is_shared_token` the route adds; `id`/`email`/`avatar`/
+ * `hosts`/`is_shared_token` the route adds; `id`/`email`/`gravatar`/
  * `totp_enabled`/`created_at` are real but not part of the shared contract,
  * so they live here rather than widening the frozen type.
  */
@@ -12,7 +12,8 @@ export interface ProfileMe {
   username: string
   email: string | null
   role: Role
-  avatar: string | null
+  /** Gravatar key of `email` (`userstore.py::gravatar_hash`); null without one. */
+  gravatar: string | null
   disabled?: boolean
   totp_enabled: boolean
   capability_profile?: string | null
@@ -20,11 +21,6 @@ export interface ProfileMe {
   created_at: string | null
   /** Legacy shared-token identity — no backing user row, no editable account. */
   is_shared_token: boolean
-}
-
-/** `GET /api/avatars` → `{avatars: [...]}`. Served as `/assets/{id}.png`. */
-export interface AvatarsResponse {
-  avatars: string[]
 }
 
 /** One row of `GET /api/me/pats` → `{pats: [...]}` (`userstore.py::list_pats`). */

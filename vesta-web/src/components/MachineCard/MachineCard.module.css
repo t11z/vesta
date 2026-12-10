@@ -38,14 +38,6 @@
   border-color: color-mix(in srgb, var(--alert) 80%, var(--line));
 }
 
-/* Selected: a 1px accent edge and a faint accent wash, nothing more. */
-.selected,
-.selected:hover,
-.selected:focus-within {
-  border-color: var(--accent);
-  background-color: color-mix(in srgb, var(--accent) 6%, var(--surface));
-}
-
 .head {
   display: flex;
   align-items: baseline;
@@ -65,18 +57,6 @@
   color: var(--ink);
 }
 
-/* Above the stretched select button, so the name still opens the machine. */
-.nameLink {
-  position: relative;
-  z-index: 1;
-  text-decoration: none;
-}
-
-.nameLink:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 /* Two lines: enough for the server's one-line finding, and every card in a
  * row ends at the same height. The full sentence is the element's title. */
 .finding {
@@ -91,6 +71,18 @@
   color: var(--ink-soft);
 }
 
+/* The sections behind the finding, by name: one line, the rest in the title. */
+.flagged {
+  display: block;
+  max-width: 100%;
+  overflow: clip;
+  margin-top: 6px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 12px/16px var(--font-body);
+  color: var(--ink);
+}
+
 .system {
   display: block;
   margin-top: 4px;
@@ -99,8 +91,12 @@
   color: var(--muted);
 }
 
-.strip {
-  margin-top: 12px;
+/* Pinned to the card's foot, so the strips of one row line up whatever the
+ * lines above them hold. */
+.bottom {
+  display: block;
+  margin-top: auto;
+  padding-top: 12px;
 }
 
 .foot {
@@ -113,19 +109,9 @@
   color: var(--muted);
 }
 
-.select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  border: 0;
-  border-radius: inherit;
-  background: transparent;
-  cursor: pointer;
-}
-
-.select:focus-visible {
+.card:focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: -2px;
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

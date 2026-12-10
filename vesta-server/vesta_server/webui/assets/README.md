@@ -30,24 +30,3 @@ the login page loads them; the console itself does not. Same rule as ECharts: ne
 from a CDN. Without WebGL the page keeps the scene's static glow.
 
 Upgrading means taking both files from the same Deep Field release.
-
-## `dog-*.png` — selectable profile avatars
-
-`avatars/dog-*.svg` is the source; the sibling `dog-*.png` is what the browser gets.
-`/assets/{id}.png` is public (the login screen shows an avatar before a session exists),
-so the ids in `webui/users.py`'s `AVATARS`, the SVG sources and the PNGs have to stay in
-step — `tests/test_rbac.py::test_avatar_sources_and_rasters_match` fails when they drift.
-
-They are drawn from the design tokens only (`vesta-web/src/styles/tokens/colors.css`):
-one paper ground, fur from the ink and brass ramps, an ink plinth, and brass for the
-collar. Breeds are told apart by silhouette and value, not by hue, so the set reads as
-one family at the 24px sizes the UI uses. Each is a full-bleed 128x128 square because
-every frame that shows one is square.
-
-Editing one means re-rasterizing it at 128x128 — any SVG renderer will do, e.g.
-
-    python -m pip install cairosvg   # needs libcairo; not a project dependency
-    python -c "import cairosvg,pathlib; [cairosvg.svg2png(url=str(p), \
-      write_to=str(pathlib.Path(p.name).with_suffix('.png')), \
-      output_width=128, output_height=128) \
-      for p in sorted(pathlib.Path('avatars').glob('dog-*.svg'))]"
