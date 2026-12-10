@@ -388,12 +388,6 @@ class ChatStore {
     try {
       for await (const event of streamChatEvents(url, body, { signal: controller.signal })) {
         this.update((st) => applyChatEvent(st, event))
-        // A ticket turn writes to the ticket's trail as it goes: its message,
-        // vesta's reply, every call. Tell the page at the two moments its own
-        // view is now behind — a gate opening, and the turn ending.
-        if (ticketId && (event.type === 'pending' || event.type === 'done')) {
-          announceTicketTurn(ticketId)
-        }
       }
     } catch (err) {
       if (controller.signal.aborted) {
@@ -401,7 +395,6 @@ class ChatStore {
       } else {
         const message = err instanceof Error ? err.message : String(err)
         this.update((st) => applyChatEvent(st, { type: 'error', error: message }))
-        if (ticketId) announceTicketTurn(ticketId)
       }
     } finally {
       if (this.controller === controller) this.controller = null
@@ -413,6 +406,12 @@ class ChatStore {
           ? { ...st, streaming: false, openToolItemId: null }
           : st,
       )
+      // A ticket turn writes to the ticket's trail as it goes: its message,
+      // every call, the gate it stopped at, vesta's reply. Tell the page once
+      // the stream has closed, not at the `done` event: the server records the
+      // reply after it yields `done`, and only the closed stream guarantees the
+      // trail the page reads back already holds it.
+      if (ticketId) announceTicketTurn(ticketId)
     }
   }
 

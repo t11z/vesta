@@ -555,6 +555,28 @@ def build_ticket_routes(
         events = await tickets.events(ticket.id, limit=limit)
         return JSONResponse({"entries": [e.as_dict() for e in project(events)]})
 
+    async def api_ticket_conversation(request: Request) -> JSONResponse:
+        """This ticket read as a conversation: the timeline plus vesta's replies.
+
+        What the detail view's conversation tab renders, and what a reload
+        brings back of a chat held there — the live turn is a view, this is the
+        durable conversation. Same rows and same authorization as ``/timeline``
+        and ``/events``: a reading, never access control.
+        """
+
+        principal = require_user(request)
+        ticket = await tickets.get(request.path_params["tid"])
+        _owned_or_operator(principal, ticket)
+        q = request.query_params
+        try:
+            limit = int(q.get("limit", "500"))
+        except ValueError:
+            limit = 500
+        events = await tickets.events(ticket.id, limit=limit)
+        return JSONResponse(
+            {"entries": [e.as_dict() for e in project(events, replies=True)]}
+        )
+
     async def api_ticket_alerts(request: Request) -> JSONResponse:
         """This ticket's alerts, and whether what they reported still holds.
 
@@ -1338,6 +1360,10 @@ def build_ticket_routes(
         ),
         Route("/api/tickets/{tid}/events", g(api_ticket_events, min_role="user")),
         Route("/api/tickets/{tid}/timeline", g(api_ticket_timeline, min_role="user")),
+        Route(
+            "/api/tickets/{tid}/conversation",
+            g(api_ticket_conversation, min_role="user"),
+        ),
         Route("/api/tickets/{tid}/alerts", g(api_ticket_alerts, min_role="user")),
         Route(
             "/api/tickets/{tid}/note",

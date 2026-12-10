@@ -47,6 +47,7 @@ function mockApi(ticketAssistant: boolean) {
     '/api/tickets/t-1': { ...TICKET, assistant_available: ticketAssistant },
     '/api/tickets/t-1/alerts': { alerts: [], findings: [] },
     '/api/tickets/t-1/timeline': { entries: [] },
+    '/api/tickets/t-1/conversation': { entries: [] },
     '/api/approvals?ticket_id=t-1': {
       approvals: [{ id: 'ap-1', status: 'pending', tool: 'winget_update', args: {}, agent_id: 'pc' }],
     },
@@ -76,15 +77,17 @@ function renderTicket() {
 beforeEach(() => apiGetMock.mockReset())
 
 /**
- * A pending decision is answered in the Ask vesta drawer, which the shell offers
- * on a ticket only while the ticket assistant is on. The pointer to it follows
- * the same switch, so it never points at a drawer that is not there.
+ * A pending decision is answered inline, on the card in the ticket's
+ * conversation, and only while the ticket assistant is on — with it off there
+ * is no turn for the decision to release.
  */
 describe('InboxTicket — the pending decision follows the ticket assistant', () => {
-  it('points to the drawer while the assistant is on', async () => {
+  it('opens on the conversation and decides the gate there while the assistant is on', async () => {
     mockApi(true)
     renderTicket()
-    expect(await screen.findByRole('button', { name: 'Answer in Ask vesta' })).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: 'Conversation' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByRole('button', { name: 'Confirm & run' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('shows nothing of it while the assistant is off', async () => {
@@ -93,7 +96,6 @@ describe('InboxTicket — the pending decision follows the ticket assistant', ()
     await screen.findByText(/Ticket #7/)
     await waitFor(() => expect(apiGetMock).toHaveBeenCalledWith('/api/ai/status'))
     await waitFor(() => expect(apiGetMock).toHaveBeenCalledWith('/api/approvals?ticket_id=t-1'))
-    expect(screen.queryByRole('button', { name: 'Answer in Ask vesta' })).not.toBeInTheDocument()
-    expect(screen.queryByText(/waiting on a decision/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Confirm & run' })).not.toBeInTheDocument()
   })
 })
