@@ -1,122 +1,95 @@
 #!/usr/bin/env python3
-"""Generate the tray-icon assets for kenny-agent.
+"""Generate vesta's raster icons from the Deep Field app icon.
 
-This is a **developer tool**, not part of the cargo build. It turns the source
-illustration of Kenny (the dog) into the two multi-resolution `.ico` files the tray
-embeds via `include_bytes!`:
+This is a **developer tool**, not part of the cargo build. It renders the two SVG
+sources next to it — vesta's app icon in its dark-theme colours (a square in the
+`k` tint's accent with the pulsar mark in `on-accent`) — into:
 
-* ``vesta-on.ico``  — remote control **on**  (Kenny on a light rounded badge)
-* ``vesta-off.ico`` — remote control **off** (greyed badge + red diagonal slash)
+* ``vesta-on.ico``  — tray icon, remote control **on**, and the agent's exe icon
+* ``vesta-off.ico`` — tray icon, remote control **off**: the same icon greyed, with
+  a diagonal slash in the dark theme's ``alert`` colour
+* ``../../vesta-web/public/favicon.ico`` — the console's ``/favicon.ico``, for the
+  clients that ask for it instead of the SVG favicon ``index.html`` links
 
-The "off" variant is derived automatically from the source, so only one image needs to
-be supplied. Drop the artwork next to this script as ``kenny-source.png`` (square-ish,
-transparent or white background, ideally >= 256 px) and run::
+Deep Field draws the mark in two forms: the full one (two loop pairs) from 24px up,
+and the small one (one loop pair, heavier stroke) below. Each size is rendered from
+the form that applies to it:
+
+* ``vesta-app-icon.svg``       — full form
+* ``vesta-app-icon-small.svg`` — small form (the same file as the console's
+  ``vesta-favicon.svg``)
+
+Run after changing either source::
 
     python3 vesta-agent/assets/gen_icons.py
 
-If ``kenny-source.png`` is absent a clearly-marked placeholder badge is generated so the
-crate still builds; replace it with the real artwork and re-run before shipping.
-
-Requires Pillow (``pip install pillow``).
+Requires Pillow and CairoSVG (``pip install pillow cairosvg``; CairoSVG needs the
+system libcairo). Neither is a project dependency.
 """
 
 from __future__ import annotations
 
+import io
 from pathlib import Path
 
+import cairosvg
 from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
-SOURCE = HERE / "kenny-source.png"
+FULL = HERE / "vesta-app-icon.svg"
+SMALL = HERE / "vesta-app-icon-small.svg"
 ICON_ON = HERE / "vesta-on.ico"
 ICON_OFF = HERE / "vesta-off.ico"
+FAVICON = HERE.parent.parent / "vesta-web" / "public" / "favicon.ico"
 
-# Icon sizes embedded in each .ico (Windows picks the best fit per surface).
-SIZES = [16, 24, 32, 48, 256]
-# Master canvas the badge is composed at, then downscaled to each size.
-CANVAS = 256
-# Light badge so Kenny's mostly-black silhouette stays visible on dark taskbars.
-BADGE_RGBA = (230, 237, 243, 255)  # matches the dashboard --fg light chip
-BADGE_RADIUS = 52
-PADDING = 18
-
-
-def _trim_white_to_alpha(img: Image.Image, threshold: int = 244) -> Image.Image:
-    """Make near-white pixels transparent so the subject sits on the badge cleanly."""
-    img = img.convert("RGBA")
-    px = img.getdata()
-    out = [
-        (r, g, b, 0) if (r >= threshold and g >= threshold and b >= threshold) else (r, g, b, a)
-        for (r, g, b, a) in px
-    ]
-    img.putdata(out)
-    return img
+# Icon sizes embedded in each tray .ico (Windows picks the best fit per surface).
+TRAY_SIZES = [16, 20, 24, 32, 40, 48, 64, 256]
+FAVICON_SIZES = [16, 32, 48]
+# Deep Field: the full form of the mark applies from 24px up.
+FULL_FORM_FROM = 24
+# Deep Field dark theme `--alert`.
+ALERT = (0xFF, 0x6B, 0x57, 255)
 
 
-def _crop_to_content(img: Image.Image) -> Image.Image:
-    bbox = img.getbbox()
-    return img.crop(bbox) if bbox else img
+def _render(size: int) -> Image.Image:
+    source = FULL if size >= FULL_FORM_FROM else SMALL
+    png = cairosvg.svg2png(url=str(source), output_width=size, output_height=size)
+    return Image.open(io.BytesIO(png)).convert("RGBA")
 
 
-def _rounded_badge(size: int, radius: int, color: tuple[int, int, int, int]) -> Image.Image:
-    badge = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(badge)
-    draw.rounded_rectangle([0, 0, size - 1, size - 1], radius=radius, fill=color)
-    return badge
+def _off(on: Image.Image) -> Image.Image:
+    """Greyed icon with the alert slash, drawn at the target size so it stays crisp."""
+    size = on.width
+    grey = on.convert("LA").convert("RGBA")
+    grey.putalpha(on.getchannel("A"))
+    # Fade the grey so "off" reads as switched off, not as a different icon.
+    faded = Image.new("RGBA", grey.size, (0, 0, 0, 0))
+    faded = Image.blend(faded, grey, 0.75)
+    draw = ImageDraw.Draw(faded)
+    margin = max(1, round(size * 0.12))
+    width = max(2, round(size * 0.12))
+    draw.line([(margin, size - margin), (size - margin, margin)], fill=ALERT, width=width)
+    return faded
 
 
-def _placeholder_subject() -> Image.Image:
-    """A clearly-temporary mark used only when kenny-source.png is missing."""
-    img = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-    # A simple dog face: head + two drop ears + snout, in near-black.
-    ink = (24, 26, 30, 255)
-    draw.ellipse([70, 70, 186, 200], fill=ink)            # head
-    draw.polygon([(70, 96), (44, 60), (96, 88)], fill=ink)  # left ear
-    draw.polygon([(186, 96), (212, 60), (160, 88)], fill=ink)  # right ear
-    draw.ellipse([108, 150, 148, 188], fill=(235, 232, 228, 255))  # muzzle
-    draw.ellipse([120, 162, 136, 176], fill=ink)          # nose
-    return img
-
-
-def _compose(subject: Image.Image) -> Image.Image:
-    """Center the subject on the light rounded badge at the master resolution."""
-    badge = _rounded_badge(CANVAS, BADGE_RADIUS, BADGE_RGBA)
-    inner = CANVAS - 2 * PADDING
-    subj = subject.copy()
-    subj.thumbnail((inner, inner), Image.LANCZOS)
-    x = (CANVAS - subj.width) // 2
-    y = (CANVAS - subj.height) // 2
-    badge.alpha_composite(subj, (x, y))
-    return badge
-
-
-def _to_off(on: Image.Image) -> Image.Image:
-    """Derive the disabled look: desaturate the badge and stamp a red diagonal slash."""
-    off = on.convert("RGBA")
-    grey = off.convert("L").convert("RGBA")
-    # Keep the badge alpha (rounded corners), drop the color.
-    grey.putalpha(off.getchannel("A"))
-    draw = ImageDraw.Draw(grey)
-    m = 26
-    draw.line([(m, CANVAS - m), (CANVAS - m, m)], fill=(200, 32, 36, 255), width=26)
-    return grey
+def _write_ico(path: Path, images: list[Image.Image]) -> None:
+    largest = max(images, key=lambda im: im.width)
+    others = [im for im in images if im is not largest]
+    largest.save(
+        path,
+        format="ICO",
+        sizes=[(im.width, im.height) for im in images],
+        append_images=others,
+    )
 
 
 def main() -> None:
-    if SOURCE.exists():
-        subject = _crop_to_content(_trim_white_to_alpha(Image.open(SOURCE)))
-        print(f"using source artwork: {SOURCE.name}")
-    else:
-        subject = _placeholder_subject()
-        print("WARNING: kenny-source.png not found — generating PLACEHOLDER icons.")
-
-    on = _compose(subject)
-    off = _to_off(on)
-
-    on.save(ICON_ON, format="ICO", sizes=[(s, s) for s in SIZES])
-    off.save(ICON_OFF, format="ICO", sizes=[(s, s) for s in SIZES])
-    print(f"wrote {ICON_ON.name} and {ICON_OFF.name} ({', '.join(map(str, SIZES))} px)")
+    on = [_render(s) for s in TRAY_SIZES]
+    _write_ico(ICON_ON, on)
+    _write_ico(ICON_OFF, [_off(im) for im in on])
+    FAVICON.parent.mkdir(parents=True, exist_ok=True)
+    _write_ico(FAVICON, [_render(s) for s in FAVICON_SIZES])
+    print(f"wrote {ICON_ON.name}, {ICON_OFF.name} and {FAVICON.relative_to(HERE.parent.parent)}")
 
 
 if __name__ == "__main__":
