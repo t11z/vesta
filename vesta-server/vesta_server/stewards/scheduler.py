@@ -1,4 +1,4 @@
-"""Starts the stewards whose trigger is a schedule (ADR-0071, ADR-0072).
+"""Starts the stewards whose trigger is a schedule.
 
 One pass looks at every catalog steward whose *live* trigger configuration
 (:meth:`StewardRunner.trigger_config`) has the schedule on and, for each
@@ -148,8 +148,7 @@ def _packages(params: Mapping[str, Any]) -> list[str]:
 class StewardScheduler:
     """Starts the scheduled stewards; one :meth:`pass_once` per cadence tick.
 
-    ``params_of(steward_id)`` is the steward's stored parameters (superuser-edited,
-    ADR-0072). ``executor`` is used to ask a host whether it is idle and for the
+    ``params_of(steward_id)`` is the steward's stored parameters (superuser-edited). ``executor`` is used to ask a host whether it is idle and for the
     registry that says whether it is online and which OS it runs. ``client`` and
     ``model`` are handed to the runner only if given, and only if its
     ``run_generic`` takes them.

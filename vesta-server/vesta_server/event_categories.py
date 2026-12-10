@@ -1,4 +1,4 @@
-"""Server-side LLM classification of reliability events (ADR-0026).
+"""Server-side LLM classification of reliability events.
 
 The agent reports raw Windows event groups (``source`` + ``event_id`` + a sample
 message). The server asks the connected LLM (the same fast model + API access the
@@ -17,7 +17,7 @@ question asked here is the operator's question, and everything that answers
 
 ``category``, ``severity`` and ``cause`` are still asked for and still stamped:
 they drive the dashboard's heatmap rows and give a reader somewhere to start,
-and ADR-0041's guarantee that a suppressed pattern stays fully visible with its
+and the guarantee that a suppressed pattern stays fully visible with its
 own verdict hangs off them. They no longer decide anything.
 
 Two things keep this cheap and safe, mirroring ``recommend.py``:
@@ -47,7 +47,7 @@ doesn't get re-hit on every single request. Concurrent callers racing over the
 same uncached keys (e.g. ``api_fleet_overview`` and ``api_agent``) ride along
 on one in-flight batch instead of firing duplicate calls.
 
-Since ADR-0058 the cache is **durable**: every verdict is written through to
+The cache is **durable**: every verdict is written through to
 :class:`vesta_server.store.EventClassificationStore` and loaded back at boot
 (``bind_store`` / ``load_persisted``), and :func:`mark` stamps verdicts from
 the cache alone -- synchronously, no LLM, no key -- so it can sit on the
@@ -273,7 +273,7 @@ def _cache_put(key: tuple[str, int], value: Classification) -> None:
         _cache.popitem(last=False)
 
 
-# -- persistence (ADR-0058) ------------------------------------------------
+# -- persistence ------------------------------------------------
 
 # The durable home of the cache. ``None`` (tests, or a caller that never
 # bound one) keeps the pre-0058 in-memory-only behaviour.
@@ -598,7 +598,7 @@ def annotate_events(
     cache holds real verdicts only, and is the same thing :func:`mark` reads —
     which is what makes the dashboard path and the store path reach the same
     state for the same pattern instead of disagreeing about whether it has
-    been looked at (ADR-0058).
+    been looked at.
     """
 
     missing_state = _unclassified_state()
@@ -624,7 +624,7 @@ def mark(
 ) -> None:
     """Stamp the verdict fields onto each reliability event group in
     ``snapshot`` from the cache alone -- synchronous, no LLM, no API key --
-    for the ``TelemetryStore.annotate`` seam (ADR-0058). ``received_at`` is
+    for the ``TelemetryStore.annotate`` seam. ``received_at`` is
     part of that seam's signature; a verdict does not depend on it.
 
     A group whose pattern is not cached yet keeps its verdict fields
@@ -634,7 +634,7 @@ def mark(
     ``classification_state`` saying *why* there is no verdict. Without that,
     "the model judged this harmless" and "nothing has looked at this" are the
     same absence, and a deployment with no API key would read as a healthy
-    fleet. ``suppressed``/``suppressed_by`` (ADR-0041) are never touched.
+    fleet. ``suppressed``/``suppressed_by`` are never touched.
     """
 
     missing_state = _unclassified_state()
@@ -704,7 +704,7 @@ async def annotate_snapshots(
     One batched LLM call for the whole set, cached and deduped by
     :func:`categorize_events`; a no-op when there are no events, and — with no
     API key, or a cold cache the classify call doesn't finish within ``wait``
-    seconds — every event resolves to the safe defaults (ADR-0026). A slow
+    seconds — every event resolves to the safe defaults. A slow
     batch keeps running in the background and warms the cache for the next
     read. ``client_factory`` defaults to :func:`default_client`.
     """

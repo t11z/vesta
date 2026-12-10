@@ -56,8 +56,8 @@ const AGENT_DETAIL = {
  * not on the machine — so it is written out here as the server writes it,
  * rather than assembled from the constant this view reads.
  *
- * Today is the only surface that emits it: the Inbox carries tickets only
- * (ADR-0059), so no queue row links here any more.
+ * Today is the only surface that emits it: the Inbox carries tickets only,
+ * so no queue row links here any more.
  */
 const SECTION_TARGET = '#/fleet/crit-pc?section=disk'
 
@@ -228,7 +228,7 @@ describe('overview', () => {
     expect(apiGetMock).toHaveBeenCalledWith('/api/agent/crit-pc/changes?days=1')
   })
 
-  it('lists a posture section as a standing fact with its age, not as a finding (ADR-0058)', async () => {
+  it('lists a posture section as a standing fact with its age, not as a finding', async () => {
     renderAt('/fleet/crit-pc', null)
 
     expect(await screen.findByText('1 standing')).toBeInTheDocument()

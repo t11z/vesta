@@ -153,7 +153,7 @@ _RATE_WINDOW_SECS = 3600.0
 #: Ceiling on the verbatim text a trail row carries (see
 #: :meth:`TicketAssistant.append_message`). The full, uncapped text always
 #: still lives in ``ticket_runs`` — this only bounds what one SQLite row in the
-#: (never-pruned, per ADR-0046's amendment) trail holds.
+#: (never-pruned) trail holds.
 _MAX_TRAIL_TEXT_CHARS = 20_000
 
 #: Ceiling on one ``ticket_summary`` row. A summary is one or two sentences by
@@ -175,8 +175,7 @@ _MAX_TRAIL_ERROR_CHARS = 500
 _MAX_BRIEFING_REPORT_CHARS = 4_000
 
 #: Ceiling on how many trail rows :func:`build_briefing` replays, oldest
-#: dropped first. A long-lived ticket's trail is unpruned (ADR-0046's
-#: amendment); the briefing is a per-turn system block, not the trail itself,
+#: dropped first. A long-lived ticket's trail is unpruned; the briefing is a per-turn system block, not the trail itself,
 #: and has no reason to grow without bound alongside it.
 _MAX_BRIEFING_TRAIL_ROWS = 40
 
@@ -369,7 +368,7 @@ def _digest_trail(events: Sequence[TicketEvent]) -> str:
     ``append_event`` call sites in ``tickets.py`` and this module) — this
     replays those, it does not invent a second rendering. Capped to the most
     recent :data:`_MAX_BRIEFING_TRAIL_ROWS` after filtering, so a long-lived
-    ticket's unpruned trail (ADR-0046's amendment) cannot make every turn's
+    ticket's unpruned trail cannot make every turn's
     prompt grow alongside it. A summary can be operator- or model-typed text,
     not server-authored fact, so it is run through :func:`_neutralize` like
     everything else untrusted in this block.
@@ -1223,7 +1222,7 @@ class TicketAssistant:
         self.executor = executor
         self.client = client
         # Asked once per turn when given, so a key changed in the dashboard is
-        # the one the next turn uses (ADR-0066); ``client`` stays the fallback.
+        # the one the next turn uses; ``client`` stays the fallback.
         self._client_provider = client_provider
         self.model = model
         self.max_turns_per_ticket = max_turns_per_ticket

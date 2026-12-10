@@ -224,7 +224,7 @@ MANIFEST: list[Shot] = [
         note=(
             "an alert vesta investigated unprompted and closed out: the linked alerts "
             "and whether they still hold, the verdict, what it checked, and the "
-            "one-click mute it proposes (ADR-0056)."
+            "one-click mute it proposes."
         ),
         actions=[{"wait_for": "[data-shot=triage-verdict]"}, {"sleep": SETTLE_MS}],
     ),
@@ -273,7 +273,7 @@ MANIFEST: list[Shot] = [
         name="admin-stewards",
         hash="#/admin/stewards",
         mode="full_page",
-        note="the stewards: mode badge, effective hash and latest run per steward (ADR-0071).",
+        note="the stewards: mode badge, effective hash and latest run per steward.",
         actions=[{"wait_for": "text=Package updates"}, {"sleep": SETTLE_MS}],
     ),
     Shot(

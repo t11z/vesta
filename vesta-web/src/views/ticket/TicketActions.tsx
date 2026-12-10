@@ -18,7 +18,7 @@ export interface TicketActionsProps {
  * would actually accept it from the account looking at it.
  *
  * Three things this surface deliberately does not offer, because the server no
- * longer accepts them from a person either (ADR-0051):
+ * longer accepts them from a person either:
  *
  * - **Setting a block.** A block says something is being waited *for*, and is
  *   written where that wait begins, carrying the `ref` that identifies it. Set

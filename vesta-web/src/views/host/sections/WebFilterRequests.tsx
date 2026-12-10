@@ -7,8 +7,8 @@ import styles from './WebFilterRequests.module.css'
 export interface WebFilterRequestsProps {
   agentId: string
   /** Prefills the custom-domain form above with a requested domain, action
-   * "allow" — granting one IS that form's existing allow-domain action
-   * (ADR-0055); this view never calls a second approval endpoint. */
+   * "allow" — granting one IS that form's existing allow-domain action;
+   * this view never calls a second approval endpoint. */
   onRequestDomain: (domain: string) => void
 }
 

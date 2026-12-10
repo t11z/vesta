@@ -5,7 +5,7 @@ The golden hashes come first. They pin ``spec_hash`` and ``effective_hash``
 they were before triggers became configurable: a superuser's ``act`` and every
 standing authorization on an install are bound to these values, so a release
 that moved one would unbind them all without anything about the steward having
-changed (ADR-0072 rule 6).
+changed.
 """
 
 from __future__ import annotations
@@ -753,7 +753,7 @@ async def test_a_trigger_edit_mid_run_ends_its_act_even_if_act_is_chosen_again(w
 
 
 async def test_each_allowed_change_is_on_the_run_row_before_it_is_forwarded(world) -> None:
-    """ADR-0071 rule 6 reads the row: a run still going already shows what it changed."""
+    """The no-cascade rule reads the row: a run still going already shows what it changed."""
 
     spec = _steward()
     runner = _runner(world, spec)

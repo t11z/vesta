@@ -8,7 +8,7 @@ import type {
 } from '../../types'
 
 /**
- * The pure half of the steward builder editor (ADR-0074): the form's state, its conversion to
+ * The pure half of the steward builder editor: the form's state, its conversion to
  * and from the server's data form (`stewards/builder.py::spec_to_data`), and the placing of the
  * server's field errors. Nothing here decides what a built steward may do; the server does, and
  * this only keeps the person from sending what it will plainly refuse.

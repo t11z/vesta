@@ -1,7 +1,7 @@
-"""Read-only GHCR polling for the vesta-server container image (ADR-0040).
+"""Read-only GHCR polling for the vesta-server container image.
 
 The server ships as ``ghcr.io/t11z/vesta-server``, semver-tagged on every git
-tag (ADR-0010). This module answers one question — "is there a newer tag than
+tag. This module answers one question — "is there a newer tag than
 the one currently running?" — via the anonymous OCI Distribution v2 API, and
 nothing else: it never pulls an image and never touches Docker. Detection is
 metadata-only (tag list + the winning tag's manifest digest, fetched with one
@@ -31,7 +31,7 @@ FETCH_TIMEOUT_S = 10.0
 _SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 
 # The exact-version tag the dev-channel workflow publishes for a `main`-push
-# build (ADR-0048): `X.Y.Z-dev.N`, mirroring the git tag `vX.Y.Z-dev.N` minus
+# build: `X.Y.Z-dev.N`, mirroring the git tag `vX.Y.Z-dev.N` minus
 # the `v`. `N` is the CI run number, monotonically increasing per triple.
 _SEMVER_PRERELEASE_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)-dev\.(\d+)$")
 
@@ -155,7 +155,7 @@ async def fetch_latest_server_tag(
     ``channel="dev"`` considers ``X.Y.Z-dev.N`` and ``X.Y.Z`` tags alike and
     picks the highest by :func:`release_precedence` — the exact versioned tag,
     never the floating ``:edge`` alias, so a later pin is always an immutable
-    tag+digest (ADR-0040's pinning discipline).
+    tag+digest (campaigns pin artifacts).
     """
 
     parsed = _parse_image_ref(image_ref)

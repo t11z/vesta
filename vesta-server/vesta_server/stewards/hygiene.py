@@ -1,7 +1,7 @@
-"""The server side of the config-hygiene steward (ADR-0071, ADR-0072).
+"""The server side of the config-hygiene steward.
 
 The steward proposes — and, in ``act`` under a standing authorization scoped to
-``server``, performs — the removal of reliability suppressions (ADR-0041) and
+``server``, performs — the removal of reliability suppressions and
 auto-ticket rules (``ticket_rules.py``) that nothing has matched for
 :data:`UNUSED_AFTER_DAYS` days, and whose removal can only make vesta louder.
 Which rules those are is never the model's judgement, and this docstring, not
@@ -37,7 +37,7 @@ This module turns those two rules into:
   execution, against the live mirror — a rule that matched after the run
   started, or whose removal stopped being louder because the other rules
   changed, is refused, not removed — and writes an audit row naming the steward,
-  the run and the authorization that let it (ADR-0072 rule 5).
+  the run and the authorization that let it.
 """
 
 from __future__ import annotations

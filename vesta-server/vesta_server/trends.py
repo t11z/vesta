@@ -10,7 +10,7 @@ made-up number.
 
 The hardware half (``hardware_forecasts`` and the counter, wear, PCIe, fan and
 error-rate functions under it) reads the long-lived per-device history instead
-(``HardwareHistoryStore.series``, ADR-0070), because wear and bearing drift
+(``HardwareHistoryStore.series``), because wear and bearing drift
 unfold over months.
 
 Cross-snapshot thresholds live *here*, which is the one deliberate exception to
@@ -194,7 +194,7 @@ def battery_trend(daily: list[dict[str, Any]]) -> dict[str, Any] | None:
 
 
 # =============================================================================
-# Hardware history (ADR-0070)
+# Hardware history
 #
 # Everything below is fed with ``HardwareHistoryStore.series`` output: per device,
 # per metric, ``[(UTC day, value)]`` ascending. A series is an ordered list of

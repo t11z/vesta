@@ -3,7 +3,7 @@ import { safeGetItem, safeSetItem } from './storage'
 export type Theme = 'light' | 'dark'
 
 export const THEME_STORAGE_KEY = 'vesta-theme'
-/** The key before the rename (ADR-0077): read when the current one is unset. */
+/** The key before the rename: read when the current one is unset. */
 export const LEGACY_THEME_STORAGE_KEY = 'kenny-theme'
 
 /**

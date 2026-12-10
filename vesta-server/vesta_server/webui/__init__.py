@@ -88,7 +88,7 @@ logger = logging.getLogger("vesta.webui")
 #: Span of the per-host availability strip in ``/api/fleet`` (hourly cells).
 _FLEET_AVAILABILITY_DAYS = 7
 
-# The dashboard's HTML entry point, in preference order (ADR-0052): the
+# The dashboard's HTML entry point, in preference order: the
 # compiled SPA (``vesta-web/``, built by ``npm run build``) if it has been
 # built, else the legacy hand-written page kept alive for the transition.
 # ``dist/`` is never committed -- it exists only after a build has run, so a
@@ -292,7 +292,7 @@ class _SpaFallbackRoute(Route):
     """A catch-all ``Route`` that yields (``Match.NONE``) to any reserved
     prefix instead of matching it, so the dashboard's hash-router fallback
     can own "everything else" without ever shadowing ``/api``, the agent
-    tunnel, or another server-owned surface (ADR-0052)."""
+    tunnel, or another server-owned surface."""
 
     def matches(self, scope: Any) -> tuple[Match, dict[str, Any]]:
         if scope.get("type") == "http" and scope.get("path", "").startswith(_RESERVED_PREFIXES):
@@ -344,7 +344,7 @@ def build_api_routes(
 
     _APPLIES_TO = {"powershell", "posix", "self_protection", "path"}
     # An allow rule is matched against a command string, so only the two groups
-    # that have one can carry it (ADR-0064).
+    # that have one can carry it.
     _ALLOW_APPLIES_TO = {"powershell", "posix"}
     _WEBFILTER_ACTIONS = {"watch", "block", "allow"}
     # The two ticket states a bypass request is still waiting on a human in.
@@ -353,7 +353,7 @@ def build_api_routes(
     async def index(_request: Request) -> Response:
         """The dashboard's HTML entry point: the compiled SPA, the legacy page
         during the transition, or an actionable diagnostic if neither is
-        built (ADR-0052). Also used as the SPA's hash-router fallback for any
+        built. Also used as the SPA's hash-router fallback for any
         other non-reserved path -- see ``_SpaFallbackRoute``."""
 
         entry = _entry_point()
@@ -404,7 +404,7 @@ def build_api_routes(
         """Stamp category/severity/suspected_cause onto every reliability event
         across the given snapshots (mutating the in-memory copies loaded from the
         store). Thin wrapper around :func:`event_categories.annotate_snapshots`
-        using this route module's injected ``client_factory`` (ADR-0026).
+        using this route module's injected ``client_factory``.
         """
 
         await annotate_snapshots(snapshots, client_factory=client_factory or _anthropic_client)
@@ -441,7 +441,7 @@ def build_api_routes(
     async def _hardware_forecasts_cached(
         agent_id: str, snapshot: dict[str, Any] | None
     ) -> list[dict[str, Any]]:
-        """The host's hardware at risk (ADR-0070), cached like the daily history.
+        """The host's hardware at risk, cached like the daily history.
 
         ``snapshot`` is the latest one the caller already holds, which names the
         devices; no history store or an unreadable one means nothing at risk.
@@ -751,7 +751,7 @@ def build_api_routes(
                 "verdict_sentence": verdict_sentence,
                 "items": items,
                 # Standing facts are counted, not ranked: they never compete
-                # with an incident for the top of the page (ADR-0058).
+                # with an incident for the top of the page.
                 "posture_count": posture_count,
                 "posture_line": _posture_line(posture_count),
                 "donut": donut,
@@ -762,7 +762,7 @@ def build_api_routes(
 
     async def api_log(request: Request) -> JSONResponse:
         """`GET /api/log?kind=tools|alerts|events&q=&cursor=` -- search + cursor
-        pagination over the merged ``events`` table (`EventStore`, ADR-0017).
+        pagination over the merged ``events`` table (`EventStore`).
 
         The old dashboard fetched everything and filtered client-side; this
         replaces that with server-side search and paging so a page is bounded
@@ -843,7 +843,7 @@ def build_api_routes(
                 ),
                 # Can this host's OS serve the account-governance verbs at all?
                 # Derived from the same table the write route enforces, so the
-                # dashboard never hard-codes an OS list of its own (ADR-0043).
+                # dashboard never hard-codes an OS list of its own.
                 "governance": {
                     "supported": supports_tool("account_set_admin", agent_os)
                 },
@@ -993,7 +993,7 @@ def build_api_routes(
         return JSONResponse({"results": results})
 
     async def api_ai_status(_request: Request) -> JSONResponse:
-        """Whether a key is set and which AI features may run (ADR-0066).
+        """Whether a key is set and which AI features may run.
 
         Every signed-in role reads it: the dashboard hides what is switched
         off rather than offering a control that answers 503.
@@ -1165,7 +1165,7 @@ def build_api_routes(
         return JSONResponse({"agent_id": agent_id, "token": token})
 
     async def api_remove_host(request: Request) -> JSONResponse:
-        """Remove a host from inventory: purge all of its data (ADR-0033).
+        """Remove a host from inventory: purge all of its data.
 
         Operator+ only (the route guard enforces this); a ``user`` role can never
         reach it. Refuses hosts pinned via ``VESTA_AGENT_TOKENS`` since they would
@@ -1210,7 +1210,7 @@ def build_api_routes(
         return JSONResponse({"ok": True, "agent_id": agent_id, "purged": result})
 
     async def api_policy_list(_request: Request) -> JSONResponse:
-        """Built-in (catalog) + operator deny rules for the policy view (ADR-0020)."""
+        """Built-in (catalog) + operator deny rules for the policy view."""
 
         builtin = policy_engine.builtin_rules() if policy_engine is not None else []
         operator = await policy_store.list() if policy_store is not None else []
@@ -1268,7 +1268,7 @@ def build_api_routes(
         await tunnel.broadcast_policy()
         return JSONResponse({"ok": True, "removed": removed, "operator": operator})
 
-    # -- fleet shell execution mode (ADR-0064) -----------------------------
+    # -- fleet shell execution mode -----------------------------
     #
     # Superuser, not operator. The mode and its allow rules decide what an MCP
     # caller may run on a managed host, and a principal that can call shell_exec
@@ -1369,7 +1369,7 @@ def build_api_routes(
             {"ok": True, "removed": removed, "allow": await shell_allow_store.list()}
         )
 
-    # -- reliability alarm suppression (ADR-0041 / issue #166) --------------
+    # -- reliability alarm suppression (issue #166) --------------
     #
     # Server-held operator state, not a per-agent capability, so this follows
     # the /api/policy/rules idiom (flat routes, no /api/agent/{id}/... prefix)
@@ -1386,7 +1386,7 @@ def build_api_routes(
         return rules
 
     async def api_suppression_list(request: Request) -> JSONResponse:
-        """Suppression rules visible to the caller (ADR-0041)."""
+        """Suppression rules visible to the caller."""
 
         if suppression is None:
             return JSONResponse({"error": "suppression store not configured"}, status_code=503)
@@ -1478,16 +1478,16 @@ def build_api_routes(
 
         The shell execution mode lives in the settings catalog but is enforced on
         the agent, so a write that stopped at the database would leave the fleet on
-        the previous mode until each agent happened to reconnect (ADR-0064).
+        the previous mode until each agent happened to reconnect.
         """
 
         if key in ("VESTA_SHELL_POLICY_MODE", "VESTA_WEBFILTER_DEFAULT_HISTORY"):
             # The default history decides `policy.collect` for every host whose
-            # web filter was never configured (ADR-0069).
+            # web filter was never configured.
             await tunnel.broadcast_policy()
 
     def _would_widen_autonomy(key: str, raw: str) -> bool:
-        """Whether writing ``raw`` to ``key`` turns unattended action *on* (ADR-0072).
+        """Whether writing ``raw`` to ``key`` turns unattended action *on*.
 
         Switching a steward's autonomy on is consent, so it takes a person at a
         browser exactly like promoting a steward to ``act``; switching it off is
@@ -1560,7 +1560,7 @@ def build_api_routes(
         await _after_setting_write(key)
         return JSONResponse(settings.describe_one(key))
 
-    # -- stewards (ADR-0071) -----------------------------------------------
+    # -- stewards -----------------------------------------------
     # Reading the catalog and the run history is operator+; choosing a mode is
     # superuser-only, because moving a steward to ``act`` is a superuser's
     # decision and every other mode write moves it towards or away from that.
@@ -1690,7 +1690,7 @@ def build_api_routes(
             status_code=202,
         )
 
-    # Command runs (ADR-0073 rule 3): a person starts a steward now, and it may
+    # Command runs: a person starts a steward now, and it may
     # act. Who may (a superuser at a browser) is checked first, before anything
     # about the steward is told; the rest is ``stewards.commands.act_refusal``.
 
@@ -1791,7 +1791,7 @@ def build_api_routes(
             }
         )
 
-    # Ticket callbacks (ADR-0075): a command run armed on a ticket for its
+    # Ticket callbacks: a command run armed on a ticket for its
     # machine's next push. Reading is operator+; arming is a superuser at the
     # dashboard, as a command run is; withdrawing is any superuser.
 
@@ -1925,7 +1925,7 @@ def build_api_routes(
             return JSONResponse({"error": str(exc)}, status_code=400)
         return JSONResponse({"steward_id": steward_id, "mode": effective, "requested": mode})
 
-    # Standing authorizations and parameters (ADR-0072). Reading them is an
+    # Standing authorizations and parameters. Reading them is an
     # operator's; granting, revoking and editing a superuser's. A ``user`` never
     # reaches either, and none of this is ever handed to a model.
 
@@ -2056,7 +2056,7 @@ def build_api_routes(
         """Replace one steward's parameters (``{"params": {...}}``).
 
         A change of the effective hash drops the steward to ``shadow`` and voids
-        its authorizations (ADR-0072 rule 6).
+        its authorizations.
         """
 
         if stewards is not None:
@@ -2103,7 +2103,7 @@ def build_api_routes(
 
         What may start a steward is part of what a person consented to: like a
         parameter edit, a change of the effective hash drops the steward to
-        ``shadow`` and voids its authorizations (ADR-0072 rule 6), and the
+        ``shadow`` and voids its authorizations, and the
         write names the hash the superuser was shown; a 409 when the steward
         has changed since.
         """
@@ -2138,7 +2138,7 @@ def build_api_routes(
             return JSONResponse({"error": str(exc)}, status_code=400)
         return JSONResponse({"steward_id": steward_id, **result})
 
-    # -- built stewards (ADR-0074) -----------------------------------------
+    # -- built stewards -----------------------------------------
     # What a built steward may be made of, and one built steward's data, are an
     # operator's to read. Creating, saving and deleting one is consent like a
     # mode or a grant: a superuser at a browser, on the dashboard's own origin,
@@ -2514,14 +2514,14 @@ def build_api_routes(
         result = await dest.test()
         return JSONResponse(result)
 
-    # -- scheduled updates + operator-approved rollout (ADR-0040) -----------
+    # -- scheduled updates + operator-approved rollout -----------
 
     def _server_apply_hint(available: dict[str, Any]) -> dict[str, Any] | None:
         """The digest-pinned ``docker compose`` command shown to the operator.
 
         Server apply is detect-and-show-command only in this iteration — a
         container cannot replace its own running image, and the docker-socket
-        sidecar that would automate it is a deferred follow-up (ADR-0040).
+        sidecar that would automate it is a deferred follow-up.
         """
 
         server = available.get("server")
@@ -2618,7 +2618,7 @@ def build_api_routes(
         return JSONResponse({"ok": True, **result})
 
     async def api_agent_channel(request: Request) -> JSONResponse:
-        """Set an agent's operator-desired release channel (ADR-0048)."""
+        """Set an agent's operator-desired release channel."""
 
         if update_mgr is None:
             return JSONResponse({"error": "updates not configured"}, status_code=503)
@@ -2706,7 +2706,7 @@ def build_api_routes(
                 categories = list(validate_categories(raw_categories))
             except ValueError as exc:
                 return JSONResponse({"error": str(exc)}, status_code=400)
-        # enforcement/history (ADR-0069) are validated by the service; turning
+        # enforcement/history are validated by the service; turning
         # history to `violations` purges in the same call and a change to what
         # the host collects re-sends its `policy` frame.
         try:
@@ -2757,7 +2757,7 @@ def build_api_routes(
             {"domain": domain, "custom": await webfilter.list_domains(agent_id)}
         )
 
-    # -- schedule (ADR-0055) ----------------------------------------------
+    # -- schedule ----------------------------------------------
 
     async def api_webfilter_schedule_get(request: Request) -> JSONResponse:
         """The host's windows plus what is in force now and when it reverts."""
@@ -2815,7 +2815,7 @@ def build_api_routes(
         A bypass request is a ticket (category ``web_filter``), so this is a
         read over the ticket store, not a second queue: there is no state here
         to advance, and granting one is the operator's ordinary
-        ``webfilter_set(add_domain, action="allow")`` + push (ADR-0024).
+        ``webfilter_set(add_domain, action="allow")`` + push.
         """
 
         if ticket_store is None:
@@ -2872,7 +2872,7 @@ def build_api_routes(
                 },
                 status_code=400,
             )
-        # Only `protect` blocks (ADR-0069); every other level clears the host.
+        # Only `protect` blocks; every other level clears the host.
         block_mode = config["enforcement"] == "protect"
         tool = "webfilter_apply" if block_mode else "webfilter_clear"
         call_args: dict[str, Any] = args if block_mode else {}
@@ -2882,7 +2882,7 @@ def build_api_routes(
         except ToolError as exc:
             await call_log.record(agent_id, tool, call_args, ok=False, error=exc.message, actor=_actor_of(request))
             # The kill switch refuses mutating tools with `disabled`; surface it
-            # distinctly so the UI can show the local-override message (ADR-0024).
+            # distinctly so the UI can show the local-override message.
             if exc.code == "disabled":
                 return JSONResponse({"ok": False, "error": "disabled"}, status_code=200)
             return JSONResponse({"ok": False, "error": exc.message}, status_code=502)
@@ -2902,7 +2902,7 @@ def build_api_routes(
             {"ok": True, "result": result, "applied": call_args, "block_mode": block_mode}
         )
 
-    # Account governance (ADR-0042). The inventory is already in the snapshot
+    # Account governance. The inventory is already in the snapshot
     # (`local_accounts`), so the UI only needs a write path — deliberately one
     # route per tool name rather than a generic setter, because the audit log
     # records the tool name but not the arguments, and "granted administrator"
@@ -2936,7 +2936,7 @@ def build_api_routes(
         # Share the MCP surface's OS pre-check. Without it the two surfaces refuse
         # the same call differently: MCP said "requires windows" before sending a
         # frame, while this route forwarded and turned the agent's own `unsupported`
-        # into a 502 error banner (ADR-0043).
+        # into a 502 error banner.
         agent = registry.get(agent_id)
         if agent is not None and not supports_tool(tool, agent.os):
             message = f"agent {agent_id!r} is {agent.os}; {tool} is not available there"
@@ -3005,7 +3005,7 @@ def build_api_routes(
         result = await changelog.fetch_releases(repo)
         return JSONResponse({"repo": repo, "releases": result.releases, **result.to_public()})
 
-    # Role/scope policy (ADR-0033), enforced by ``guard``:
+    # Role/scope policy, enforced by ``guard``:
     #   - superuser only: core settings.
     #   - operator+: fleet-wide config/provisioning (policy, webfilter mutation,
     #     token rotation, host removal).
@@ -3258,7 +3258,7 @@ def build_api_routes(
         # resolves to the dashboard's entry point, so a hash-routed deep link
         # (or any path the client-side router owns) works whether or not it
         # was ever requested from the server before. Placed last so every
-        # route above always wins first (ADR-0052).
+        # route above always wins first.
         _SpaFallbackRoute("/{path:path}", spa_fallback),
     ]
 
@@ -3270,7 +3270,7 @@ def _anthropic_client() -> Any:
 
 
 def _requires_ai(feature: str, handler: Any) -> Any:
-    """Answer ``503`` instead of running ``handler`` while ``feature`` is off (ADR-0066)."""
+    """Answer ``503`` instead of running ``handler`` while ``feature`` is off."""
 
     async def gated(request: Request) -> Any:
         if not ai.current().enabled(feature):
@@ -3325,7 +3325,7 @@ def build_chat_routes(
       then resume the turn.
     * ``GET /api/chat/history`` — list persisted conversations (summary only).
     * ``GET /api/chat/history/{id}`` — one conversation's full replayable
-      transcript (ADR-0025).
+      transcript.
     * ``DELETE /api/chat/history/{id}`` — delete a persisted conversation.
     * ``POST /api/chat/steward-run-result`` — record in a conversation that a
       steward run its operator started has finished (operator+).
@@ -3388,7 +3388,7 @@ def build_chat_routes(
                 status_code=409,
             )
         # Context-aware chat: remember the dashboard's selected agent on the
-        # session so forwarded capability tools target that machine (ADR-0038)
+        # session so forwarded capability tools target that machine
         # and the model is told about it too (see chat._context_note). This is
         # session-local state, not a shared registry slot — concurrent chat
         # sessions never clobber each other's selection. Always sync, including
@@ -3576,7 +3576,7 @@ def build_chat_routes(
         return JSONResponse({"conversations": rows})
 
     async def api_chat_history_get(request: Request) -> JSONResponse:
-        """One conversation's full replayable transcript (ADR-0025)."""
+        """One conversation's full replayable transcript."""
 
         row = await history_store.get(request.path_params["id"])
         if row is None:
@@ -3787,7 +3787,7 @@ async def _overview(
         "agent_version": (agent.meta.get("version") if agent else None) or None,
         "overall": health["overall"],
         "flagged_sections": flagged,
-        # Standing facts (ADR-0058): listed, never rolled up, never alarmed on.
+        # Standing facts: listed, never rolled up, never alarmed on.
         "posture_sections": findings.posture_sections(health),
         "warn_sections": _by_status("warn"),
         "crit_sections": _by_status("crit"),

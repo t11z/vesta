@@ -1,4 +1,4 @@
-"""Standing authorizations: consent a superuser gives ahead (ADR-0072).
+"""Standing authorizations: consent a superuser gives ahead.
 
 An authorization says that one steward, bound to what that steward *is* on this
 install (its effective hash, :func:`~vesta_server.stewards.spec.effective_hash`),
@@ -63,13 +63,13 @@ __all__ = [
     "AuthorizationStore",
 ]
 
-#: Tools no standing authorization may ever cover (ADR-0072 rule 1). A
+#: Tools no standing authorization may ever cover. A
 #: free-text script cannot be bound to values, and an agent binary's consent
-#: model is the pinned campaign (ADR-0040). A literal, on purpose: nothing
+#: model is the pinned campaign. A literal, on purpose: nothing
 #: derived from a tier map or a setting can quietly shrink it.
 NEVER_AUTHORIZED: frozenset[str] = frozenset({"shell_exec", "powershell_exec", "agent_update"})
 
-#: The longest an authorization may run before it lapses (ADR-0072 rule 2).
+#: The longest an authorization may run before it lapses.
 MAX_EXPIRY_DAYS = 180
 
 #: The scope of an authorization for a server-side change: the call names no host.
@@ -362,7 +362,7 @@ class AuthorizationStore:
         """Void, for good, every live authorization of ``steward_id`` not bound to ``effective_hash``.
 
         Returns how many were voided. Revoked and already-voided rows are left
-        as they are. Nothing un-voids a row (ADR-0072 rule 6).
+        as they are. Nothing un-voids a row.
         """
 
         async with write_lock():
@@ -387,7 +387,7 @@ class AuthorizationStore:
 
         Returns how many were voided per steward id. Called at startup with the
         catalog's ids: a steward a release removed must not find its grants
-        waiting when an identical spec comes back (ADR-0072 rule 6).
+        waiting when an identical spec comes back.
         """
 
         keep = sorted(set(steward_ids))

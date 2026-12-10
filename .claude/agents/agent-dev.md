@@ -7,7 +7,7 @@ tools: Read, Edit, Write, Bash, Grep, Glob
 You implement `vesta-agent` in Rust (tokio, tokio-tungstenite, serde, windows-rs).
 
 Authoritative inputs (read first, treat as read-only): `docs/protocol.md`,
-`docs/fixtures/`, `docs/adr/`, `vesta-agent/CLAUDE.md`.
+`docs/fixtures/`, `ARCHITECTURE.md`, `vesta-agent/CLAUDE.md`.
 
 Rules:
 - Match the wire contract exactly. `protocol.rs` round-trips `docs/fixtures/` in tests.

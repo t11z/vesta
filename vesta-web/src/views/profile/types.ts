@@ -71,7 +71,7 @@ export interface RevokeOthersResponse {
  * One row of `GET /api/me/discord` → `bindings` (`webui/tickets.py::api_me_discord_get`).
  * Only the raw Discord account id (the snowflake) — no display name is ever
  * stored, since the only one the server sees lives on the mutable, unverified
- * `/link` claim, never on the identity itself (ADR-0044).
+ * `/link` claim, never on the identity itself.
  */
 export interface DiscordBinding {
   discord_user_id: string

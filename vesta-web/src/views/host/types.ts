@@ -460,7 +460,7 @@ export function normalizeHardwareTrends(raw: unknown): HardwareTrends | null {
 
 /* ── Web filter (GET/PUT/POST/DELETE /api/agent/{id}/webfilter*) ──
  *
- * Categories, schedule and bypass requests (ADR-0055,
+ * Categories, schedule and bypass requests (
  * `vesta_server/webfilter.py::CATEGORY_CATALOG`/`schedule_state`,
  * `webui/__init__.py::_webfilter_overview`/`api_webfilter_requests`).
  * `use_external_adult`/`use_bypass_protection` are still on the wire (the
@@ -487,11 +487,11 @@ export interface WebfilterExternalStat {
   enabled: boolean
 }
 
-/** What the filter does on a host (ADR-0069): nothing, record and alarm on
+/** What the filter does on a host: nothing, record and alarm on
  * matches, or also block them. */
 export type WebfilterEnforcement = 'off' | 'log_only' | 'protect'
 
-/** What the server keeps of a host's observed domains (ADR-0069): only the
+/** What the server keeps of a host's observed domains: only the
  * matches against the filter, or every domain (a browsing profile). */
 export type WebfilterHistory = 'violations' | 'full'
 
@@ -660,8 +660,8 @@ export type UserImpact = 'none' | 'degraded' | 'crashed' | 'data_at_risk' | 'unk
 
 /**
  * One reliability pattern's activity record, as `health_rules.reliability_patterns`
- * derives it from the group's `by_day`/`last_seen` and the categoriser's verdict
- * (ADR-0058). Carried on the section's `HostSection.details.patterns`; the three
+ * derives it from the group's `by_day`/`last_seen` and the categoriser's verdict.
+ * Carried on the section's `HostSection.details.patterns`; the three
  * booleans are the server's, the console only labels them (`activityLabel`).
  */
 export interface ReliabilityPattern {

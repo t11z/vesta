@@ -119,7 +119,7 @@ export default function UpdatesSection({ rows = [] }: UpdatesSectionProps) {
     onSuccess: invalidate,
   })
 
-  // Soll/ist channel split (ADR-0048): campaign eligibility is checked against
+  // Soll/ist channel split: campaign eligibility is checked against
   // the operator-set desired channel, never the channel the connected binary
   // reports about itself, so an agent just flipped to dev is eligible for the
   // dev campaign that will bring it there.

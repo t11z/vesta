@@ -16,7 +16,7 @@ docs/*
 vesta-agent
 **/.DS_Store
 
-# vesta-web (ADR-0052): source reaches the build context (the Dockerfile's
+# vesta-web: source reaches the build context (the Dockerfile's
 # Node stage builds it), but never node_modules -- the image installs its own
 # inside the build stage -- and never a stray locally-built dist/, which the
 # Node stage always regenerates fresh.

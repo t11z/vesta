@@ -2,7 +2,7 @@
 
 Weekly in its maintenance window, it reads each allowed host's volumes and, where
 space is short, scans and cleans only the targets the install's ``targets``
-parameter names (ADR-0072: the allowlist is a parameter, so widening it is a
+parameter names (the allowlist is a parameter, so widening it is a
 superuser's edit that sends the steward back to ``shadow``). The agent owns the
 catalog of targets and what each removes (``docs/protocol.md``, "Cleanup
 targets"); the steward never sends a path.

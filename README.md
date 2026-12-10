@@ -97,7 +97,7 @@ _The Today dashboard — see the **[dashboard reference](docs/dashboard.md)** fo
   `webfilter_get` · `webfilter_set` · `webfilter_push` · `web_activity_query`)
 - **Server-only orchestration**: `list_agents` · `select_agent` · `fleet_overview` ·
   `agent_health` · `agent_snapshot`
-- **Linux hosts are a first-class target** (ADR-0031/0034): static musl binary (x86_64 and
+- **Linux hosts are a first-class target**: static musl binary (x86_64 and
   aarch64), a one-line install script, a systemd service, and server-triggered self-update.
   Windows-only tools (`winget_*`, Defender, BitLocker) answer `unsupported` there, and the
   server refuses a wrong-OS call before it reaches the wire.
@@ -159,8 +159,8 @@ _The Today dashboard — see the **[dashboard reference](docs/dashboard.md)** fo
 - TLS server identity (`wss`), confirm-gate for destructive actions, and a tool-call audit log.
 
 ### Engineering
-- **Contract-first** (`docs/protocol.md` + `docs/fixtures/`), **ADRs** (MADR) for every significant
-  decision, and Claude Code **skills/commands + subagents** for repeatable changes.
+- **Contract-first** (`docs/protocol.md` + `docs/fixtures/`), one current **`ARCHITECTURE.md`**
+  with the binding rules, and Claude Code **skills/commands + subagents** for repeatable changes.
 
 ## 📚 Documentation
 
@@ -177,7 +177,7 @@ The full docs site: **<https://t11z.github.io/vesta/>** (built from `docs/` with
   distributing the agent, releases.
 - **[Wire protocol](docs/protocol.md)** + **[fixtures](docs/fixtures)** — the agent⇄server contract
   (single source of truth; both sides round-trip the fixtures so they cannot drift).
-- **[Architecture decisions](docs/adr)** — MADR records for every significant decision.
+- **[Architecture](ARCHITECTURE.md)** — how vesta is built and the rules a change must keep.
 
 ## 🚀 Quickstart
 
@@ -200,7 +200,7 @@ cd vesta-server && pip install -e ".[dev]" && pytest
 cd vesta-agent && cargo test && cargo build
 ```
 
-Helper commands inside Claude Code: `/new-adr`, `/add-tool`, `/add-collector`,
+Helper commands inside Claude Code: `/add-tool`, `/add-collector`,
 `/contract-check`, `/e2e`, `/security-review`. See **[CONTRIBUTING.md](CONTRIBUTING.md)**.
 
 ## 🤝 Community & contributing
@@ -226,4 +226,4 @@ state-changing tools), operator + agent auth (token store with rotation), the Wi
 server-triggered self-update, agent installer download, Docker/Compose, and a GHCR release
 workflow. Runtime-only Windows behaviors (service control, live self-update swap, Quick Assist)
 are compile-verified via cross-build and the Windows CI job; real-hardware verification, TLS
-hardening, and code-signing are operational follow-ups (see `docs/adr/`).
+hardening, and code-signing are operational follow-ups.

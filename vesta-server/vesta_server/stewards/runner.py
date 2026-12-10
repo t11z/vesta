@@ -1,4 +1,4 @@
-"""The one place a steward's run is started (ADR-0071).
+"""The one place a steward's run is started.
 
 Every run passes the same doors in the same order, and each door is here rather
 than in the steward so no steward can forget one:
@@ -46,7 +46,7 @@ steward's mode ``act``) — the gate's ``still_acting`` for a generic run,
 ``TriageService.still_acting`` for triage's verdict — so demoting a steward or
 switching every steward off reaches a run already in flight.
 
-**``act`` binds to the effective hash** (ADR-0072 rule 6): the spec hash
+**``act`` binds to the effective hash**: the spec hash
 combined with the steward's parameters and, when they differ from the spec's
 baseline, its triggers (:func:`~vesta_server.stewards.spec.effective_hash`),
 always computed from the live configuration by :meth:`StewardRunner._config`
@@ -78,7 +78,7 @@ event-started ones; a preview or a command run is a person's, and is neutral.
 server-side checks a spec declares; :meth:`StewardRunner.precondition_refusal`
 says why a run must not start on a host, before any model is called.
 
-**Built stewards** (ADR-0074): :attr:`StewardRunner.catalog` is a
+**Built stewards**: :attr:`StewardRunner.catalog` is a
 :class:`~vesta_server.stewards.catalog.StewardCatalog`, the shipped specs plus
 the ones a superuser built, which :meth:`StewardRunner.startup` loads from the
 store before it unbinds anything, so a built steward keeps what was granted to
@@ -165,7 +165,7 @@ __all__ = [
 ]
 
 #: Computes, from the server's own records, the values an evidence-fed
-#: constraint admits (ADR-0072 rule 6): ``provider() -> iterable of str``.
+#: constraint admits: ``provider() -> iterable of str``.
 EvidenceProvider = Callable[[], Awaitable[Iterable[str]]]
 
 #: A named server-side check before a run starts on a host:
@@ -209,7 +209,7 @@ RUN_RETENTION_DAYS = 90
 _MAX_TEXT = 2000
 
 #: How long after a steward changed a host a new ticket on that host starts no
-#: triage (ADR-0071 rule 6): the ticket may be the change's own effect, raised
+#: triage: the ticket may be the change's own effect, raised
 #: as an alert rather than opened by the steward.
 STEWARD_CHANGE_QUIET_PERIOD = timedelta(hours=6)
 
@@ -452,7 +452,7 @@ def _clip(value: Any, limit: int = _MAX_TEXT) -> str | None:
 
 
 def caused_by_steward(ticket: Ticket) -> bool:
-    """Whether ``ticket`` was opened by a steward's own effect (ADR-0071 rule 6).
+    """Whether ``ticket`` was opened by a steward's own effect.
 
     Such a ticket never starts a steward: otherwise a change that breaks a
     service raises an alert, opens a ticket and starts the next run.
@@ -617,7 +617,7 @@ def made_change(run: StewardRun) -> bool:
 
 
 def counts_as_change(run: StewardRun) -> bool:
-    """Whether ``run`` changed, or may yet change, what it ran on (ADR-0071 rule 6).
+    """Whether ``run`` changed, or may yet change, what it ran on.
 
     * still ``running`` in ``act`` (any steward but triage, whose verdict
       changes a ticket, not a machine), or with a change already recorded:
@@ -704,7 +704,7 @@ class StewardRunner:
         #: Held from a preview's checks until its row exists, so two requests
         #: cannot both pass the daily limit or the one-at-a-time rule.
         self._preview_admission = asyncio.Lock()
-        #: The standing authorizations (ADR-0072) a run's ``normal_change`` is
+        #: The standing authorizations a run's ``normal_change`` is
         #: matched against. Without a store no ``normal_change`` ever runs.
         self.authorizations = authorizations
         #: What :meth:`run_generic` uses when its caller passes none
@@ -788,7 +788,7 @@ class StewardRunner:
 
         A provider that is missing, raises or returns anything but strings
         yields the empty list for its name — which admits nothing — and a
-        warning: failing evidence must never widen a run (ADR-0072 rule 6).
+        warning: failing evidence must never widen a run.
         """
 
         out: dict[str, list[str]] = {}
@@ -892,7 +892,7 @@ class StewardRunner:
         and a stale ``act`` dropped; for a steward no longer in the catalog at
         all, every live authorization is voided and a stored ``act`` dropped,
         so removing a steward and shipping an identical spec later revives
-        neither (ADR-0072 rule 6).
+        neither.
         """
 
         # The built stewards first: one missing from the catalog below would be
@@ -1077,7 +1077,7 @@ class StewardRunner:
         """Choose ``steward_id``'s mode; returns the mode now in force.
 
         Choosing ``act`` needs ``effective_hash``: the hash of the steward as the
-        person choosing it was shown it (ADR-0072 rule 6). ``act`` binds to that
+        person choosing it was shown it. ``act`` binds to that
         hash, never to whatever the steward is at the moment of the write, so a
         concurrent parameter edit cannot widen what they agreed to;
         :class:`HashMismatch` when it is no longer the live hash. ``off`` and
@@ -1164,7 +1164,7 @@ class StewardRunner:
         A change of the effective hash drops a steward in ``act`` to ``shadow``
         (in the same write as the parameters) and voids every authorization
         bound to another hash — first, so no attempt can be spent against what
-        the steward used to be (ADR-0072 rule 6). The void and the write hold
+        the steward used to be. The void and the write hold
         the lock a grant holds from its hash check to its insert, so no grant at
         the old hash can land between them. Writing the parameters it
         already has changes nothing. Raises :class:`KeyError` for an unknown
@@ -1219,7 +1219,7 @@ class StewardRunner:
         What may start a steward is part of what a person consented to, so this
         is :meth:`set_params` for triggers: a change of the effective hash voids
         every authorization bound to another hash first, then writes and drops
-        a steward in ``act`` to ``shadow`` in one transaction (ADR-0072 rule 6),
+        a steward in ``act`` to ``shadow`` in one transaction,
         all under the lock a grant holds from its hash check to its insert;
         reverting later revives neither. A configuration whose effective hash
         is the live one changes nothing and writes nothing.
@@ -1398,7 +1398,7 @@ class StewardRunner:
                     "triggers_baseline": baseline_config(spec),
                     "triggers_allowed": allowed_triggers(spec).to_public(),
                     # Where each tool acts: on the run's machine, or on the
-                    # server itself. A grant's scope follows it (ADR-0072: a
+                    # server itself. A grant's scope follows it (a
                     # host list for one, the ``server`` sentinel for the other).
                     "host_bound": host_bound(spec),
                     "tool_targets": {
@@ -1417,7 +1417,7 @@ class StewardRunner:
             out.append(await self._invalid_entry(steward_id, entry))
         return out
 
-    # -- built stewards (ADR-0074) -----------------------------------------------
+    # -- built stewards -----------------------------------------------
 
     async def load_built(self) -> None:
         """Put every stored built steward into the catalog, or keep it as invalid.
@@ -1778,7 +1778,7 @@ class StewardRunner:
 
         Registered with :meth:`~vesta_server.tickets.TicketService.set_triage`.
         Never raises: the ticket already exists and is the operator's to see,
-        so a failure here costs the analysis and nothing else (ADR-0027's
+        so a failure here costs the analysis and nothing else (alerting's
         bargain, as ``TriageService.run`` strikes it).
         """
 
@@ -1845,7 +1845,7 @@ class StewardRunner:
     ) -> str | None:
         """Why nothing may start on ``host_id`` now because a steward changed it, or ``None``.
 
-        ADR-0071 rule 6: an event on a machine a steward changed within
+        No cascades: an event on a machine a steward changed within
         :data:`STEWARD_CHANGE_QUIET_PERIOD` — or is changing now, in a run
         still in flight (:func:`counts_as_change`) — starts nothing, whatever
         raised it. Shared by every event that starts a steward, so they refuse
@@ -2060,7 +2060,7 @@ class StewardRunner:
             )
 
         async def record_action(entry: dict[str, Any]) -> None:
-            # On the row before the call is forwarded (ADR-0071 rule 6).
+            # On the row before the call is forwarded.
             await self.store.append_action(run.id, _redacted([entry])[0])
 
         recording = _RecordingExecutor(executor)

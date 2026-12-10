@@ -15,7 +15,7 @@ integration makes rather than a property of any single component:
   swallowed.
 
 Plus the alert -> ticket hook, which is injected into the alert engine and must
-not make alert delivery any less best-effort (ADR-0027).
+not make alert delivery any less best-effort.
 """
 
 from __future__ import annotations
@@ -691,7 +691,7 @@ def test_boot_fails_steward_runs_a_dead_process_left_open(tmp_path) -> None:
         assert after is not None and after.status == "failed"
 
 
-# -- the persisted event classification rides the store seam (ADR-0058) -----
+# -- the persisted event classification rides the store seam -----
 
 
 def test_store_annotators_are_wired_in_order(tmp_path) -> None:
@@ -711,7 +711,7 @@ def test_store_annotators_are_wired_in_order(tmp_path) -> None:
     hooks = app.state.tunnel.after_insert.hooks
     classify, callbacks = hooks
     assert isinstance(classify, partial) and classify.func is event_categories.schedule_classification
-    # Ticket callbacks (ADR-0075) start on the same push, after classification.
+    # Ticket callbacks start on the same push, after classification.
     assert callbacks == app.state.ticket_callbacks.on_telemetry
     assert app.state.classification_store is not None
 

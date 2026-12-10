@@ -10,7 +10,7 @@
 //! would actually run a shell command, touch an account, or change network config —
 //! they only exercise the `Disabled` short-circuit in `dispatch::run`. Switching it
 //! off takes a control file that says so: remote control ships **on** and a missing
-//! file reads as enabled (ADR-0011), so an unset `VESTA_CONTROL_FILE` is the *most*
+//! file reads as enabled, so an unset `VESTA_CONTROL_FILE` is the *most*
 //! permissive state, not the safest one. [`fuzz_dispatch_never_panics`] asserts the
 //! switch really is off before it fuzzes anything, because nothing else in the test
 //! would notice if it were not.

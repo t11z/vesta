@@ -1,4 +1,4 @@
-"""``StewardStore``: per-steward mode and run history (ADR-0071)."""
+"""``StewardStore``: per-steward mode and run history."""
 
 from __future__ import annotations
 
@@ -481,7 +481,7 @@ async def test_the_table_matches_the_dataclass_on_a_fresh_db(tmp_path) -> None:
     assert cols == [f.name for f in fields(StewardRun)]
 
 
-# -- parameters and the act binding (ADR-0072) ---------------------------------
+# -- parameters and the act binding ---------------------------------
 
 
 async def test_a_database_from_before_parameters_is_migrated(tmp_path) -> None:

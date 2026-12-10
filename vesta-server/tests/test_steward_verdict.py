@@ -1,4 +1,4 @@
-"""The verdict tool of a steward run (ADR-0071): what a verdict does.
+"""The verdict tool of a steward run: what a verdict does.
 
 Unit tests call the handler with an :class:`StewardSession`; the joined tests drive
 the real tool loop and gate (``drive_events`` + ``StewardPolicy`` + a real

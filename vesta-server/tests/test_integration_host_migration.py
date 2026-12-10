@@ -1,4 +1,4 @@
-"""Real host migration from the kenny layout to the vesta layout (ADR-0077), no mocks.
+"""Real host migration from the kenny layout to the vesta layout, no mocks.
 
 Installs a released pre-rename agent (``VESTA_OLD_AGENT_BIN``, e.g. the v2.8.0
 ``kenny-agent`` asset) as the ``kenny-agent`` service against the real server, swaps the

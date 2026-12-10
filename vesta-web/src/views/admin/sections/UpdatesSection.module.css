@@ -115,7 +115,7 @@
   max-width: 100%;
 }
 
-/* Soll/ist pair (ADR-0048): the badge is what the connected binary reports
+/* Soll/ist pair: the badge is what the connected binary reports
    about itself, the select is the operator-set target eligibility uses. */
 .channelCell {
   display: flex;

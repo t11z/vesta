@@ -1,6 +1,6 @@
 {
   "vectors_version": 1,
-  "comment": "Joined decision vectors for the deterministic policy guard. vesta-agent/src/policy.rs and vesta-server/vesta_server/policy.py are hand-written mirrors of each other; this file is the test that fails when they diverge. Each case sets the operator deny rules and the shell policy, calls the guard with one tool call, and asserts the verdict. 'shell': null means no shell policy has ever been applied. See ADR-0019, ADR-0020, ADR-0064.",
+  "comment": "Joined decision vectors for the deterministic policy guard. vesta-agent/src/policy.rs and vesta-server/vesta_server/policy.py are hand-written mirrors of each other; this file is the test that fails when they diverge. Each case sets the operator deny rules and the shell policy, calls the guard with one tool call, and asserts the verdict. 'shell': null means no shell policy has ever been applied.",
   "cases": [
     {
       "name": "builtin_posix_rm_rf_root",

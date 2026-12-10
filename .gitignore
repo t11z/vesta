@@ -33,7 +33,7 @@ vesta-server/*.sqlite*
 site/
 uv.lock
 
-# Node (vesta-web) -- ADR-0052: the SPA is built, never committed. Its
+# Node (vesta-web): the SPA is built, never committed. Its
 # compiled output lands directly in vesta-server/vesta_server/webui/dist/
 # (see vesta-web/vite.config.ts), not under vesta-web/ itself.
 vesta-web/node_modules/

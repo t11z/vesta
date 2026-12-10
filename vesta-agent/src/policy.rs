@@ -1,26 +1,26 @@
 //! Deterministic, always-on safety guard.
 //!
 //! A compiled-in policy that refuses individually dangerous tool calls **before** they
-//! reach a handler — regardless of operator approval (ADR-0009) or the local kill-switch
-//! (ADR-0011). It is the last, authoritative line of defence: even if the server, Claude,
+//! reach a handler — regardless of operator approval or the local kill-switch.
+//! It is the last, authoritative line of defence: even if the server, Claude,
 //! or the operator is wrong or compromised, the agent still refuses. The guard cannot be
-//! turned off remotely. Refusals surface as `error.code = "blocked"`. See ADR-0019.
+//! turned off remotely. Refusals surface as `error.code = "blocked"`.
 //!
 //! The built-in rules live in the shared catalog `docs/policy/deny_rules.json`, embedded
-//! at build time so both the Rust agent and the Python server consume one source of truth
-//! (ADR-0020). On top of the built-ins, the operator can deliver an **append-only** set of
+//! at build time so both the Rust agent and the Python server consume one source of truth.
+//! On top of the built-ins, the operator can deliver an **append-only** set of
 //! extra deny rules over the `policy` frame; they are additive and can never weaken or
 //! remove a built-in. The `agent_update` host allowlist stays in code (it is agent-only:
 //! it needs the agent's configured server host).
 //!
-//! ADR-0064 adds the second decision axis: the fleet's **shell execution mode**, pushed on
+//! The second decision axis is the fleet's **shell execution mode**, pushed on
 //! the same `policy` frame. Deny rules say what must never run; the mode says what may run
 //! at all. Deny is evaluated first and always, so an allow rule can never lift a built-in.
 //! The applied mode is persisted next to the kill-switch control file and restored at
 //! startup, so a restart or a reconnect does not silently revert to `unrestricted` for the
 //! seconds before the first `policy` frame lands.
 //!
-//! ADR-0069 adds a third, unrelated field to the same frame: the per-host telemetry
+//! A third, unrelated field rides on the same frame: the per-host telemetry
 //! **collection gate** (`policy.collect`). It is data minimisation, not a safety rule, and
 //! lives here only because this module owns the state every `policy` frame updates. It is
 //! held in memory only: the server discards on insert what it did not ask for, so a
@@ -48,7 +48,7 @@ use crate::protocol::{ErrorCode, Policy, PolicyRule, PolicyTarget, ShellMode, Sh
 /// [`set_server_url`]; absent in unit tests (then only GitHub hosts are allowed).
 static SERVER_HOST: OnceLock<String> = OnceLock::new();
 
-/// GitHub hosts that serve release binaries (ADR-0015). Matched case-insensitively.
+/// GitHub hosts that serve release binaries. Matched case-insensitively.
 const GITHUB_HOSTS: &[&str] = &["github.com", "objects.githubusercontent.com"];
 
 /// The shared deny-rule catalog, embedded at build time so the binary stays
@@ -237,7 +237,7 @@ fn apply_shell_policy(policy: &ShellPolicy) {
     *shell().write().unwrap() = CompiledShell::compile(policy);
 }
 
-/// Replace the fleet shell execution mode (ADR-0064 `policy` frame) and persist it.
+/// Replace the fleet shell execution mode (`policy.shell`) and persist it.
 ///
 /// Persisting is what closes the reconnect window: without it, every agent restart runs
 /// `unrestricted` until the server's first `policy` frame arrives. A failed write is
@@ -262,7 +262,7 @@ pub fn set_shell_policy(policy: ShellPolicy) {
 
 /// Restore the last applied shell execution mode at startup.
 ///
-/// Deliberately **not** symmetric with the kill switch (ADR-0011), which reads *fail safe
+/// Deliberately **not** symmetric with the kill switch, which reads *fail safe
 /// to on* so the machine's owner can always stop remote control. This is a restriction, so
 /// an absent or unreadable file falls back to `unrestricted` and logs: an agent that bricks
 /// fleet administration over a disk hiccup is the worse failure for a self-hosted admin
@@ -319,17 +319,17 @@ fn shell_gate(
 /// the telemetry collection gate. The tunnel calls exactly this for every `policy` frame,
 /// so whatever a test drives through here is what a real frame does.
 pub fn apply(p: Policy) {
-    // Operator's append-only deny rules (ADR-0020): additive to the built-ins, which they
+    // Operator's append-only deny rules: additive to the built-ins, which they
     // can never weaken or remove. The agent never sends a Policy frame.
     tracing::info!(count = p.rules.len(), "applied operator policy rules");
     set_operator_rules(p.rules);
-    // The fleet shell execution mode (ADR-0064). Absent, the agent keeps the mode it
+    // The fleet shell execution mode. Absent, the agent keeps the mode it
     // already holds — a pre-0.18 server must not silently unlock the shell.
     if let Some(shell) = p.shell {
         tracing::info!(mode = ?shell.mode, allow = shell.allow.len(), "applied shell policy");
         set_shell_policy(shell);
     }
-    // This host's telemetry collection gate (ADR-0069). Absent, the agent keeps the gate
+    // This host's telemetry collection gate. Absent, the agent keeps the gate
     // it already holds.
     if let Some(collect) = p.collect {
         set_collect(&collect);
@@ -376,7 +376,7 @@ pub fn collects(section: &str) -> bool {
 #[cfg(test)]
 pub(crate) static POLICY_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-/// Replace the operator rule set (ADR-0020 `policy` frame). Additive to the built-ins,
+/// Replace the operator rule set (`policy` frame). Additive to the built-ins,
 /// which it can never weaken or remove. A rule whose pattern fails to compile is skipped
 /// and logged, never fatal.
 pub fn set_operator_rules(rules: Vec<PolicyRule>) {
@@ -660,7 +660,7 @@ mod tests {
         sh("pkill -f kenny-agent").unwrap_err();
         sh("rm /usr/local/bin/kenny-agent").unwrap_err();
         sh("rm /var/lib/kenny/kenny-agent.control.json").unwrap_err();
-        // The same protection under the current names (ADR-0077).
+        // The same protection under the current names.
         ps("Stop-Service vesta-agent").unwrap_err();
         ps("sc.exe delete vesta-agent").unwrap_err();
         ps("Remove-Item C:\\ProgramData\\vesta\\vesta-agent.control.json").unwrap_err();
@@ -799,7 +799,7 @@ mod tests {
     /// updating the catalog fails here rather than silently disabling self-protection. The
     /// catalog escapes regex metacharacters (e.g. `vesta\-agent`), so we strip backslashes
     /// before comparing against the literal constants.
-    // -- fleet shell execution mode (ADR-0064) ---------------------------------
+    // -- fleet shell execution mode ---------------------------------
 
     #[test]
     fn shell_mode_defaults_to_unrestricted() {

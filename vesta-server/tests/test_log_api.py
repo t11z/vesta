@@ -1,7 +1,7 @@
 """`GET /api/log` -- the merged tools/alerts/events stream: kind mapping,
 free-text search, cursor pagination, and host scoping.
 
-The underlying merged table is `EventStore` (ADR-0017); these tests seed it
+The underlying merged table is `EventStore`; these tests seed it
 directly (`c.portal.call`, per the backend map's test idiom) rather than
 through the tool-call/alert paths that normally write it, since only the read
 side (`/api/log`) is new here.
@@ -58,7 +58,7 @@ def test_log_kind_mapping_and_shape(tmp_path) -> None:
         assert alerts[0]["message"] == "disk critical"
 
         # The server logs during boot too (a missing VESTA_GITHUB_TOKEN, for
-        # one), and those records land here by design (ADR-0017). Assert on the
+        # one), and those records land here by design. Assert on the
         # seeded rows rather than on the absence of the server's own.
         events = c.get("/api/log?kind=events", headers=h).json()["rows"]
         seeded = [r for r in events if r["message"] == "hello world"]

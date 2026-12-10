@@ -417,7 +417,7 @@ async def test_every_argument_bound_passes_the_constraints() -> None:
     )
     policy = StewardPolicy(session, authorizer=_yes())
     # Past the constraints, and still never run: agent_update is never authorized
-    # ahead, whatever the authorizer answers (ADR-0072 rule 1).
+    # ahead, whatever the authorizer answers.
     decision = await _gate(policy, session, "agent_update", dict(_AGENT_UPDATE))
     assert isinstance(decision, Deny) and decision.code == "not_authorized"
     decision = await _gate(
@@ -651,7 +651,7 @@ async def test_act_runs_a_normal_change_the_authorizer_allows() -> None:
     policy = StewardPolicy(session, authorizer=_yes(calls))
     args = {"id": SEVENZIP}
     assert await _gate(policy, session, "winget_install", args) == Allow(authorization_id=AUTH_ID)
-    # The action names the authorization that let it run (ADR-0072 rule 5).
+    # The action names the authorization that let it run.
     assert session.actions == [
         {"tool": "winget_install", "args": {"id": SEVENZIP}, "agent_id": HOST,
          "tool_class": NORMAL_CHANGE, "authorization_id": AUTH_ID}

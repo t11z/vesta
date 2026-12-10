@@ -1,4 +1,4 @@
-"""Snapshot-section builders for the hardware-history tests (ADR-0070).
+"""Snapshot-section builders for the hardware-history tests.
 
 Each builder returns the shape ``docs/protocol.md`` documents for the section, with
 only the fields the tests vary.

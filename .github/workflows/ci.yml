@@ -39,7 +39,7 @@ jobs:
           filters: |
             server:
               - 'vesta-server/**'
-            # The dashboard SPA (ADR-0052): typechecked and unit-tested on its
+            # The dashboard SPA: typechecked and unit-tested on its
             # own, not by the server job, and not exercised by the e2e jobs.
             web:
               - 'vesta-web/**'
@@ -191,7 +191,7 @@ jobs:
         run: python -m pytest tests/test_integration_e2e.py tests/test_integration_hybrid_auth.py -q
 
   host-migration:
-    # ADR-0077: a released pre-rename agent installed as the kenny-agent service moves
+    # a released pre-rename agent installed as the kenny-agent service moves
     # itself to the vesta layout when its binary is swapped for this build, and rolls
     # back when the server never accepts the new service. Installs real services.
     name: host migration (${{ matrix.os }})

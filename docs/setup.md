@@ -41,11 +41,11 @@ docker compose up --build -d
 ```
 
 The server is now on `http://localhost:8000` (data persists on the `vesta-data` volume). Open `/`
-and complete **first-run setup**: the first account you create becomes the **superuser**
-(ADR-0033). From there a superuser manages accounts under **Admin → Users**
+and complete **first-run setup**: the first account you create becomes the **superuser**.
+From there a superuser manages accounts under **Admin → Users**
 (roles `superuser` / `operator` / `user`, per-user host scope, and personal access tokens).
 Claude Desktop connects to `/mcp` through vesta's built-in **OAuth 2.1** flow
-([ADR-0037](adr/0037-oauth2-authorization-server-for-mcp.md)): add a custom connector with the
+([ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication)): add a custom connector with the
 `https://<server>/mcp` URL, sign in with your vesta account, and approve once — no token to paste.
 Scripts and other MCP clients can still send a per-user access token (`Authorization: Bearer <pat>`)
 instead. The `VESTA_OPERATOR_TOKEN(S)` below stay accepted as a back-compat superuser so existing
@@ -73,14 +73,14 @@ interval at startup.
 
 Every variable is named `VESTA_*`. Until release 3.0.0 the server and the agent also read the
 `KENNY_*` spelling of each one when the `VESTA_*` name is unset, and log a warning naming the
-variable to set instead; when both are set, `VESTA_*` wins (ADR-0077). Dashboard values saved
+variable to set instead; when both are set, `VESTA_*` wins. Dashboard values saved
 under a `KENNY_*` key move to the `VESTA_*` key on startup. `compose.yaml` interpolates the
 `VESTA_*` names, so an `.env` file written for an older template needs its names changed when
 it is used with this one.
 
 | Variable | Used by | Default | Purpose |
 |----------|---------|---------|---------|
-| `VESTA_OPERATOR_TOKEN` | server | *insecure dev fallback* | Legacy shared bearer token; still accepted as a **back-compat superuser** for MCP + `/api` after the upgrade to accounts (ADR-0033). Deprecated in favour of per-user access tokens. |
+| `VESTA_OPERATOR_TOKEN` | server | *insecure dev fallback* | Legacy shared bearer token; still accepted as a **back-compat superuser** for MCP + `/api` after the upgrade to accounts. Deprecated in favour of per-user access tokens. |
 | `VESTA_OPERATOR_TOKENS` | server | — | Optional comma-separated set of additional accepted shared tokens (each a back-compat superuser). |
 | `VESTA_SESSION_TTL_SECS` | server | `604800` | Browser login session lifetime in seconds (default 7 days). |
 | `VESTA_OAUTH_ACCESS_TTL_SECS` | server | `3600` | Lifetime of an OAuth access token issued to a connected MCP client (default 1 hour). |
@@ -97,31 +97,31 @@ it is used with this one.
 | `VESTA_AGENT_BINARY` | server | — | Path to the prebuilt `vesta-agent.exe` the server serves for **Windows** installer download + self-update. Overrides the GitHub auto-fetch when set. |
 | `VESTA_AGENT_BINARY_LINUX` | server | — | Path to the prebuilt **Linux** `x86_64` agent binary (static musl) the server serves for the Linux install script + self-update. Overrides the GitHub auto-fetch when set. |
 | `VESTA_AGENT_BINARY_LINUX_AARCH64` | server | — | As above for **Linux `aarch64`** (Raspberry Pi / ARM NAS). |
-| `VESTA_GITHUB_TOKEN` | server | — | Token for polling a **private** `vesta-server` package on GHCR (ADR-0040). The agent binary and the changelog are read from GitHub anonymously (ADR-0057) and ignore it. |
+| `VESTA_GITHUB_TOKEN` | server | — | Token for polling a **private** `vesta-server` package on GHCR. The agent binary and the changelog are read from GitHub anonymously and ignore it. |
 | `VESTA_GITHUB_REPO` | server | `t11z/vesta` | Repo to fetch the agent binary release from. |
 | `VESTA_AGENT_BINARY_CACHE` | server | `<dir of VESTA_DB_PATH>/vesta-agent.exe` | Where the auto-fetched binary is cached (the `/data` volume in the container). |
-| `VESTA_AGENT_VERSION` | server | `0.2.0` | **Fallback** version label only — the GitHub release tag of the fetched binary leads (ADR-0015). Used when no tag is known (e.g. a manually-placed binary without a `.version` sidecar). |
+| `VESTA_AGENT_VERSION` | server | `0.2.0` | **Fallback** version label only — the GitHub release tag of the fetched binary leads. Used when no tag is known (e.g. a manually-placed binary without a `.version` sidecar). |
 | `VESTA_HOST` / `VESTA_PORT` | server | `127.0.0.1` / `8000` | Bind address (container sets `0.0.0.0`). |
 | `VESTA_DB_PATH` | server | `vesta.sqlite` | SQLite store (snapshots, events, tokens, keys, chat, web filter — one file). Container: `/data/vesta.sqlite`. |
-| `VESTA_TELEMETRY_RETENTION_DAYS` | server | `30` | How long raw telemetry snapshots are kept (ADR-0051). Also editable in Admin → System. Snapshots dominate this database's size (~90 KB/row); lowering this is the main lever on disk usage. A decrease prunes on the next alert cycle (~60s); `DELETE` frees space for reuse but does not shrink the file — restore from a backup or `VACUUM` offline to reclaim disk. |
-| `VESTA_HW_HISTORY_RETENTION_DAYS` | server | `730` | How long the compact per-device daily hardware metrics are kept (ADR-0070): disk wear and error counters, GPU link width, fan speed per duty band and hardware-error counts, rolled up from the snapshots once a day. The wear-out, counter and fan-drift forecasts are fitted on them, so a short window hides slow trends. Minimum `30`; a few kilobytes per host per month. Also editable in Admin → System; a decrease prunes on the next alert cycle. |
-| `VESTA_SQLITE_BUSY_TIMEOUT_MS` | server | `20000` | How long a write waits for a contended SQLite lock before raising "database is locked" (ADR-0051). Read once at process start; not editable at runtime. |
+| `VESTA_TELEMETRY_RETENTION_DAYS` | server | `30` | How long raw telemetry snapshots are kept. Also editable in Admin → System. Snapshots dominate this database's size (~90 KB/row); lowering this is the main lever on disk usage. A decrease prunes on the next alert cycle (~60s); `DELETE` frees space for reuse but does not shrink the file — restore from a backup or `VACUUM` offline to reclaim disk. |
+| `VESTA_HW_HISTORY_RETENTION_DAYS` | server | `730` | How long the compact per-device daily hardware metrics are kept: disk wear and error counters, GPU link width, fan speed per duty band and hardware-error counts, rolled up from the snapshots once a day. The wear-out, counter and fan-drift forecasts are fitted on them, so a short window hides slow trends. Minimum `30`; a few kilobytes per host per month. Also editable in Admin → System; a decrease prunes on the next alert cycle. |
+| `VESTA_SQLITE_BUSY_TIMEOUT_MS` | server | `20000` | How long a write waits for a contended SQLite lock before raising "database is locked". Read once at process start; not editable at runtime. |
 | `VESTA_TELEMETRY_INTERVAL_SECS` | agent / server | `900` | Agent push interval; also pre-filled into generated installers. |
 | `VESTA_HOST_MIGRATION` | agent | on | `off` keeps a host installed before the rename in its `kenny` layout (see [Hosts installed before the rename](#hosts-installed-before-the-rename)). |
 | `VESTA_MIGRATION_DEADLINE_SECS` | agent | `600` | How long the moved `vesta-agent` service has to be accepted by the server before the host migration rolls back. |
-| `VESTA_COEXIST_ENABLED` | agent | `1` | Anti-cheat coexistence (ADR-0035): while a protected game runs, the agent suspends `screen_capture` (returns `paused`) and relaxes process/port telemetry. Set `0` to disable. |
+| `VESTA_COEXIST_ENABLED` | agent | `1` | Anti-cheat coexistence: while a protected game runs, the agent suspends `screen_capture` (returns `paused`) and relaxes process/port telemetry. Set `0` to disable. |
 | `VESTA_COEXIST_PROCESSES` | agent | anti-cheat set | Comma-separated extra process names to treat as "a protected game is running", extending the built-in anti-cheat list (`EasyAntiCheat.exe`, `BEService*.exe`, …). Add game exes here, e.g. `ARC-Raiders.exe`. Matched case- and `.exe`-insensitively. |
 | `VESTA_COEXIST_POLL_SECS` | agent | `5` | How often the agent checks whether a watched process is running. |
 | `VESTA_COEXIST_TELEMETRY_INTERVAL_SECS` | agent | `3600` | Telemetry push interval while a protected game is running (never shorter than `VESTA_TELEMETRY_INTERVAL_SECS`). |
 | `VESTA_SERVER_VERSION` | server | `0.0.0-dev` | Version string shown on the sidebar's fleet line, in the **About vesta** dialog, and in `/api/about`. |
-| `VESTA_LOG_LEVEL` | server | `INFO` | Root log level. Server logs are also persisted to the event store (ADR-0017). Also editable in Admin → System, where a change applies immediately. |
+| `VESTA_LOG_LEVEL` | server | `INFO` | Root log level. Server logs are also persisted to the event store. Also editable in Admin → System, where a change applies immediately. |
 
-**Agent authentication & identity** (ADR-0022 mutual Ed25519 auth, ADR-0076 hybrid Ed25519 + ML-DSA-65, token rotation):
+**Agent authentication & identity** (mutual Ed25519 auth, hybrid Ed25519 + ML-DSA-65, token rotation):
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `VESTA_SERVER_PRIVATE_KEY` | *generated + logged* | Base64 32-byte Ed25519 seed — the server identity agents pin. If unset the server generates one at startup and logs the public key to pin in installers; set it (or `VESTA_SERVER_PRIVATE_KEY_FILE`) to keep identity stable across restarts. |
-| `VESTA_SERVER_PQ_PRIVATE_KEY` | *generated* | Base64 32-byte ML-DSA-65 seed — the post-quantum half of the server identity (ADR-0076). If unset (and `VESTA_SERVER_PQ_PRIVATE_KEY_FILE` too) the server generates one on first start and stores it in the database; agents pin its public key on their first hybrid handshake. Set it next to `VESTA_SERVER_PRIVATE_KEY` when that one is managed outside the database. |
+| `VESTA_SERVER_PQ_PRIVATE_KEY` | *generated* | Base64 32-byte ML-DSA-65 seed — the post-quantum half of the server identity. If unset (and `VESTA_SERVER_PQ_PRIVATE_KEY_FILE` too) the server generates one on first start and stores it in the database; agents pin its public key on their first hybrid handshake. Set it next to `VESTA_SERVER_PRIVATE_KEY` when that one is managed outside the database. |
 | `VESTA_REQUIRE_HYBRID_AGENT_AUTH` | `0` | Accept only the hybrid Ed25519 + ML-DSA-65 agent handshake: refuses agents older than protocol 0.24 and the legacy token path. Turn on once every agent runs 0.24. The agent's counterpart is `VESTA_REQUIRE_HYBRID_AUTH=1` (`--require-hybrid-auth`). |
 | `VESTA_TOKEN_GRACE_SECS` | `604800` | Grace window (7 d) during which a rotated agent token still works; `0` = instant invalidation. |
 | `VESTA_KEY_GRACE_SECS` | `604800` | Grace window for a rotated agent public key. |
@@ -148,7 +148,7 @@ notifications:
 | `VESTA_WEBHOOK_URL` | — | Generic JSON webhook for alerts. |
 
 **Database backups** (see the **[Backup section](dashboard.md#backup)**,
-[ADR-0039](adr/0039-server-database-backup-and-restore.md)):
+[ARCHITECTURE.md §14](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#14-storage-settings-and-backups)):
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
@@ -226,15 +226,14 @@ restart; the dashboard marks a stored change that waits for one as **Restart pen
 
 > **Security:** if `VESTA_OPERATOR_TOKEN` is unset the server uses a loud, insecure dev token. Always
 > set real tokens and serve over `wss`/`https` for anything non-local. See
-> [`adr/0008-operator-authentication.md`](adr/0008-operator-authentication.md) and
-> [`adr/0014-auth-hardening.md`](adr/0014-auth-hardening.md).
+> [ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication).
 
 ## AI gateway
 
 vesta can send every model call through an AI gateway you run or subscribe to, instead of
 straight to the Anthropic API — for central quotas, inline inspection of prompts and
 answers, and an audit trail outside vesta
-([ADR-0068](adr/0068-llm-egress-through-an-operator-configured-gateway.md)). Everything is
+([ARCHITECTURE.md §6](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#6-ai-access)). Everything is
 set in Admin → AI (or the environment) and applies to the next call, without a restart.
 
 **What the gateway must do.** Serve the Anthropic Messages API at `<base URL>/v1/messages`
@@ -285,7 +284,7 @@ contract and golden fixtures.
 ## Enabling agent downloads from the GUI
 
 The server serves a **prebuilt** binary; it does not compile per download (see
-[`adr/0012-agent-distribution-prebuilt-binary.md`](adr/0012-agent-distribution-prebuilt-binary.md)). Point it at a binary and set the
+[ARCHITECTURE.md §3](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#3-agent)). Point it at a binary and set the
 public URL:
 
 ```yaml
@@ -301,13 +300,13 @@ installer bundles `setup.bat` + a `kenny-agent.setup.json` sidecar carrying the 
 `--server`, `--agent-id`, a minted one-time `--enroll-token`, and the pinned `--server-pubkey`. The
 relative double-clicks `setup.bat`; the agent self-elevates and installs itself into
 `%ProgramFiles%\vesta` (see
-[`adr/0030-agent-self-elevating-bootstrap-installer.md`](adr/0030-agent-self-elevating-bootstrap-installer.md)).
+[ARCHITECTURE.md §3](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#3-agent)).
 
 The **Add a PC** wizard's second step asks for the target OS. For a **Linux** target, point
 the server at a Linux binary as well and the wizard's hand-over step produces a one-line
 install command instead of a ZIP (see
 [Installing the agent on Linux](#installing-the-agent-on-linux) and
-[`adr/0034-linux-agent-distribution-convenience-script.md`](adr/0034-linux-agent-distribution-convenience-script.md)):
+[ARCHITECTURE.md §3](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#3-agent)):
 
 ```yaml
 environment:
@@ -319,7 +318,7 @@ environment:
 
 To avoid the first-agent chicken-and-egg (hand-placing the `.exe` into the volume before any
 installer can be downloaded), the server can fetch the binary itself when a GitHub token is
-configured (ADR-0015). No credential is involved — releases are read anonymously (ADR-0057):
+configured. No credential is involved — releases are read anonymously:
 
 ```yaml
 environment:
@@ -351,8 +350,8 @@ reach a private release repo at all, and that deployment needs `VESTA_AGENT_BINA
 The normal path is the dashboard bundle: **double-click `setup.bat` and approve the Windows
 security prompt**. `setup` reads `kenny-agent.setup.json`, elevates via UAC, copies the binary into
 `%ProgramFiles%\vesta`, and registers the auto-start service — no unzip-and-right-click ritual (see
-[`adr/0030-agent-self-elevating-bootstrap-installer.md`](adr/0030-agent-self-elevating-bootstrap-installer.md)
-and [`adr/0013-agent-windows-service-and-self-update.md`](adr/0013-agent-windows-service-and-self-update.md)).
+[ARCHITECTURE.md §3](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#3-agent)
+and [ARCHITECTURE.md §3](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#3-agent)).
 
 The single binary manages its own service. For manual/debugging use:
 
@@ -369,11 +368,11 @@ vesta-agent.exe uninstall          # remove the service (and the %ProgramFiles%\
 vesta-agent.exe run                # foreground (default when no subcommand) — for debugging
 ```
 
-`--server-pubkey` pins the server identity and `--enroll-token` is the one-time enrollment secret
-(ADR-0022); a bare legacy `--token` is only accepted during the migration window. From protocol
+`--server-pubkey` pins the server identity and `--enroll-token` is the one-time enrollment secret;
+a bare legacy `--token` is only accepted during the migration window. From protocol
 0.24 the agent also keeps an ML-DSA-65 key next to its Ed25519 key (generated on first start, also on
 upgraded installs) and pins the server's ML-DSA-65 key on its first hybrid handshake, so the handshake
-signatures are hybrid Ed25519 + ML-DSA-65 (ADR-0076). `--server-pq-pubkey` pins that key explicitly;
+signatures are hybrid Ed25519 + ML-DSA-65. `--server-pq-pubkey` pins that key explicitly;
 `--require-hybrid-auth` (`VESTA_REQUIRE_HYBRID_AUTH=1`) refuses an Ed25519-only server. `install` writes
 `vesta-agent.config.json` next to the exe and registers an auto-start service with
 restart-on-failure recovery. Updates are pushed from the server (no manual reinstall).
@@ -381,9 +380,9 @@ restart-on-failure recovery. Updates are pushed from the server (no manual reins
 ## Installing the agent on Linux
 
 vesta-agent runs on Linux hosts too — headless servers, a NAS, a Raspberry Pi, or a Linux desktop
-— reporting into the same fleet through the same server (ADR-0031). The agent is a **static musl
+— reporting into the same fleet through the same server. The agent is a **static musl
 binary** with no runtime dependencies, installed as a **systemd service**. Distribution follows the
-Docker/K3s convenience-script model (ADR-0034).
+Docker/K3s convenience-script model.
 
 The normal path is the dashboard's **one-line install command**. In the **Add a PC** wizard,
 name the machine, pick *Linux*, and copy the command its hand-over step produces — then run
@@ -420,12 +419,12 @@ sudo vesta-agent uninstall             # disable + remove the systemd unit
 
 Paths on Linux: binary in `/opt/vesta`, config in `/etc/vesta`, state/key in `/var/lib/vesta`,
 logs in `/var/log/vesta`. There is no tray kill-switch or session-0/desktop launch on Linux (those
-are Windows-only, ADR-0031); a headless server needs neither.
+are Windows-only); a headless server needs neither.
 
 **Upgrades are server-triggered, exactly like Windows** — click **update** on the agent in the
 dashboard (or `POST /api/agents/{id}/update`). The agent downloads the new binary, verifies its
 SHA-256, atomically swaps `/opt/vesta/vesta-agent`, and restarts its systemd unit; no manual step
-on the host (ADR-0034).
+on the host.
 
 ## Releases (GHCR image + agent binaries)
 
@@ -464,13 +463,13 @@ flowchart LR
   `vesta-agent-<tag>-x86_64-unknown-linux-musl` and `…-aarch64-unknown-linux-musl`, each hashed and
   attached to the Release. The x86_64 build is e2e-gated before publish.
 - Every agent binary is attached a second time under the legacy `kenny-agent-` prefix, with its
-  own `.sha256`, so servers that predate the rename keep fetching agents (ADR-0077).
+  own `.sha256`, so servers that predate the rename keep fetching agents.
 - Pull the release binaries to the host and point `VESTA_AGENT_BINARY` (Windows) and
   `VESTA_AGENT_BINARY_LINUX` / `VESTA_AGENT_BINARY_LINUX_AARCH64` (Linux) at them to enable GUI
   downloads/updates against that version — only needed for a private repo, since the server
   auto-fetches all of them from a public one on its own.
 
-### Dev channel (ADR-0048)
+### Dev channel
 
 Every push to `main` except the release PR's merge commit additionally publishes a **prerelease**
 build (`.github/workflows/release-dev.yml`, tag `v<next-patch>-dev.<run_number>`) via the same shared job body
@@ -498,19 +497,19 @@ can also self-identify as dev from the start via `VESTA_AGENT_CHANNEL=dev cargo 
 
 An unsigned agent binary is more likely to be flagged by AV and game anti-cheat heuristics, and
 carries no verifiable publisher identity. The Windows build already carries PE identity metadata
-(CompanyName/ProductName/version + icon, ADR-0035); **signing it is the complementary step** and
+(CompanyName/ProductName/version + icon); **signing it is the complementary step** and
 is wired but off by default:
 
 - Set the `WINDOWS_CERT_BASE64` (base64 of the signing cert) and `WINDOWS_CERT_PASSWORD` repo
   secrets; `release.yml` then Authenticode-signs `vesta-agent.exe` with a timestamp. The server
-  ships the exe **unmodified** (ADR-0030/0012), so the signature survives distribution and
+  ships the exe **unmodified**, so the signature survives distribution and
   self-update.
 - Use a real **OV or EV** code-signing certificate whose subject matches the VERSIONINFO
   CompanyName. Since the 2023 CA/Browser-Forum change, code-signing keys must live on
   FIPS-140-2 hardware, so a plain PFX-in-secret may need swapping for a cloud-signing service
   (e.g. Azure Trusted Signing, DigiCert KeyLocker, SSL.com eSigner) invoked via `signtool`.
 - A formal anti-cheat *allowlist* is generally not available to a self-hosted family tool;
-  signing + the coexistence back-off (ADR-0035) are the practical levers. Never attempt to
+  signing + the coexistence back-off are the practical levers. Never attempt to
   evade an anti-cheat — that risks banning the player's game account.
 
 ## Persistence, backups, upgrades
@@ -519,7 +518,7 @@ is wired but off by default:
   that finds no `vesta.sqlite` but a `kenny.sqlite` beside it renames it (with its `-wal`/`-shm`
   files) on start; backups named `kenny-backup-*` stay listable and restorable. Telemetry
   snapshots auto-prune after ~30 days.
-- **Backups**: vesta has a built-in backup manager ([ADR-0039](adr/0039-server-database-backup-and-restore.md),
+- **Backups**: vesta has a built-in backup manager ([ARCHITECTURE.md §14](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#14-storage-settings-and-backups),
   dashboard **Admin → Backup** section, superuser only) — do **not** point an external
   sync/backup tool at `vesta.sqlite` directly; syncing the *live* WAL file causes lock
   contention. Instead, on a schedule (`VESTA_BACKUP_INTERVAL_SECS`, default 6 h) or on
@@ -534,11 +533,11 @@ is wired but off by default:
 - **Agent upgrade**: click **update** on one agent in the dashboard (server-triggered
   self-update, unchanged) — or approve a fleet-wide **update campaign** from the
   **Admin → Updates** section to roll a pinned version out to every agent, on both
-  Windows and Linux (ADR-0034, ADR-0040).
+  Windows and Linux.
 
 ### Moving an installation from kenny-server to vesta-server
 
-The server image is `ghcr.io/t11z/vesta-server` (ADR-0077). An installation that still runs
+The server image is `ghcr.io/t11z/vesta-server`. An installation that still runs
 `ghcr.io/nullthrone/kenny-server` keeps working and keeps handing out new agents, but it never
 reports a newer server version, because nothing is published to the old package any more. To
 move it:
@@ -560,7 +559,7 @@ Agents need no step of their own.
 An agent installed before the rename runs as the `kenny-agent` service from `%ProgramFiles%\kenny`
 and `%ProgramData%\kenny` (Linux: `kenny-agent.service`, `/opt/kenny`, `/etc/kenny`,
 `/var/lib/kenny`, `/var/log/kenny`). The first time it updates to a release that names the host
-`vesta`, it moves itself (ADR-0077):
+`vesta`, it moves itself:
 
 1. It copies its key, pins, control file and policies into `%ProgramData%\vesta`
    (`/var/lib/vesta`, `/etc/vesta`), renaming `kenny-agent.*` files to `vesta-agent.*`, and its
@@ -581,7 +580,7 @@ name (`--service-name`) is not moved. The hosts-file block of the web filter kee
 `# kenny-webfilter` markers and the sshd drop-in its `50-kenny-deny.conf` name: both are found by
 those names on existing hosts.
 
-### Scheduled updates (ADR-0040)
+### Scheduled updates
 
 vesta checks for newer agent releases (GitHub Releases) and a newer server image (GHCR tags,
 read-only) on a schedule, and surfaces both from the dashboard's **Admin → Updates** section
@@ -590,8 +589,7 @@ read-only) on a schedule, and surfaces both from the dashboard's **Admin → Upd
 - **Server**: GHCR is polled for a newer semver tag than the one running; the page shows it with
   the exact, digest-pinned `docker pull …@sha256:… && docker compose up -d` for you to run. A
   container cannot replace its own running image, so this stays a shown command rather than an
-  automated pull in this iteration (a docker-socket-holding auto-apply sidecar is a deferred,
-  additive follow-up — see the ADR).
+  automated pull: vesta never recreates its own container.
 - **Agents**: approving a rollout **pins one exact version** — the operator's approval names an
   artifact, not a subscription, so a release found by a *later* check never ships under an
   already-approved campaign. From the pinned campaign you can push to every currently-online agent
@@ -599,7 +597,7 @@ read-only) on a schedule, and surfaces both from the dashboard's **Admin → Upd
   they reconnect while the campaign is active. A campaign auto-expires once every known agent is
   updated (or after a configurable max age) and can be revoked at any time — revoking stops future
   pushes only, an update already in flight to an agent cannot be recalled. An agent that keeps
-  refusing (e.g. its local remote-control kill switch is off, ADR-0011) is marked **held** after a
+  refusing (e.g. its local remote-control kill switch is off) is marked **held** after a
   few attempts instead of being retried forever.
 
 | Variable | Default | Purpose |

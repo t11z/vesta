@@ -1,7 +1,7 @@
 name: Release (dev channel)
 
 # Publishes a prerelease build on every push to main: agent + server built together,
-# tagged v<next-patch>-dev.<run_number> (ADR-0048). Because GitHub Releases marks it
+# tagged v<next-patch>-dev.<run_number>. Because GitHub Releases marks it
 # `prerelease: true`, `GET /repos/{repo}/releases/latest` (used by the stable resolution
 # path everywhere on the server) never sees it — the stable channel is unaffected by
 # construction. A dev-channel detection pass instead reads `GET /releases` and picks the
@@ -15,7 +15,7 @@ on:
     paths:
       - "vesta-agent/**"
       - "vesta-server/**"
-      # The dashboard SPA (ADR-0052): built into every release image/wheel by
+      # The dashboard SPA: built into every release image/wheel by
       # the Dockerfile's Node stage and by CI before packaging, so a
       # frontend-only change must still cut a fresh dev prerelease.
       - "vesta-web/**"
@@ -83,7 +83,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # Keep only the newest 10 dev prereleases (by publish time) so the release list
-      # doesn't grow without bound (ADR-0048) — this step is required, not optional.
+      # doesn't grow without bound — this step is required, not optional.
       # `gh release delete --cleanup-tag` removes both the Release and its git tag.
       - name: Delete old dev releases and tags
         env:

@@ -2,12 +2,12 @@
 //!
 //! One call takes [`core::SAMPLES_PER_BURST`] RPM samples [`core::SAMPLE_INTERVAL_MS`]
 //! apart, so the server can tell a stable fan from a stalled or unstable one while the
-//! agent keeps no state between collections (ADR-0007). The agent reports facts and
+//! agent keeps no state between collections. The agent reports facts and
 //! never grades: `status` is always `ok`.
 //!
 //! - Linux reads the kernel's hwmon tree (`/sys/class/hwmon`).
 //! - Windows reads only the WMI namespace of LibreHardwareMonitor / OpenHardwareMonitor
-//!   when one of them is running (ADR-0035: no ring-0 driver ships with vesta). Nothing
+//!   when one of them is running (no ring-0 driver ships with vesta). Nothing
 //!   running is the normal case and yields `fans: []`.
 //!
 //! Row shape and field semantics: `docs/protocol.md` § Telemetry sections (`fans`).

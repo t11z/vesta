@@ -1,6 +1,6 @@
 name: Release artifacts (reusable)
 
-# Shared release-publishing body for both channels (ADR-0048): builds and publishes the
+# Shared release-publishing body for both channels: builds and publishes the
 # vesta-server image to GHCR, the Windows agent binary, and the two Linux musl agent
 # binaries, as GitHub Release assets + GHCR image tags for the given `version`/`channel`.
 #
@@ -13,7 +13,7 @@ name: Release artifacts (reusable)
 # runs (image smoke test; e2e against the release binary): a failing check fails the job and
 # the later push/publish steps never execute. This gate applies identically to both channels
 # — a dev build that breaks the self-update loop would brick a real PC exactly as a stable
-# one would (ADR-0034's rejected-autonomous-update reasoning applies unchanged, see ADR-0048).
+# one would, and agents never update themselves without an operator-approved artifact.
 
 on:
   workflow_call:
@@ -27,7 +27,7 @@ on:
         required: true
         type: boolean
       channel:
-        description: 'Release channel: "stable" or "dev" (ADR-0048).'
+        description: 'Release channel: "stable" or "dev".'
         required: true
         type: string
       ref:
@@ -105,7 +105,7 @@ jobs:
           ok=0
           for i in $(seq 1 30); do
             # A fresh image has no accounts yet, so GET /login redirects to the
-            # first-run /setup page (ADR-0033). Follow redirects (-L) and accept
+            # first-run /setup page. Follow redirects (-L) and accept
             # the final 200 as proof the web UI is served.
             code=$(curl -sL -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/login || true)
             echo "attempt $i -> HTTP $code"
@@ -151,9 +151,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
       - name: Build release binary
         working-directory: vesta-agent
-        # The release tag is the leading source of the agent version (ADR-0015):
+        # The release tag is the leading source of the agent version:
         # build.rs stamps it into the binary (reported as meta.version). The channel
-        # (ADR-0048) is stamped the same way; stable never sets it, so build.rs's
+        # is stamped the same way; stable never sets it, so build.rs's
         # "stable" default covers that job unchanged.
         env:
           VESTA_AGENT_VERSION: ${{ inputs.version }}
@@ -197,7 +197,7 @@ jobs:
             /f cert.pfx /p $env:CERT_PW /tr http://timestamp.digicert.com /td sha256 /fd sha256 `
             "${{ steps.stage.outputs.artifact }}"
       # The same (signed) bytes go out under the legacy name too, so servers that only
-      # know the kenny-agent-* prefix keep fetching agents (ADR-0077). Each name gets its
+      # know the kenny-agent-* prefix keep fetching agents. Each name gets its
       # own .sha256, because the file names the asset it hashes.
       - name: Copy to the legacy name and hash both
         shell: pwsh
@@ -252,9 +252,9 @@ jobs:
         run: cargo install cross --locked --version 0.2.5
       - name: Build release binary
         working-directory: vesta-agent
-        # The release tag leads the agent version (ADR-0015): build.rs stamps it.
+        # The release tag leads the agent version: build.rs stamps it.
         # VESTA_DENY_RULES_DIR points build.rs at the shared deny-rule catalog
-        # (docs/policy/, ADR-0020), which lives outside the crate; Cross.toml mounts this
+        # (docs/policy/), which lives outside the crate; Cross.toml mounts this
         # directory into the build container so the cross build can embed it.
         env:
           VESTA_AGENT_VERSION: ${{ inputs.version }}
@@ -283,7 +283,7 @@ jobs:
         working-directory: vesta-agent
         run: |
           set -euo pipefail
-          # Published under the current and the legacy prefix (ADR-0077).
+          # Published under the current and the legacy prefix.
           name="vesta-agent-${{ inputs.version }}-${{ matrix.target }}"
           legacy="kenny-agent-${{ inputs.version }}-${{ matrix.target }}"
           cp "target/${{ matrix.target }}/release/vesta-agent" "$name"

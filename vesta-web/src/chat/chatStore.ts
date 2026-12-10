@@ -134,8 +134,8 @@ class ChatStore {
       // The ticket's own surface: a different endpoint, a different gate
       // (`TicketPolicy` — read-only runs, a standard change runs and says so,
       // a consequential one holds for an operator), and a host that is the
-      // ticket's frozen `agent_id` and is never sent from here at all
-      // (ADR-0050). The event vocabulary is deliberately the same one, which
+      // ticket's frozen `agent_id` and is never sent from here at all.
+      // The event vocabulary is deliberately the same one, which
       // is why the reducer below does not know the difference.
       await this.runStream(
         `/api/tickets/${encodeURIComponent(s.ticket.id)}/chat/stream`,
@@ -163,7 +163,7 @@ class ChatStore {
    * transcript.
    *
    * A ticket's gate is still durable, still the ticket's, and may still be
-   * decided by a different operator or from Discord (ADR-0046, ADR-0050);
+   * decided by a different operator or from Discord;
    * what changed is where *this* operator answers it. Deciding it here is not
    * deciding without evidence — the frozen call and its arguments are on the
    * card being clicked — and it is the only way the conversation that raised

@@ -21,7 +21,7 @@ vesta splits its tools into two families:
   `fleet_overview`, `agent_health`, `agent_snapshot`, `agent_availability` (plus the server-side web-filter
   tools).
 
-!!! note "`agent_id` targeting, and what `select_agent` actually does now ([ADR-0038](adr/0038-explicit-per-call-agent-targeting.md))"
+!!! note "`agent_id` targeting, and what `select_agent` actually does now ([ARCHITECTURE.md §5](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#5-tools-and-gates))"
     A remote MCP client (Claude Desktop, claude.ai) gives the server no reliable
     per-conversation identifier, so **every capability tool call over MCP must include its
     own `agent_id`** naming the target host — there is no server-side "current agent" a raw
@@ -70,14 +70,14 @@ The triage column is the one surface that *withholds* rather than gates, and the
 that it is the one surface with nobody in it: an unprompted investigation has no operator
 to answer an approval and no person to give consent, so a hold would park the ticket
 forever. A tool absent from its schemas is never a call to hold. See
-[ADR-0056](adr/0056-unprompted-ticket-triage.md).
+[ARCHITECTURE.md §10](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#10-unattended-work-stewards).
 
 The Ask vesta overlay holds **both** change tiers, exactly as it always has — moving a tool
 from `normal_change` to `standard_change` changes its blast-radius classification, never
 whether the dashboard confirms it. Only the Discord ticket surface treats
 `standard_change` as safe to run on its own, and it still records a trail row saying so.
-See [ADR-0045](adr/0045-tiered-tool-classification.md) for why the tier and the gate are
-kept apart, and [ADR-0009](adr/0009-server-hosted-claude-chat.md) for the dashboard
+See [ARCHITECTURE.md §5](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#5-tools-and-gates) for why the tier and the gate are
+kept apart, and [ARCHITECTURE.md §5](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#5-tools-and-gates) for the dashboard
 confirm-gate this refines.
 
 ![The Ask vesta overlay's confirm-gate pausing a state-changing winget_update until the operator approves.](assets/screenshots/ask-vesta.png)
@@ -104,12 +104,12 @@ The three-tier classification lives in one place, so it is worth being precise a
 
 | Control | Where it lives | What it does |
 |---------|----------------|--------------|
-| **Role & host scope** ([ADR-0033](adr/0033-multi-user-authentication.md)) | Auth middleware + tool layer (server) | The access token — an OAuth token ([ADR-0037](adr/0037-oauth2-authorization-server-for-mcp.md)) or a personal access token — identifies a user; a `user`-role caller only sees/targets its assigned hosts (`select_agent`, `agent_*`, forwarders, and `list_agents`/`fleet_overview` are scope-filtered), and parental-controls mutation tools require `operator`+. The legacy shared token acts as a superuser. |
-| **Capability profile** ([ADR-0047](adr/0047-capability-profiles.md)) | Tool schemas + dispatch (server) | An optional, named per-account tool allowlist that only ever *narrows* what the role already allows — checked twice: the tool is not offered to the model, and dispatch refuses it again. See [ITSM: capability profiles](itsm.md#capability-profiles). |
-| **Agent-side safety guard** ([ADR-0019](adr/0019-agent-side-deterministic-tool-guard.md)) | Compiled into the agent | Deterministically refuses individually catastrophic calls (disk wipes, shadow-copy deletion, event-log clearing, Defender disable, sensitive-path `fs_*`, unlisted `agent_update` hosts) regardless of operator approval — and it cannot be turned off from the server. |
-| **Shell execution mode** ([ADR-0064](adr/0064-fleet-wide-shell-execution-mode.md)) | Set on the server, enforced at the agent | What `powershell_exec` and `shell_exec` may run fleet-wide: `unrestricted` (the default), `allowlist` (only commands that match a declared rule **in full**), or `off`. Deny rules are checked first either way, so an allow rule can never lift one. Set by a **superuser** in Rules → Shell. |
+| **Role & host scope** ([ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication)) | Auth middleware + tool layer (server) | The access token — an OAuth token ([ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication)) or a personal access token — identifies a user; a `user`-role caller only sees/targets its assigned hosts (`select_agent`, `agent_*`, forwarders, and `list_agents`/`fleet_overview` are scope-filtered), and parental-controls mutation tools require `operator`+. The legacy shared token acts as a superuser. |
+| **Capability profile** ([ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication)) | Tool schemas + dispatch (server) | An optional, named per-account tool allowlist that only ever *narrows* what the role already allows — checked twice: the tool is not offered to the model, and dispatch refuses it again. See [ITSM: capability profiles](itsm.md#capability-profiles). |
+| **Agent-side safety guard** ([ARCHITECTURE.md §3](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#3-agent)) | Compiled into the agent | Deterministically refuses individually catastrophic calls (disk wipes, shadow-copy deletion, event-log clearing, Defender disable, sensitive-path `fs_*`, unlisted `agent_update` hosts) regardless of operator approval — and it cannot be turned off from the server. |
+| **Shell execution mode** ([ARCHITECTURE.md §3](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#3-agent)) | Set on the server, enforced at the agent | What `powershell_exec` and `shell_exec` may run fleet-wide: `unrestricted` (the default), `allowlist` (only commands that match a declared rule **in full**), or `off`. Deny rules are checked first either way, so an allow rule can never lift one. Set by a **superuser** in Rules → Shell. |
 | **OS guard** | Server (forwarder) | Refuses `powershell_exec`/`shell_exec` for the wrong agent OS — e.g. `shell_exec` on a Windows agent — before ever forwarding, naming the correct tool. |
-| **Local kill-switch** ([ADR-0011](adr/0011-local-remote-control-kill-switch.md)) | Agent + tray, at the PC | The person at the PC turns **all** state-changing tools off. Forwarded calls then return `error.code = "disabled"`; telemetry and read-only tools keep working. |
+| **Local kill-switch** ([ARCHITECTURE.md §3](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#3-agent)) | Agent + tray, at the PC | The person at the PC turns **all** state-changing tools off. Forwarded calls then return `error.code = "disabled"`; telemetry and read-only tools keep working. |
 
 !!! warning "A raw MCP client is not confirm-gated"
     The confirm-gate is a property of the Ask vesta overlay loop, not of the server's tool
@@ -127,7 +127,7 @@ Names are exactly as they appear on the wire, over MCP, and in the chat. The **A
 column lists only each tool's own parameters — every capability tool additionally takes
 `agent_id` naming the target host (required over MCP; optional in the Ask vesta overlay, where
 it overrides the session's selection for one call). `agent_id` is routing metadata the
-server consumes and never puts on the wire (ADR-0038).
+server consumes and never puts on the wire.
 
 ### Shell
 
@@ -142,7 +142,7 @@ reaches the agent.
 | `shell_exec` | `command`, `timeout_s` | `normal_change` |
 
 Both are governed by the fleet's **shell execution mode**
-([ADR-0064](adr/0064-fleet-wide-shell-execution-mode.md)). Out of the box the mode is
+([ARCHITECTURE.md §3](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#3-agent)). Out of the box the mode is
 `unrestricted` and they behave as they always have. Under `allowlist` a command runs only
 if it matches a declared allow rule in its entirety — a rule of `uname -a` does not admit
 `uname -a; rm -rf /` — and under `off` neither tool runs at all. A refusal comes back as
@@ -232,7 +232,7 @@ never force-stops dependent services. Served on Windows and Linux; the server wa
 
 Screenshots are captured in the interactive **user session** via the tray helper, not from
 the session-0 service (which would grab a black frame) — see
-[ADR-0018](adr/0018-screenshots-captured-in-user-session-via-tray.md).
+[ARCHITECTURE.md §3](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#3-agent).
 
 ### Remote help
 
@@ -245,7 +245,7 @@ the session-0 service (which would grab a black frame) — see
 `remotehelp_start` launches Windows **Quick Assist** on the user's desktop; vesta acts as a
 concierge, not the transport. A helper shares the 6-digit code and the person at the PC
 must click **Allow** — the consent steps stay with the people
-([ADR-0021](adr/0021-remote-help-concierge-via-user-session-launch.md)). It is `standard_change`
+([ARCHITECTURE.md §3](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#3-agent)). It is `standard_change`
 *and* privacy-sensitive at once — the case where both of Discord's gates apply to the same
 call; see [ITSM: operator approval vs. user consent](itsm.md#operator-approval-vs-user-consent-two-different-questions).
 
@@ -338,7 +338,7 @@ These read server state and are never forwarded. All are read-only.
     [ITSM: the lifecycle](itsm.md#what-a-ticket-is-and-where-it-comes-from).
 
 The Ask vesta overlay has two ticket tools of its own
-([ADR-0063](adr/0063-the-copilot-proposes-a-ticket-it-does-not-open-one.md)). Both are
+([ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets)). Both are
 `read_only` and neither writes a ticket: `ticket_draft` proposes one for the operator to
 correct and open through the ordinary create route, which stays the only path that opens
 a ticket, and `ticket_find` looks for one already on the queue. They are withheld from
@@ -355,7 +355,7 @@ A ticket opened from a draft records what the conversation had already checked: 
 server from the session itself rather than sent by the browser.
 
 The overlay also has a window onto the [stewards](dashboard.md#stewards)
-([ADR-0071](adr/0071-stewards-purpose-bound-unattended-sessions.md)). All three
+([ARCHITECTURE.md §10](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#10-unattended-work-stewards)). All three
 tools are `read_only`: two read the run history, and the third *proposes* a run and starts
 nothing, the way `ticket_draft` proposes a ticket. The chat stream turns a successful
 `steward_run_propose` into a `steward_run_proposal` event carrying `steward_id`, `host_id` and
@@ -404,7 +404,7 @@ the server does not know, a missing machine for a steward that works on one, and
 given to a steward that works on none.
 
 `steward_draft_propose` drafts a new steward for the dashboard's [builder](dashboard.md#stewards-view)
-([ADR-0074](adr/0074-stewards-as-data.md)). It reads `spec` with
+([ARCHITECTURE.md §10](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#10-unattended-work-stewards)). It reads `spec` with
 the builder's own rules (the call a save makes) and writes nothing. A draft those rules refuse
 (a banned tool, an evidence constraint, a bad id, an id already taken, more than 32,000
 characters of JSON) is returned to the model as an `invalid_draft` error listing the field
@@ -426,10 +426,10 @@ half.
 | `webfilter_push` | `id` | `standard_change` |
 | `web_activity_query` | `id`, `hours?`, `flagged_only?` | `read_only` (privacy-sensitive, redacted output) |
 
-Reliability alarm suppression (ADR-0041, issue #166) is server-only too: rules exclude a
+Reliability alarm suppression (issue #166) is server-only too: rules exclude a
 `(source, event_id)` reliability event pattern from severity scoring, fleet-wide by default
 or scoped to one host, without hiding its raw count. `reliability_suppression_add`/`_remove`
-are `normal_change` (they hit the ADR-0009 confirm-gate in the Ask vesta overlay).
+are `normal_change` (they hit the confirm-gate in the Ask vesta overlay).
 
 | Tool | Arguments | Tier |
 |------|-----------|------|
@@ -456,7 +456,7 @@ only on the executor stewards run forward through, never offered to Ask vesta or
 There the lists take no `agent_id` and mark each rule `unused`/`removable`, and a removal
 is limited to the ids the server's own hit records show unused for 90 days and whose
 removal can only make vesta louder; it runs only under a `server`-scoped
-[standing authorization](adr/0072-standing-authorizations-consent-given-ahead.md).
+[standing authorization](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#10-unattended-work-stewards).
 
 ## Auditing
 
@@ -464,7 +464,7 @@ Every forwarded capability call is appended to the **tool-call audit log**, anno
 read-only vs state-changing (plus, additively, its tier), with its agent, timestamp, and
 ok/error outcome. Each entry also names **who made the call** — the operator driving Ask
 vesta or the dashboard, the MCP client's account, `steward:<id>` for a
-[steward](adr/0071-stewards-purpose-bound-unattended-sessions.md)
+[steward](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#10-unattended-work-stewards)
 (with its run id), or `system:webfilter-schedule` for a scheduled filter push — and the
 call's **arguments, redacted**:
 
@@ -482,7 +482,7 @@ The arguments are shown **only to operators and above**. A `user`-role account t
 see a host reads that host's audit entries — tool, actor, run id, outcome — without
 them, in the Log page, the host page and the events API alike.
 A change a steward made on its own also names the
-[standing authorization](adr/0072-standing-authorizations-consent-given-ahead.md) that
+[standing authorization](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#10-unattended-work-stewards) that
 permitted it; a server-side change an agent made (a rule it removed) names no PC.
 Entries written before this existed carry no actor and no arguments. Read it in the dashboard's **[Log](dashboard.md#log)** page, filtered to
 the TOOLS chip. See [`dashboard.md`](dashboard.md).
@@ -493,7 +493,7 @@ the TOOLS chip. See [`dashboard.md`](dashboard.md).
 ## Tool naming
 
 Tools use **Anthropic-native `snake_case` names**, identical to the wire-contract tool
-catalog ([ADR-0016](adr/0016-anthropic-native-tool-naming.md)). There is one canonical
+catalog ([ARCHITECTURE.md §5](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#5-tools-and-gates)). There is one canonical
 identifier per tool across the contract, fixtures, MCP, the Ask vesta overlay, and the agent's
 dispatch table — no boundary translation. The same names you see here appear over MCP and
 in the chat.

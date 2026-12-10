@@ -2,7 +2,7 @@
 //!
 //! Opens one outbound WebSocket to vesta-server, registers, then serves forwarded
 //! tool requests and pushes telemetry snapshots. See ../docs/protocol.md for the
-//! wire contract and ../docs/adr/ for architecture decisions.
+//! wire contract and ../ARCHITECTURE.md for the architecture.
 //!
 //! Subcommands:
 //! * (none) / `run`  — foreground tunnel (reconnects forever). Default; the
@@ -55,8 +55,8 @@ pub use protocol::PROTOCOL_VERSION;
 /// falls back to the Cargo package version for dev/CI builds.
 pub const BUILD_VERSION: &str = env!("VESTA_BUILD_VERSION");
 
-/// Release channel this binary was built from (`stable`/`dev`, see `build.rs` and
-/// ADR-0048). `stable` unless CI set `VESTA_AGENT_CHANNEL=dev` (the `release-dev.yml`
+/// Release channel this binary was built from (`stable`/`dev`, see `build.rs`).
+/// `stable` unless CI set `VESTA_AGENT_CHANNEL=dev` (the `release-dev.yml`
 /// build) — every other build, including local `cargo build`, gets `stable`.
 pub const BUILD_CHANNEL: &str = env!("VESTA_BUILD_CHANNEL");
 
@@ -74,7 +74,7 @@ pub fn log_file_prefix() -> String {
 static FILE_LOG_GUARD: OnceLock<WorkerGuard> = OnceLock::new();
 
 fn main() {
-    // Before clap or any module reads the environment (ADR-0077).
+    // Before clap or any module reads the environment.
     let env_notices = env_compat::adopt_legacy_env();
     init_tracing();
     for notice in env_notices {

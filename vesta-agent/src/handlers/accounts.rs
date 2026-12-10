@@ -1,4 +1,4 @@
-//! `account_*` + `password_policy_set` — Windows account governance (ADR-0042).
+//! `account_*` + `password_policy_set` — Windows account governance.
 //!
 //! One tool family for **local and Microsoft accounts alike**. That is not an
 //! abstraction the agent maintains: a Microsoft account on a workgroup PC *is* a SAM
@@ -32,7 +32,7 @@ use crate::telemetry::collectors::local_accounts::core::DENY_RIGHTS;
 ///
 /// The handler sleeps for this long before acting, so it is bounded well under the
 /// server's per-call timeout — a warning is a courtesy, not a scheduler. Real
-/// time-based enforcement is deferred to its own ADR.
+/// time-based enforcement is deliberately not implemented.
 const MAX_WARN_SECONDS: u64 = 60;
 
 /// What a governance call wants to do to an existing account.
@@ -97,7 +97,7 @@ impl Action {
 ///    this action's verb in its `unsupported` map, the call is refused with the
 ///    reason token. That is what keeps the capability set vesta *advertises* and the
 ///    one it *enforces* from drifting apart — they are the same list, read at call
-///    time (ADR-0043). It is also how root, a shell-less account, a host without
+///    time. It is also how root, a shell-less account, a host without
 ///    `sshd` and a headless server are all protected without a single
 ///    platform-specific rule in this function.
 ///
@@ -535,8 +535,8 @@ pub async fn delete(args: Value) -> Result<Value, (ErrorCode, String)> {
 /// `account_session_action` — MUTATING. Lock or log off an account's live session(s).
 ///
 /// Operator-triggered only. Automatic, schedule-driven enforcement is deliberately
-/// out of scope here (ADR-0042): it needs a timer inside the agent, which breaks the
-/// stateless-collector invariant of ADR-0007 and deserves its own decision.
+/// out of scope here: it needs a timer inside the agent, which breaks the
+/// stateless-collector invariant and would need its own design.
 pub async fn session_action(args: Value) -> Result<Value, (ErrorCode, String)> {
     let principal = principal_arg(&args)?;
     let action = args
@@ -590,7 +590,7 @@ pub async fn session_action(args: Value) -> Result<Value, (ErrorCode, String)> {
 ///
 /// The result always carries `applies_to: "local_only"`: a Microsoft account's
 /// password lives under Microsoft's cloud policy and ignores this entirely. A
-/// consumer must be able to say so without having read the ADR.
+/// consumer must be able to say so without knowing the platform rules.
 pub async fn password_policy_set(args: Value) -> Result<Value, (ErrorCode, String)> {
     let fields = validate_password_policy(&args)?;
     #[cfg(windows)]
@@ -609,7 +609,7 @@ pub async fn password_policy_set(args: Value) -> Result<Value, (ErrorCode, Strin
 }
 
 /// Linux governance, on the `/etc/passwd` + `/etc/shadow` + `/etc/group` layer plus
-/// `systemd-logind` and PAM (ADR-0043).
+/// `systemd-logind` and PAM.
 ///
 /// Two rules run through everything here:
 ///
@@ -685,7 +685,7 @@ mod linux_impl {
     /// password lock alone is not enough: `usermod -L` only prefixes the hash with
     /// `!`, and SSH public-key authentication never consults it. Expiry is evaluated
     /// in PAM's account stage, which sshd runs for every authentication method, so it
-    /// is the only mechanism that closes all the doors (ADR-0043).
+    /// is the only mechanism that closes all the doors.
     pub fn plan_set_enabled(principal: &str, enabled: bool) -> Vec<Vec<String>> {
         if enabled {
             vec![
@@ -769,7 +769,7 @@ mod linux_impl {
     /// "vesta manages this" marker stays visible on the machine.
     pub fn render_ssh_dropin(denied: &[String]) -> String {
         let mut out = String::from(
-            "# Managed by vesta (ADR-0043). Rewritten on every account_set_logon_rights\n\
+            "# Managed by vesta. Rewritten on every account_set_logon_rights\n\
              # call; edits here are lost. Remove vesta to remove this file.\n",
         );
         if !denied.is_empty() {
@@ -1082,8 +1082,7 @@ mod linux_impl {
     /// There is no `warn_seconds` equivalent on Linux — `wall` is machine-wide,
     /// `write` needs a tty with `mesg y`, and `notify-send` needs the user's own
     /// D-Bus session bus. Rather than send a warning that may silently vanish, the
-    /// inventory publishes `session_warn` as unsupported and this acts immediately
-    /// (ADR-0043).
+    /// inventory publishes `session_warn` as unsupported and this acts immediately.
     pub async fn session_action(
         principal: &str,
         action: &str,
@@ -1975,7 +1974,7 @@ mod tests {
     #[test]
     fn guard_refuses_exactly_what_the_inventory_says_is_unsupported() {
         // The rule that keeps the published capability set and the enforced one from
-        // drifting apart: they are the same list, read at call time (ADR-0043).
+        // drifting apart: they are the same list, read at call time.
         let mut root = account("root", true, true);
         root["builtin_admin"] = json!(true);
         root["unsupported"] = json!({

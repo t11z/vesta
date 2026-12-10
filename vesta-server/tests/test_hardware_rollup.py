@@ -1,4 +1,4 @@
-"""The hardware history end to end (ADR-0070): rollup, forecast alert, digest, API.
+"""The hardware history end to end: rollup, forecast alert, digest, API.
 
 Snapshots go into a real ``TelemetryStore``; the rollup, the alert engine, the digest
 and the dashboard API run on top of it with a frozen clock.

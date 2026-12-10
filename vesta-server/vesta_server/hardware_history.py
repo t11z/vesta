@@ -1,4 +1,4 @@
-"""The I/O around the long-lived hardware history (ADR-0070).
+"""The I/O around the long-lived hardware history.
 
 Two jobs the pure modules cannot do: :func:`rollup_agent` / :func:`rollup_all`
 reduce stored snapshots to ``hw_metrics`` rows, and :func:`load_forecasts` reads

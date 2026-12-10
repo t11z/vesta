@@ -24,7 +24,7 @@ import styles from './AskVestaDrawer.module.css'
  * does not lose the transcript or an unresolved gate.
  *
  * **Two contexts, one surface.** On a host page this is the fleet copilot.
- * On a ticket it is that ticket's own chat (ADR-0050): the same transcript
+ * On a ticket it is that ticket's own chat: the same transcript
  * and the same composer, posting to the ticket's endpoint, under the
  * ticket's gate, against the ticket's frozen host. Two things change with it,
  * and each is visible rather than inferred — the scope chip names the ticket,

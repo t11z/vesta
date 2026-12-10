@@ -208,7 +208,7 @@ export default function ReliabilityBody({ agentId, reliability, details }: Relia
   // A push whose probe failed carries no raw fields at all — only `status` and
   // `summary`. Distinguish that from a genuine reading of zero.
   const reading = reliability.recent_crashes !== undefined
-  // ADR-0041 is explicit that a suppressed pattern keeps its full raw count
+  // Suppression is explicit that a suppressed pattern keeps its full raw count
   // here, and it should: this is the detail view, and auditing the noise is
   // the whole point of it. What it must not do is state a total that the
   // verdict above has already excluded most of without saying so.

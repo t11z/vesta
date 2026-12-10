@@ -1,7 +1,7 @@
 """Parental-controls web filtering: matching, external lists, and the service facade.
 
 This module owns the server-side half of the ``web_activity`` / ``webfilter_*``
-feature (ADR-0024):
+feature:
 
 * :func:`normalize_domain` / :func:`matches` / :func:`classify` — the pure
   domain-matching core (suffix match, allow-precedence, layered categories).
@@ -20,9 +20,9 @@ feature (ADR-0024):
 * :class:`ScheduleWindow` + :func:`schedule_state` — per-host weekday/time
   windows that add categories for their duration, evaluated in a named IANA
   timezone. The window model is entirely server-side: the agent has no clock
-  and no concept of a category (ADR-0024, ADR-0055).
+  and no concept of a category.
 * :func:`collects_web_activity` / :func:`list_drift` — what a host's two
-  settings (``enforcement`` × ``history``, ADR-0069) resolve to: whether the
+  settings (``enforcement`` × ``history``) resolve to: whether the
   agent is told to collect, and whether the host carries a list it should not.
 * :class:`WebFilterService` — the async facade the tunnel, API, and MCP tools
   use; wraps a :class:`~vesta_server.store.WebFilterStore` + an
@@ -31,7 +31,7 @@ feature (ADR-0024):
 The server is the authoritative matcher; the agent is a dumb, idempotent
 enforcer. Everything here — categories, the clock, the schedule — resolves to
 the one unchanged payload the agent already understands:
-``webfilter_apply({domains, doh_policy, list_hash})``. See ADR-0024 and
+``webfilter_apply({domains, doh_policy, list_hash})``. See
 ``docs/protocol.md`` for the contract shapes.
 """
 
@@ -691,7 +691,7 @@ def requested_domains(*texts: Any, limit: int = 10) -> list[str]:
 
     A convenience for showing the operator *what* is being asked for next to the
     ticket; it never decides anything. Ticket text is untrusted agent-adjacent
-    input (ADR-0023), so candidates go through :func:`normalize_domain` like any
+    input, so candidates go through :func:`normalize_domain` like any
     other domain and the result is bounded. Each text is also truncated to
     :data:`_MAX_SCAN_CHARS` before scanning (see its docstring).
     """
@@ -855,7 +855,7 @@ def parse_recurrence(
 
     The part of :func:`make_window` that is not about categories, shared with
     every other recurring window vesta reads unattended (a steward's
-    maintenance window, ADR-0072), so there is one parser for "which days,
+    maintenance window), so there is one parser for "which days,
     from when to when, in which zone". Raises :class:`ValueError` as
     :func:`make_window` does.
     """
@@ -1046,7 +1046,7 @@ def schedule_state(
     }
 
 
-# --- enforcement x history (ADR-0069) -----------------------------------------
+# --- enforcement x history -----------------------------------------
 
 
 def collects_web_activity(config: dict[str, Any]) -> bool:
@@ -1172,7 +1172,7 @@ class WebFilterService:
         Returns ``{"config": ..., "purged": {"events": n, "snapshots": m} | None}``.
         Turning history from ``full`` to ``violations`` purges the host's
         unmatched events and empties ``domains`` in its stored snapshots in the
-        same call (ADR-0069) — both surfaces that change the config go through
+        same call — both surfaces that change the config go through
         here, so neither can skip it. A change that flips whether the host
         collects fires ``on_collect_change``; a failure there is logged, never
         raised, because the config write already stands and the host picks the
@@ -1345,11 +1345,11 @@ class WebFilterService:
         """Hosts whose scheduled list differs from what they last had applied.
 
         One entry per host with an enabled window whose enforcement level is
-        ``protect`` (ADR-0069) and whose freshly computed ``list_hash`` differs from the stored
+        ``protect`` and whose freshly computed ``list_hash`` differs from the stored
         ``applied_hash``: ``{agent_id, args}`` when there is something to push,
         or ``{agent_id, error}`` when the list cannot be built (over the agent's
         cap). Hosts with no enabled window are never returned — authoring a
-        window is what opts a host into unattended pushes (ADR-0055).
+        window is what opts a host into unattended pushes.
 
         Pure computation with no side effects: the caller owns the tunnel, the
         audit record and the applied-state write, which keeps this testable
@@ -1383,7 +1383,7 @@ class WebFilterService:
     async def record_activity(
         self, agent_id: str, payload: dict[str, Any]
     ) -> dict[str, Any]:
-        """Filter, record and annotate one ``web_activity`` payload (ADR-0069).
+        """Filter, record and annotate one ``web_activity`` payload.
 
         Matching runs iff the host's enforcement is not ``off``. What is kept
         follows its history:

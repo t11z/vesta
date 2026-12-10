@@ -111,7 +111,7 @@ export function patternKey(item: { source: string | null; event_id: number | nul
 }
 
 /**
- * Index the section's `details.patterns` (ADR-0058) by `(source, event_id)` so
+ * Index the section's `details.patterns` by `(source, event_id)` so
  * an event card can look up its own activity record. Tolerates a section with
  * no details at all (an older server, or a rule that deferred): every lookup
  * then misses and the cards simply carry no activity chip.

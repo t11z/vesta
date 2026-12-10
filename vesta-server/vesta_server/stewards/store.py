@@ -1,4 +1,4 @@
-"""SQLite storage for stewards (ADR-0071): per-steward mode and run history.
+"""SQLite storage for stewards: per-steward mode and run history.
 
 Two tables on the shared DB file, one connection of its own, same shape as the
 stores in :mod:`vesta_server.store` (own
@@ -7,7 +7,7 @@ stores in :mod:`vesta_server.store` (own
 under :func:`~vesta_server.store.write_lock`).
 
 * ``steward_settings`` — per steward id: the operator's chosen mode, the effective
-  hash ``act`` was chosen at (``act_hash``, ADR-0072), the steward's
+  hash ``act`` was chosen at (``act_hash``), the steward's
   parameters and its trigger configuration (``triggers``, ``NULL`` while none
   was ever stored: the spec's baseline). A missing row, or an empty ``mode`` (a
   row that exists only for its configuration), means "mode never chosen"; the
@@ -17,7 +17,7 @@ under :func:`~vesta_server.store.write_lock`).
   its constraints were fed at start), what started it and the person who asked
   for it, if one did (``initiated_by``), the mode it ran in, how it ended and
   what it cost.
-* ``steward_specs`` — the stewards a superuser built in the dashboard (ADR-0074):
+* ``steward_specs`` — the stewards a superuser built in the dashboard:
   per id, its data form (``spec``, as ``stewards.builder.spec_to_data`` writes
   it), the ``version`` the server gave its latest save, where it came from
   (``source``: ``blank``, ``clone:<catalog id>`` or ``copilot``) and who created
@@ -209,13 +209,13 @@ class StewardRun:
     recommendations: list[dict[str, Any]]
     started_at: str
     finished_at: str | None
-    #: The parameters the run's gate enforced, frozen at its start (ADR-0072);
+    #: The parameters the run's gate enforced, frozen at its start;
     #: ``None`` for a run that takes none recorded (triage, older rows).
     params: dict[str, Any] | None = None
     #: The effective hash the run was bound to; ``None`` as for ``params``.
     effective_hash: str | None = None
     #: The values server code computed at run start for the run's
-    #: evidence-fed constraints (ADR-0072 rule 6), by evidence name, frozen
+    #: evidence-fed constraints, by evidence name, frozen
     #: for the run; ``None`` for a run whose steward takes none.
     evidence: dict[str, list[str]] | None = None
     #: The person who started the run (a command or a preview), as the audit
@@ -240,7 +240,7 @@ class StewardRun:
 
 @dataclass(frozen=True)
 class BuiltSpecRow:
-    """One row of ``steward_specs``: a steward a superuser built (ADR-0074)."""
+    """One row of ``steward_specs``: a steward a superuser built."""
 
     id: str
     #: The data form as stored; ``None`` when the stored text is not a JSON
@@ -351,7 +351,7 @@ class StewardStore:
     ) -> None:
         """Record ``mode`` as the operator's choice for ``steward_id``.
 
-        ``act_hash`` is the effective hash ``act`` binds to (ADR-0072 rule 6);
+        ``act_hash`` is the effective hash ``act`` binds to;
         it is stored for ``act`` only and cleared for every other mode. An
         ``act`` stored without one is bound to nothing, and the runner treats it
         as ``shadow``.
@@ -508,7 +508,7 @@ class StewardStore:
         """Open a run in the ``running`` state and return it.
 
         ``params``, ``effective_hash`` and ``evidence`` are what the run is
-        bound to for its whole life (ADR-0072), stored as given;
+        bound to for its whole life, stored as given;
         ``initiated_by`` is the person who asked for the run, if one did.
         """
 
@@ -617,7 +617,7 @@ class StewardStore:
 
         Written when the gate allows the change, before the call is forwarded,
         so a run that is still going — or that a crash or a restart cut short —
-        already shows what it changed (ADR-0071 rule 6 reads it). The run's
+        already shows what it changed (the no-cascade rule reads it). The run's
         close rewrites the list with each change's outcome. Raises
         :class:`ValueError` for a run that is unknown or no longer ``running``:
         a change that cannot be put on the record must not be made.
@@ -777,7 +777,7 @@ class StewardStore:
 
         Returns the ids demoted. Called at startup with the catalog's ids, so an
         steward a release removed keeps no ``act`` for an identical spec to come
-        back to (ADR-0072 rule 6).
+        back to.
         """
 
         keep = sorted(set(steward_ids))
@@ -872,7 +872,7 @@ class StewardStore:
             await self._conn.commit()
         return deleted
 
-    # -- built stewards (ADR-0074) -------------------------------------------
+    # -- built stewards -------------------------------------------
 
     async def list_built_specs(self, *, include_deleted: bool = False) -> list[BuiltSpecRow]:
         """Every built steward, by id; deleted ones (tombstones) only when asked."""

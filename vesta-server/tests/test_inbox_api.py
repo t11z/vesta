@@ -1,6 +1,6 @@
 """`GET /api/inbox` -- the ticket queue: grouping, row shape, and scoping.
 
-Every row is a ticket (ADR-0059). The tests that used to pin the flagged-section
+Every row is a ticket. The tests that used to pin the flagged-section
 and standalone-approval rows are gone with those rows; the guarantees they
 carried did not go with them:
 

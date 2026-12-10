@@ -1,6 +1,6 @@
 {
   "_comment": [
-    "Golden test vectors for the v0.24 hybrid Ed25519 + ML-DSA-65 mutual-auth handshake (ADR-0076).",
+    "Golden test vectors for the v0.24 hybrid Ed25519 + ML-DSA-65 mutual-auth handshake.",
     "NOT a wire frame: lives in a subdirectory so the top-level fixture round-trip scanners skip it.",
     "The Ed25519 seeds, nonces and agent_id are the ones in mutual_auth.json. ML-DSA-65 keys are",
     "derived from the 32-byte FIPS 204 seeds below (both libraries must derive the same public key).",

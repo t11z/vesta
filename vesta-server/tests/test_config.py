@@ -205,8 +205,8 @@ def test_group_slug_is_stable_and_unique() -> None:
 
 
 def test_alert_push_channels_are_writable_and_sensitive() -> None:
-    # notify.NotifierProvider resolves these through Settings on every dispatch
-    # (ADR-0054), so they are genuinely live -- the catalog may advertise them
+    # notify.NotifierProvider resolves these through Settings on every dispatch,
+    # so they are genuinely live -- the catalog may advertise them
     # as editable. Sensitive is the orthogonal axis and must not move with it:
     # an ntfy topic URL and a webhook URL are bearer-equivalent, so the value
     # is stored but never serialised back out.
@@ -266,7 +266,7 @@ def test_oauth_ttls_are_in_catalog_with_matching_defaults() -> None:
 
 def test_sqlite_busy_timeout_is_env_only_and_matches_coded_default() -> None:
     # store._BUSY_TIMEOUT_MS is read once from os.environ at import time
-    # (ADR-0051) -- it cannot be changed live, and the catalog's coded default
+    # -- it cannot be changed live, and the catalog's coded default
     # must match it or the catalog would document a default the server does not use.
     from vesta_server.store import _BUSY_TIMEOUT_MS
 

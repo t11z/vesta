@@ -65,7 +65,7 @@ HYBRID_VECTORS_FILE = FIXTURES_DIR / "vectors" / "mutual_auth_hybrid.json"
 
 
 def test_mutual_auth_hybrid_vectors_interop() -> None:
-    """Joined seam for the hybrid handshake (ADR-0076) against the Rust agent.
+    """Joined seam for the hybrid handshake against the Rust agent.
 
     Rebuild both v2 transcripts with the server's builders, check them against
     the recorded length + SHA-256, check that pyca/cryptography derives the same
@@ -150,7 +150,7 @@ def test_mutual_auth_hybrid_vectors_interop() -> None:
     }
 
 
-# -- shared policy decision vectors (ADR-0019 / ADR-0020 / ADR-0064) ---------
+# -- shared policy decision vectors ---------
 #
 # ``vesta_server/policy.py`` and ``vesta-agent/src/policy.rs`` are hand-written
 # mirrors of each other. These vectors are the joined test: the Rust side runs

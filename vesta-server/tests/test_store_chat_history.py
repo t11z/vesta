@@ -1,4 +1,4 @@
-"""``ChatHistoryStore`` round-trip tests (ADR-0025)."""
+"""``ChatHistoryStore`` round-trip tests."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 """A ``live`` setting takes effect without a restart, at the object that uses it.
 
-ADR-0032 makes ``lifecycle`` the honesty mechanism of the settings surface: the
+``lifecycle`` is the honesty mechanism of the settings surface: the
 dashboard labels a setting ``live`` only if its consumer actually picks a change
 up. Many consumers hold their value in an attribute set at construction, which
 ``build_app`` does before the operator's overrides are loaded, so the label and
@@ -154,7 +154,7 @@ def _signed_in(c: TestClient) -> dict[str, str]:
     """Sign a superuser in on ``c`` at a browser; the headers that then ride the cookie.
 
     The sweeps below write every bound key, and switching unattended action on
-    (``VESTA_TRIAGE_RESOLVE``) is consent a token cannot give (ADR-0072).
+    (``VESTA_TRIAGE_RESOLVE``) is consent a token cannot give.
     """
 
     c.post("/setup", data={"username": "admin", "password": "pw-123456"}, follow_redirects=False)

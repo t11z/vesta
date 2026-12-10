@@ -10,21 +10,13 @@ Respond to the architect in the language they write in, but keep everything comm
 the repository strictly in English — code, comments, docs, commit messages, PR titles and
 bodies, and identifiers.
 
-## Why is it built this way?
+## Architecture
 
-Architecture and rationale live in **`docs/adr/`** (MADR). Read them there — they are
-not duplicated here. Start with `docs/adr/0001-use-madr-and-record-decisions.md`.
-
-## When (not) to write an ADR
-
-An ADR is the only kind of record vesta keeps. Write one when the change moves a structural
-boundary — language/runtime, the wire contract's shape, the network/trust topology, the auth
-model, the storage/observability model, the deployment/distribution shape, the agent/session
-model — and name it in the record's `Boundary moved:` line.
-
-If you cannot name one it is not an ADR: a localized choice, a bug fix, a refactor, UI
-layout, a test/CI tweak, naming, a dependency and an additive contract field all belong in
-the code and the commit message. Records are ~1 page, numbered gap-free `0001..N`.
+**`ARCHITECTURE.md`** (repo root) states how vesta is built and the rules a change must
+keep. Read the sections your change touches before you start. When a change moves
+something it describes — a boundary, an invariant, a component's responsibility — update
+it in the same commit so it keeps describing the current system. It records no history and
+no rejected alternatives; those belong in commit messages.
 
 ## Repo map
 
@@ -33,7 +25,7 @@ the code and the commit message. Records are ~1 page, numbered gap-free `0001..N
 - `vesta-server/` — Python/FastMCP server: MCP endpoint for Claude, agent tunnel,
   telemetry store, web dashboard. See `vesta-server/CLAUDE.md`.
 - `vesta-agent/` — Rust single-binary agent on each managed host. See `vesta-agent/CLAUDE.md`.
-- `docs/adr/` — architecture decisions.
+- `ARCHITECTURE.md` — architecture, binding rules and constraints.
 - `.claude/` — subagents, slash commands, skills.
 
 ## Invariants (do not violate)
@@ -48,15 +40,15 @@ the code and the commit message. Records are ~1 page, numbered gap-free `0001..N
   `Dockerfile` installs, a module against the interface its caller assumed. Test the seam
   **joined** — a test that passes because the other half is not wired up yet is not
   evidence that the two halves fit.
-- **Record architectural decisions as an ADR** (`/new-adr`) — see *When (not) to write an
-  ADR* above. Architecture explanations belong in ADRs, not in any CLAUDE.md.
+- **Keep `ARCHITECTURE.md` current.** A change that moves what it describes updates it in
+  the same commit. Architecture explanations belong there, not in any CLAUDE.md.
 - **`#[cfg(windows)]` discipline** in the agent: Windows-only code is gated and has a
   portable fallback so CI/dev on Linux stays green.
 - **Every document states what holds now.** Write each line so it reads correctly to
   someone who does not know what it replaced: the rule, the constraint, the trade-off
-  that still binds. What changed and why it moved is the commit message's job, and for a
-  boundary the ADR's. A line that can go stale when code or architecture changes belongs
-  at its source (ADR or contract), not in a CLAUDE.md.
+  that still binds. What changed and why it moved is the commit message's job. A line that
+  can go stale when code or architecture changes belongs at its source (`ARCHITECTURE.md`,
+  the contract, or the code), not in a CLAUDE.md.
 
 ## Build & test
 
@@ -70,5 +62,5 @@ the code and the commit message. Records are ~1 page, numbered gap-free `0001..N
 
 ## Skills & commands
 
-`/new-adr`, `/add-tool`, `/add-collector`, `/contract-check`, `/e2e`, `/security-review`. Skills:
+`/add-tool`, `/add-collector`, `/contract-check`, `/e2e`, `/security-review`. Skills:
 `vesta-protocol`, `vesta-add-capability`, `vesta-telemetry`.

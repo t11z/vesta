@@ -19,8 +19,8 @@ export interface WebFilterStateBannerProps {
  * The one thing this modal has to make legible at a glance: is the stricter
  * list in force right now, and when does it revert — plus the over-cap
  * state, which is the other condition an operator must not have to infer
- * from a table. Both read directly off `schedule_state()`/`oversize`
- * (ADR-0055); nothing here re-derives a threshold.
+ * from a table. Both read directly off `schedule_state()`/`oversize`;
+ * nothing here re-derives a threshold.
  *
  * Precedence: an over-cap list is shown first — it means nothing is being
  * pushed at all, which matters more than which categories would apply if it

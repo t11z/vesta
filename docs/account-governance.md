@@ -17,8 +17,7 @@ out with the reason** instead of hiding it or offering a button that cannot work
     consent of the people who use them. vesta names accounts and can change who signs in;
     it deliberately still does **not** attribute behaviour to a person — screen time and
     web activity stay whole-machine (see [Parental controls](parental-controls.md)).
-    See [ADR-0042](adr/0042-account-governance-local-and-microsoft.md) and
-    [ADR-0043](adr/0043-account-governance-on-linux.md).
+    See [ARCHITECTURE.md §12](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#12-account-governance).
 
 ## Why administrator rights come first
 
@@ -128,7 +127,7 @@ stored as `[redacted]`, never in clear. Script and command bodies are kept as a 
 and a length, not as text, and a list of arguments is cut at 50 items. No
 [steward](dashboard.md#stewards) makes an account change on its own
 unless a superuser granted it a
-[standing authorization](adr/0072-standing-authorizations-consent-given-ahead.md) for that
+[standing authorization](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#10-unattended-work-stewards) for that
 tool on that PC, and the audit entry then names the authorization.
 
 !!! note "Monitoring is the guarantee, enforcement is best-effort"
@@ -186,5 +185,4 @@ the boot loader. vesta cannot help from the server.
 - [Parental controls](parental-controls.md) — web activity, filtering, screen time
 - [Dashboard reference](dashboard.md) — where the accounts panel lives
 - [Telemetry reference](telemetry.md) — the raw section shapes
-- [ADR-0042](adr/0042-account-governance-local-and-microsoft.md) — why it is built this way
-- [ADR-0043](adr/0043-account-governance-on-linux.md) — how Linux fits into the same surface
+- [ARCHITECTURE.md §12](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#12-account-governance) — the rules behind account governance on Windows and Linux
