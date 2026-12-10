@@ -12,21 +12,9 @@
 }
 
 .avatar {
-  width: 56px;
-  height: 56px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  border: 1px solid var(--line-strong);
   color: var(--accent);
-  display: grid;
-  place-items: center;
-  font: 400 20px/1 var(--font-display);
-  overflow: hidden;
-}
-.avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  font-family: var(--font-display);
+  font-weight: 400;
 }
 
 .identityText {

@@ -64,7 +64,6 @@ class Principal:
     role: str
     hosts: frozenset[str] = field(default_factory=frozenset)
     email: str | None = None
-    avatar: str | None = None
     session_id: str | None = None
     pat_id: str | None = None
     oauth_token_id: str | None = None
@@ -208,7 +207,7 @@ def _is_public(path: str) -> bool:
 
     ``/setup`` bootstraps the first account (its handler is a no-op once a user
     exists). ``/d/*`` are nonce-gated agent-distribution downloads. ``/assets/*``
-    are non-sensitive brand assets (logo, favicon, avatars) needed by the login
+    are non-sensitive brand assets (logo, favicon) needed by the login
     page. ``/api/agents/<id>/enroll`` is gated by the agent's own one-time
     enrollment token (verified in the handler), so it bypasses the operator gate
     like ``/agent/ws`` does.
@@ -294,7 +293,6 @@ class OperatorAuthMiddleware:
             role=role,
             hosts=hosts,
             email=row["email"],
-            avatar=row["avatar"],
             session_id=session_id,
             pat_id=security.sha256_hex(pat_token) if pat_token else None,
             oauth_token_id=security.sha256_hex(oauth_token) if oauth_token else None,

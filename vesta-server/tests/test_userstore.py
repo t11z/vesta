@@ -104,7 +104,7 @@ async def test_totp_and_superuser_count(store) -> None:
 @pytest.mark.asyncio
 async def test_list_directory_minimal_projection(store) -> None:
     su = await store.create_user("admin", "pw-123456", "superuser", email="a@x.de")
-    op = await store.create_user("op", "pw-123456", "operator", avatar="dog-pug")
+    op = await store.create_user("op", "pw-123456", "operator", email="op@x.de")
     directory = await store.list_directory()
     # Ordered by username, like list_users(): "admin" sorts before "op".
     assert directory == [

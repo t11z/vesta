@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../../../api/client'
 import Modal from '../../../components/Modal/Modal'
 import EmptyState from '../../../components/EmptyState/EmptyState'
-import type { AvatarsResponse } from '../../profile/types'
 import type { FleetResponse, Role } from '../../../api/types'
 import type { AdminUser, ToolClassesResponse } from '../types'
 import shared from '../shared.module.css'
@@ -36,14 +35,12 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
     queryFn: () => api.get<AdminUser>(`/api/users/${userId}`),
     enabled: open,
   })
-  const avatars = useQuery({ queryKey: ['avatars'], queryFn: () => api.get<AvatarsResponse>('/api/avatars'), enabled: open, staleTime: Infinity })
   const toolClasses = useQuery({ queryKey: ['tool-classes'], queryFn: () => api.get<ToolClassesResponse>('/api/tool-classes'), enabled: open, staleTime: Infinity })
   const fleet = useQuery({ queryKey: ['fleet'], queryFn: () => api.get<FleetResponse>('/api/fleet'), enabled: open })
 
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<Role>('user')
-  const [avatar, setAvatar] = useState<string | null>(null)
   const [disabled, setDisabled] = useState(false)
   const [profile, setProfile] = useState('')
   const [hosts, setHosts] = useState<string[]>([])
@@ -57,7 +54,6 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
       setUsername(detail.data.username)
       setEmail(detail.data.email ?? '')
       setRole(detail.data.role)
-      setAvatar(detail.data.avatar)
       setDisabled(detail.data.disabled)
       setProfile(detail.data.capability_profile ?? '')
       setHosts(detail.data.hosts ?? [])
@@ -70,7 +66,7 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
   }
 
   const saveIdentity = useMutation({
-    mutationFn: () => api.patch<AdminUser>(`/api/users/${userId}`, { username: username.trim(), email: email.trim() || null, role, avatar, disabled }),
+    mutationFn: () => api.patch<AdminUser>(`/api/users/${userId}`, { username: username.trim(), email: email.trim() || null, role, disabled }),
     onSuccess: invalidate,
   })
   const saveProfile = useMutation({
@@ -159,15 +155,6 @@ export default function UserDetailModal({ userId, onClose, ownId }: UserDetailMo
                 Disabled
               </label>
             </div>
-            {avatars.data && (
-              <div className={`${styles.avatars} ${styles.spaced}`}>
-                {avatars.data.avatars.map((a) => (
-                  <button key={a} type="button" onClick={() => setAvatar(a)} className={styles.avatar} aria-pressed={avatar === a}>
-                    <img src={`/assets/${a}.png`} alt="" />
-                  </button>
-                ))}
-              </div>
-            )}
             <div className={shared.actions}>
               <button type="button" className={shared.btnSmall} onClick={() => saveIdentity.mutate()} disabled={saveIdentity.isPending}>
                 {saveIdentity.isPending ? 'Saving…' : 'Save identity'}

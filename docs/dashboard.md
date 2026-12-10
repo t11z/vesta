@@ -78,8 +78,9 @@ gate what each destination shows:
   `GET /api/log` filters every row to the caller's host scope, so a `user` reads the tool
   calls, alerts and log lines for the PCs assigned to them and nothing else.
 
-**[Profile](#profile)** (all roles with a real account) lets you set your email, pick an
-avatar from the dog-breed grid, change your password, enable/disable **two-factor
+**[Profile](#profile)** (all roles with a real account) lets you set your email (your
+picture is that address's [Gravatar](https://gravatar.com), your initials without one),
+change your password, enable/disable **two-factor
 (TOTP)**, mint/revoke **personal access tokens**, and set your theme. Claude Desktop
 normally connects with the built-in **OAuth flow**
 ([ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication)) — no token needed; personal
@@ -87,7 +88,7 @@ access tokens are the Bearer credential for scripts and other MCP clients that c
 OAuth, sent as `Authorization: Bearer <pat>` to `/mcp` and shown once at creation.
 
 **Admin → Users** (superuser only) lists every account and lets you create, edit (role,
-email, avatar, enable/disable), delete, reset a password, reset 2FA, assign the **host
+email, enable/disable), delete, reset a password, reset 2FA, assign the **host
 scope**, set its **capability profile**, and manage that user's access tokens. Host scope
 reads two ways depending on the role: for a `user` account it is a limit — the only hosts
 it can see — while for an operator or superuser it limits nothing and instead names which
@@ -162,7 +163,7 @@ background, rather than blanking or erroring on a slow network.
 
 <figure markdown>
   ![The Fleet page](assets/screenshots/fleet.png)
-  <figcaption>Fleet: the fleet's counts, a card per machine worst first, and the selected machine's open findings beside the grid.</figcaption>
+  <figcaption>Fleet: the fleet's counts and a card per machine, worst first, each naming what needs attention.</figcaption>
 </figure>
 
 Every machine on one page, worst first.
@@ -173,17 +174,12 @@ Every machine on one page, worst first.
   filter no machine falls under is not offered. A machine whose only findings are posture
   counts as healthy, and **Offline** cuts across the states.
 - **Cards / Table** — two views of the same list. A **card** shows the name, the state as
-  a word, the reason behind it, the OS, and a **7-day availability strip** (one cell per
-  hour: reachable all hour, not reachable, dropped out within the hour, or server down;
-  hover for the percentage). The **table** puts the same facts in columns with the agent
-  version and the time of the last telemetry push.
-- **Selected machine** — selecting a card or row fills the panel beside the list: the
-  state and its reason, every open finding with its rule and how long it has stood (each
-  opens that section on the host page), the system, the last push and the 7-day
-  availability, and **Open machine**. The first machine in the list is selected until
-  you pick another. The machine's name always opens [the host page](#the-host-page)
-  directly; on a narrow screen the panel moves below the list and a card opens the host
-  page as a whole.
+  a word, the reason behind it, the sections that need attention by name (three, then a
+  count), the OS, agent version and last push, and a **7-day availability strip** (one
+  cell per hour: reachable all hour, not reachable, dropped out within the hour, or
+  server down; hover for the percentage). The **table** puts the same facts in columns.
+- **Opening a machine** — a click on a card, or on a row of the table, opens
+  [the host page](#the-host-page).
 
 If no installer binary is available on the server yet, a banner explains why and offers
 **retry GitHub fetch** to any operator (see
@@ -1593,7 +1589,8 @@ See [Accounts & roles](#accounts-roles-the-user-menu) above.
 `#/profile` — your account, reached from the
 [account block in the sidebar](#the-shell-header-global-controls), not from Admin. It lets you:
 
-- **Change your name/email** and pick an avatar from the dog-breed grid.
+- **Change your email.** Your picture is that address's [Gravatar](https://gravatar.com);
+  without one, or when the console cannot reach gravatar.com, your initials stand in.
 - **Change your password.**
 - **Enable/disable two-factor (TOTP)** — scan the shown `otpauth://` secret into an
   authenticator, then confirm a code to enable; disabling asks for your password.

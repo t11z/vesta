@@ -7,15 +7,14 @@ scoping for the ``user`` role, and operator-only host removal.
 
 from __future__ import annotations
 
-import struct
+import hashlib
+
 import time
-from pathlib import Path
 
 from starlette.testclient import TestClient
 
 from vesta_server import security
 from vesta_server.main import build_app
-from vesta_server.webui import users
 
 
 def _app(tmp_path):
@@ -45,8 +44,9 @@ def test_role_matrix_via_pats(tmp_path) -> None:
             "username": "op", "password": "pw-123456", "role": "operator"}).status_code == 201
         kid = c.post("/api/users", json={
             "username": "kid", "password": "pw-123456", "role": "user",
-            "avatar": "dog-corgi"}).json()
-        assert kid["avatar"] == "dog-corgi"
+            "email": " Kid@Example.com "}).json()
+        # The Gravatar key: SHA-256 of the trimmed, lower-cased address.
+        assert kid["gravatar"] == hashlib.sha256(b"kid@example.com").hexdigest()
         assert c.put(f"/api/users/{kid['id']}/hosts",
                      json={"hosts": ["PC-KID"]}).json()["hosts"] == ["PC-KID"]
         op_pat = _pat_for(c, "op")
@@ -90,7 +90,7 @@ def test_users_directory_operator_readable_user_forbidden(tmp_path) -> None:
             "username": "op", "password": "pw-123456", "role": "operator"})
         c.post("/api/users", json={
             "username": "kid", "password": "pw-123456", "role": "user",
-            "email": "kid@example.com", "avatar": "dog-corgi"})
+            "email": "kid@example.com"})
         op_pat = _pat_for(c, "op")
         kid_pat = _pat_for(c, "kid")
 
@@ -100,7 +100,7 @@ def test_users_directory_operator_readable_user_forbidden(tmp_path) -> None:
         assert r.status_code == 200
         users = {u["username"]: u for u in r.json()["users"]}
         assert set(users) == {"admin", "op", "kid"}
-        # Minimal, auth-safe projection only — no email/avatar/capability
+        # Minimal, auth-safe projection only — no email/Gravatar key/capability
         # profile/PAT state, unlike the superuser-only /api/users.
         assert set(users["kid"]) == {"id", "username", "role"}
         assert users["kid"]["role"] == "user"
@@ -297,33 +297,14 @@ def test_every_credential_change_rotates_sessions(tmp_path) -> None:
         ))
 
 
-def test_avatars_endpoint(tmp_path) -> None:
+def test_profile_avatar_is_gravatar_only(tmp_path) -> None:
+    """The picture is Gravatar's, keyed by the email: no picker, no avatar field."""
     app = _app(tmp_path)
     with TestClient(app) as c:
         _setup_admin(c)
-        avatars = c.get("/api/avatars").json()["avatars"]
-        assert "dog-border-collie" in avatars
-        # The rasterized PNG is actually served.
-        assert c.get("/assets/dog-border-collie.png").status_code == 200
-
-
-def test_avatar_sources_and_rasters_match(tmp_path) -> None:
-    """Every offered avatar is an SVG source, a 128x128 PNG, and nothing else.
-
-    The PNG is derived from the SVG by hand (see webui/assets/README.md), so the
-    three can drift: an id added to AVATARS with no artwork offers a broken image
-    in the picker, and an SVG edited without re-rasterizing ships the old picture.
-    """
-    assets = Path(users.__file__).parent / "assets"
-    svgs = {p.stem for p in (assets / "avatars").glob("dog-*.svg")}
-    pngs = {p.stem for p in assets.glob("dog-*.png")}
-    assert svgs == set(users.AVATARS) == pngs
-
-    app = _app(tmp_path)
-    with TestClient(app) as c:
-        for avatar in users.AVATARS:
-            r = c.get(f"/assets/{avatar}.png")  # public: the login screen needs it
-            assert r.status_code == 200, avatar
-            # PNG signature, then IHDR's big-endian width/height.
-            assert r.content[:8] == b"\x89PNG\r\n\x1a\n", avatar
-            assert struct.unpack(">II", r.content[16:24]) == (128, 128), avatar
+        assert c.get("/api/avatars").status_code == 404
+        me = c.patch("/api/me", json={"email": "Admin@Example.com"}).json()
+        assert "avatar" not in me
+        assert me["gravatar"] == hashlib.sha256(b"admin@example.com").hexdigest()
+        # Clearing the address clears the key: the console falls back to initials.
+        assert c.patch("/api/me", json={"email": ""}).json()["gravatar"] is None
