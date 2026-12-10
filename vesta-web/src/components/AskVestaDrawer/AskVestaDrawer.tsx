@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { hostFromHash, ticketFromHash } from '../../chat/scope'
 import { useChatSession } from '../../chat/useChatSession'
 import { Plus, ScrollText, ICON_STROKE_WIDTH } from '../icons'
-import GateCard from '../GateCard/GateCard'
 import Composer from './Composer'
 import HistoryPanel from './HistoryPanel'
 import PendingGateModal from './PendingGateModal'
@@ -31,13 +30,12 @@ import styles from './AskVestaDrawer.module.css'
  * and there is no conversation history to browse because the ticket's timeline
  * *is* its history.
  *
- * **Every decision vesta needs is made here**, on either surface. The copilot's
- * transient gate is a modal (its only exits are Confirm & run and Cancel); a
- * ticket's gate is durable, so it sits inline and closing the drawer leaves it
- * open for later or for somebody else. What the two have in common is the part
- * that matters: the frozen call and its arguments are on the card being
- * decided, and there is exactly one place in the console where that decision
- * can be made.
+ * **Each gate has exactly one place it is decided.** The copilot's transient
+ * gate is a modal here (its only exits are Confirm & run and Cancel). A
+ * ticket's gate is durable and belongs to the ticket, so it is decided on the
+ * ticket page, on the card in its conversation tab; the drawer says what vesta
+ * is waiting for and offers no buttons. Either way the frozen call and its
+ * arguments are on the card being decided.
  */
 export default function AskVestaDrawer() {
   const [route] = useState(() => ({
@@ -71,7 +69,7 @@ export default function AskVestaDrawer() {
       : !ticket.agentId
         ? 'This ticket has no target machine.'
         : ticketGate
-          ? 'Answer the decision above before asking anything else.'
+          ? 'Vesta is waiting on a decision on this ticket.'
           : undefined
     : undefined
 
@@ -158,22 +156,14 @@ export default function AskVestaDrawer() {
             }
           />
           {ticketGate && (
-            // Inline rather than modal: this gate is durable. It may be
-            // answered now, or minutes from now, or by a different operator on
-            // another screen — closing the drawer is a legitimate "not yet",
-            // and the ticket goes on saying it is waiting.
-            <GateCard
-              className={styles.ticketGate}
-              tool={ticketGate.tool}
-              args={ticketGate.args}
-              agentId={ticketGate.agentId}
-              toolClass={ticketGate.toolClass}
-              approveLabel="Confirm & run"
-              denyLabel="Cancel"
-              onApprove={() => void chat.resolveGate(true)}
-              onDeny={() => void chat.resolveGate(false)}
-              busy={state.deciding}
-            />
+            // Said, not offered: a ticket's gate is decided on the ticket page,
+            // on the card in its conversation, so there is one place in the
+            // console where it is answered. The drawer only says what vesta
+            // is waiting for.
+            <p className={`ts-callout ${styles.ticketGate}`} data-testid="ticket-gate-pointer">
+              Waiting on a decision: <code>{ticketGate.tool}</code>
+              {ticketGate.agentId ? ` on ${ticketGate.agentId}` : ''}. Answer it in the ticket's conversation.
+            </p>
           )}
           <Composer
             gateLocked={gateOpen || !!ticketGate}

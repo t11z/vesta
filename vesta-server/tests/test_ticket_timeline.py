@@ -409,6 +409,26 @@ def test_the_ticket_shows_what_a_turn_came_to_not_what_was_said():
     ) is None
 
 
+def test_the_conversation_is_the_record_plus_vestas_replies():
+    """The conversation tab lifts exactly the rules in CONVERSATION_KEEPS and
+    nothing else: every other entry is the record's own, in the same order."""
+
+    trail = full_trail()
+    record = tl.project(trail)
+    conversation = tl.project(trail, replies=True)
+    by_source = {e.source_event_ids[0]: e for e in conversation}
+    assert by_source[23].kind == tl.MESSAGE
+    assert by_source[23].body == tl.MARKDOWN
+    assert by_source[23].text == "I freed **12 GB**."
+    lifted = [e for e in conversation if e not in record]
+    assert [e.source_event_ids for e in lifted] == [(23,)]
+    by_id = {e.id: e for e in trail}
+    for entry in lifted:
+        for source in entry.source_event_ids:
+            assert tl._drop_reason(by_id[source]) in tl.CONVERSATION_KEEPS
+    assert [e for e in conversation if e in record] == record
+
+
 def test_lifecycle_reads_as_a_decision_somebody_made():
     by_source = {e.source_event_ids[0]: e for e in tl.project(full_trail())}
     assert by_source[26].kind == tl.LIFECYCLE

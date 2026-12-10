@@ -214,8 +214,13 @@ MANIFEST: list[Shot] = [
         name="ticket-detail",
         hash="#/inbox/ticket/demo-tkt-flush",
         mode="full_page",
-        note="the grandpa-pc Wi-Fi ticket, read as a story: what was asked, what vesta looked at and changed, the gate somebody answered, the resolution.",
-        actions=[{"wait_for": "[data-shot=ticket-timeline]"}, {"sleep": SETTLE_MS}],
+        note="the grandpa-pc Wi-Fi ticket, read as a story (the Analysis tab): what was asked, what vesta looked at and changed, the gate somebody answered, the resolution.",
+        actions=[
+            {"wait_for": "#ticket-tab-analysis"},
+            {"eval": "document.getElementById('ticket-tab-analysis').click()"},
+            {"wait_for": "[data-shot=ticket-timeline]"},
+            {"sleep": SETTLE_MS},
+        ],
     ),
     Shot(
         name="ticket-triage",

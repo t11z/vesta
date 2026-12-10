@@ -93,6 +93,12 @@ export interface TranscriptProps {
   hostId?: string | null
   /** A message is sent and nothing has come back yet: show that vesta is at it. */
   working?: boolean
+  /**
+   * Rendered inside a page rather than as the drawer's own scrolling pane: it
+   * neither scrolls nor follows by itself (the page around it does), and an
+   * empty conversation renders nothing — the page already says what it is.
+   */
+  inline?: boolean
 }
 
 /**
@@ -120,6 +126,7 @@ export default function Transcript({
   emptyExtra,
   hostId = null,
   working = false,
+  inline = false,
 }: TranscriptProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   // Follow new output only while the reader is at the bottom: someone who
@@ -128,12 +135,23 @@ export default function Transcript({
 
   useEffect(() => {
     const el = scrollRef.current
-    if (el && following.current) el.scrollTop = el.scrollHeight
-  }, [items, working])
+    if (el && following.current && !inline) el.scrollTop = el.scrollHeight
+  }, [items, working, inline])
 
   function onScroll() {
     const el = scrollRef.current
     if (el) following.current = el.scrollHeight - el.scrollTop - el.clientHeight <= FOLLOW_SLACK
+  }
+
+  if (items.length === 0 && inline) {
+    return working ? (
+      <div className={styles.inline}>
+        <div className={styles.working} role="status">
+          <Orbit />
+          vesta is working…
+        </div>
+      </div>
+    ) : null
   }
 
   if (items.length === 0) {
@@ -149,7 +167,12 @@ export default function Transcript({
   }
 
   return (
-    <div className={`${styles.root} kc-swap`} ref={scrollRef} onScroll={onScroll} data-shot="ask-vesta-transcript">
+    <div
+      className={inline ? styles.inline : `${styles.root} kc-swap`}
+      ref={scrollRef}
+      onScroll={inline ? undefined : onScroll}
+      data-shot={inline ? undefined : 'ask-vesta-transcript'}
+    >
       {items.map((item) => {
         switch (item.kind) {
           case 'user':

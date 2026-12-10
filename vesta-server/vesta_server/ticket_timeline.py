@@ -289,11 +289,12 @@ DROP_RULES: tuple[tuple[str, Any], ...] = (
     ),
     (
         # Vesta's own reply, in full. It belongs to the conversation it was said
-        # in — the drawer, the Discord thread — and it is in the trail, which
-        # the audit tab shows verbatim. What the ticket *shows* of a turn is the
-        # summary vesta wrote for it (`ticket_summary`) plus the deterministic
-        # lines this module composes. The alternative is a ticket that is a
-        # second, worse transcript of a conversation held elsewhere.
+        # in — the ticket's conversation tab (`replies=True` lifts this rule),
+        # the Discord thread — and it is in the trail, which the audit tab
+        # shows verbatim. What the record shows of a turn is the summary vesta
+        # wrote for it (`ticket_summary`) plus the deterministic lines this
+        # module composes, so the record never becomes a second, worse
+        # transcript of the conversation.
         "assistant_prose",
         lambda e: e.kind == "message" and e.actor in (ASSISTANT_ACTOR, TRIAGE_ACTOR),
     ),
@@ -476,12 +477,22 @@ class _ActivityRun:
         )
 
 
-def project(events: Iterable[TicketEvent]) -> list[TimelineEntry]:
+#: The drop rules :func:`project` lifts when it reads the trail as the
+#: ticket's conversation rather than its record (``replies=True``).
+CONVERSATION_KEEPS: frozenset[str] = frozenset({"assistant_prose"})
+
+
+def project(events: Iterable[TicketEvent], *, replies: bool = False) -> list[TimelineEntry]:
     """Map a ticket's trail onto what its detail view shows.
 
     Order is the trail's own. An entry may stand for several rows (a run of
     read-only calls; an autonomously authorised change and its result), and a
     row may stand for none — see :data:`DROP_RULES`.
+
+    ``replies=True`` is the ticket read as a conversation: the same entries,
+    plus vesta's own replies in full (:data:`CONVERSATION_KEEPS`). It is what the
+    detail view's conversation tab shows, where the reply is said and answered;
+    the record (``replies=False``) keeps only what a turn came to.
     """
 
     entries: list[TimelineEntry] = []
@@ -497,7 +508,8 @@ def project(events: Iterable[TicketEvent]) -> list[TimelineEntry]:
             run = None
 
     for event in events:
-        if _drop_reason(event) is not None:
+        reason = _drop_reason(event)
+        if reason is not None and not (replies and reason in CONVERSATION_KEEPS):
             continue
 
         if event.kind == "tool_call" and event.ok is None:

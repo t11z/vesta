@@ -209,42 +209,15 @@ describe('AskVestaDrawer — a ticket is the second context, not a second drawer
     toolClass: 'standard_change',
   }
 
-  it('decides the ticket gate here, beside the frozen call it would run', async () => {
-    streamChatEventsMock.mockImplementation(async function* () {
-      yield { type: 'tool_result', tool: 'powershell_exec', ok: true, auto_run: false }
-      yield { type: 'text_delta', text: 'The adapter is not connected.' }
-      yield { type: 'done' }
-    })
-
+  it('says what a ticket gate waits for, and leaves the decision to the ticket page', () => {
+    // One place in the console answers a ticket's gate: the card in the
+    // ticket's conversation (TicketConversation.test.tsx). The drawer names
+    // the call so the reader knows why the composer is locked.
     openOnTicket({ gate: GATE })
 
-    // The card carries what is being decided — the arguments, verbatim.
-    expect(screen.getByText('Confirm & run')).toBeInTheDocument()
-    expect(document.body.textContent).toContain('Get-PnpDevice -Class Bluetooth')
-
-    fireEvent.click(screen.getByText('Confirm & run'))
-
-    await waitFor(() => expect(streamChatEventsMock).toHaveBeenCalled())
-    const [url, body] = streamChatEventsMock.mock.calls[0] as [string, Record<string, unknown>]
-    // The ticket's durable gate, addressed by approval id — not the copilot's
-    // session-scoped confirm.
-    expect(url).toBe('/api/tickets/t-42/approvals/ap-1/decide/stream')
-    expect(body).toEqual({ approve: true })
-
-    // And the turn the decision released continues in this same transcript,
-    // rather than leaving it frozen at the gate until somebody reloads.
-    await waitFor(() =>
-      expect(document.body.textContent).toContain('The adapter is not connected.'),
-    )
-  })
-
-  it('shows a gate it has no transcript for — an investigation nobody started', () => {
-    // The panel is the one place a decision is made, so it must be able to
-    // present one that arrived from triage or from Discord.
-    openOnTicket({ gate: GATE })
-
-    expect(screen.getByText('Confirm & run')).toBeInTheDocument()
-    expect(screen.getByText('Cancel')).toBeInTheDocument()
+    expect(screen.getByTestId('ticket-gate-pointer').textContent).toContain('powershell_exec')
+    expect(screen.queryByText('Confirm & run')).not.toBeInTheDocument()
+    expect(screen.queryByText('Cancel')).not.toBeInTheDocument()
   })
 
   it('asks nothing else of vesta while a decision is outstanding', () => {
@@ -252,10 +225,10 @@ describe('AskVestaDrawer — a ticket is the second context, not a second drawer
 
     const textarea = screen.getByLabelText<HTMLTextAreaElement>('Message vesta')
     expect(textarea).toBeDisabled()
-    expect(textarea.placeholder).toContain('Answer the decision above')
+    expect(textarea.placeholder).toBe('Vesta is waiting on a decision on this ticket.')
   })
 
-  it('shows an undecided gate once, on the card that can answer it', async () => {
+  it('drops the live trace of a gate once the ticket holds it durably', async () => {
     streamChatEventsMock.mockImplementation(async function* () {
       yield { type: 'pending', tool: 'powershell_exec', args: {}, agent_id: 'linus-pc' }
     })
@@ -264,13 +237,13 @@ describe('AskVestaDrawer — a ticket is the second context, not a second drawer
     sendMessage('clean it up')
 
     await waitFor(() => expect(document.body.textContent).toContain('awaiting your decision'))
-    // The row above is the live turn's own trace; the page rebinds with the
-    // durable gate a moment later, and then the card is the only copy.
+    // The page rebinds with the durable gate a moment later; from then on the
+    // gate is the ticket's, and the drawer only points at it.
     cleanup()
     chatStore.openForTicket({ ...TICKET, gate: GATE })
     render(<AskVestaDrawer />)
     expect(document.body.textContent).not.toContain('awaiting your decision')
-    expect(screen.getByText('Confirm & run')).toBeInTheDocument()
+    expect(screen.getByTestId('ticket-gate-pointer')).toBeInTheDocument()
   })
 
   it('offers the Discord mirror only when the ticket has a thread', () => {
