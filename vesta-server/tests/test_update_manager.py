@@ -129,6 +129,22 @@ async def test_approve_campaign_raises_without_a_cached_match(tmp_path, monkeypa
     await mgr.store.close()
 
 
+@pytest.mark.parametrize("max_age_secs", ["x", [1], 1.5, True, -1, 2**70])
+async def test_approve_campaign_rejects_bad_max_age_before_copying(
+    tmp_path, monkeypatch, max_age_secs
+):
+    _write_cached_binary(tmp_path, monkeypatch, "windows", "x86_64", "1.0.0")
+    mgr = _mgr(tmp_path)
+    await mgr.store.connect()
+    with pytest.raises(ValueError, match="max_age_secs"):
+        await mgr.approve_campaign(version="1.0.0", max_age_secs=max_age_secs)
+    # nothing pinned, nothing left behind on disk
+    assert await mgr.store.get_active_campaign(channel="stable") is None
+    campaign_dir = tmp_path / "update_campaigns"
+    assert not campaign_dir.exists() or not any(campaign_dir.iterdir())
+    await mgr.store.close()
+
+
 async def test_approve_campaign_supersedes_and_cleans_up_prior_dir(tmp_path, monkeypatch):
     _write_cached_binary(tmp_path, monkeypatch, "windows", "x86_64", "1.0.0")
     mgr = _mgr(tmp_path)

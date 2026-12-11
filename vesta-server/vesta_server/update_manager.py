@@ -51,6 +51,10 @@ logger = logging.getLogger("vesta.update")
 # so it runs past the handshake/first telemetry settling rather than racing it.
 ON_CONNECT_DELAY_S = 3.0
 
+# Upper bound for a per-campaign ``max_age_secs`` (ten years). Anything larger is
+# not a meaningful expiry, and a large enough value overflows ``timedelta``.
+MAX_CAMPAIGN_AGE_SECS = 10 * 365 * 24 * 3600
+
 
 async def record_agent_fetch(
     store: UpdateStore, result: agent_release.FetchResult, *, channel: str = "stable"
@@ -255,8 +259,19 @@ class UpdateManager:
         what this campaign pushes. Supersedes (and cleans up) any prior active
         campaign **for the same channel** — an active stable campaign and an
         active dev campaign coexist independently. Raises
-        :class:`ValueError` if no cached binary matches ``version``.
+        :class:`ValueError` if ``max_age_secs`` is not an integer in
+        ``0..MAX_CAMPAIGN_AGE_SECS`` (checked before anything is copied) or if
+        no cached binary matches ``version``.
         """
+
+        if max_age_secs is not None and (
+            isinstance(max_age_secs, bool)
+            or not isinstance(max_age_secs, int)
+            or not 0 <= max_age_secs <= MAX_CAMPAIGN_AGE_SECS
+        ):
+            raise ValueError(
+                f"max_age_secs must be an integer from 0 to {MAX_CAMPAIGN_AGE_SECS}"
+            )
 
         if version is None:
             avail = await self.store.get_availability(_availability_key("agent", channel))
