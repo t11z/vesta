@@ -439,6 +439,7 @@ class TelemetryStore:
             row = await cur.fetchone()
         return self._row_to_record(row) if row else None
 
+    @writes
     async def patch_latest_section(
         self, agent_id: str, section: str, payload: dict[str, Any]
     ) -> bool:
@@ -452,22 +453,21 @@ class TelemetryStore:
         snapshot yet.
         """
 
-        async with write_lock():
-            async with self._conn.execute(
-                "SELECT id, snapshot FROM snapshots WHERE agent_id = ? "
-                "ORDER BY collected_at DESC, id DESC LIMIT 1",
-                (agent_id,),
-            ) as cur:
-                row = await cur.fetchone()
-            if row is None:
-                return False
-            snapshot = json.loads(row["snapshot"])
-            snapshot[section] = payload
-            await self._conn.execute(
-                "UPDATE snapshots SET snapshot = ? WHERE id = ?",
-                (json.dumps(snapshot), row["id"]),
-            )
-            await self._conn.commit()
+        async with self._conn.execute(
+            "SELECT id, snapshot FROM snapshots WHERE agent_id = ? "
+            "ORDER BY collected_at DESC, id DESC LIMIT 1",
+            (agent_id,),
+        ) as cur:
+            row = await cur.fetchone()
+        if row is None:
+            return False
+        snapshot = json.loads(row["snapshot"])
+        snapshot[section] = payload
+        await self._conn.execute(
+            "UPDATE snapshots SET snapshot = ? WHERE id = ?",
+            (json.dumps(snapshot), row["id"]),
+        )
+        await self._conn.commit()
         return True
 
     async def history(self, agent_id: str, limit: int = 100) -> list[dict[str, Any]]:
