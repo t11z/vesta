@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { api } from '../../../../api/client'
-import EmptyState from '../../../../components/EmptyState/EmptyState'
-import type { Steward, StewardParamKind, StewardParamsSaved, StewardParamValues, StewardWindow } from '../../types'
+import { api } from '../../api/client'
+import EmptyState from '../../components/EmptyState/EmptyState'
+import type { Steward, StewardParamKind, StewardParamsSaved, StewardParamValues, StewardWindow } from '../admin/types'
 import { STEWARDS_KEY, consentErrorMessage, isHashChanged, useStewardParams, useFleetHosts } from './queries'
-import shared from '../../shared.module.css'
+import shared from '../admin/shared.module.css'
 import styles from './stewards.module.css'
-import Loading from '../../../../components/Loading/Loading'
+import Loading from '../../components/Loading/Loading'
 
 const DAYS: { key: string; label: string }[] = [
   { key: 'mon', label: 'Mon' },

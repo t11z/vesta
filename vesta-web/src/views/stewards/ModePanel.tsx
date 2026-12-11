@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { api } from '../../../../api/client'
-import type { StewardMode, StewardModeSet, Steward } from '../../types'
+import { api } from '../../api/client'
+import type { StewardMode, StewardModeSet, Steward } from '../admin/types'
 import { shortHash } from './badges'
 import { STEWARDS_KEY, consentErrorMessage, isHashChanged } from './queries'
-import shared from '../../shared.module.css'
+import shared from '../admin/shared.module.css'
 import styles from './stewards.module.css'
 
 const MODES: { mode: StewardMode; label: string; help: string }[] = [

@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { api } from '../../../../api/client'
-import EmptyState from '../../../../components/EmptyState/EmptyState'
-import type { StewardAuthorization, Steward } from '../../types'
+import { api } from '../../api/client'
+import EmptyState from '../../components/EmptyState/EmptyState'
+import type { StewardAuthorization, Steward } from '../admin/types'
 import { AuthorizationStateTag, shortHash } from './badges'
 import {
   STEWARDS_KEY,
@@ -12,9 +12,9 @@ import {
   useStewardAuthorizations,
   useFleetHosts,
 } from './queries'
-import shared from '../../shared.module.css'
+import shared from '../admin/shared.module.css'
 import styles from './stewards.module.css'
-import Loading from '../../../../components/Loading/Loading'
+import Loading from '../../components/Loading/Loading'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const SERVER_SCOPE = 'server'

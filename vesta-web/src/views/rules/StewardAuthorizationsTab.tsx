@@ -29,7 +29,7 @@ export default function StewardAuthorizationsTab({ authorizations, titles }: Ste
       title="What stewards may change on their own"
       flush
       actions={
-        <Link to="/admin/stewards" className="ts-btn ts-btn--ghost">
+        <Link to="/stewards" className="ts-btn ts-btn--ghost">
           Open Stewards
         </Link>
       }
@@ -59,7 +59,7 @@ export default function StewardAuthorizationsTab({ authorizations, titles }: Ste
               {authorizations.map((a) => (
                 <tr key={a.id}>
                   <td>
-                    <Link to={`/admin/stewards/${encodeURIComponent(a.steward_id)}`} className={`ts-link ts-link--quiet ${styles.main}`}>
+                    <Link to={`/stewards/${encodeURIComponent(a.steward_id)}`} className={`ts-link ts-link--quiet ${styles.main}`}>
                       {titles[a.steward_id] ?? a.steward_id}
                     </Link>
                   </td>

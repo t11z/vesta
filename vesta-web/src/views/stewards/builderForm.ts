@@ -5,7 +5,7 @@ import type {
   BuilderFieldError,
   BuilderTool,
   ToolTier,
-} from '../../types'
+} from '../admin/types'
 
 /**
  * The pure half of the steward builder editor: the form's state, its conversion to
@@ -14,7 +14,7 @@ import type {
  * this only keeps the person from sending what it will plainly refuse.
  */
 
-/** Where Ask vesta leaves a draft for the editor (`#/admin/stewards/new?draft=1`). */
+/** Where Ask vesta leaves a draft for the editor (`#/stewards/new?draft=1`). */
 export const DRAFT_STORAGE_KEY = 'vesta.stewardDraft'
 
 export const ID_PREFIX = 'custom_'

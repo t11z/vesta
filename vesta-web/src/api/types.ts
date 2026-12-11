@@ -672,4 +672,4 @@ export interface StewardDraft {
  * {@link STEWARD_DRAFT_ROUTE}. The editor reads it once and removes it.
  */
 export const STEWARD_DRAFT_STORAGE_KEY = 'vesta.stewardDraft'
-export const STEWARD_DRAFT_ROUTE = '#/admin/stewards/new?draft=1'
+export const STEWARD_DRAFT_ROUTE = '#/stewards/new?draft=1'

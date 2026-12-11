@@ -296,3 +296,34 @@ def test_only_an_account_on_a_browser_session_is_a_person() -> None:
     no_account = Principal(user_id=None, username="x", role="superuser", session_id="cookie")
     assert not _person_at_a_browser(_request_as(no_account))
     assert not _person_at_a_browser(_request_as(None))
+
+
+def test_an_operator_lists_and_marks_recommendations(tmp_path) -> None:
+    app, pats = _app_with_operator(tmp_path)
+    store = app.state.steward_store
+    rec = [{"tool": "winget_update", "args": {"id": "Mozilla.Firefox"}, "tool_class": "standard_change"}]
+    with TestClient(app) as c:
+        h = _h(pats["op"])
+
+        async def finished() -> Any:
+            run = await store.start_run(
+                steward_id="patch", spec_hash="h", trigger="schedule", mode="shadow", host_id="study-pc"
+            )
+            return await store.finish_run(run.id, status="completed", recommendations=rec)
+
+        run = c.portal.call(finished)
+        listed = c.get("/api/stewards/recommendations", headers=h).json()["runs"]
+        assert [r["id"] for r in listed] == [run.id]
+
+        assert c.post(f"/api/stewards/runs/{run.id}/review", headers=h, json={"state": "x"}).status_code == 400
+        assert c.post("/api/stewards/runs/nope/review", headers=h, json={"state": "done"}).status_code == 404
+        r = c.post(f"/api/stewards/runs/{run.id}/review", headers=h, json={"state": "done"})
+        assert r.status_code == 200 and r.json() == {"run_id": run.id, "state": "done"}
+        assert c.get("/api/stewards/recommendations", headers=h).json() == {"runs": []}
+        # Already done: nothing waits any more.
+        assert c.post(f"/api/stewards/runs/{run.id}/review", headers=h, json={"state": "done"}).status_code == 409
+
+        # A user reads none of it and marks nothing.
+        kid = _h(pats["kid"])
+        assert c.get("/api/stewards/recommendations", headers=kid).status_code == 403
+        assert c.post(f"/api/stewards/runs/{run.id}/review", headers=kid, json={"state": "done"}).status_code == 403

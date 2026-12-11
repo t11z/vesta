@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, ApiError } from '../../../../api/client'
-import type { FleetResponse } from '../../../../api/types'
+import { api, ApiError } from '../../api/client'
+import type { FleetResponse } from '../../api/types'
+import type { CommandReadiness } from '../../components/AskVestaDrawer/StewardRunProposalCard'
 import { FALLBACK_MAX_EXPIRY_DAYS, FALLBACK_NEVER_AUTHORIZED } from './badges'
 import type {
   BuilderCatalog,
@@ -17,7 +18,7 @@ import type {
   StewardTriggersResponse,
   StewardTriggersSaved,
   StewardsResponse,
-} from '../../types'
+} from '../admin/types'
 
 /**
  * Every query of this view lives under one prefix so a mutation can refresh the lot
@@ -227,4 +228,62 @@ export function builderFieldErrors(err: unknown): BuilderFieldError[] | null {
 
 export function isHashChanged(err: unknown): boolean {
   return err instanceof ApiError && err.status === 409
+}
+
+/** The latest runs of every steward, newest first: what is running now, and the recent record. */
+export function useAllRuns(limit = 50) {
+  return useQuery({
+    queryKey: [...STEWARDS_KEY, 'runs', 'all', limit] as const,
+    queryFn: () => api.get<{ runs: StewardRun[] }>(`/api/stewards/runs?limit=${limit}`).then((r) => r.runs),
+    // A run in flight finishes on its own; the strip should notice without a reload.
+    refetchInterval: (q) => (q.state.data?.some((r) => r.status === 'running') ? 10_000 : false),
+  })
+}
+
+/**
+ * The runs whose recommendations still wait for a person, newest first
+ * (`GET /api/stewards/recommendations`): completed, recommended something, not marked
+ * done, and not superseded by a newer completed run of the same steward on the same PC. A server that predates the route answers 404;
+ * the view then shows no count rather than an error.
+ */
+export function useOpenRecommendations(enabled = true) {
+  return useQuery({
+    enabled,
+    queryKey: [...STEWARDS_KEY, 'recommendations'] as const,
+    queryFn: async () => {
+      try {
+        return (await api.get<{ runs?: StewardRun[] }>('/api/stewards/recommendations'))?.runs ?? []
+      } catch (err) {
+        if (err instanceof ApiError && (err.status === 404 || err.status === 405)) return []
+        throw err
+      }
+    },
+  })
+}
+
+/** Mark one run's recommendations as looked at. Changes nothing on any PC. */
+export function useMarkReviewed() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (runId: string) =>
+      api.post<{ run_id: string; state: 'done' }>(`/api/stewards/runs/${encodeURIComponent(runId)}/review`, {
+        state: 'done',
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: STEWARDS_KEY }),
+  })
+}
+
+/** `GET /api/stewards/{id}/command?host_id=` (`stewards/commands.py::readiness`): what this caller may start. */
+export function useCommandReadiness(stewardId: string, hostId: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: [...STEWARDS_KEY, 'readiness', stewardId, hostId ?? ''] as const,
+    queryFn: () =>
+      api.get<CommandReadiness>(
+        `${base(stewardId)}/command${hostId ? `?host_id=${encodeURIComponent(hostId)}` : ''}`,
+      ),
+    enabled,
+    // Readiness moves with the PC (online, signed in) and the day's count: never reuse an old answer.
+    staleTime: 0,
+    gcTime: 0,
+  })
 }

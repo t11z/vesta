@@ -125,26 +125,16 @@ beforeEach(() => {
  * This is the seam between the client's nav and the server's `min_role` values.
  */
 describe('AdminView — what each role can reach', () => {
-  it('gives an operator Updates and Stewards without asking for the catalog', async () => {
+  it('gives an operator Updates without asking for the catalog', async () => {
     mockApi('operator')
 
     renderAdmin('/admin')
 
     expect(await screen.findByRole('link', { name: 'Updates' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Stewards' })).toBeInTheDocument()
+    // Stewards have a destination of their own, not an Admin section.
+    expect(screen.queryByRole('link', { name: 'Stewards' })).not.toBeInTheDocument()
     expect(screen.queryByText('Could not load the settings catalog')).not.toBeInTheDocument()
     // Never requested: it would 403, and the failure is what used to break the page.
-    expect(apiGetMock).not.toHaveBeenCalledWith('/api/settings')
-  })
-
-  it('gives an operator the stewards view, which reads /api/stewards and not the catalog', async () => {
-    mockApi('operator')
-
-    renderAdmin('/admin/stewards')
-
-    expect(await screen.findByRole('link', { name: 'Stewards' })).toBeInTheDocument()
-    expect(await screen.findByText('No stewards')).toBeInTheDocument()
-    expect(apiGetMock).toHaveBeenCalledWith('/api/stewards')
     expect(apiGetMock).not.toHaveBeenCalledWith('/api/settings')
   })
 
@@ -179,9 +169,7 @@ describe('AdminView — what each role can reach', () => {
     expect(screen.queryByRole('link', { name: 'Shell policy' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Backup' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Users' })).toBeInTheDocument()
-    // Right after the AI group, which holds the global switch for every steward.
-    const labels = screen.getAllByRole('link').map((a) => a.textContent)
-    expect(labels.indexOf('Stewards')).toBe(labels.indexOf('AI') + 1)
+    expect(screen.queryByRole('link', { name: 'Stewards' })).not.toBeInTheDocument()
     // Nothing in Admin is read-only: the environment is not a section.
     expect(screen.queryByRole('link', { name: 'Environment' })).not.toBeInTheDocument()
   })
@@ -263,47 +251,6 @@ describe('AdminView — every settings group reaches the screen', () => {
 
     expect(await screen.findByText(`row of ${slug}`)).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Edit' }).length).toBeGreaterThan(0)
-  })
-})
-
-describe('AdminView — the stewards deep link', () => {
-  it('opens one steward at #/admin/stewards/{id}', async () => {
-    mockApi('operator', {
-      '/api/stewards': {
-        enabled: true,
-        stewards: [
-          {
-            id: 'patch',
-            title: 'Package updates',
-            description: 'Updates packages.',
-            trigger: { kind: 'schedule', event: null },
-            tools: [],
-            tool_classes: {},
-            verdict_tool: null,
-            budget: { max_iterations: 3 },
-            constraints: [],
-            timeouts: [],
-            sensitive_ok: false,
-            default_mode: 'shadow',
-            version: 1,
-            spec_hash: 'a'.repeat(64),
-            mode: 'shadow',
-            params: {},
-            effective_hash: 'b'.repeat(64),
-            act_bound: false,
-            latest_run: null,
-          },
-        ],
-      },
-      '/api/stewards/patch/params': { steward_id: 'patch', declared: [], params: {}, effective_hash: 'b'.repeat(64) },
-      '/api/stewards/patch/authorizations': { steward_id: 'patch', effective_hash: 'b'.repeat(64), authorizations: [] },
-      '/api/stewards/runs': { runs: [] },
-    })
-
-    renderAdmin('/admin/stewards/patch')
-
-    expect(await screen.findByRole('heading', { name: 'Package updates' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '← All stewards' })).toHaveAttribute('href', '/admin/stewards')
   })
 })
 
