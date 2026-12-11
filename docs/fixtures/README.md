@@ -63,6 +63,10 @@ Adding/altering a fixture is a contract change — see `docs/protocol.md` § Ver
 | `response_fs_cleanup.json`       | successful `response` frame (`fs_cleanup`)      |
 | `request_service_restart.json`   | `request` frame (`service_restart`)             |
 | `response_service_restart.json`  | successful `response` frame (`service_restart`) |
+| `request_power_set.json`         | `request` frame (`power_set`)                   |
+| `response_power_set.json`        | successful `response` frame (`power_set`)       |
+| `request_power_features_set.json`  | `request` frame (`power_features_set`)        |
+| `response_power_features_set.json` | successful `response` frame (`power_features_set`) |
 
 ## `vectors/`
 
@@ -76,6 +80,7 @@ execute and must agree on.
 | `vectors/policy_decisions.json`| the guard's verdict (`allow` / `blocked`) for a tool call under a given deny + shell policy |
 | `vectors/hardware_event_query.json` | the closed set of Windows event providers/ids/levels and Linux kernel-message matchers the agent queries for `hardware_errors`; the agent's constant and the server's attribution tables must both equal it |
 | `vectors/fs_cleanup_targets.json` | the agent's fixed `fs_cleanup`/`fs_cleanup_scan` target catalog per OS, in catalog order, with each target's `min_age_days`; the agent's constant and the server's target validation must both equal it |
+| `vectors/power_set_args.json` | the verdict (`ok` / `blocked` / `bad_args`) of `power_set`'s argument check, including the ten-minute floor on `sleep_s`; the agent executes every case and the dashboard offers no sleep value under the floor |
 
 `policy_decisions.json` is the joined test for `vesta-agent/src/policy.rs` and
 `vesta-server/vesta_server/policy.py`, which mirror each other by hand. Adding a case is

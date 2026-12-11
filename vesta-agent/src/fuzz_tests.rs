@@ -78,6 +78,8 @@ const RANDOM_LOOP_TOOLS: &[&str] = &[
     "account_delete",
     "account_session_action",
     "password_policy_set",
+    "power_set",
+    "power_features_set",
     "agent_update",
     "",
     "not_a_real_tool",
@@ -225,6 +227,8 @@ fn random_args(rng: &mut Rng, tool: &str) -> Value {
         "account_create" => &["username", "password", "admin"],
         "account_session_action" => &["username", "action"],
         "password_policy_set" => &["min_length", "max_age_days"],
+        "power_set" => &["scheme", "ac", "dc"],
+        "power_features_set" => &["hibernate", "fast_startup"],
         "telemetry_collect" => &["sections"],
         _ => &[],
     };

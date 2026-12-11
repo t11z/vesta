@@ -79,6 +79,9 @@ _OS_SCOPED_TOOLS: dict[str, frozenset[str]] = {
     "fs_cleanup_scan": frozenset({"windows", "linux"}),
     "fs_cleanup": frozenset({"windows", "linux"}),
     "service_restart": frozenset({"windows", "linux"}),
+    # Power settings exist only through the Windows power-management API.
+    "power_set": frozenset({"windows"}),
+    "power_features_set": frozenset({"windows"}),
 }
 
 # The OS-scoped mirror of a key in ``_OS_SCOPED_TOOLS``, for error messages.
@@ -122,6 +125,9 @@ _TOOL_MIN_ROLE: dict[str, str] = {
     # doing; the read-only scan stays at the default role like ``fs_read``.
     "fs_cleanup": "operator",
     "service_restart": "operator",
+    # Turning hibernation off deletes the hibernation file and takes fast startup
+    # with it; the routine timers in ``power_set`` stay at the default role.
+    "power_features_set": "operator",
 }
 
 # Per-tool floor on the forwarding timeout, for tools whose normal path is
@@ -212,6 +218,10 @@ CAPABILITY_TOOLS: dict[str, list[str]] = {
     "fs_cleanup_scan": ["target"],
     "fs_cleanup": ["target"],
     "service_restart": ["name"],
+    # Power settings. The inventory is the `power` telemetry section; both answer
+    # with that section read back after the change.
+    "power_set": ["scheme?", "ac?", "dc?"],
+    "power_features_set": ["hibernate?", "fast_startup?"],
 }
 
 

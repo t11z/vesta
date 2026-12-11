@@ -316,6 +316,37 @@ class TelemetryStore:
             row = await cur.fetchone()
         return self._row_to_record(row) if row else None
 
+    async def patch_latest_section(
+        self, agent_id: str, section: str, payload: dict[str, Any]
+    ) -> bool:
+        """Replace one section of the agent's newest stored snapshot in place.
+
+        A typed settings tool returns the section it changed, read back from
+        the host. Writing that into the newest row lets the dashboard show the
+        effect at once instead of after the next push, without inventing a new
+        snapshot whose other sections would claim a freshness they do not have.
+        The next push supersedes it. Returns False when the agent has no
+        snapshot yet.
+        """
+
+        async with write_lock():
+            async with self._conn.execute(
+                "SELECT id, snapshot FROM snapshots WHERE agent_id = ? "
+                "ORDER BY collected_at DESC, id DESC LIMIT 1",
+                (agent_id,),
+            ) as cur:
+                row = await cur.fetchone()
+            if row is None:
+                return False
+            snapshot = json.loads(row["snapshot"])
+            snapshot[section] = payload
+            await self._conn.execute(
+                "UPDATE snapshots SET snapshot = ? WHERE id = ?",
+                (json.dumps(snapshot), row["id"]),
+            )
+            await self._conn.commit()
+        return True
+
     async def history(self, agent_id: str, limit: int = 100) -> list[dict[str, Any]]:
         """Return up to ``limit`` recent snapshots for an agent, newest first."""
 

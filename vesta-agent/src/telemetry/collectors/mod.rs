@@ -32,6 +32,7 @@ pub mod nvidia;
 pub mod nvme;
 pub mod os_support;
 pub mod peripherals;
+pub mod power;
 pub mod printers;
 pub mod proc;
 pub mod processes;
@@ -134,6 +135,7 @@ fn registry() -> Vec<(&'static str, Collector)> {
         // Resilience.
         ("backup_status", backup_status::collect),
         ("net_quality", net_quality::collect),
+        ("power", power::collect),
     ]
 }
 
@@ -566,6 +568,17 @@ mod tests {
                 "gateway": { "host": "192.168.100.254", "latency_ms": 2.0, "loss_percent": 0 },
                 "reference": { "host": "1.1.1.1", "latency_ms": 14.0, "loss_percent": 0 },
                 "samples": 5, "errors": [] })),
+            "power" => section(json!({
+                "scheme": { "guid": "381b4222-f694-41f0-9685-ff5bb260df2e", "name": text("Scheme ", 0, 60) },
+                "schemes": rows(power::MAX_SCHEMES, |i| json!({
+                    "guid": "381b4222-f694-41f0-9685-ff5bb260df2e", "name": text("Scheme ", i, 60) })),
+                "ac": { "display_off_s": 86400, "sleep_s": 86400, "hibernate_after_sleep_s": 86400 },
+                "dc": { "display_off_s": 86400, "sleep_s": 86400, "hibernate_after_sleep_s": 86400 },
+                "capabilities": { "s3": true, "modern_standby": true, "hibernate": true, "battery": true },
+                "hibernate_enabled": true, "fast_startup": true,
+                "unsupported": { "scheme": "managed_by_policy", "timers": "managed_by_policy",
+                    "hibernate_after_sleep": "managed_by_policy", "hibernate": "no_s4",
+                    "fast_startup": "no_s4" } })),
             other => panic!(
                 "no worst-case payload for section {other}: add one to worst_case_section \
                  (fill every list to its documented cap) so the frame-budget test covers it"
