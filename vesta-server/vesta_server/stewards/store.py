@@ -39,7 +39,7 @@ from typing import Any
 
 import aiosqlite
 
-from ..store import DEFAULT_DB_PATH, _begin_immediate, _configure_connection, write_lock
+from ..store import DEFAULT_DB_PATH, _begin_immediate, _configure_connection, write_lock, writes
 from .builder import BUILT_ID_RE
 from .catalog import CATALOG
 from .spec import MODES
@@ -296,6 +296,7 @@ class StewardStore:
         self.db_path = db_path
         self._db: aiosqlite.Connection | None = None
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -346,6 +347,7 @@ class StewardStore:
             row = await cur.fetchone()
         return None if row is None or not row["act_hash"] else str(row["act_hash"])
 
+    @writes
     async def set_mode(
         self, steward_id: str, mode: str, *, actor: str, act_hash: str | None = None
     ) -> None:
@@ -370,6 +372,7 @@ class StewardStore:
             )
             await self._conn.commit()
 
+    @writes
     async def demote_unbound(self, steward_id: str, effective_hash: str, *, actor: str) -> bool:
         """Drop ``steward_id`` from ``act`` to ``shadow`` unless ``act`` is bound to ``effective_hash``.
 
@@ -431,6 +434,7 @@ class StewardStore:
         except ValueError:
             return {}
 
+    @writes
     async def set_config(
         self,
         steward_id: str,
@@ -490,6 +494,7 @@ class StewardStore:
 
     # -- runs ----------------------------------------------------------------
 
+    @writes
     async def start_run(
         self,
         *,
@@ -550,6 +555,7 @@ class StewardStore:
             raise RuntimeError(f"steward run {run_id} vanished after insert")
         return run
 
+    @writes
     async def finish_run(
         self,
         run_id: str,
@@ -612,6 +618,7 @@ class StewardStore:
             raise ValueError(f"steward run {run_id} is already {run.status}, not running")
         return run
 
+    @writes
     async def append_action(self, run_id: str, action: Mapping[str, Any]) -> None:
         """Add one change to a ``running`` run's ``actions`` as it is made.
 
@@ -772,6 +779,7 @@ class StewardStore:
             rows = await cur.fetchall()
         return [StewardRun._from_row(row) for row in rows]
 
+    @writes
     async def demote_absent(self, steward_ids: Sequence[str], *, actor: str) -> list[str]:
         """Drop every stored ``act`` whose steward is not in ``steward_ids`` to ``shadow``.
 
@@ -837,6 +845,7 @@ class StewardStore:
             row = await cur.fetchone()
         return int(row["n"]) if row is not None else 0
 
+    @writes
     async def fail_interrupted(self) -> int:
         """Mark every ``running`` run ``failed``; called once at startup.
 
@@ -854,6 +863,7 @@ class StewardStore:
             await self._conn.commit()
         return changed
 
+    @writes
     async def prune(self, before_iso: str) -> int:
         """Delete finished runs started before ``before_iso``; returns rows deleted.
 
@@ -900,6 +910,7 @@ class StewardStore:
             return None
         return found
 
+    @writes
     async def create_built_spec(
         self,
         steward_id: str,
@@ -958,6 +969,7 @@ class StewardStore:
             raise RuntimeError(f"built steward {steward_id} vanished after insert")
         return created
 
+    @writes
     async def update_built_spec(
         self,
         steward_id: str,
@@ -1013,6 +1025,7 @@ class StewardStore:
                 raise
         return before
 
+    @writes
     async def delete_built_spec(self, steward_id: str, *, actor: str) -> bool:
         """Delete a built steward: keep its row as a tombstone, drop its settings.
 
