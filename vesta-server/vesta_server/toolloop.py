@@ -645,19 +645,48 @@ class PendingCall:
 # -- tool schemas -----------------------------------------------------------
 
 
+# Seconds; 0 means never (docs/protocol.md § Power tools).
+_POWER_TIMERS_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "description": (
+        "Timers in seconds, 0 = never. hibernate_after_sleep_s counts from entering "
+        "sleep, not from the last input. sleep_s must be 0 or at least 600."
+    ),
+    "properties": {
+        "display_off_s": {"type": "integer"},
+        "sleep_s": {"type": "integer"},
+        "hibernate_after_sleep_s": {"type": "integer"},
+    },
+}
+
+# Capability arguments that travel as something other than a string, given to
+# the model as their wire type so it does not send a JSON string in their place.
+_ARG_SCHEMAS: dict[str, dict[str, dict[str, Any]]] = {
+    "power_set": {"ac": _POWER_TIMERS_SCHEMA, "dc": _POWER_TIMERS_SCHEMA},
+    "power_features_set": {
+        "hibernate": {"type": "boolean"},
+        "fast_startup": {"type": "boolean"},
+    },
+}
+
+
 def _capability_schema(tool: str, arg_keys: list[str]) -> dict[str, Any]:
     """Build a JSON-schema ``input_schema`` from a CAPABILITY_TOOLS arg list.
 
     Arg keys ending in ``?`` are optional; ``timeout_s`` is always optional.
-    All args are strings except the numeric ``timeout_s`` and ``count``.
+    Args are strings unless ``_ARG_SCHEMAS`` types them for the tool; the
+    numeric ``timeout_s`` and ``count`` are integers.
     """
 
     properties: dict[str, Any] = {}
     required: list[str] = []
+    typed = _ARG_SCHEMAS.get(tool, {})
     for raw in arg_keys:
         optional = raw.endswith("?")
         key = raw[:-1] if optional else raw
-        if key in ("timeout_s", "count"):
+        if key in typed:
+            properties[key] = typed[key]
+        elif key in ("timeout_s", "count"):
             properties[key] = {"type": "integer"}
         elif key == "sections":
             properties[key] = {"type": "array", "items": {"type": "string"}}

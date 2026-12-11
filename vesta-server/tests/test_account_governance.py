@@ -79,9 +79,13 @@ def test_no_other_forwarded_tool_silently_acquired_a_role_gate() -> None:
     decision, not something that drifted in — so the set is asserted exactly.
     """
 
-    # `fs_cleanup` and `service_restart` (contract v0.23) are the only other
+    # `fs_cleanup`, `service_restart` and `power_features_set` are the only other
     # forwarded tools that need the operator role.
-    assert set(_TOOL_MIN_ROLE) == set(ACCOUNT_TOOLS) | {"fs_cleanup", "service_restart"}
+    assert set(_TOOL_MIN_ROLE) == set(ACCOUNT_TOOLS) | {
+        "fs_cleanup",
+        "service_restart",
+        "power_features_set",
+    }
 
 
 def test_session_action_gets_a_timeout_that_survives_its_warning() -> None:

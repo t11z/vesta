@@ -10,6 +10,7 @@ pub mod cleanup;
 pub mod diagnostics;
 pub mod fs;
 pub mod network;
+pub mod power;
 pub mod powershell;
 pub mod remotehelp;
 pub mod screenshot;

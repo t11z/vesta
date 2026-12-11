@@ -1,4 +1,4 @@
-# vesta Wire Protocol (v0.24)
+# vesta Wire Protocol (v0.25)
 
 > **Single source of truth.** This document and the JSON files in `docs/fixtures/`
 > define the contract between `vesta-server` (Python) and `vesta-agent` (Rust).
@@ -599,6 +599,8 @@ forwarded call lands.
 | `account_delete`     | `{principal, remove_profile}` | `{ok, principal, profile_removed}`           |
 | `account_session_action` | `{principal, action, warn_seconds?}` | `{ok, principal, action, sessions}` |
 | `password_policy_set` | `{min_length?, max_age_days?, lockout_threshold?}` | `{ok, applies_to:"local_only", policy}` |
+| `power_set`          | `{scheme?, ac?, dc?}`         | `{ok, power}`                                |
+| `power_features_set` | `{hibernate?, fast_startup?}` | `{ok, power}`                                |
 
 `agent_update` is a **server-triggered self-update** (state-changing): the agent
 downloads the new binary from `url` (served by the server's download endpoint),
@@ -652,6 +654,31 @@ a flat `domains` array — the agent is a dumb, idempotent enforcer and carries 
 On a non-Windows/dev build `apply`/`clear` return `error.code = "unsupported"` and `status`
 reports `{active: false, supported: false, ...}`, keeping `cargo test`/`cargo build` green on
 Linux CI.
+
+#### Power tools
+
+`power_set` and `power_features_set` change how a host sleeps. Their inventory is the
+`power` telemetry section; there is no `power_get` tool. Both are **mutating** (refused
+with `disabled` under the kill switch), both are served on Windows only (OS-scoped; any
+other OS answers `unsupported`), and both answer `{ok, power}`, where `power` is the
+section **read back after the change** — the proof of effect, in the section's own shape.
+
+- `power_set` (`{scheme?, ac?, dc?}`) — the routine half. `scheme` is a `guid` from
+  `power.schemes` and becomes the active scheme first; `ac` and `dc` are objects with any of
+  `display_off_s`, `sleep_s`, `hibernate_after_sleep_s` (same meaning and units as the
+  section) and are written to the active scheme. Omitted keys are left unchanged; at least
+  one value must be given (`bad_args` otherwise). Every timer is an integer from `0` to
+  `86400`. The agent **refuses with `blocked`** a `sleep_s` between 1 and 599: a host that
+  sleeps after less than ten minutes idle is out of reach for most of the day, and vesta
+  has no way to wake it. `hibernate_after_sleep_s` on a Modern Standby host, or a timer
+  under `managed_by_policy`, is `unsupported`. The decision cases are shared in
+  `docs/fixtures/vectors/power_set_args.json`.
+- `power_features_set` (`{hibernate?, fast_startup?}`) — the consequential half, two
+  booleans, omitted keys unchanged, at least one required. `hibernate: false` deletes the
+  hibernation file and therefore **also turns fast startup off** (`powercfg /hibernate
+  off`); `hibernate: true` recreates it. `fast_startup: true` needs hibernation enabled
+  (after this call's own `hibernate` change) and is `bad_args` otherwise. `hibernate` on a
+  host whose firmware cannot hibernate (`no_s4`) is `unsupported`.
 
 #### Account governance tools
 
@@ -910,10 +937,11 @@ Each section payload **must** include `status` ∈ {`ok`, `warn`, `crit`} and a 
 **Security & crypto:** `firewall`, `encryption`, `av_thirdparty`, `defender_quarantine`.
 **Update & stability:** `reboot_pending`, `os_support`, `reliability`, `app_updates`.
 **Operations & daily:** `uptime`, `time_sync`, `printers`, `wifi_quality`, `autostart`.
+**Power:** `power` (see [Power section](#power-section-v025)).
 
-Eight of these sections **report without grading**, like `reliability` and the inventory
+Nine of these sections **report without grading**, like `reliability` and the inventory
 sections below: `services`, `encryption`, `printers`, `time_sync`, `uptime`,
-`hardware_errors`, `gpu` and `fans` always carry `status: "ok"`, and the server's health
+`hardware_errors`, `gpu`, `fans` and `power` always carry `status: "ok"`, and the server's health
 rules are authoritative for them. The
 raw fields are unchanged; only the collector's own verdict is gone, so a server-side rule
 can relax a section as well as tighten it.
@@ -1393,6 +1421,57 @@ can tell a stable fan from a stalled or unstable one without the agent keeping s
 
 The agent does not grade this section; stall and drift judgements are the server's.
 
+### Power section (v0.25)
+
+`power` reports how the host's power plan puts it to sleep, and is the inventory half of
+the two power tools (`power_set`, `power_features_set`). It always carries
+`status: "ok"`; the agent does not grade it.
+
+```json
+"power": {
+  "status": "ok",
+  "summary": "Balanced · plugged in: sleep after 30 min, hibernate 60 min into sleep",
+  "scheme": { "guid": "381b4222-f694-41f0-9685-ff5bb260df2e", "name": "Balanced" },
+  "schemes": [
+    { "guid": "381b4222-f694-41f0-9685-ff5bb260df2e", "name": "Balanced" },
+    { "guid": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", "name": "High performance" }
+  ],
+  "ac": { "display_off_s": 600, "sleep_s": 1800, "hibernate_after_sleep_s": 3600 },
+  "capabilities": { "s3": true, "modern_standby": false, "hibernate": true, "battery": false },
+  "hibernate_enabled": true,
+  "fast_startup": true,
+  "unsupported": {}
+}
+```
+
+- **`scheme`** is the active power scheme; **`schemes`** lists every scheme on the host
+  (at most 16, `guid` lowercase without braces, `name` the scheme's own localized name).
+- **`ac`** and **`dc`** are the active scheme's timers for mains power and battery. `dc` is
+  absent (or `null`) on a host without a battery (`capabilities.battery` false). Every timer is in
+  **seconds; `0` means never**.
+  - **`display_off_s`** — idle time before the display turns off (`VIDEOIDLE`).
+  - **`sleep_s`** — idle time before the host sleeps (`STANDBYIDLE`).
+  - **`hibernate_after_sleep_s`** — how long the host stays **asleep** before it wakes and
+    hibernates (`HIBERNATEIDLE`). It counts from entering sleep, **not** from the last
+    input: `sleep_s: 1800` with `hibernate_after_sleep_s: 3600` hibernates 90 minutes after
+    the last input. The name carries that meaning so no consumer has to know it.
+- **`capabilities`** is what the firmware offers: `s3` (classic sleep), `modern_standby`
+  (S0 low-power idle; Windows manages hibernation itself there, and the hibernate timer
+  is not used), `hibernate` (S4 supported) and `battery`.
+- **`hibernate_enabled`** — the hibernation file exists, so the host can hibernate at all.
+  **`fast_startup`** — Windows' hybrid shutdown (`HiberbootEnabled`); it needs
+  hibernation.
+- **`unsupported`** maps a **power verb** to a reason token, listing only what is *not*
+  possible on this host, like `local_accounts.accounts[].unsupported`. Verbs: `scheme`,
+  `timers`, `hibernate_after_sleep`, `hibernate`, `fast_startup`. Reasons:
+  `platform` (no implementation on this OS), `modern_standby`, `no_s4` (the firmware cannot
+  hibernate), `requires_hibernate`, `managed_by_policy` (a Group Policy sets the power
+  settings, so a local change would be overwritten).
+
+Off Windows the section is the standard `n/a on this platform` stub: `scheme`, `ac` and
+`dc` are absent (or `null`), `schemes` is `[]`, every capability is `false`, and every verb
+is `unsupported` with `platform`.
+
 ### Security-inventory, resilience, and parental-awareness sections (v0.10)
 
 Added at v0.10. All are additive; off Windows each is the
@@ -1580,11 +1659,18 @@ for fleet aggregation. These thresholds are illustrative of the data-driven rule
 
 ## Versioning
 
-`PROTOCOL_VERSION = "0.24"`. Both implementations expose this constant; from v0.8 the
+`PROTOCOL_VERSION = "0.25"`. Both implementations expose this constant; from v0.8 the
 agent puts it on the wire in `register.protocol` to select the mutual-auth handshake
 (compare versions **numerically per component**, not lexically — `"0.10"` is newer than
 `"0.9"`). Bump on any breaking change to a frame or tool schema.
 
+- `0.25` — power settings, additive. New section `power` (the active scheme, its
+  mains/battery timers, the firmware's sleep capabilities, hibernation and fast startup) and
+  two mutating, Windows-only tools: `power_set` (scheme and timers, with a ten-minute floor
+  on `sleep_s`) and `power_features_set` (hibernation and fast startup). The timer
+  `hibernate_after_sleep_s` counts from entering sleep. No existing frame or tool changes
+  shape; an agent before 0.25 answers the new tools with `unsupported` and sends no
+  `power` section.
 - `0.24` — hybrid Ed25519 + ML-DSA-65 mutual authentication, additive. An
   agent sending `register.protocol >= "0.24"` receives the hybrid `challenge` (new fields
   `sig_alg`, `server_pq_sig`, `server_pq_public_key`) and answers with the hybrid `auth`

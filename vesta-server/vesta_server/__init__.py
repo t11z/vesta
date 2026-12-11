@@ -10,7 +10,7 @@ from .env_compat import adopt_legacy_env
 # Before anything reads the environment: pre-rename KENNY_* names are read as VESTA_*.
 adopt_legacy_env(os.environ)
 
-PROTOCOL_VERSION = "0.24"
+PROTOCOL_VERSION = "0.25"
 
 # The release image stamps its real version into VESTA_SERVER_VERSION at build time
 # (release.yml passes the git tag as a docker build-arg, mirroring how the agent

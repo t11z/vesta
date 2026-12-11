@@ -96,6 +96,9 @@ async fn run(tool: &str, args: Value) -> Result<Value, (ErrorCode, String)> {
         "account_session_action" => handlers::accounts::session_action(args).await,
         "password_policy_set" => handlers::accounts::password_policy_set(args).await,
 
+        "power_set" => handlers::power::set(args).await,
+        "power_features_set" => handlers::power::features_set(args).await,
+
         "telemetry_collect" => telemetry_collect(args),
 
         "agent_update" => handlers::agent_update::update(args).await,
