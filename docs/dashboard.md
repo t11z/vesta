@@ -258,18 +258,17 @@ open."* Beside it: system, agent version and architecture. Below it, one row of 
 A scoped `user` sees only refresh and remote help on its assigned hosts; the rest need
 operator+.
 
-Under the actions, four tabs: **Overview**, **Sections**, **Activity** and **Screenshot**.
-They sit on the lower edge of the header; the open one is underlined in the accent, and
-**Sections** carries the number of reported sections beside its name. Switching tabs
-cross-fades the content. The arrow keys, Home
-and End move between them. The URL carries the open tab (`#/fleet/{host}?tab=sections`); Overview is the bare URL.
+Under the actions, four tabs: **Overview**, **Areas**, **Activity** and **Screenshot**.
+They sit on the lower edge of the header; the open one is underlined in the accent.
+Switching tabs cross-fades the content. The arrow keys, Home and End move between them.
+The URL carries the open tab (`#/fleet/{host}?tab=areas`); Overview is the bare URL.
 
 ### Overview
 
 - **The most urgent finding** — one card for the finding that ranks first (critical before
   warning): its section, its severity and how long it has stood, the rule's own sentence
   (e.g. `C: 96 % ⇒ crit`), and **Review …**, the page's single primary action, which opens
-  that section's [detail](#section-detail).
+  that section in its [area](#areas).
     - For a disk finding the card carries the **trend**: the volume's daily readings as a
       line, continued as a dashed projection to the day it is forecast to be full, with
       that date written at the end (the `disk` and `disk_history` keys of
@@ -307,30 +306,45 @@ and End move between them. The URL carries the open tab (`#/fleet/{host}?tab=sec
   ([ARCHITECTURE.md §7](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#7-telemetry-health-and-findings)) — an
   unencrypted system drive, a remote-access port that is open on purpose, updater services
   idling, a month of Windows uptime. Each row shows the rule's reason and how long it has
-  stood (`since 31 d`), opens the section's detail, and never counts toward the host's
+  stood (`since 31 d`), opens the section in its area, and never counts toward the host's
   overall status or the fleet's health mix.
 
 A machine with nothing flagged shows *Nothing open* in place of the finding card.
 
-### Sections
+### Areas
 
 <figure markdown>
-  ![The Sections tab](assets/screenshots/host-sections.png)
-  <figcaption>Sections: every telemetry section of the machine, flagged ones first, each one click from its data.</figcaption>
+  ![The Areas tab](assets/screenshots/host-areas.png)
+  <figcaption>Areas: the machine's sections grouped by what they are about, the worst area open, its finding expanded with its data.</figcaption>
 </figure>
 
-The lookup: one tile per telemetry section with its state and the rule's reason, flagged
-sections first. A section a collector can't report on the host's OS (e.g. a Windows-only
-section on a Linux host) carries no signal and is omitted; it is still stored and
-reachable via the API.
+Every telemetry section of the machine, grouped into **areas** by the question an admin
+brings to them: **Storage & hardware**, **Performance**, **Stability & updates**,
+**Security**, **Power**, **Family**, **Software** and **Network** (a section no area
+names is listed under **Other**). A column on the left lists the areas the host reports
+anything in: areas with an open finding first, marked critical or warning, then the rest
+under a hairline. On a phone the list becomes one row that scrolls sideways.
 
-#### Section detail
+The open area states itself in one sentence counted from the server's classification
+(*"1 critical finding open. 1 standing fact."*, *"Nothing open."*), then lists its
+sections, one block each:
 
-A tile — like **Review** on Overview, an [Inbox](#inbox) row or a [Today](#today) finding
-— opens that section's **detail modal**, which the URL carries
-(`#/fleet/{host}?section={name}`), so it can be linked to and shared. It holds the
-section's own structured data as tables and fields — never raw JSON — and, for a flagged
-section while AI recommendations are on, the same recommendation as the finding card.
+- A section with an **open finding** or a **standing fact** is expanded, headed by its
+  severity (or *Standing*), the rule's sentence and how long it has stood, and — while AI
+  recommendations are on — the same recommendation as the finding card.
+- Every other section is **one line**: its name and its summary, no status word. A
+  section is not called healthy unless a rule said so. Clicking the line opens it.
+
+An open block holds the section's own structured data as tables and fields, never raw
+JSON. `disk` and `disk_smart` share one block. The web filter, local accounts and
+reliability blocks are where their settings are changed. A section a collector can't
+report on the host's OS (e.g. a Windows-only section on a Linux host) carries no signal
+and is omitted; it is still stored and reachable via the API.
+
+The URL carries the open area (`#/fleet/{host}?tab=areas&area=security`). A link that
+names a section — **Review** on Overview, a posture row, a [Today](#today) finding —
+carries it as `#/fleet/{host}?section={name}`: the page opens that section's area with
+the section expanded and scrolled into view, so it can be linked to and shared.
 
 ### Activity
 
@@ -372,7 +386,7 @@ it. Screenshots are captured in the user's session by the tray helper.
 
 ### Web filter
 
-The section modal for `web_activity` opens the per-host **parental-controls list editor**:
+The `web_activity` block (area **Family**) holds the per-host **parental-controls list editor**:
 flagged domains, observed domains, and the settings that control this PC's filter — the
 **enforcement** level (Off / Log only / Protect, `enforcement`), **keep full browsing
 history** (`history`), **use adult
@@ -399,13 +413,13 @@ every PC. See [Alarm suppression](telemetry.md#alarm-suppression) and
 
 ### Disk health, hardware errors, GPU and fans
 
-Four sections open a specialized body in the detail modal. Each reads the section's own
+Four sections open a specialized body in their block. Each reads the section's own
 telemetry and, where the server has it, the device's **long-lived history** — a sparkline
 captioned with its span in days and the latest value, from the `hardware` key of
 `GET /api/agent/{id}/trends` — so a number is shown with the direction it is moving. A
 server that sends no history leaves the bodies as plain snapshots.
 
-- **Disk health** (`disk_smart`; `disk` opens the same modal on its volumes first) — the
+- **Disk health** (`disk_smart`; one block with `disk`, volumes first unless only `disk_smart` is flagged) — the
   **physical disks**, one card per disk: model, bus and media type, size, health status,
   `REMOVABLE` and `PREDICTS FAILURE` chips, serial, temperature, power-on time, wear and
   the uncorrected read/write counters. An NVMe disk adds its **health log** (critical
@@ -889,7 +903,7 @@ the models, and the assistant's limits
   classification**, **Ticket assistant**, **Weekly digest summary** — one switch each, all
   on by default. A feature
   runs only with AI on, a key or gateway set *and* its own switch on; while it cannot run, the
-  dashboard does not show it. The Ask vesta button and ⌘K disappear, a section modal has
+  dashboard does not show it. The Ask vesta button and ⌘K disappear, a flagged section has
   no recommendation block, the forecast shows its plain computed summary (only AI-written
   prose is marked *AI*), new reliability events stay unclassified, the weekly digest goes out without its
   [In short](alerting.md#weekly-digest) line, and a ticket's chat is
@@ -1710,7 +1724,7 @@ not navigate away from wherever you were.
   superuser there.
 - **Composer** — type and **send**; while a turn streams the button becomes **stop**.
   Suggestion chips ("Why is this PC flagged?", "Free up disk space", "Update all
-  packages") pre-fill the box. A section modal's **Fix via Ask vesta** button opens the
+  packages") pre-fill the box. A flagged section's **Fix via Ask vesta** button opens the
   overlay pre-filled with a suggested prompt, already scoped to that host.
 
 On desktop the overlay slides in from the right over a backdrop; on mobile it takes the

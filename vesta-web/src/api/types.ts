@@ -534,7 +534,7 @@ export type ChatEvent =
   | { type: 'error'; error: string; session_id?: string }
   /**
    * Recommendation stream only. Carries a ready-made prompt for the fix the
-   * recommendation just described; it is what a section modal's "Fix via Ask
+   * recommendation just described; it is what a flagged section's "Fix via Ask
    * vesta" hands to the drawer. The chat and forecast streams never emit it, but
    * all four streams share one parser and one event vocabulary, so it belongs in
    * the union rather than in a per-caller superset.

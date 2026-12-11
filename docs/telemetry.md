@@ -59,8 +59,8 @@ purely informational; several of them still feed the [Today](dashboard.md#today)
 health mix (noted in the rule column).
 
 <figure markdown>
-![A host page's Sections tab, one tile per telemetry section.](assets/screenshots/host-sections.png)
-<figcaption>The host page's Sections tab: every telemetry section, flagged ones first, each with its status and health-rule reason.</figcaption>
+![A host page's Areas tab, sections grouped by area.](assets/screenshots/host-areas.png)
+<figcaption>The host page's Areas tab: every telemetry section grouped by area, flagged areas first, findings expanded with their health-rule reason.</figcaption>
 </figure>
 
 | Section | Reports | Server-side health rule |

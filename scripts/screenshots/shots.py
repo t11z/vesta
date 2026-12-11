@@ -149,11 +149,11 @@ MANIFEST: list[Shot] = [
         actions=[{"wait_for": ".kc-hostactions"}, {"sleep": SETTLE_MS}],
     ),
     Shot(
-        name="host-sections",
-        hash="#/fleet/study-pc?tab=sections",
+        name="host-areas",
+        hash="#/fleet/study-pc?tab=areas",
         mode="full_page",
         actions=[{"wait_for": ".kc-hostactions"}, {"sleep": SETTLE_MS}],
-        note="the lookup tab: every section the machine reports, findings first.",
+        note="the areas tab: sections grouped by area, the worst area open.",
     ),
     Shot(
         name="host-activity",
@@ -168,7 +168,7 @@ MANIFEST: list[Shot] = [
         mode="viewport",
         actions=[
             {"wait_for": ".kc-hostactions"},
-            {"wait_for": "[role=dialog]"},
+            {"wait_for": "details[open]"},
             {"sleep": SETTLE_MS},
         ],
         note="grandpa-pc: a suppressed noisy pattern (issue #166) alongside two real events.",
@@ -179,7 +179,7 @@ MANIFEST: list[Shot] = [
         mode="viewport",
         actions=[
             {"wait_for": ".kc-hostactions"},
-            {"wait_for": "[role=dialog]"},
+            {"wait_for": "details[open]"},
             {"sleep": SETTLE_MS},
         ],
     ),

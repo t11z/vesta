@@ -151,9 +151,9 @@ describe('containment primitives', () => {
   })
 
   it('keeps the health rule sentence on the wrapping treatment', () => {
-    // The text that started this: a section tile renders the health rule's
+    // The text that started this: a section's row renders the health rule's
     // `reason` verbatim, and reliability's reason is a full sentence.
-    const { declarations } = ruleFor('.sectionReason')
+    const { declarations } = ruleFor('.sectionLine')
     expect(declarations).toMatch(/composes\s*:\s*kc-evidence from global/)
     expect(declarations).not.toMatch(NOWRAP)
   })

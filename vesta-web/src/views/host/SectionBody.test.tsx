@@ -19,7 +19,7 @@ vi.mock('../../api/client', () => ({
 }))
 vi.mock('../../api/sse', () => ({ streamChatEvents: vi.fn(() => () => {}) }))
 
-const { default: SectionModal } = await import('./SectionModal')
+const { default: SectionBody } = await import('./SectionBody')
 const { api } = await import('../../api/client')
 
 const WINDOWS = loadSnapshot('telemetry_snapshot.json')
@@ -33,7 +33,7 @@ function open(sec: HostSection, snapshot: Record<string, RawSection> | null) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
-        <SectionModal agentId="pc-1" section={sec} snapshot={snapshot} aiEnabled={false} onClose={() => {}} />
+        <SectionBody agentId="pc-1" name={sec.name} details={sec.details} snapshot={snapshot} />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -65,11 +65,9 @@ describe('section routing and labels', () => {
   })
 })
 
-describe('SectionModal body per section', () => {
+describe('SectionBody per section', () => {
   it('opens the physical-disk view for a flagged disk_smart, not the generic key/value dump', () => {
     open(section('disk_smart', { reason: 'WD_BLACK SN850X: spare capacity low ⇒ crit', status: 'crit' }), WINDOWS)
-
-    expect(screen.getByText('Disk health · pc-1')).toBeInTheDocument()
     expect(screen.getByText('Physical disks · 3')).toBeInTheDocument()
     expect(screen.getByText('WD_BLACK SN850X 2000GB')).toBeInTheDocument()
     // The two SATA drives in the fixture carry the ATA attribute table.
@@ -100,7 +98,6 @@ describe('SectionModal body per section', () => {
       section('hardware_errors', { details: { findings: ['Graphics driver resets with hardware corroboration'] } }),
       WINDOWS,
     )
-    expect(screen.getByText('Hardware errors · pc-1')).toBeInTheDocument()
     expect(screen.getByText('Event groups · 3')).toBeInTheDocument()
     expect(screen.getByText('Findings')).toBeInTheDocument()
     expect(screen.getByText('Graphics driver resets with hardware corroboration')).toBeInTheDocument()
@@ -110,13 +107,11 @@ describe('SectionModal body per section', () => {
 
   it('routes gpu to its body', () => {
     open(section('gpu'), WINDOWS)
-    expect(screen.getByText('GPU · pc-1')).toBeInTheDocument()
     expect(screen.getByText('NVIDIA GeForce RTX 4080')).toBeInTheDocument()
   })
 
   it('routes fans to its body, including the empty Windows case', () => {
     const { unmount } = open(section('fans'), LINUX)
-    expect(screen.getByText('Fans · pc-1')).toBeInTheDocument()
     expect(screen.getByText('CPU_FAN')).toBeInTheDocument()
     unmount()
 
@@ -134,7 +129,7 @@ describe('SectionModal body per section', () => {
   })
 })
 
-describe('SectionModal device history', () => {
+describe('SectionBody device history', () => {
   const FAN_TRENDS = {
     agent_id: 'pc-1',
     hardware: {

@@ -25,9 +25,9 @@ the `telemetry_collect` tool. See `ARCHITECTURE.md` §3 (collectors) and §7 (he
 - **Dashboard** (`vesta-web/`, a Vite + React + TypeScript app built into
   `vesta-server/vesta_server/webui/dist/` and shipped in the server; `webui/__init__.py` serves its
   `/api/*` routes): Today, a fleet grid of agent tiles (overall traffic-light), a host page
-  with each section's detail modal + history trends, "refresh now". A new section needs its
-  body under `vesta-web/src/views/host/sections/`, an entry in `sections.ts`, and the type
-  in `views/host/types.ts`.
+  whose Areas tab shows each section's body + history trends, "refresh now". A new section
+  needs its body under `vesta-web/src/views/host/sections/`, an entry in `sections.ts`, its
+  area in `views/host/areas.ts`, and the type in `views/host/types.ts`.
 
 ## Sections
 

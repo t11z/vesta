@@ -177,7 +177,7 @@ function EventCard({
 }
 
 /**
- * Full-edit reliability section modal body: the raw event breakdown from
+ * Full-edit reliability section body: the raw event breakdown from
  * `snapshot.reliability`, plus the suppression rules that mute a pattern out of
  * severity scoring (`GET/POST/DELETE /api/reliability/suppressions`).
  * `agent_id === ''` on a rule means fleet-wide.

@@ -150,7 +150,7 @@ export default function Shell() {
   }, [aboutOpen, canAsk])
 
   /**
-   * "Fix via Ask vesta" on a host's section modal starts a real chat turn through
+   * "Fix via Ask vesta" on a host's area page starts a real chat turn through
    * the chat store, but the drawer's visible state lives here. Without this the
    * turn would run unseen until the operator happened to open the drawer — the
    * one case where vesta appears to have done nothing while actually working.
