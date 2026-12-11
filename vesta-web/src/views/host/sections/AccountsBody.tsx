@@ -183,7 +183,7 @@ function AccountCard({
   )
 }
 
-/** Full-edit local-accounts section modal body. The account list is not a
+/** Full-edit local-accounts section body. The account list is not a
  * dedicated GET — it's the `local_accounts` telemetry section, which is also
  * the tools' own inventory (docs/protocol.md, "local_accounts": "since v0.15
  * this section is also the inventory for the account_* governance tools"). */

@@ -120,8 +120,16 @@ beforeEach(() => {
  * way a click really is, so it fails if either half moves — the target
  * regressing to a bare `#/fleet/{host}`, or the page ignoring the param.
  */
+/** The area page's heading, and the block a section is listed in on it. */
+function areaHeading(name: string) {
+  return screen.findByRole('heading', { level: 2, name })
+}
+function block(name: string): HTMLDetailsElement {
+  return screen.getByText(name, { selector: 'summary span' }).closest('details') as HTMLDetailsElement
+}
+
 describe('a flagged-section row opens the section, not the machine', () => {
-  it('follows the row link straight to that section’s detail', async () => {
+  it('follows the row link straight to that section, open in its area', async () => {
     renderAt('/today', sectionLink(SECTION_TARGET))
 
     const link = screen.getByRole('link', { name: SECTION_TITLE })
@@ -129,36 +137,37 @@ describe('a flagged-section row opens the section, not the machine', () => {
 
     fireEvent.click(link)
 
-    // The section's own detail — not merely the host page, which would render
-    // the same section as one card among many.
-    expect(await screen.findByText('Disk & SMART · crit-pc')).toBeInTheDocument()
+    // The section's own area with the section open in it — not merely the
+    // host page, which would show the finding as one card among several.
+    expect(await areaHeading('Storage & hardware')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Areas' })).toHaveAttribute('aria-selected', 'true')
+    expect(block('Disk & SMART')).toHaveAttribute('open')
   })
 
-  it('closes back to the plain host page, leaving no section pinned in the URL', async () => {
+  it('leaves the section behind when another tab is chosen', async () => {
     renderAt('/today', sectionLink(SECTION_TARGET))
 
     fireEvent.click(screen.getByRole('link', { name: SECTION_TITLE }))
-    const title = await screen.findByText('Disk & SMART · crit-pc')
+    await areaHeading('Storage & hardware')
 
-    fireEvent.click(title.closest('div')!.querySelector('button')!)
+    fireEvent.click(screen.getByRole('tab', { name: 'Overview' }))
 
-    await waitFor(() => expect(screen.queryByText('Disk & SMART · crit-pc')).not.toBeInTheDocument())
-    // Still on the host page, with the finding it was opened from.
-    expect(screen.getByText('Disk & SMART')).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('heading', { level: 2, name: 'Storage & hardware' })).not.toBeInTheDocument()
   })
 
-  it('opens no section when the route names none', async () => {
+  it('opens no area when the route names no section', async () => {
     renderAt('/fleet/crit-pc', null)
 
-    expect(await screen.findByText('Disk & SMART')).toBeInTheDocument()
-    expect(screen.queryByText('Disk & SMART · crit-pc')).not.toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Disk & SMART' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 2, name: 'Storage & hardware' })).not.toBeInTheDocument()
   })
 
-  it('opens no section when the route names one this host does not report', async () => {
+  it('opens no area when the route names a section this host does not report', async () => {
     renderAt('/fleet/crit-pc?section=not_a_section', null)
 
-    expect(await screen.findByText('Disk & SMART')).toBeInTheDocument()
-    expect(screen.queryByText(/· CRIT-PC$/)).not.toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Disk & SMART' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
   })
 })
 
@@ -212,7 +221,8 @@ describe('overview', () => {
     const primary = document.querySelectorAll('.ts-btn--primary')
     expect(primary).toHaveLength(1)
     fireEvent.click(primary[0])
-    expect(await screen.findByText('Disk & SMART · crit-pc')).toBeInTheDocument()
+    expect(await areaHeading('Storage & hardware')).toBeInTheDocument()
+    expect(block('Disk & SMART')).toHaveAttribute('open')
   })
 
   it('draws the disk finding’s trend with the date the volume is full', async () => {
@@ -238,18 +248,35 @@ describe('overview', () => {
   })
 })
 
-describe('sections tab', () => {
-  it('lists every section the machine reports and opens a healthy one for lookup', async () => {
+describe('areas tab', () => {
+  it('groups the sections into areas, flagged areas first, and opens the worst one', async () => {
+    renderAt('/fleet/crit-pc?tab=areas', null)
+
+    expect(await areaHeading('Storage & hardware')).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Areas' })
+    const items = Array.from(nav.querySelectorAll('button')).map((b) => b.getAttribute('aria-label') ?? b.textContent)
+    expect(items).toEqual(['Storage & hardware, critical', 'Security, warning', 'Performance'])
+    expect(screen.getByText('1 critical finding open.')).toBeInTheDocument()
+  })
+
+  it('expands findings and standing facts, and keeps a quiet section to one line until opened', async () => {
+    renderAt('/fleet/crit-pc?tab=areas&area=security', null)
+
+    expect(await areaHeading('Security')).toBeInTheDocument()
+    expect(screen.getByText('1 warning open. 1 standing fact.')).toBeInTheDocument()
+    expect(block('Defender')).toHaveAttribute('open')
+    expect(block('Encryption')).toHaveAttribute('open')
+    expect(screen.getByText('C: not BitLocker-protected · since 31 d')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Performance' }))
+    expect(await areaHeading('Performance')).toBeInTheDocument()
+    expect(screen.getByText('Nothing open.')).toBeInTheDocument()
+    expect(block('CPU & thermals')).not.toHaveAttribute('open')
+  })
+
+  it('opens Areas for a link that still names the old Sections tab', async () => {
     renderAt('/fleet/crit-pc?tab=sections', null)
-
-    const tab = await screen.findByRole('tab', { name: 'Sections · 4' })
-    expect(tab).toHaveAttribute('aria-selected', 'true')
-    for (const name of ['Disk & SMART', 'Defender', 'Encryption', 'CPU & thermals']) {
-      expect(screen.getByRole('button', { name: new RegExp(`^${name.replace(/[&]/g, '\\$&')}`) })).toBeInTheDocument()
-    }
-
-    fireEvent.click(screen.getByRole('button', { name: /^CPU & thermals/ }))
-    expect(await screen.findByText('CPU & thermals · crit-pc')).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: 'Areas' })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('switches tabs through the URL, so a tab is a link', async () => {
