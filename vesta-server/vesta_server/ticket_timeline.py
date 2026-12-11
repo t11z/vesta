@@ -165,6 +165,8 @@ CHANGED_PHRASES: dict[str, str] = {
     "account_delete": "deleted an account",
     "account_session_action": "acted on a signed-in session",
     "password_policy_set": "changed the password policy",
+    "power_set": "changed when the machine sleeps",
+    "power_features_set": "changed hibernation or fast startup",
     "ticket_triage_verdict": "recorded a verdict",
 }
 
@@ -199,6 +201,8 @@ ATTEMPT_PHRASES: dict[str, str] = {
     "account_delete": "delete an account",
     "account_session_action": "act on a signed-in session",
     "password_policy_set": "change the password policy",
+    "power_set": "change when the machine sleeps",
+    "power_features_set": "change hibernation or fast startup",
     "ticket_triage_verdict": "record a verdict",
 }
 

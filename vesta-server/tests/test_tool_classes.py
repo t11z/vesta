@@ -83,6 +83,9 @@ SINCE_LEGACY = frozenset(
         # Sends the staged agent binary to one agent, on a confirmed version
         # (vesta_server/agent_updates.py).
         "agent_update_staged",
+        # Power settings (contract v0.25).
+        "power_set",
+        "power_features_set",
     }
 )
 
@@ -129,6 +132,8 @@ AGENT_MUTATING = (
     "password_policy_set",
     "fs_cleanup",
     "service_restart",
+    "power_set",
+    "power_features_set",
 )
 
 
@@ -193,6 +198,8 @@ def test_standard_change_is_the_short_deliberate_list() -> None:
         "remotehelp_start",
         "remotehelp_stop",
         "winget_update",
+        # Sleep and screen timers, bounded by the agent's sleep floor.
+        "power_set",
         "webfilter_push",
         # Moves a ticket to `resolved` — reversible by construction (a reopen
         # window plus a `resolved -> in_progress` transition), and it has to run

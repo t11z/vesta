@@ -293,6 +293,11 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   principal, `steward:<id>`), run id where applicable, tier, and redacted arguments (secrets
   removed, script/file bodies as hash + length, arguments visible to operators only).
   Governance tools are deliberately granular so the tool name alone distinguishes actions.
+- **Host settings are typed tools, one family per area**, not a generic setter and not the
+  shell: `power_set` (timers and scheme, `standard_change`, agent-enforced sleep floor) and
+  `power_features_set` (hibernation, fast startup, `normal_change`, `operator`). The
+  matching telemetry section is the tool's inventory and publishes what the host cannot do
+  as an `unsupported` map; each tool returns that section read back from the host.
 
 ## 6. AI access
 
@@ -317,6 +322,10 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
 
 - **Storage:** snapshots in SQLite (latest + history, ~30 days); each section carries
   `status` + `summary` so fleet aggregation needs no per-section logic.
+- **Settings read-back:** a dashboard settings write replaces that one section in the
+  newest stored snapshot with what the tool read back (`patch_latest_section`); it never
+  inserts a snapshot, so no other section claims a freshness it lacks. The next push
+  supersedes it.
 - **Health is evaluated server-side** in `health_rules.py` (pure: no store, no I/O). The wire
   `Section.status` stays `ok|warn|crit`; the server adds the verdict `posture` for standing
   configuration facts — shown and aged on the host, listed once in the digest, never rolled

@@ -171,6 +171,8 @@ pub fn is_mutating(tool: &str) -> bool {
             | "account_delete"
             | "account_session_action"
             | "password_policy_set"
+            | "power_set"
+            | "power_features_set"
     )
 }
 

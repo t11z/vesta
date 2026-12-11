@@ -1,0 +1,44 @@
+{
+  "type": "response",
+  "id": "c3e9a7d2-1f04-4b6a-8e2d-90b5f61a7c48",
+  "ok": true,
+  "result": {
+    "ok": true,
+    "power": {
+      "status": "ok",
+      "summary": "Balanced · plugged in: sleep after 30 min, hibernate 60 min into sleep",
+      "scheme": {
+        "guid": "381b4222-f694-41f0-9685-ff5bb260df2e",
+        "name": "Balanced"
+      },
+      "schemes": [
+        {
+          "guid": "381b4222-f694-41f0-9685-ff5bb260df2e",
+          "name": "Balanced"
+        },
+        {
+          "guid": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
+          "name": "High performance"
+        },
+        {
+          "guid": "a1841308-3541-4fab-bc81-f71556f20b4a",
+          "name": "Power saver"
+        }
+      ],
+      "ac": {
+        "display_off_s": 600,
+        "sleep_s": 1800,
+        "hibernate_after_sleep_s": 3600
+      },
+      "capabilities": {
+        "s3": true,
+        "modern_standby": false,
+        "hibernate": true,
+        "battery": false
+      },
+      "hibernate_enabled": true,
+      "fast_startup": false,
+      "unsupported": {}
+    }
+  }
+}
