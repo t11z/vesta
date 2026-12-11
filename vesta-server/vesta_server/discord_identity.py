@@ -31,7 +31,7 @@ from typing import Any
 import aiosqlite
 
 from . import security
-from .store import DEFAULT_DB_PATH, _configure_connection
+from .store import DEFAULT_DB_PATH, _configure_connection, writes
 
 __all__ = [
     "CLAIM_CODE_LEN",
@@ -218,6 +218,7 @@ class DiscordIdentityStore:
         self.claim_ttl_secs = claim_ttl_secs
         self._db: aiosqlite.Connection | None = None
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -270,6 +271,7 @@ class DiscordIdentityStore:
             row = await cur.fetchone()
         return DiscordIdentity.from_row(row) if row else None
 
+    @writes
     async def link(
         self,
         *,
@@ -320,6 +322,7 @@ class DiscordIdentityStore:
             raise RuntimeError(f"identity {discord_user_id} vanished after insert")
         return identity
 
+    @writes
     async def unlink(self, discord_user_id: str) -> bool:
         """Delete a binding. Returns True if one existed."""
 
@@ -329,6 +332,7 @@ class DiscordIdentityStore:
         await self._conn.commit()
         return (cur.rowcount or 0) > 0
 
+    @writes
     async def unlink_user(self, user_id: int) -> int:
         """Delete every *active* binding a vesta account holds. Returns the count removed.
 
@@ -357,6 +361,7 @@ class DiscordIdentityStore:
     # POSSIBLY DEAD: no webui route or bot command flips a binding's disabled
     # flag today — the only production revoke path is delete_by_user_id
     # (a hard delete). Only tests call set_disabled directly.
+    @writes
     async def set_disabled(self, discord_user_id: str, *, disabled: bool) -> bool:
         """Flip a binding's ``disabled`` flag. Returns True if the row existed.
 
@@ -401,6 +406,7 @@ class DiscordIdentityStore:
 
     # -- link claims -------------------------------------------------------
 
+    @writes
     async def open_claim(
         self,
         *,
@@ -443,6 +449,7 @@ class DiscordIdentityStore:
             row = await cur.fetchone()
         return DiscordLinkClaim.from_row(row) if row else None
 
+    @writes
     async def consume_claim(
         self,
         code: str,
@@ -517,6 +524,7 @@ class DiscordIdentityStore:
 
     # -- retention ---------------------------------------------------------
 
+    @writes
     async def prune(
         self, *, now: datetime | str | None = None, retention_days: int | None = None
     ) -> int:
