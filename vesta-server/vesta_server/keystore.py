@@ -45,7 +45,7 @@ from cryptography.hazmat.primitives.asymmetric.mldsa import (
     MLDSA65PublicKey,
 )
 
-from .store import _configure_connection
+from .store import _configure_connection, writes
 
 logger = logging.getLogger("vesta.keystore")
 
@@ -201,6 +201,7 @@ class KeyStore:
         self._server_key: Ed25519PrivateKey | None = None
         self._server_pq_key: MLDSA65PrivateKey | None = None
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -236,6 +237,7 @@ class KeyStore:
 
     # -- per-agent public keys ---------------------------------------------
 
+    @writes
     async def enroll(self, agent_id: str, public_key_b64: str) -> None:
         """Bind ``public_key_b64`` to ``agent_id`` on first enrollment.
 
@@ -267,6 +269,7 @@ class KeyStore:
     # POSSIBLY DEAD: no webui route or MCP tool calls this today — only tests
     # exercise it directly. Kept because it is the only re-key path described
     # by its own docstring below.
+    @writes
     async def rotate(self, agent_id: str, public_key_b64: str) -> None:
         """Replace an agent's public key, demoting the old one to a grace key.
 
@@ -298,6 +301,7 @@ class KeyStore:
         )
         await self._conn.commit()
 
+    @writes
     async def verify_signature(
         self, agent_id: str, transcript: bytes, sig_b64: str
     ) -> bool:
@@ -350,6 +354,7 @@ class KeyStore:
             row = await cur.fetchone()
         return row is not None and row["pq_public_key"] is not None
 
+    @writes
     async def verify_hybrid(
         self,
         agent_id: str,
@@ -426,6 +431,7 @@ class KeyStore:
             return True
         return datetime.now(timezone.utc) >= datetime.fromisoformat(expires_at)
 
+    @writes
     async def delete(self, agent_id: str) -> None:
         """Forget an agent's public key (host removed from inventory).
 
@@ -440,6 +446,7 @@ class KeyStore:
 
     # -- server identity ---------------------------------------------------
 
+    @writes
     async def _load_server_key(self) -> None:
         """Load (or generate-and-persist) the server-wide Ed25519 private key.
 
@@ -499,6 +506,7 @@ class KeyStore:
             )
         return seed
 
+    @writes
     async def _load_server_pq_key(self) -> None:
         """Load (or generate-and-persist) the server-wide ML-DSA-65 private key.
 

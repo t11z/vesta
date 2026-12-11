@@ -29,7 +29,7 @@ from datetime import datetime, timedelta, timezone
 import aiosqlite
 
 from . import security
-from .store import _configure_connection
+from .store import _configure_connection, writes
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS oauth_clients (
@@ -98,6 +98,7 @@ class OAuthStore:
         self.db_path = db_path
         self._db: aiosqlite.Connection | None = None
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -119,6 +120,7 @@ class OAuthStore:
 
     # -- clients (RFC 7591 dynamic client registration) ----------------------
 
+    @writes
     async def register_client(
         self,
         redirect_uris: list[str],
@@ -178,6 +180,7 @@ class OAuthStore:
 
     # -- authorization codes --------------------------------------------------
 
+    @writes
     async def create_auth_code(
         self,
         *,
@@ -214,6 +217,7 @@ class OAuthStore:
         await self._conn.commit()
         return code
 
+    @writes
     async def consume_auth_code(self, code: str) -> aiosqlite.Row | None:
         """Atomically redeem an auth code exactly once.
 
@@ -241,6 +245,7 @@ class OAuthStore:
 
     # -- tokens ---------------------------------------------------------------
 
+    @writes
     async def issue_token_pair(
         self,
         *,
@@ -298,6 +303,7 @@ class OAuthStore:
         await self._conn.commit()
         return access, refresh, fam
 
+    @writes
     async def resolve_access_token(self, token: str) -> aiosqlite.Row | None:
         """Resolve a raw access token to its row if valid; bumps ``last_used``.
 
@@ -323,6 +329,7 @@ class OAuthStore:
         await self._conn.commit()
         return row
 
+    @writes
     async def rotate_refresh_token(
         self,
         token: str,
@@ -370,6 +377,7 @@ class OAuthStore:
         await self._conn.commit()
         return row, access, refresh
 
+    @writes
     async def revoke_access_token(self, token: str) -> bool:
         """Revoke a single access token by its plaintext value."""
 
@@ -408,6 +416,7 @@ class OAuthStore:
         revoked = await self.revoke_refresh_token(token) or revoked
         return revoked
 
+    @writes
     async def revoke_family(self, family_id: str) -> None:
         """Revoke every access and refresh token in a family."""
 
@@ -421,6 +430,7 @@ class OAuthStore:
         )
         await self._conn.commit()
 
+    @writes
     async def revoke_for_user(self, user_id: int) -> None:
         """Revoke all of a user's OAuth tokens (account disable/delete/pw reset)."""
 
@@ -434,6 +444,7 @@ class OAuthStore:
         )
         await self._conn.commit()
 
+    @writes
     async def prune_expired(self) -> int:
         """Delete expired auth codes and expired tokens; return the count.
 

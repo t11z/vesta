@@ -58,7 +58,7 @@ import aiosqlite
 
 from .. import alert_subject
 from ..notify import Notification, public_link_base
-from ..store import DEFAULT_DB_PATH, _configure_connection, write_lock
+from ..store import DEFAULT_DB_PATH, _configure_connection, write_lock, writes
 from .commands import CommandRefused, Hosts, act_refusal, caller_refusal, start_command
 from .runner import StewardRunner, surface_refusal
 from .spec import StewardSpec
@@ -250,6 +250,7 @@ class CallbackStore:
             raise RuntimeError("CallbackStore is not connected; call connect() first")
         return self._db
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -263,6 +264,7 @@ class CallbackStore:
             await self._db.close()
             self._db = None
 
+    @writes
     async def recover(self) -> int:
         """At start-up: a callback left ``running`` lost its run with the process.
 
@@ -279,6 +281,7 @@ class CallbackStore:
             await self._conn.commit()
         return cur.rowcount or 0
 
+    @writes
     async def insert(
         self,
         *,
@@ -356,6 +359,7 @@ class CallbackStore:
             rows = await cur.fetchall()
         return [TicketCallback._from_row(r) for r in rows]
 
+    @writes
     async def move(
         self,
         callback_id: str,
