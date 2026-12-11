@@ -1,7 +1,7 @@
 """Do held calls really survive a restart, and does deciding them execute?
 
 The claim under test: approvals are *persistent and asynchronous* — they reach
-the operator in the operator channel **or in the dashboard**, they survive a
+the operator in the dashboard, they survive a
 server restart, and expiry counts as a denial. That is what makes it acceptable
 for a `user` role to queue a `normal_change` at all: the call is frozen, it is
 decided later by someone else, and the exact frozen call is what runs.
@@ -12,10 +12,10 @@ side is exercised through the real HTTP routes behind the real
 ``OperatorAuthMiddleware`` with a real PAT — approving is an authorization
 decision, and a test that bypassed the route would not be testing it.
 
-The bench, the scripted model and the Discord event constructors come from
-``tests/test_discord_security.py`` so both files describe the same world.
-
-Two tests here are **known failures** and say so in their docstrings.
+The bench and the scripted model come from ``tests/support/ticket_bench.py``,
+shared with ``tests/test_ticket_security.py`` so both files describe the same
+world. A gate is decided either over the real HTTP route or through
+``Bench.decide``, which does what that route does.
 """
 
 from __future__ import annotations
@@ -32,18 +32,7 @@ from starlette.middleware import Middleware
 from vesta_server.auth import OperatorAuthMiddleware
 from vesta_server.webui.tickets import build_ticket_routes
 
-from test_discord_security import (
-    GUILD,
-    MIA_PC,
-    ROOT,
-    Bench,
-    button,
-    calls,
-    in_thread,
-    mention,
-    says,
-    use,
-)
+from support.ticket_bench import MIA_PC, Bench, calls, says, use
 
 
 @pytest.fixture
@@ -73,14 +62,12 @@ async def benches(tmp_path):
 class Dashboard:
     """An HTTP client for one boot's ticket/approval API."""
 
-    def __init__(self, bench: Bench, service: Any) -> None:
+    def __init__(self, bench: Bench, assistant: Any) -> None:
         routes = build_ticket_routes(
             tickets=bench.tickets,
             store=bench.ticket_store,
-            identities=bench.identities,
             user_store=bench.users,
-            discord=service,
-            assistant=getattr(service, "assistant", None),
+            assistant=assistant,
         )
         self.app = Starlette(
             routes=routes,
@@ -129,6 +116,21 @@ def transcript_pairs(messages: list[dict[str, Any]]) -> tuple[set[str], set[str]
     return issued, answered
 
 
+def said(run: Any) -> str:
+    """Every assistant text block in a stored transcript, joined."""
+
+    texts: list[str] = []
+    for message in run.messages:
+        if message.get("role") != "assistant":
+            continue
+        content = message.get("content")
+        if isinstance(content, str):
+            texts.append(content)
+        elif isinstance(content, list):
+            texts += [b.get("text", "") for b in content if b.get("type") == "text"]
+    return "\n".join(texts)
+
+
 def run_pairs(run: Any) -> tuple[set[str], set[str]]:
     """:func:`transcript_pairs` plus ``run.staged_results`` on the answered side.
 
@@ -150,27 +152,26 @@ def run_pairs(run: Any) -> tuple[set[str], set[str]]:
     return issued, answered
 
 
-async def drive_to_an_open_approval(bench: Bench, *blocks) -> tuple[str, str]:
-    """Open a ticket whose turn ends in a held ``normal_change``.
+async def drive_to_an_open_approval(bench: Bench, *blocks) -> str:
+    """Open a ticket whose turn ends in a held ``normal_change``; return its id.
 
-    Returns ``(ticket_id, thread_id)``. Uses no capability profile so the role
-    alone decides — the point of these tests is the gate, not the profile.
+    Uses no capability profile so the role alone decides — the point of these
+    tests is the gate, not the profile.
     """
 
     await bench.users.set_capability_profile(bench.mia["id"], None)
-    service = bench.service(calls(*blocks))
-    await service.handle_event(mention("please install the things"))
-    ticket = await bench.the_ticket()
+    bench.model(calls(*blocks))
+    ticket = await bench.open_ticket("please install the things")
     assert ticket.state == "in_progress"
     assert ticket.blocked_on == "approval"
-    return ticket.id, bench.gateway.threads[0].thread_id
+    return ticket.id
 
 
 async def drive_alert_origin_ticket_to_an_open_approval(bench: Bench, *blocks) -> str:
     """Same shape as :func:`drive_to_an_open_approval`, for a ticket with no
     requester at all (``requester_user_id IS NULL``) — the alert-origin case
-    §7 of the plan is about. No Discord thread/message is involved in opening
-    it (an alert has no author); an operator drives the one turn that gates it,
+    §7 of the plan is about. An alert has no author; an operator drives the
+    one turn that gates it,
     the same way the dashboard would for a ticket nobody "owns".
     """
 
@@ -179,9 +180,8 @@ async def drive_alert_origin_ticket_to_an_open_approval(bench: Bench, *blocks) -
         actor="system", reason="opened from an alert",
     )
     assert ticket.requester_user_id is None
-    service = bench.service(calls(*blocks))
-    operator = await service._principal_for(ROOT, GUILD)
-    assert operator is not None
+    bench.model(calls(*blocks))
+    operator = await bench.principal(bench.root)
     session = await bench.assistant.session_for(ticket, actor=operator)
     assert session is not None
     session.messages.append({"role": "user", "content": "please fix the disk"})
@@ -203,7 +203,7 @@ async def test_an_open_approval_survives_a_restart_with_its_frozen_call(
     benches,
 ) -> None:
     boot1 = await benches("fleet")
-    ticket_id, _thread = await drive_to_an_open_approval(
+    ticket_id = await drive_to_an_open_approval(
         boot1, use("t1", "winget_install", {"id": "Git.Git"})
     )
     approval = await boot1.ticket_store.get_open_approval(ticket_id)
@@ -216,7 +216,7 @@ async def test_an_open_approval_survives_a_restart_with_its_frozen_call(
     boot2 = Bench(boot1.db_path)
     await boot2.open(seed=False)
     try:
-        dash = Dashboard(boot2, boot2.service())
+        dash = Dashboard(boot2, boot2.model())
         listing = await dash.get("/api/approvals", operator_pat)
         assert listing.status_code == 200
         rows = listing.json()["approvals"]
@@ -246,7 +246,7 @@ async def test_a_user_cannot_decide_an_operator_approval_but_sees_it_on_their_ow
     """
 
     bench = await benches("rbac")
-    ticket_id, _thread = await drive_to_an_open_approval(
+    ticket_id = await drive_to_an_open_approval(
         bench, use("t1", "winget_install", {"id": "Git.Git"})
     )
     approval = await bench.ticket_store.get_open_approval(ticket_id)
@@ -254,7 +254,7 @@ async def test_a_user_cannot_decide_an_operator_approval_but_sees_it_on_their_ow
     assert approval.kind == "operator_approval"
     requester_pat = await bench.users.create_pat(bench.mia["id"], "own")
 
-    dash = Dashboard(bench, bench.service())
+    dash = Dashboard(bench, bench.model())
     try:
         listed = await dash.get("/api/approvals", requester_pat)
         assert listed.status_code == 200
@@ -282,7 +282,7 @@ async def test_a_sibling_cannot_see_or_decide_anothers_approval_but_operator_see
     """
 
     bench = await benches("rbac-siblings")
-    ticket_id, _thread = await drive_to_an_open_approval(
+    ticket_id = await drive_to_an_open_approval(
         bench, use("t1", "winget_install", {"id": "Git.Git"})
     )
     approval = await bench.ticket_store.get_open_approval(ticket_id)
@@ -291,7 +291,7 @@ async def test_a_sibling_cannot_see_or_decide_anothers_approval_but_operator_see
     noah_pat = await bench.users.create_pat(bench.noah["id"], "sib")
     operator_pat = await bench.users.create_pat(bench.root["id"], "dash")
 
-    dash = Dashboard(bench, bench.service())
+    dash = Dashboard(bench, bench.model())
     try:
         mia_rows = (await dash.get("/api/approvals", mia_pat)).json()["approvals"]
         assert [r["id"] for r in mia_rows] == [approval.id]
@@ -314,25 +314,16 @@ async def test_a_sibling_cannot_see_or_decide_anothers_approval_but_operator_see
 async def test_approving_from_the_dashboard_after_a_restart_executes_the_call(
     benches,
 ) -> None:
-    """REGRESSION GUARD — a dashboard approval used to decide the row and nothing else.
+    """Deciding in the dashboard after a restart runs the frozen call and resumes.
 
-    ``webui/tickets.api_approval_decide`` calls
-    ``TicketService.decide_approval`` and returns. It never calls
-    ``DiscordService.resume``, even though ``build_ticket_routes`` is handed the
-    service precisely so it could. Only the Discord button path
-    (``handle_component``) resumes. So the operator sees "approved", the ticket
-    stays blocked on ``approval`` forever, the frozen call never runs, and the
-    requester is never told — which is exactly the scenario the plan lists as
-    verification step 6 ("restart during an open approval, then decide in the
-    dashboard — the execution must happen").
-
-    It fails closed, so it is a correctness/availability defect rather than an
-    escalation; but the claim "approvals are persistent, asynchronous and
-    reachable from the dashboard" does not hold.
+    This is the plan's verification step 6 ("restart during an open approval,
+    then decide in the dashboard — the execution must happen"). Deciding the row
+    alone would fail closed, but the ticket would stay blocked on ``approval``
+    and the requester would never hear back.
     """
 
     boot1 = await benches("dashboard")
-    ticket_id, _thread = await drive_to_an_open_approval(
+    ticket_id = await drive_to_an_open_approval(
         boot1, use("t1", "winget_install", {"id": "Git.Git"})
     )
     approval = await boot1.ticket_store.get_open_approval(ticket_id)
@@ -344,8 +335,7 @@ async def test_approving_from_the_dashboard_after_a_restart_executes_the_call(
     boot2 = Bench(boot1.db_path)
     await boot2.open(seed=False)
     try:
-        service = boot2.service(says("Git is installed now."))
-        dash = Dashboard(boot2, service)
+        dash = Dashboard(boot2, boot2.model(says("Git is installed now.")))
         decided = await dash.post(
             f"/api/approvals/{approval_id}", operator_pat, {"approve": True}
         )
@@ -357,45 +347,11 @@ async def test_approving_from_the_dashboard_after_a_restart_executes_the_call(
         assert boot2.forwarded == [
             {"agent_id": MIA_PC, "tool": "winget_install", "args": {"id": "Git.Git"}}
         ], "an approved call was never executed"
-        # ...and the loop must have resumed and told the requester.
-        assert "Git is installed now." in boot2.posted
+        # ...and the loop must have resumed and answered on the ticket.
+        run = await boot2.ticket_store.load_run(ticket_id)
+        assert "Git is installed now." in said(run)
         ticket = await boot2.ticket_store.get(ticket_id)
         assert ticket is not None and ticket.blocked_on != "approval"
-    finally:
-        await boot2.close()
-
-
-async def test_approving_over_discord_after_a_restart_executes_the_frozen_call(
-    benches,
-) -> None:
-    """The path that does work, kept as the contrast to the test above."""
-
-    boot1 = await benches("discord")
-    ticket_id, _thread = await drive_to_an_open_approval(
-        boot1, use("t1", "winget_install", {"id": "Git.Git"})
-    )
-    approval = await boot1.ticket_store.get_open_approval(ticket_id)
-    assert approval is not None
-    approval_id = approval.id
-    await boot1.close()
-
-    boot2 = Bench(boot1.db_path)
-    await boot2.open(seed=False)
-    try:
-        service = boot2.service(says("Git is installed now."))
-        await service.handle_event(button(approval_id, by=ROOT, approve=True))
-
-        assert boot2.forwarded == [
-            {"agent_id": MIA_PC, "tool": "winget_install", "args": {"id": "Git.Git"}}
-        ]
-        assert "Git is installed now." in boot2.posted
-        ticket = await boot2.ticket_store.get(ticket_id)
-        assert ticket is not None
-        assert ticket.state == "in_progress"
-        assert ticket.blocked_on == "user"
-        run = await boot2.ticket_store.load_run(ticket_id)
-        issued, answered = transcript_pairs(run.messages)
-        assert issued == answered == {"t1"}
     finally:
         await boot2.close()
 
@@ -412,7 +368,7 @@ async def test_two_queued_gated_calls_survive_two_restarts(benches) -> None:
     SQLite."""
 
     boot1 = await benches("queued")
-    ticket_id, _thread = await drive_to_an_open_approval(
+    ticket_id = await drive_to_an_open_approval(
         boot1,
         use("t1", "winget_install", {"id": "Git.Git"}),
         use("t2", "winget_install", {"id": "Vim.Vim"}),
@@ -426,13 +382,13 @@ async def test_two_queued_gated_calls_survive_two_restarts(benches) -> None:
     first_id = first.id
     await boot1.close()
 
-    # -- restart 1: approve the first over Discord ------------------------
+    # -- restart 1: approve the first ---------------------------------------
     boot2 = Bench(boot1.db_path)
     await boot2.open(seed=False)
     second_id: str
     try:
-        service = boot2.service()  # no scripted turn: the queue must gate first
-        await service.handle_event(button(first_id, by=ROOT, approve=True))
+        boot2.model()  # no scripted turn: the queue must gate first
+        await boot2.decide(first_id, by=boot2.root, approve=True)
         assert [c["args"]["id"] for c in boot2.forwarded] == ["Git.Git"]
         assert boot2.model_calls == 0, "the parked call must gate before a new turn"
         second = await boot2.ticket_store.get_open_approval(ticket_id)
@@ -448,13 +404,13 @@ async def test_two_queued_gated_calls_survive_two_restarts(benches) -> None:
     boot3 = Bench(boot1.db_path)
     await boot3.open(seed=False)
     try:
-        dash = Dashboard(boot3, boot3.service())
+        dash = Dashboard(boot3, boot3.model())
         rows = (await dash.get("/api/approvals", operator_pat)).json()["approvals"]
         assert [r["args"] for r in rows] == [{"id": "Vim.Vim"}]
         await dash.aclose()
 
-        service = boot3.service(says("Both are installed."))
-        await service.handle_event(button(second_id, by=ROOT, approve=True))
+        boot3.model(says("Both are installed."))
+        await boot3.decide(second_id, by=boot3.root, approve=True)
         assert [c["args"]["id"] for c in boot3.forwarded] == ["Vim.Vim"]
         assert "Both are installed." in boot3.posted
 
@@ -472,7 +428,7 @@ async def test_a_denied_first_call_still_gates_the_queued_second(benches) -> Non
     """A denial must not flush the queue: the second call gets its own gate."""
 
     bench = await benches("denied")
-    ticket_id, _thread = await drive_to_an_open_approval(
+    ticket_id = await drive_to_an_open_approval(
         bench,
         use("t1", "winget_install", {"id": "Git.Git"}),
         use("t2", "winget_uninstall", {"id": "Vim.Vim"}),
@@ -480,8 +436,8 @@ async def test_a_denied_first_call_still_gates_the_queued_second(benches) -> Non
     first = await bench.ticket_store.get_open_approval(ticket_id)
     assert first is not None
 
-    service = bench.service()
-    await service.handle_event(button(first.id, by=ROOT, approve=False))
+    bench.model()
+    await bench.decide(first.id, by=bench.root, approve=False)
 
     assert bench.forwarded == []
     second = await bench.ticket_store.get_open_approval(ticket_id)
@@ -497,28 +453,20 @@ async def test_a_denied_first_call_still_gates_the_queued_second(benches) -> Non
 async def test_an_expired_approval_denies_and_does_not_park_the_ticket(
     benches,
 ) -> None:
-    """REGRESSION GUARD — expiry used to close the row and abandon the ticket.
+    """An expired gate counts as a denial and leaves the ticket workable.
 
-    ``TicketService.expire_due`` marks the gate ``expired`` and writes a trail
-    row, and its own docstring says "resuming is the caller's job". Nobody is
-    that caller: ``ticket_sweep_loop`` is wired in ``main.py`` with the
-    ``TicketService`` alone, and ``DiscordService.resume`` is only ever called
-    from ``handle_component``. So an approval nobody answers leaves the ticket
-    blocked on ``approval`` for good — the requester is never told, and the
-    requester cannot clear that block themselves (``_UNBLOCK_CLEARERS``
-    allows only ``system`` to clear an ``approval`` block, by design: the ways
-    out of a gate are answering it and its TTL, both of which settle the held
-    call).
-
-    Worse than parked: the stored transcript still ends with an unanswered
-    ``tool_use`` block. The next message the requester sends appends a plain user
-    message after it, which the real Messages API rejects — so the ticket is not
-    merely stuck, it can no longer take a turn at all. This test asserts both
-    halves.
+    ``TicketService.sweep`` expires the row and hands it to the assistant's
+    gate resumer, which answers the held ``tool_use`` and clears the
+    ``approval`` block. The requester cannot clear that block themselves
+    (``_UNBLOCK_CLEARERS`` allows only ``system`` to clear it, by design: the
+    ways out of a gate are answering it and its TTL, both of which settle the
+    held call). A transcript left ending in an unanswered ``tool_use`` would
+    make the real Messages API reject the requester's next message, so the
+    ticket could no longer take a turn at all. This test asserts both halves.
     """
 
     bench = await benches("expired")
-    ticket_id, thread = await drive_to_an_open_approval(
+    ticket_id = await drive_to_an_open_approval(
         bench, use("t1", "winget_install", {"id": "Git.Git"})
     )
     approval = await bench.ticket_store.get_open_approval(ticket_id)
@@ -538,8 +486,8 @@ async def test_an_expired_approval_denies_and_does_not_park_the_ticket(
     assert ticket.blocked_on != "approval", "an expired gate parked the ticket"
 
     # And the transcript is answerable: no tool_use left dangling.
-    service = bench.service(says("Nobody approved that, sorry."))
-    await service.handle_event(in_thread("hello? still there?", thread_id=thread))
+    bench.model(says("Nobody approved that, sorry."))
+    await bench.say(ticket, "hello? still there?")
     run = await bench.ticket_store.load_run(ticket_id)
     issued, answered = transcript_pairs(run.messages)
     assert issued == answered, (
@@ -553,7 +501,7 @@ async def test_an_expired_approval_is_gone_from_the_dashboard_queue(benches) -> 
     """Whatever else expiry does, it must not leave a decidable row behind."""
 
     bench = await benches("expired-api")
-    ticket_id, _thread = await drive_to_an_open_approval(
+    ticket_id = await drive_to_an_open_approval(
         bench, use("t1", "winget_install", {"id": "Git.Git"})
     )
     approval = await bench.ticket_store.get_open_approval(ticket_id)
@@ -564,7 +512,7 @@ async def test_an_expired_approval_is_gone_from_the_dashboard_queue(benches) -> 
     # this test is about the expired gate, not about the ticket ageing out.
     await bench.tickets.sweep(bench.tickets.now() + timedelta(days=2))
 
-    dash = Dashboard(bench, bench.service())
+    dash = Dashboard(bench, bench.model())
     try:
         rows = (await dash.get("/api/approvals", operator_pat)).json()["approvals"]
         assert rows == []
@@ -593,7 +541,7 @@ async def test_the_executed_call_comes_from_the_frozen_row_not_the_transcript(
     """
 
     boot1 = await benches("frozen")
-    ticket_id, _thread = await drive_to_an_open_approval(
+    ticket_id = await drive_to_an_open_approval(
         boot1, use("t1", "winget_install", {"id": "Git.Git"})
     )
     approval = await boot1.ticket_store.get_open_approval(ticket_id)
@@ -614,8 +562,8 @@ async def test_the_executed_call_comes_from_the_frozen_row_not_the_transcript(
     boot2 = Bench(boot1.db_path)
     await boot2.open(seed=False)
     try:
-        service = boot2.service(says("done"))
-        await service.handle_event(button(approval_id, by=ROOT, approve=True))
+        boot2.model(says("done"))
+        await boot2.decide(approval_id, by=boot2.root, approve=True)
         assert boot2.forwarded == [
             {"agent_id": MIA_PC, "tool": "winget_install", "args": {"id": "Git.Git"}}
         ]
@@ -629,19 +577,18 @@ async def test_the_executed_call_comes_from_the_frozen_row_not_the_transcript(
 #
 # The reported wedge: a requester-less (alert-origin) ticket's gate, decided by
 # whichever route, must never leave an unanswered ``tool_use`` behind — several
-# of these six cases failed before the fix (the dashboard and Discord routes
-# silently did nothing for an alert-origin ticket; the sweeper parked it on
-# ``blocked_on="approval"`` forever).
+# whichever route, must never leave an unanswered ``tool_use`` behind, and the
+# sweeper must not park it on ``blocked_on="approval"``.
 
 
 @pytest.mark.parametrize("origin", ["requester", "alert"])
-@pytest.mark.parametrize("route", ["dashboard", "discord", "sweeper"])
+@pytest.mark.parametrize("route", ["dashboard", "denied", "sweeper"])
 async def test_every_decision_route_leaves_issued_equal_to_answered(
     benches, route: str, origin: str
 ) -> None:
     bench = await benches(f"{route}-{origin}")
     if origin == "requester":
-        ticket_id, _thread = await drive_to_an_open_approval(
+        ticket_id = await drive_to_an_open_approval(
             bench, use("t1", "winget_install", {"id": "Git.Git"})
         )
     else:
@@ -653,8 +600,7 @@ async def test_every_decision_route_leaves_issued_equal_to_answered(
 
     if route == "dashboard":
         operator_pat = await bench.users.create_pat(bench.root["id"], "dash")
-        service = bench.service(says("done via the dashboard"))
-        dash = Dashboard(bench, service)
+        dash = Dashboard(bench, bench.model(says("done via the dashboard")))
         try:
             r = await dash.post(
                 f"/api/approvals/{approval.id}", operator_pat, {"approve": True}
@@ -662,11 +608,11 @@ async def test_every_decision_route_leaves_issued_equal_to_answered(
             assert r.status_code == 200
         finally:
             await dash.aclose()
-    elif route == "discord":
-        service = bench.service(says("done via discord"))
-        await service.handle_event(button(approval.id, by=ROOT, approve=True))
+    elif route == "denied":
+        bench.model(says("understood, not installing it"))
+        await bench.decide(approval.id, by=bench.root, approve=False)
     else:
-        bench.service(says("(the sweeper resumed this)"))
+        bench.model(says("(the sweeper resumed this)"))
         # Long after the gate TTL (an hour), inside the abandon window (14 days):
         # this test is about the expired gate, not about the ticket ageing out.
         await bench.tickets.sweep(bench.tickets.now() + timedelta(days=2))
@@ -714,9 +660,8 @@ async def test_an_alert_origin_gate_expiring_with_no_decider_degrades_cleanly(
 
     # And the ticket is not merely "unstuck" in name -- an operator can
     # actually keep working it afterward.
-    service = bench.service(says("Back on it, an operator here."))
-    operator = await service._principal_for(ROOT, GUILD)
-    assert operator is not None
+    bench.model(says("Back on it, an operator here."))
+    operator = await bench.principal(bench.root)
     session = await bench.assistant.session_for(ticket, actor=operator)
     assert session is not None
     bench.assistant.append_user_message(session, "any update?")

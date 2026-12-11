@@ -161,7 +161,6 @@ describe('AskVestaDrawer — a ticket is the second context, not a second drawer
     id: 't-42',
     number: 76,
     agentId: 'linus-pc',
-    discordThread: false,
     assistantAvailable: true,
     gate: null as { id: string; tool: string; args: Record<string, unknown>; agentId?: string | null; toolClass?: string } | null,
   }
@@ -187,7 +186,7 @@ describe('AskVestaDrawer — a ticket is the second context, not a second drawer
     await waitFor(() => expect(streamChatEventsMock).toHaveBeenCalled())
     const [url, body] = streamChatEventsMock.mock.calls[0] as [string, Record<string, unknown>]
     expect(url).toBe('/api/tickets/t-42/chat/stream')
-    expect(body).toEqual({ message: 'what is filling the disk?', mirror_to_discord: false })
+    expect(body).toEqual({ message: 'what is filling the disk?' })
   })
 
   it('names the ticket it is talking about, so the gate in force is readable', () => {
@@ -244,17 +243,6 @@ describe('AskVestaDrawer — a ticket is the second context, not a second drawer
     render(<AskVestaDrawer />)
     expect(document.body.textContent).not.toContain('awaiting your decision')
     expect(screen.getByTestId('ticket-gate-pointer')).toBeInTheDocument()
-  })
-
-  it('offers the Discord mirror only when the ticket has a thread', () => {
-    const label = 'Also send to the Discord thread'
-    openOnTicket()
-    expect(screen.queryByLabelText(label)).not.toBeInTheDocument()
-
-    cleanup()
-    chatStore.reset('')
-    openOnTicket({ discordThread: true })
-    expect(screen.getByLabelText(label)).toBeInTheDocument()
   })
 
   it('says why it cannot be used rather than failing on send', () => {

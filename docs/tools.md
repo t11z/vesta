@@ -56,9 +56,8 @@ single source of truth):
 **The tier is a property of the tool. The gate is a property of the calling surface.** A
 tier is never permission to skip a confirmation — it only says how consequential a change
 is. Whether that consequence gets confirmed, runs autonomously, or is refused outright is
-decided independently by whichever surface is calling: today the Ask vesta overlay and MCP,
-and — for the Discord ticket surface described in [ITSM & the Discord bot](itsm.md) — a
-per-tier autonomy split.
+decided independently by whichever surface is calling: the Ask vesta overlay, MCP, and —
+for a ticket's conversation, described in [Tickets](itsm.md) — a per-tier autonomy split.
 
 | Tier | Dashboard chat | MCP | Ticket chat (see [`itsm.md`](itsm.md)) | [Triage](itsm.md#kenny-looks-first-before-you-are-asked-to) |
 |---|---|---|---|---|
@@ -74,7 +73,7 @@ forever. A tool absent from its schemas is never a call to hold. See
 
 The Ask vesta overlay holds **both** change tiers, exactly as it always has — moving a tool
 from `normal_change` to `standard_change` changes its blast-radius classification, never
-whether the dashboard confirms it. Only the Discord ticket surface treats
+whether the dashboard confirms it. Only a ticket's conversation treats
 `standard_change` as safe to run on its own, and it still records a trail row saying so.
 See [ARCHITECTURE.md §5](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#5-tools-and-gates) for why the tier and the gate are
 kept apart, and [ARCHITECTURE.md §5](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#5-tools-and-gates) for the dashboard
@@ -82,7 +81,7 @@ confirm-gate this refines.
 
 ![The Ask vesta overlay's confirm-gate pausing a state-changing winget_update until the operator approves.](assets/screenshots/ask-vesta.png)
 *The confirm-gate pausing a `winget_update` until the operator approves. It is a
-`standard_change` — which the Discord surface runs on its own, and Ask vesta still
+`standard_change` — which a ticket's conversation runs on its own, and Ask vesta still
 confirms. That difference is the point of the table above: the tier describes the tool, the
 surface decides the gate.*
 
@@ -91,13 +90,14 @@ surface calls them:
 
 - **Privacy-sensitive** (`screen_capture`, `remotehelp_start`, `fs_read`,
   `web_activity_query`) — invoking the tool touches someone's privacy, or needs the person
-  at the keyboard to know. On the Discord surface this needs the *affected person's*
+  at the keyboard to know. In a ticket's conversation this needs the *affected person's*
   consent, separately from whether the caller is authorized — see
   [ITSM: operator approval vs. user consent](itsm.md#operator-approval-vs-user-consent-two-different-questions).
 - **Redacted output** (`screen_capture`, `fs_read`, `fs_search`, `web_activity_query`,
   `diag_eventlog`) — the *result* carries screen pixels, file contents, event-log text or
-  browsing history, and must never be echoed verbatim to an external chat surface; Discord
-  summarises and links to the ticket in the authenticated dashboard instead.
+  browsing history, and must never be echoed verbatim to a transport outside the dashboard;
+  such a transport gets a summary and a link to the ticket in the authenticated dashboard
+  instead.
 
 The three-tier classification lives in one place, so it is worth being precise about the
 **other** controls that also gate a call, independent of tier or surface:
@@ -246,8 +246,8 @@ the session-0 service (which would grab a black frame) — see
 concierge, not the transport. A helper shares the 6-digit code and the person at the PC
 must click **Allow** — the consent steps stay with the people
 ([ARCHITECTURE.md §3](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#3-agent)). It is `standard_change`
-*and* privacy-sensitive at once — the case where both of Discord's gates apply to the same
-call; see [ITSM: operator approval vs. user consent](itsm.md#operator-approval-vs-user-consent-two-different-questions).
+*and* privacy-sensitive at once — the case where both of a ticket conversation's gates
+apply to the same call; see [ITSM: operator approval vs. user consent](itsm.md#operator-approval-vs-user-consent-two-different-questions).
 
 ### Telemetry
 

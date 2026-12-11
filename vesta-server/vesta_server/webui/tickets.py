@@ -1,4 +1,4 @@
-"""Ticket, approval, Discord-identity, tool-class and auto-ticket-rule routes
+"""Ticket, approval, tool-class and auto-ticket-rule routes
 for the dashboard API.
 
 Everything here is a thin HTTP skin over :class:`~vesta_server.tickets.TicketService`
@@ -21,24 +21,6 @@ the caller for a scoped ``user`` — it is always narrowed to
 ``requester_user_id=principal.user_id`` server-side, so a `user` can never widen
 their own view by request parameter.
 
-**Discord is optional, and tickets do not depend on it.** ``identities``,
-``user_store`` and ``discord`` are keyword-only collaborators defaulting to
-``None``: a server with no Discord configuration still serves every ticket and
-approval route, and the routes that genuinely need a Discord collaborator answer
-``503`` instead. The two collaborators are separate on purpose — the identity
-mapping is a plain SQLite store that exists whether or not a bot is connected,
-while the guild member list and the connection status can only come from a live
-gateway (:class:`~vesta_server.discord_service.DiscordService`).
-
-**Self-service unbind (``/api/me/discord``).** *Enrollment* stays
-operator-only — a chat platform's identity assertion carries no proof of
-possession, so vesta will not mint a binding from self-service. Seeing and
-*removing* your own binding is different: it only takes privilege away, so it
-needs no operator step. These two routes are floored at plain ``user`` and
-resolve their target from ``principal.user_id`` alone, never from anything
-the caller sends, so they answer with the same clean "not linked" shape
-whether the store holds nothing for that account or isn't configured at all.
-
 **Auto-ticket rules** (``ticket_rules.py``) live here too, as a thin CRUD skin over
 :class:`~vesta_server.ticket_rules.TicketRuleList` — the mirror
 ``AlertEngine._dispatch`` consults to decide which alerts open a ticket. See
@@ -59,7 +41,6 @@ from starlette.routing import Route
 from .. import ai, tool_classes
 from ..auth import Principal
 from ..copilot_tickets import EvidenceReader
-from ..discord_identity import DiscordIdentityStore, IdentityConflict
 from ..ticket_alerts import TicketAlertReader
 from ..ticket_rules import DECISIONS, EVENT_TYPES, KNOWN_SECTIONS, TicketRuleList
 from ..ticket_timeline import project
@@ -78,7 +59,6 @@ from ..userstore import UserStore
 from .authz import Forbidden, guard, require_host, require_user
 
 if TYPE_CHECKING:  # pragma: no cover - import cycle-free typing only
-    from ..discord_service import DiscordService
     from ..ticket_assistant import TicketAssistant
 
 # SSE response headers: disable proxy/browser buffering so events flush live —
@@ -259,7 +239,7 @@ def _warn_if_unknown_category(category: Any) -> None:
 
 #: What a ticket's genesis row says, by origin. The timeline renders a creation
 #: event's reason as its line (``ticket_timeline._state_text``), which is where
-#: "opened from an alert" and "opened from Discord" already come from; an origin
+#: "opened from an alert" already comes from; an origin
 #: with no entry keeps the store's own "ticket created".
 _CREATION_REASONS: dict[str, str] = {
     "copilot": "opened from an Ask vesta conversation",
@@ -270,17 +250,15 @@ def build_ticket_routes(
     *,
     tickets: TicketService,
     store: TicketStore,
-    identities: DiscordIdentityStore | None = None,
     user_store: UserStore | None = None,
-    discord: DiscordService | None = None,
     ticket_rules: TicketRuleList | None = None,
     assistant: TicketAssistant | None = None,
     alert_reader: TicketAlertReader | None = None,
     evidence_reader: EvidenceReader | None = None,
 ) -> list[Route]:
-    """Ticket/approval/Discord/tool-class routes. See module docstring.
+    """Ticket/approval/tool-class routes. See module docstring.
 
-    ``assistant`` and ``alert_reader`` are optional exactly like ``discord``: a
+    ``assistant`` and ``alert_reader`` are optional: a
     server with no usable Anthropic client has no assistant, one without a
     telemetry surface has no alert reader, and only the route that genuinely
     needs each (``/chat/stream``, ``/alerts``) answers ``503`` without it —
@@ -490,11 +468,9 @@ def build_ticket_routes(
         return JSONResponse(
             {
                 **_affordances(tickets, ticket, principal),
-                # The dashboard's composer/mirror-checkbox affordances key off
-                # these: whether a chat turn can be driven at all, and whether
-                # there is a Discord thread to optionally mirror one into.
+                # The dashboard's composer keys off this: whether a chat turn
+                # can be driven at all.
                 "assistant_available": _assistant_on(assistant),
-                "discord_thread": (await store.get_channel(ticket.id)) is not None,
             }
         )
 
@@ -631,7 +607,6 @@ def build_ticket_routes(
         message = str(body.get("message", "")).strip()
         if not message:
             return _err("message is required")
-        mirror_to_discord = bool(body.get("mirror_to_discord", False))
 
         if not _assistant_on(assistant):
             return _err("the AI assistant is not available on this server", 503)
@@ -647,11 +622,6 @@ def build_ticket_routes(
             return _err(
                 "a request is already waiting for a decision on this ticket", 409
             )
-        if mirror_to_discord and (
-            discord is None or (await store.get_channel(ticket.id)) is None
-        ):
-            return _err("this ticket has no Discord thread to mirror to", 400)
-
         session = await assistant.session_for(ticket, actor=principal)
         if session is None:
             # Shouldn't normally happen given the checks above (the caller is
@@ -681,11 +651,9 @@ def build_ticket_routes(
             verbatim=True,
         )
 
-        surfaces = (discord,) if mirror_to_discord and discord is not None else ()
-
         async def gen() -> Any:
             try:
-                async for event in assistant.run_turn(session, ticket, surfaces=surfaces):
+                async for event in assistant.run_turn(session, ticket):
                     yield _sse(event)
             except Exception as exc:  # noqa: BLE001 - surface to the UI in-band
                 logger.exception("ticket %s: chat stream failed", ticket.id)
@@ -713,8 +681,7 @@ def build_ticket_routes(
         enforces legality (``_check_transition``) and actor authority, so this
         covers every edge without duplicating that logic per action.
         ``and_close`` (only meaningful when ``to == "resolved"``) chains straight
-        into ``closed`` in the same call, mirroring what the Discord `/close`
-        path already does for a requester — without removing the
+        into ``closed`` in the same call — without removing the
         separate, later "Close ticket" action, since the ``resolved`` dwell
         window (and the sweeper's auto-close) is the intended undo window.
 
@@ -772,8 +739,7 @@ def build_ticket_routes(
         """Clear whatever a ticket is blocked on.
 
         Floor is ``user``: a requester may clear their own ticket's ``user``
-        block (answering vesta's question from the dashboard instead of
-        Discord) — ``unblock()``'s own ``_check_unblock`` still refuses an
+        block (answering vesta's question) — ``unblock()``'s own ``_check_unblock`` still refuses an
         ``approval``/``operator`` block to anyone but an operator.
         """
 
@@ -800,9 +766,7 @@ def build_ticket_routes(
         and a requester's own withdrawal both rely on that). Left alone, that
         would let a scoped `user` deny anyone's pending gate over these routes,
         not just their own — a real widening, not the neutral floor-lower it
-        looks like. So this runs the same pre-check ``handle_component`` already
-        runs before reaching the service for the Discord button
-        (``discord_service.py``): a `user` may reach only a ``user_consent``
+        looks like. So this pre-check runs first: a `user` may reach only a ``user_consent``
         gate on a ticket they themselves requested; everything else (another
         user's consent gate, any ``operator_approval``) is refused here, before
         either ``approve=True`` or ``approve=False`` gets near the service.
@@ -863,23 +827,13 @@ def build_ticket_routes(
         *resumed*, so a dashboard decision that stopped at the row would leave
         an operator reading "approved" while the ticket sat blocked on
         ``approval`` and nothing ever executed. The resume goes through
-        :meth:`TicketAssistant.resume` directly — not gated on
-        ``discord is not None``, since a dashboard-only ticket (no Discord
-        configured at all) must resume too. When Discord *is* configured it is
-        still passed as a surface, exactly as the Discord button's own resume
-        path always has: a ticket with no Discord thread bound just makes that
-        surface a no-op (``deliver_reply``/``announce_gate`` check the binding
-        themselves).
+:meth:`TicketAssistant.resume` directly.
 
         The decision is durable before the resume starts, so a resume failure is
         logged and reported (``resumed``/``resume_status`` — the latter is
         :data:`~vesta_server.ticket_assistant.ResumeStatus`'s real value, not a
         hardcoded success), never raised: failing the request would tell the
-        caller their decision did not happen when it did. If a
-        Discord approval card produced this gate, it is also resolved
-        (made non-clickable) here — best-effort, independent of ``resumed`` —
-        so a card decided from the dashboard does not sit in Discord looking
-        like it is still awaiting a click.
+        caller their decision did not happen when it did.
         """
 
         principal = require_user(request)
@@ -899,13 +853,11 @@ def build_ticket_routes(
         # optional, distinct from every reason ``resume()`` itself can give up.
         resume_status = "not_configured"
         if assistant is not None:
-            surfaces = (discord,) if discord is not None else ()
             try:
                 resume_status = await assistant.resume(
                     decided.ticket_id,
                     approval=decided,
                     decided_by=principal,
-                    surfaces=surfaces,
                 )
             except Exception:  # noqa: BLE001 - the decision already happened
                 logger.exception(
@@ -913,7 +865,6 @@ def build_ticket_routes(
                     decided.ticket_id,
                     decided.id,
                 )
-        await _resolve_discord_card(decided, principal, approve)
         return JSONResponse(
             {
                 **decided.as_dict(),
@@ -921,30 +872,6 @@ def build_ticket_routes(
                 "resume_status": resume_status,
             }
         )
-
-    async def _resolve_discord_card(decided: TicketApproval, principal: Principal, approve: bool) -> None:
-        """Make a Discord approval card non-clickable once it was decided elsewhere.
-
-        Best-effort and deliberately independent of whether the resume worked:
-        a card left looking like it still awaits a click invites a second
-        decision on a gate that is already closed.
-        """
-
-        if discord is None or not decided.discord_channel_id or not decided.discord_message_id:
-            return
-        try:
-            await discord.gateway.resolve_card(
-                channel_id=decided.discord_channel_id,
-                message_id=decided.discord_message_id,
-                outcome="approved" if approve else "denied",
-                decided_by=str(principal.user_id),
-            )
-        except Exception:  # noqa: BLE001 - the decision already happened
-            logger.exception(
-                "ticket %s: resolving the Discord approval card for %s failed",
-                decided.ticket_id,
-                decided.id,
-            )
 
     async def api_ticket_approval_decide_stream(request: Request) -> Response:
         """Decide this ticket's held call and stream the turn the decision releases.
@@ -988,7 +915,6 @@ def build_ticket_routes(
             decided_via="dashboard",
             actor=_actor(principal),
         )
-        await _resolve_discord_card(decided, principal, approve)
 
         async def gen() -> Any:
             try:
@@ -996,7 +922,6 @@ def build_ticket_routes(
                     decided.ticket_id,
                     approval=decided,
                     decided_by=principal,
-                    surfaces=(discord,) if discord is not None else (),
                 ):
                     yield _sse(event)
             except Exception as exc:  # noqa: BLE001 - the decision already happened
@@ -1010,257 +935,6 @@ def build_ticket_routes(
         return StreamingResponse(
             gen(), media_type="text/event-stream", headers=_STREAM_HEADERS
         )
-
-    # -- Discord (self-service: see/remove the caller's own binding) -----------
-    #
-    # Only an operator may *create* a Discord binding — a chat
-    # platform's identity assertion carries no proof of possession, so vesta
-    # will not mint one from self-service. That is unchanged here. But
-    # unbinding only takes *away* the privilege a binding carries, never
-    # grants any, so it needs no operator step: these two routes let a plain
-    # `user` see and remove their own binding, nothing else. Same 503-when-
-    # unconfigured posture as the rest of this section (``_need_identities``),
-    # so an unconfigured server still serves every other route.
-
-    async def api_me_discord_get(request: Request) -> JSONResponse:
-        """The caller's own Discord binding(s), or a clean "not linked" answer.
-
-        Only *active* (non-disabled) bindings are shown — a disabled row was
-        already revoked by an operator and, per ``resolve()``, carries no
-        privilege, so it is not this account's business to see or clear.
-        Never a 404: an unlinked account and an unconfigured server both read
-        as ``{"linked": false, "bindings": []}``, not an error.
-
-        Only what the store actually holds is returned — ``discord_user_id``
-        (the snowflake), ``guild_id``, ``linked_at``, ``linked_via``. No
-        display name is invented: ``display_hint`` lives on the mutable,
-        unverified ``/link`` claim, never on the identity itself, so the caller only ever learns the raw Discord id.
-        """
-
-        principal = require_user(request)
-        rows = (
-            []
-            if identities is None or principal.user_id is None
-            else await identities.list_identities(
-                user_id=principal.user_id, include_disabled=False
-            )
-        )
-        return JSONResponse(
-            {
-                "linked": bool(rows),
-                "bindings": [
-                    {
-                        "discord_user_id": r.discord_user_id,
-                        "guild_id": r.guild_id,
-                        "linked_at": r.linked_at,
-                        "linked_via": r.linked_via,
-                    }
-                    for r in rows
-                ],
-                "note": (
-                    "vesta only knows the Discord account id (snowflake); "
-                    "it never stores a display name"
-                ),
-            }
-        )
-
-    async def api_me_discord_delete(request: Request) -> JSONResponse:
-        """Remove every one of the caller's own (active) Discord bindings.
-
-        The target is always ``principal.user_id`` — resolved from the
-        authenticated session and nothing else. This handler does not read a
-        path parameter, a query string, or the request body to decide *whose*
-        binding to remove, so nothing a caller sends can point it at another
-        account (see the cross-user test in ``tests/test_tickets_api.py``).
-
-        A user may hold a binding per guild (the ``(user_id, guild_id)``
-        unique index). This route takes no guild argument and removes all of
-        the caller's bindings in one call — self-service unbind is total, not
-        per-guild, since a binding is the same privilege grant in whichever
-        guild it lives in and the caller has no legitimate reason to keep one
-        while dropping another. A disabled (operator-revoked) row is left
-        alone; it already carries no privilege.
-
-        Always ``200``, even when nothing was removed — an idempotent "make
-        sure I'm unbound" call, not a lookup that can 404.
-        """
-
-        principal = require_user(request)
-        removed = (
-            0
-            if identities is None or principal.user_id is None
-            else await identities.unlink_user(principal.user_id)
-        )
-        if removed:
-            logger.info(
-                "discord: user %s removed their own Discord binding (%d guild(s))",
-                principal.user_id,
-                removed,
-            )
-        return JSONResponse({"ok": True, "removed": removed})
-
-    # -- Discord (superuser-managed identities; operator-visible status) -------
-
-    async def api_discord_status(_request: Request) -> JSONResponse:
-        """Gateway diagnostics, or a flat "not configured" answer.
-
-        Deliberately never ``503``: "is Discord set up at all?" is exactly the
-        question this route exists to answer, so an unconfigured server answers
-        it with ``configured: false`` rather than an error.
-        """
-
-        if discord is None:
-            return JSONResponse({"connected": False, "configured": False})
-        return JSONResponse({"configured": True, **discord.diagnostics()})
-
-    def _need_identities() -> JSONResponse | None:
-        if identities is None:
-            return _err("the Discord identity store is not configured", 503)
-        return None
-
-    def _need_gateway() -> JSONResponse | None:
-        if discord is None:
-            return _err("the Discord gateway is not configured", 503)
-        return None
-
-    async def api_discord_identities_list(request: Request) -> JSONResponse:
-        missing = _need_identities()
-        if missing is not None:
-            return missing
-        assert identities is not None
-        rows = await identities.list_identities(guild_id=request.query_params.get("guild_id"))
-        return JSONResponse({"identities": [r.as_dict() for r in rows]})
-
-    def _guild_for(named: str | None) -> str | JSONResponse:
-        """Resolve the guild a request applies to, or explain why it cannot.
-
-        A guild is never guessed: the caller may name one (and only one on the
-        allowlist), otherwise the single configured guild is used, and an
-        ambiguous or unconfigured allowlist is an error rather than a default.
-        ``guild_id`` is half of the identity table's key, so picking the wrong
-        one would silently mint a binding that resolves nowhere.
-        """
-
-        wanted = (named or "").strip()
-        guilds = sorted(discord.guild_ids) if discord is not None else []
-        if wanted:
-            if guilds and wanted not in guilds:
-                return _err(f"guild {wanted} is not in the allowlist", 403)
-            return wanted
-        if len(guilds) == 1:
-            return guilds[0]
-        if not guilds:
-            return _err("no Discord guild is configured; pass guild_id", 400)
-        return _err(f"several guilds are configured ({', '.join(guilds)}); pass guild_id")
-
-    async def api_discord_identity_create(request: Request) -> JSONResponse:
-        """Enrollment path B: an operator links a guild member outright."""
-
-        missing = _need_identities()
-        if missing is not None:
-            return missing
-        assert identities is not None
-        principal = require_user(request, "superuser")
-        body = await _body(request)
-        discord_user_id = str(body.get("discord_user_id", "")).strip()
-        if not discord_user_id:
-            return _err("discord_user_id is required")
-        raw_user_id = body.get("user_id")
-        if raw_user_id is None:
-            return _err("user_id is required")
-        try:
-            user_id = int(raw_user_id)
-        except (TypeError, ValueError):
-            return _err("user_id must be an integer")
-        if user_store is not None and await user_store.get_user(user_id) is None:
-            return _err("user not found", 404)
-        guild = _guild_for(str(body.get("guild_id") or ""))
-        if isinstance(guild, JSONResponse):
-            return guild
-        try:
-            identity = await identities.link(
-                discord_user_id=discord_user_id,
-                user_id=user_id,
-                guild_id=guild,
-                linked_via="member_list",
-                linked_by=principal.user_id,
-            )
-        except IdentityConflict as exc:
-            return _err(str(exc), exc.status_code)
-        return JSONResponse(identity.as_dict(), status_code=201)
-
-    async def api_discord_identity_delete(request: Request) -> JSONResponse:
-        missing = _need_identities()
-        if missing is not None:
-            return missing
-        assert identities is not None
-        removed = await identities.unlink(request.path_params["did"])
-        if not removed:
-            return _err("identity not found", 404)
-        return JSONResponse({"ok": True})
-
-    async def api_discord_members(request: Request) -> JSONResponse:
-        """The guild member picker's source. Needs a live gateway, not the store."""
-
-        missing = _need_gateway()
-        if missing is not None:
-            return missing
-        assert discord is not None
-        guild = _guild_for(request.query_params.get("guild_id"))
-        if isinstance(guild, JSONResponse):
-            return guild
-        members = await discord.gateway.list_guild_members(guild_id=guild)
-        return JSONResponse(
-            {
-                "guild_id": guild,
-                "members": [
-                    {"user_id": m.user_id, "display_hint": m.display_hint} for m in members
-                ],
-            }
-        )
-
-    async def api_discord_claims_list(request: Request) -> JSONResponse:
-        missing = _need_identities()
-        if missing is not None:
-            return missing
-        assert identities is not None
-        claims = await identities.list_pending_claims(
-            guild_id=request.query_params.get("guild_id")
-        )
-        return JSONResponse({"claims": [c.as_dict() for c in claims]})
-
-    async def api_discord_claim_confirm(request: Request) -> JSONResponse:
-        """Enrollment path A: an operator confirms a ``/link`` claim code.
-
-        The claim carries the snowflake and the guild; the operator supplies the
-        vesta account it maps to. A code that is unknown, expired or already
-        consumed changes nothing and reads as ``404``.
-        """
-
-        missing = _need_identities()
-        if missing is not None:
-            return missing
-        assert identities is not None
-        principal = require_user(request, "superuser")
-        body = await _body(request)
-        raw_user_id = body.get("user_id")
-        if raw_user_id is None:
-            return _err("user_id is required")
-        try:
-            user_id = int(raw_user_id)
-        except (TypeError, ValueError):
-            return _err("user_id must be an integer")
-        if user_store is not None and await user_store.get_user(user_id) is None:
-            return _err("user not found", 404)
-        try:
-            identity = await identities.consume_claim(
-                request.path_params["code"], user_id=user_id, linked_by=principal.user_id
-            )
-        except IdentityConflict as exc:
-            return _err(str(exc), exc.status_code)
-        if identity is None:
-            return _err("no such claim, or it expired or was already used", 404)
-        return JSONResponse(identity.as_dict())
 
     # -- capability profiles ----------------------------------------------------
 
@@ -1404,33 +1078,6 @@ def build_ticket_routes(
         Route(
             "/api/approvals/{aid}",
             g(api_approval_decide, min_role="user"),
-            methods=["POST"],
-        ),
-        Route("/api/me/discord", g(api_me_discord_get, min_role="user")),
-        Route(
-            "/api/me/discord",
-            g(api_me_discord_delete, min_role="user"),
-            methods=["DELETE"],
-        ),
-        Route("/api/discord/status", g(api_discord_status, min_role="operator")),
-        Route(
-            "/api/discord/identities", g(api_discord_identities_list, min_role="superuser")
-        ),
-        Route(
-            "/api/discord/identities",
-            g(api_discord_identity_create, min_role="superuser"),
-            methods=["POST"],
-        ),
-        Route(
-            "/api/discord/identities/{did}",
-            g(api_discord_identity_delete, min_role="superuser"),
-            methods=["DELETE"],
-        ),
-        Route("/api/discord/members", g(api_discord_members, min_role="superuser")),
-        Route("/api/discord/claims", g(api_discord_claims_list, min_role="superuser")),
-        Route(
-            "/api/discord/claims/{code}",
-            g(api_discord_claim_confirm, min_role="superuser"),
             methods=["POST"],
         ),
         Route(

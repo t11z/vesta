@@ -32,6 +32,20 @@ def test_agreeing_names_and_unrelated_variables_are_left_alone() -> None:
     assert env == {"KENNY_PORT": "2", "VESTA_PORT": "2", "PATH": "/bin"}
 
 
+def test_a_renamed_setting_is_read_under_its_new_key() -> None:
+    env = {"VESTA_DISCORD_MAX_TURNS_PER_TICKET": "7"}
+    notices = env_compat.adopt_legacy_env(env)
+    assert env["VESTA_TICKET_MAX_TURNS"] == "7"
+    assert "set VESTA_TICKET_MAX_TURNS instead" in notices[0][1]
+
+
+def test_the_new_key_wins_over_a_renamed_one() -> None:
+    env = {"VESTA_DISCORD_MAX_TURNS_PER_TICKET": "7", "VESTA_TICKET_MAX_TURNS": "9"}
+    notices = env_compat.adopt_legacy_env(env)
+    assert env["VESTA_TICKET_MAX_TURNS"] == "9"
+    assert "both set and differ" in notices[0][1]
+
+
 def test_the_package_import_already_applied_the_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
     """The shim is wired where it runs before any module reads the environment."""
 

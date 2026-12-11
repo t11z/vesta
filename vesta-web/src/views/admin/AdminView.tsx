@@ -15,7 +15,6 @@ import AiSection from './sections/AiSection'
 import StewardsSection from './sections/StewardsSection'
 import BackupSection from './sections/BackupSection'
 import UpdatesSection from './sections/UpdatesSection'
-import DiscordSection from './sections/DiscordSection'
 import UsersSection from './sections/UsersSection'
 import styles from './AdminView.module.css'
 import Loading from '../../components/Loading/Loading'
@@ -51,7 +50,6 @@ const MOVED_TO_RULES: Record<string, string> = {
 const SLUG_ALIASES: Record<string, string> = {
   'alerting-digest': 'alerts-notifications',
   'chat-ai': 'ai',
-  'discord-tickets': 'discord',
   logging: 'system',
   'telemetry-limits': 'system',
 }
@@ -63,7 +61,7 @@ const SLUG_ALIASES: Record<string, string> = {
  * settings the dashboard can write (env-only ones are the server environment's
  * business and never appear), and the synthetic sections are all actions and
  * rules. What a section shows besides its settings is the state those settings
- * or actions act on — the Discord connection, the backup list, the rollout.
+ * or actions act on — the backup list, the rollout.
  *
  * What the nav holds depends on the role, because `GET /api/settings` is
  * superuser-only (`webui/__init__.py`). A superuser gets every catalog group
@@ -200,8 +198,6 @@ export default function AdminView() {
             <BackupSection rows={rows} />
           ) : section === 'updates' ? (
             <UpdatesSection rows={rows} />
-          ) : section === 'discord' ? (
-            <DiscordSection rows={rows} />
           ) : section === 'users' ? (
             <UsersSection />
           ) : activeGroup ? (

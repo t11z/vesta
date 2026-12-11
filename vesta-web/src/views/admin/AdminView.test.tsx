@@ -21,7 +21,6 @@ const GROUP_SLUGS: [string, string][] = [
   ['alerts-notifications', 'Alerts & notifications'],
   ['ai', 'AI'],
   ['tickets', 'Tickets'],
-  ['discord', 'Discord'],
   ['backup', 'Backup'],
   ['updates', 'Updates'],
   ['web-filter', 'Web filter'],
@@ -78,7 +77,6 @@ function mockApi(role: 'superuser' | 'operator' | 'user', over: Record<string, u
     '/api/users': { users: [] },
     '/api/users/directory': { users: [] },
     '/api/backups': { backups: [], config: {}, targets: [] },
-    '/api/discord/status': { configured: false },
     '/api/policy/rules': { builtin: [], operator: [] },
     '/api/policy/shell-allow': { mode: 'unrestricted', allow: [] },
     '/api/stewards': { enabled: true, stewards: [] },
@@ -216,7 +214,6 @@ describe('AdminView — legacy slugs', () => {
 
   it.each([
     ['alerting-digest', 'alerts-notifications'],
-    ['discord-tickets', 'discord'],
     ['chat-ai', 'ai'],
     ['logging', 'system'],
   ])('resolves the old %s slug onto %s', async (old, now) => {

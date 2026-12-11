@@ -30,7 +30,7 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
 - **TLS terminates in front of the app** (bundled Caddy profile or the platform). The app
   itself serves plain HTTP; the `Secure` cookie flag follows `VESTA_TLS`.
 - **Surfaces that drive tools:** MCP clients (Claude Desktop/Code), the dashboard copilot
-  ("Ask vesta"), the ticket chat (dashboard and Discord), unattended stewards (including
+  ("Ask vesta"), the ticket chat in the dashboard, unattended stewards (including
   triage). All of them reach agents through the same registry → tunnel path and the same
   audit.
 
@@ -240,25 +240,21 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   on someone's behalf (an operator is refused precisely because seniority is irrelevant) and
   never satisfies an authorization gate; where both apply, both are answered, consent first.
 
-### Delegated identity (Discord)
+### Ticket conversations for household members
 
-- The platform is trusted for exactly one claim: this authenticated account authored this
-  message. A binding maps an **immutable platform account id** to a vesta user; the adapter
-  protocol carries no display-name field, so a name cannot reach an authorization decision.
-  An unbound author is inert (no ticket, no reply, no model call); a disabled binding
-  resolves to nothing.
-- The guild allowlist (`VESTA_DISCORD_GUILD_IDS`) fails closed; empty denies everywhere.
-  Platform roles are advisory — they never grant or narrow.
-- A non-operator may drive tools here only while all four controls hold: target host frozen
-  at ticket creation (model-supplied targets are discarded), capability profile, tier gate
-  routing consequential calls to an operator, consent gate. Removing any one is privilege
-  escalation.
-- Messages carry provenance into the model: only the requester's messages are actionable,
-  other bound members' are context, unbound authors never enter. Nothing in a conversation
-  changes the principal, the target host, or whether a gate was answered.
-- Tool output carrying pixels, file contents, event-log text or browsing history
-  (`tool_classes` non-echo set) is never posted to the platform — the thread gets a
-  paraphrase and a dashboard link.
+- A non-operator may drive tools in a ticket conversation only while all four controls hold:
+  target host frozen at ticket creation (model-supplied targets are discarded), capability
+  profile, tier gate routing consequential calls to an operator, consent gate. Removing any
+  one is privilege escalation.
+- Every message reaches the model in a `<message>` envelope naming its author, vesta user,
+  role and whether it is actionable; text inside a message or a ticket field cannot forge
+  one. Nothing in a conversation changes the principal, the target host, or whether a gate
+  was answered.
+- Text a conversation hands to a transport other than the dashboard passes
+  `TicketAssistant.outbound_text`: tool output carrying pixels, file contents, event-log text
+  or browsing history (`tool_classes` non-echo set) is never repeated verbatim — the
+  transport gets a paraphrase and a dashboard link. A transport is a `TicketSurface` and
+  receives only that text.
 
 ## 5. Tools and gates
 
@@ -278,7 +274,7 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   - Dashboard copilot: both change tiers hold for an explicit operator confirm. Copilot-only
     tools (`ticket_draft`, `ticket_find`, steward drafts/run proposals) are `read_only`
     proposals that create nothing; a person submits the resulting form.
-  - Ticket chat (dashboard and Discord, `TicketPolicy.gate`): `read_only` runs;
+  - Ticket chat (`TicketPolicy.gate`): `read_only` runs;
     `standard_change` runs autonomously with a trail row saying so; `normal_change` holds
     for an operator; a sensitive call holds for the requester's consent.
   - Stewards: `StewardPolicy` never holds (§10).
@@ -371,10 +367,9 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
 - **Routes** (`notify.ROUTES`): `push` (crit, allowlisted inventory changes — which bypass
   the cooldown — and recovery of a pushed episode), `daily` (warns, forecasts, hosts silent
   for days; one daily summary derived from `alert_state`, nothing sent when nothing is new),
-  `record` (everything else; stays in `events` and the ticket queue). Human channels (ntfy,
-  Discord) receive `push` only; the generic webhook receives every route, labelled. Routing
-  is orthogonal to ticket rules. On Discord a pushed alert is edited in place on recovery
-  (`notification_messages`).
+  `record` (everything else; stays in `events` and the ticket queue). Human channels (ntfy)
+  receive `push` only; the generic webhook receives every route, labelled. Routing is
+  orthogonal to ticket rules. A notification is sent once and never edited afterwards.
 - **Recovery closes the alert's ticket**, found by `alert_subject.dedup_key`. A suppression
   write re-evaluates affected hosts immediately so the recovery path fires.
 - **Delivery is best-effort and isolated:** each channel's send is wrapped so one broken
@@ -388,9 +383,9 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
 
 ## 9. Tickets
 
-- **The ticket is the entity; a chat thread is a binding.** Tickets live in vesta's store and
-  arise from Discord, the dashboard, alerts, or a copilot-drafted form (`origin`); nothing in
-  the lifecycle depends on the origin. Discord is optional; ticketing works without it.
+- **The ticket is the entity.** Tickets live in vesta's store and arise from the dashboard,
+  alerts, stewards, or a copilot-drafted form (`origin`; rows from the retired Discord
+  surface keep `origin='discord'`); nothing in the lifecycle depends on the origin.
   `POST /api/tickets` is the only route that creates a ticket from a person.
 - **Lifecycle has two axes.** `state`: `new → in_progress | resolved | cancelled`,
   `in_progress → resolved | cancelled`, `resolved → closed | in_progress`; `closed` and
@@ -413,7 +408,8 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   edits (`kind="patch"`). It is unpruned, authoritative where views disagree, and never
   rewritten (legacy rows keep their original values). Verbatim text is stored for
   dashboard-typed messages and vesta's own replies (bounded per row by
-  `_MAX_TRAIL_TEXT_CHARS`); a Discord family member's message is stored as a summary only.
+  `_MAX_TRAIL_TEXT_CHARS`); a message recorded without text (the retired Discord surface kept
+  a summary only) is shown as such, never as its summary.
   `ticket_timeline.project()` is a pure projection for display: every entry carries
   `source_event_ids`, every unpresented row is matched by a named `DROP_RULES` entry, and a
   test asserts nothing is invented or lost. `project(replies=True)` is the ticket's
@@ -423,14 +419,14 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   records; tool phrases must cover `TOOL_CLASSES` (tested). An autonomous `standard_change`
   is always shown as a change nobody was asked about. Model-written lines (`ticket_summary`,
   ≤ 600 chars, non-empty) are presented as messages from vesta, never as status.
-- **One assistant, several transports.** `ticket_assistant.TicketAssistant` drives every
-  ticket turn on `toolloop.drive_events`; Discord and the dashboard are callers
-  (`TicketSurface` for mirrored transports, SSE for the dashboard). The durable unit is the
+- **One assistant, any transport.** `ticket_assistant.TicketAssistant` drives every
+  ticket turn on `toolloop.drive_events`; the dashboard is its caller over SSE, and any
+  further transport plugs in as a `TicketSurface` (§4). The durable unit is the
   whole settled turn (not the held call); at most one open gate per ticket, enforced by the
   store; resume state is prunable separately from the ticket. Authorization context is the
   **acting** principal's; the ticket's frozen role/profile snapshot narrows further only
-  when the actor is the requester. The per-ticket turn cap and rate limit bound unattended
-  work and exempt operator+-driven turns. Tickets must not file tickets: copilot ticket tools
+  when the actor is the requester. The per-ticket turn cap (`VESTA_TICKET_MAX_TURNS`)
+  bounds unattended work and exempts operator+-driven turns. Tickets must not file tickets: copilot ticket tools
   are in `EXCLUDED_TOOLS`.
 - **Gates are answered on the ticket page**, on the card in its conversation tab, beside the
   frozen call; the inbox and the Ask drawer show that a decision is pending but never offer
@@ -602,6 +598,10 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   when the outermost guarded call on that connection exits, by exception, cancellation or
   return. A module-level helper handed a connection guards inline. A test fails for any
   committing function without the guard.
+- **Retired tables stay unread.** A database written while vesta had a Discord surface
+  keeps `discord_identities`, `discord_link_claims`, `discord_pending_requests`,
+  `ticket_channels`, `notification_messages` and the `discord_*` columns of
+  `ticket_approvals`; no store reads or writes them, and their names are not reused.
 - **Retention:** snapshots and `events` ~30 days (pruned); chat history unlimited,
   manual-delete only (copilot conversations persist only after a turn settles; transient gate
   state never persists for the copilot); ticket trails unpruned; hardware history per its
@@ -615,11 +615,15 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   advertised as writable only if its consumer really reads through `Settings`. The dashboard
   lists only writable settings; env-only values are documented in `docs/setup.md`.
   - `env_only`: process-bind values, auth and identity secrets (operator/agent tokens, key
-    material, Discord bot token), and anything touching the agent wire contract.
+    material), and anything touching the agent wire contract.
   - `sensitive` is orthogonal: never serialised out (UI shows set/not set). Alert-channel
     secrets, the Anthropic key and gateway headers are sensitive DB-writable settings.
   - `backup_excluded` rows (Anthropic key, gateway headers) are stripped from every backup
     copy; after a restore they fall back to the environment.
+  - A setting whose key changed is listed in `env_compat.RENAMED`: its old environment
+    variable is read under the new key (the new one wins when both are set), and a stored
+    override moves to the new key on load. A stored override for a key the catalog no
+    longer has is dropped.
   - Settings writes are superuser-only and currently write no audit event.
 - **Secrets at rest are cleartext in the live database** (tokens' hashes aside), masked in
   every API response. Read access to `vesta.sqlite` is equivalent to holding them.

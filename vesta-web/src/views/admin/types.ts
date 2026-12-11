@@ -184,45 +184,6 @@ export interface UpdatesResponse {
   }
 }
 
-/* ── Discord ─────────────────────────────────────────────────────────────── */
-
-export interface DiscordStatus {
-  configured: boolean
-  connected: boolean
-  guilds?: string[]
-  support_channel_id?: string | null
-  operator_channel_id?: string | null
-  missing_message_content?: boolean
-  startup_error?: string | null
-  model?: string | null
-}
-
-export interface DiscordIdentity {
-  discord_user_id: string
-  user_id: number
-  guild_id: string
-  linked_at: string
-  linked_by: number | null
-  linked_via: string
-  disabled: boolean
-}
-
-export interface DiscordClaim {
-  code: string
-  discord_user_id: string
-  display_hint: string
-  guild_id: string
-  created_at: string
-  expires_at: string
-  consumed_at: string | null
-  consumed_by: number | null
-}
-
-export interface DiscordMember {
-  user_id: string
-  display_hint: string
-}
-
 /* ── Auto-ticket rules ───────────────────────────────────────────────────── */
 
 export type TicketRuleEventType = 'health' | 'offline' | 'disk_forecast' | 'hardware_forecast' | 'change'

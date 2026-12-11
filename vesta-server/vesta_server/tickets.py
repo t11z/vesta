@@ -23,7 +23,7 @@ The lifecycle has two axes, deliberately kept apart:
   rather than living in :data:`_ALLOWED`.
 
 This module is transport-agnostic and model-agnostic by design: it must not
-import chat, tool-loop, tool-class, Discord or Anthropic code. ``tool_class``
+import chat, tool-loop, tool-class, transport or Anthropic code. ``tool_class``
 is just a string column to it.
 """
 
@@ -218,8 +218,8 @@ TriageRunner = Callable[["Ticket"], Awaitable[None]]
 #: Called with ``(ticket, to_state)`` right after a transition (or an
 #: auto-close) commits. Same shape of seam as :data:`GateResumer`: this module
 #: stays transport- and model-blind (see the module docstring), so it only
-#: knows that *someone* wants to hear about a state change, never who Discord
-#: or a dashboard surface is. Registered by whoever drives the ticket
+#: knows that *someone* wants to hear about a state change, never which surface
+#: that is. Registered by whoever drives the ticket
 #: assistant — see ``ticket_assistant.TicketAssistant``.
 TransitionNotifier = Callable[[Ticket, str], Awaitable[None]]
 

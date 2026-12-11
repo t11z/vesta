@@ -1,17 +1,14 @@
 """The shipped image must carry every extra the running server can need.
 
-``discord.py`` is an optional extra on purpose: a source install without it
-still runs, because the gateway reports itself unavailable and the Discord
-surface simply stays off. That degradation is a feature for a source install and
-a trap for the image — the container is vesta's deployment shape, and
-an operator who configures a bot token there has no pip invocation to add the
-extra at. Shipping the image without it made the surface unreachable however it
-was configured, and the graceful degradation turned that into one log line
-instead of an error.
+An optional extra degrades gracefully in a source install, which is a feature
+there and a trap for the image: the container is vesta's deployment shape, and
+an operator who configures the feature there has no pip invocation to add the
+extra at. The image would start, accept the configuration, and leave the
+feature unreachable behind one log line.
 
-The defect was a coupling between ``pyproject.toml`` and the ``Dockerfile`` that
-nothing checked. This module checks it, and fails closed: a new extra counts as
-runtime-required unless it is listed here as build- or docs-only.
+That is a coupling between ``pyproject.toml`` and the ``Dockerfile``. This
+module checks it, and fails closed: a new extra counts as runtime-required
+unless it is listed here as build- or docs-only.
 """
 
 from __future__ import annotations

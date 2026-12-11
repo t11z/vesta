@@ -116,8 +116,8 @@ def test_audit_endpoint_shape_and_classification(tmp_path):
         assert by_tool["telemetry_collect"]["state_changing"] is False
         assert by_tool["winget_update"]["state_changing"] is True
         # The three-tier class is carried alongside the boolean, not instead of
-        # it: the dashboard keeps reading `state_changing`, the ticket trail and
-        # the Discord surface grade the same call more finely.
+        # it: the dashboard keeps reading `state_changing`, the ticket trail
+        # grades the same call more finely.
         assert by_tool["telemetry_collect"]["tool_class"] == "read_only"
         assert by_tool["winget_update"]["tool_class"] == "standard_change"
         assert set(entries[0]) == {

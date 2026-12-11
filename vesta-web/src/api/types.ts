@@ -459,7 +459,7 @@ export interface AdminSection {
  * slug is derived from the group's display name and pinned by `test_config.py`,
  * so it is stable and a rename breaks loudly instead of silently. Today's groups:
  *
- *   alerts-notifications · ai · tickets · discord · backup · updates ·
+ *   alerts-notifications · ai · tickets · backup · updates ·
  *   web-filter · shell-policy · system
  *
  * `shell-policy` is drawn in Rules (`#/rules/shell`), not in Admin. Two further

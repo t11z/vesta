@@ -62,29 +62,3 @@ export interface RevokeOthersResponse {
   ok: boolean
   revoked: number
 }
-
-/**
- * One row of `GET /api/me/discord` → `bindings` (`webui/tickets.py::api_me_discord_get`).
- * Only the raw Discord account id (the snowflake) — no display name is ever
- * stored, since the only one the server sees lives on the mutable, unverified
- * `/link` claim, never on the identity itself.
- */
-export interface DiscordBinding {
-  discord_user_id: string
-  guild_id: string
-  linked_at: string
-  linked_via: string
-}
-
-/** `GET /api/me/discord` — never a 404; an unlinked account reads as `{linked: false, bindings: []}`. */
-export interface DiscordMeStatus {
-  linked: boolean
-  bindings: DiscordBinding[]
-  note: string
-}
-
-/** `DELETE /api/me/discord` → `{ok, removed}` — count of bindings removed. */
-export interface DiscordUnlinkResponse {
-  ok: boolean
-  removed: number
-}

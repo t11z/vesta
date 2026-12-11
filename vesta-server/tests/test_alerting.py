@@ -1290,7 +1290,6 @@ async def test_a_crit_pushes_with_the_pass_s_warn_lines_as_context(stores) -> No
     assert len(sent) == 1  # one note, one ticket
     assert sent[0].route == "push"
     assert sent[0].sections == {"disk": "crit", "memory": "warn"}
-    assert [i["section"] for i in sent[0].items] == ["disk", "memory"]
     assert notifier.sent == sent
 
 
@@ -1430,83 +1429,6 @@ async def test_every_route_the_engine_emits_is_one_delivery_knows(stores) -> Non
 
 
 # -- delivery against the real channels (joined seams) --------------------------
-
-
-def _discord_transport(log: list, *, patch_status: int = 200):
-    import httpx
-
-    counter = iter(range(1, 1000))
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        log.append(request)
-        if request.method == "PATCH":
-            return httpx.Response(patch_status, json={})
-        return httpx.Response(200, json={"id": f"m-{next(counter)}"})
-
-    return lambda: httpx.AsyncClient(transport=httpx.MockTransport(handler))
-
-
-async def test_a_pushed_alert_is_edited_in_place_when_it_recovers(stores) -> None:
-    import json
-
-    from vesta_server.notify import DiscordNotifier
-
-    store, _, state = stores
-    log: list = []
-    discord = DiscordNotifier(
-        "https://discord.example/hook", client_factory=_discord_transport(log), base_url=lambda: ""
-    )
-    engine = make_engine(stores, discord)  # type: ignore[arg-type]
-
-    await insert(store, two_sections(96.0, 90.0), NOW - timedelta(minutes=1))
-    await engine.evaluate_once(NOW)
-    assert [r.method for r in log] == ["POST"]
-    assert len(await state.open_messages("discord", "pc1")) == 1
-
-    # disk recovers, memory stays warn: the message is edited, not answered.
-    await insert(store, two_sections(40.0, 90.0), NOW + timedelta(minutes=10))
-    await engine.evaluate_once(NOW + timedelta(minutes=11))
-    assert [r.method for r in log] == ["POST", "PATCH"]
-    assert str(log[1].url) == "https://discord.example/hook/messages/m-1"
-    embed = json.loads(log[1].content)["embeds"][0]
-    assert "~~**disk**" in embed["description"] and embed["color"] == 0xE74C3C
-
-    await insert(store, two_sections(40.0, 30.0), NOW + timedelta(minutes=20))
-    await engine.evaluate_once(NOW + timedelta(minutes=21))
-    assert [r.method for r in log] == ["POST", "PATCH", "PATCH"]
-    assert json.loads(log[2].content)["embeds"][0]["color"] == 0x2ECC71
-    assert await state.open_messages("discord", "pc1") == []
-
-
-async def test_a_warn_only_episode_never_reaches_discord(stores) -> None:
-    from vesta_server.notify import DiscordNotifier
-
-    store, _, _ = stores
-    log: list = []
-    discord = DiscordNotifier("https://discord.example/hook", client_factory=_discord_transport(log))
-    engine = make_engine(stores, discord)  # type: ignore[arg-type]
-    await insert(store, snapshot(85.0), NOW - timedelta(minutes=1))
-    await engine.evaluate_once(NOW)
-    await insert(store, snapshot(40.0), NOW + timedelta(minutes=10))
-    await engine.evaluate_once(NOW + timedelta(minutes=11))
-    assert log == []
-
-
-async def test_a_message_gone_from_discord_is_forgotten(stores) -> None:
-    from vesta_server.notify import DiscordNotifier
-
-    store, _, state = stores
-    log: list = []
-    discord = DiscordNotifier(
-        "https://discord.example/hook", client_factory=_discord_transport(log, patch_status=404)
-    )
-    engine = make_engine(stores, discord)  # type: ignore[arg-type]
-    await insert(store, snapshot(96.0), NOW - timedelta(minutes=1))
-    await engine.evaluate_once(NOW)
-    await insert(store, snapshot(40.0), NOW + timedelta(minutes=10))
-    await engine.evaluate_once(NOW + timedelta(minutes=11))
-    assert [r.method for r in log] == ["POST", "PATCH"]
-    assert await state.open_messages("discord", "pc1") == []
 
 
 async def test_the_webhook_receives_every_route_labelled(stores) -> None:

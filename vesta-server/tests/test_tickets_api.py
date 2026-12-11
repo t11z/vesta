@@ -1,4 +1,4 @@
-"""RBAC + ownership tests for the ticket/approval/discord/tool-classes API.
+"""RBAC + ownership tests for the ticket/approval/tool-classes API.
 
 This module builds a minimal standalone Starlette app from
 ``build_ticket_routes`` plus the *real* ``OperatorAuthMiddleware`` and
@@ -9,11 +9,6 @@ minted directly through ``UserStore`` (there is no ``/api/users`` route in this
 standalone app), and tickets/approvals are seeded directly through
 ``TicketService``/``TicketStore`` inside the app's own lifespan, so everything
 runs on the one event loop ``TestClient`` drives.
-
-The Discord routes are exercised against the *real* collaborators: a real
-``DiscordIdentityStore`` and a real ``DiscordService`` over the in-memory
-``FakeDiscordGateway``. ``with_discord=False`` builds the same routes with
-neither, which is what a server without Discord configuration serves.
 """
 
 from __future__ import annotations
@@ -24,7 +19,6 @@ import contextlib
 import json
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
-from functools import partial
 from pathlib import Path
 from typing import Any, AsyncIterator
 
@@ -33,16 +27,12 @@ from starlette.middleware import Middleware
 from starlette.testclient import TestClient
 
 from vesta_server.auth import OperatorAuthMiddleware
-from vesta_server.discord_adapter import GuildMember
-from vesta_server.discord_identity import DiscordIdentityStore
-from vesta_server.discord_service import DiscordService
 from vesta_server.ticket_assistant import TicketAssistant
 from vesta_server.ticketstore import TicketStore
 from vesta_server.tickets import TicketService
 from vesta_server.userstore import UserStore
 from vesta_server.webui.tickets import build_ticket_routes
 
-from support.fake_discord import FakeDiscordGateway
 
 
 @pytest.fixture(autouse=True)
@@ -59,7 +49,7 @@ Seed = Callable[[UserStore, TicketStore, TicketService], Awaitable[dict[str, Any
 
 
 # -- a scripted fake Anthropic client, for the chat/stream route's own tests ---
-# (shape copied from tests/test_discord_service.py: a text-only end_turn is all
+# (a text-only end_turn is all
 # these routes need to script, since none of them exercises a capability tool.)
 
 
@@ -151,7 +141,6 @@ def _build_app(
     tmp_path,
     seed: Seed,
     *,
-    with_discord: bool = False,
     with_assistant: bool = False,
     scripted: list[_Response] | None = None,
     with_executor: bool = False,
@@ -159,7 +148,7 @@ def _build_app(
 ) -> Starlette:
     """Build the standalone ticket API app.
 
-    ``with_assistant`` (or ``with_discord``, which always implies it) builds a
+    ``with_assistant`` builds a
     real :class:`TicketAssistant` — with a scripted fake Anthropic client when
     ``scripted`` is given, or a client-less one (never driven, just present for
     the routes that only check ``assistant is not None``) otherwise.
@@ -170,12 +159,10 @@ def _build_app(
     user_store = UserStore(db_path)
     ticket_store = TicketStore(db_path)
     service = TicketService(ticket_store, now=lambda: NOW)
-    identities: DiscordIdentityStore | None = None
-    discord: DiscordService | None = None
     assistant: TicketAssistant | None = None
     client = _FakeAnthropic(list(scripted)) if scripted is not None else None
     executor = _FakeExecutor() if with_executor else None
-    if with_assistant or with_discord:
+    if with_assistant:
         assistant = TicketAssistant(
             tickets=service,
             users=user_store,
@@ -183,26 +170,10 @@ def _build_app(
             client=client,
             model="scripted",
         )
-    if with_discord:
-        identities = DiscordIdentityStore(db_path)
-        gateway = FakeDiscordGateway(
-            members={GUILD: [GuildMember(user_id="900", display_hint="Kid")]}
-        )
-        discord = DiscordService(
-            gateway=gateway,
-            identities=identities,
-            tickets=service,
-            users=user_store,
-            executor=None,  # type: ignore[arg-type]
-            assistant=assistant,
-            guild_ids={GUILD},
-        )
     routes = build_ticket_routes(
         tickets=service,
         store=ticket_store,
-        identities=identities,
         user_store=user_store,
-        discord=discord,
         assistant=assistant,
         evidence_reader=evidence_reader,
     )
@@ -211,16 +182,12 @@ def _build_app(
     async def lifespan(app: Starlette) -> AsyncIterator[None]:
         await user_store.connect()
         await ticket_store.connect()
-        if identities is not None:
-            await identities.connect()
         app.state.seed = await seed(user_store, ticket_store, service)
         try:
             yield
         finally:
             await user_store.close()
             await ticket_store.close()
-            if identities is not None:
-                await identities.close()
 
     app = Starlette(
         routes=routes,
@@ -231,10 +198,7 @@ def _build_app(
         ],
         lifespan=lifespan,
     )
-    app.state.identities = identities
-    app.state.discord = discord
     app.state.assistant = assistant
-    app.state.gateway = discord.gateway if discord is not None else None
     app.state.tickets = service
     app.state.ticket_store = ticket_store
     app.state.executor = executor
@@ -1196,10 +1160,10 @@ def test_ticket_payload_carries_only_legal_affordances(tmp_path) -> None:
         assert body["can_unblock"] is False
 
 
-# -- superuser-only surfaces: identities, members, claims, profiles ------------
+# -- superuser-only surfaces: capability profiles ------------------------------
 
 
-def test_only_superuser_reaches_discord_and_profile_routes(tmp_path) -> None:
+def test_only_superuser_reaches_the_profile_route(tmp_path) -> None:
     async def seed(users: UserStore, _store: TicketStore, _svc: TicketService) -> dict:
         kid = await users.create_user("kid", "pw-123456", "user")
         op = await users.create_user("op", "pw-123456", "operator")
@@ -1216,407 +1180,14 @@ def test_only_superuser_reaches_discord_and_profile_routes(tmp_path) -> None:
         s = app.state.seed
         kid_h, op_h, su_h = _hdr(s["kid_pat"]), _hdr(s["op_pat"]), _hdr(s["su_pat"])
 
-        for path, method in (
-            ("/api/discord/identities", "GET"),
-            ("/api/discord/identities", "POST"),
-            ("/api/discord/identities/123", "DELETE"),
-            ("/api/discord/members", "GET"),
-            ("/api/discord/claims", "GET"),
-            ("/api/discord/claims/abc", "POST"),
-            (f"/api/users/{s['kid_id']}/profile", "PUT"),
-        ):
-            assert c.request(method, path, headers=kid_h).status_code == 403
-            assert c.request(method, path, headers=op_h).status_code == 403
-            # Superuser clears the role gate. This app has no Discord wired, so
-            # the Discord routes answer 503 rather than 403 — the RBAC gate is
-            # what this test asserts, not the data path (see the tests below for
-            # that). /api/users/{uid}/profile is backed by the UserStore and
-            # succeeds outright.
-            r = c.request(method, path, headers=su_h)
-            assert r.status_code != 403
+        path = f"/api/users/{s['kid_id']}/profile"
+        assert c.put(path, headers=kid_h).status_code == 403
+        assert c.put(path, headers=op_h).status_code == 403
+        assert c.put(path, headers=su_h).status_code != 403
 
-        # Discord status/tool-classes are operator+ (not superuser-only).
-        assert c.get("/api/discord/status", headers=op_h).status_code == 200
-        assert c.get("/api/discord/status", headers=kid_h).status_code == 403
+        # Tool classes are operator+ (not superuser-only).
         assert c.get("/api/tool-classes", headers=op_h).status_code == 200
         assert c.get("/api/tool-classes", headers=kid_h).status_code == 403
-
-
-def test_discord_routes_are_503_without_a_discord_configuration(tmp_path) -> None:
-    """A server without Discord serves the ticket API and refuses only Discord."""
-
-    async def seed(users: UserStore, _store: TicketStore, svc: TicketService) -> dict:
-        su = await users.create_user("su", "pw-123456", "superuser")
-        await svc.create(title="printer jam", origin="dashboard")
-        return {"su_pat": await users.create_pat(su["id"], "t")}
-
-    app = _build_app(tmp_path, seed, with_discord=False)
-    with TestClient(app) as c:
-        h = _hdr(app.state.seed["su_pat"])
-        for path, method in (
-            ("/api/discord/identities", "GET"),
-            ("/api/discord/identities", "POST"),
-            ("/api/discord/identities/123", "DELETE"),
-            ("/api/discord/members", "GET"),
-            ("/api/discord/claims", "GET"),
-            ("/api/discord/claims/abc", "POST"),
-        ):
-            assert c.request(method, path, headers=h, json={}).status_code == 503
-
-        # Status is the one Discord route that answers instead of erroring —
-        # "is it configured?" is the question it exists to answer.
-        assert c.get("/api/discord/status", headers=h).json() == {
-            "connected": False,
-            "configured": False,
-        }
-        # ... and the tickets themselves are entirely unaffected.
-        assert len(c.get("/api/tickets", headers=h).json()["tickets"]) == 1
-
-
-def test_status_reports_gateway_diagnostics_when_wired(tmp_path) -> None:
-    async def seed(users: UserStore, _store: TicketStore, _svc: TicketService) -> dict:
-        op = await users.create_user("op", "pw-123456", "operator")
-        return {"op_pat": await users.create_pat(op["id"], "t")}
-
-    app = _build_app(tmp_path, seed, with_discord=True)
-    with TestClient(app) as c:
-        body = c.get("/api/discord/status", headers=_hdr(app.state.seed["op_pat"])).json()
-        assert body["configured"] is True
-        assert body["connected"] is False  # the fake gateway was never started
-        assert body["guilds"] == [GUILD]
-
-
-def test_member_picker_links_and_unlinks_an_identity(tmp_path) -> None:
-    """Enrollment path B, end to end over the real store and gateway."""
-
-    async def seed(users: UserStore, _store: TicketStore, _svc: TicketService) -> dict:
-        kid = await users.create_user("kid", "pw-123456", "user")
-        su = await users.create_user("su", "pw-123456", "superuser")
-        return {
-            "su_pat": await users.create_pat(su["id"], "t"),
-            "kid_id": kid["id"],
-            "su_id": su["id"],
-        }
-
-    app = _build_app(tmp_path, seed, with_discord=True)
-    with TestClient(app) as c:
-        s = app.state.seed
-        h = _hdr(s["su_pat"])
-
-        members = c.get("/api/discord/members", headers=h).json()
-        assert members["guild_id"] == GUILD
-        assert members["members"] == [{"user_id": "900", "display_hint": "Kid"}]
-
-        # The single configured guild is used when the caller names none.
-        r = c.post(
-            "/api/discord/identities",
-            json={"discord_user_id": "900", "user_id": s["kid_id"]},
-            headers=h,
-        )
-        assert r.status_code == 201
-        assert r.json()["guild_id"] == GUILD
-        assert r.json()["linked_via"] == "member_list"
-        assert r.json()["linked_by"] == s["su_id"]
-
-        listed = c.get("/api/discord/identities", headers=h).json()["identities"]
-        assert [i["discord_user_id"] for i in listed] == ["900"]
-
-        # One account, one snowflake per guild.
-        conflict = c.post(
-            "/api/discord/identities",
-            json={"discord_user_id": "901", "user_id": s["kid_id"]},
-            headers=h,
-        )
-        assert conflict.status_code == 409
-
-        # A guild outside the allowlist is refused, not silently accepted.
-        assert (
-            c.post(
-                "/api/discord/identities",
-                json={"discord_user_id": "902", "user_id": s["kid_id"], "guild_id": "other"},
-                headers=h,
-            ).status_code
-            == 403
-        )
-        # Unknown account / missing fields.
-        assert (
-            c.post(
-                "/api/discord/identities",
-                json={"discord_user_id": "903", "user_id": 999999},
-                headers=h,
-            ).status_code
-            == 404
-        )
-        assert (
-            c.post("/api/discord/identities", json={"user_id": 1}, headers=h).status_code == 400
-        )
-
-        assert c.delete("/api/discord/identities/900", headers=h).status_code == 200
-        assert c.delete("/api/discord/identities/900", headers=h).status_code == 404
-
-
-# -- self-service: see and remove your own Discord binding ----------
-
-
-def test_me_discord_shows_only_the_callers_own_binding(tmp_path) -> None:
-    """Two real users, two real bindings — GET /api/me/discord is per-caller."""
-
-    async def seed(users: UserStore, _store: TicketStore, _svc: TicketService) -> dict:
-        kid = await users.create_user("kid", "pw-123456", "user")
-        sib = await users.create_user("sib", "pw-123456", "user")
-        loner = await users.create_user("loner", "pw-123456", "user")
-        su = await users.create_user("su", "pw-123456", "superuser")
-        return {
-            "kid_pat": await users.create_pat(kid["id"], "t"),
-            "sib_pat": await users.create_pat(sib["id"], "t"),
-            "loner_pat": await users.create_pat(loner["id"], "t"),
-            "su_pat": await users.create_pat(su["id"], "t"),
-            "kid_id": kid["id"],
-            "sib_id": sib["id"],
-        }
-
-    app = _build_app(tmp_path, seed, with_discord=True)
-    with TestClient(app) as c:
-        s = app.state.seed
-        su_h = _hdr(s["su_pat"])
-        kid_h, sib_h, loner_h = _hdr(s["kid_pat"]), _hdr(s["sib_pat"]), _hdr(s["loner_pat"])
-
-        # Two real bindings, seeded through the real operator route — not an
-        # empty fixture that happens to make the negative case pass.
-        assert (
-            c.post(
-                "/api/discord/identities",
-                json={"discord_user_id": "900", "user_id": s["kid_id"]},
-                headers=su_h,
-            ).status_code
-            == 201
-        )
-        assert (
-            c.post(
-                "/api/discord/identities",
-                json={"discord_user_id": "901", "user_id": s["sib_id"]},
-                headers=su_h,
-            ).status_code
-            == 201
-        )
-
-        kid_body = c.get("/api/me/discord", headers=kid_h).json()
-        assert kid_body["linked"] is True
-        assert len(kid_body["bindings"]) == 1
-        binding = kid_body["bindings"][0]
-        assert binding["discord_user_id"] == "900"
-        assert binding["guild_id"] == GUILD
-        assert binding["linked_via"] == "member_list"
-        assert isinstance(binding["linked_at"], str) and binding["linked_at"]
-        # Only what the store actually holds — no invented display name, and
-        # no internal `linked_by` either.
-        assert set(binding) == {"discord_user_id", "guild_id", "linked_at", "linked_via"}
-
-        sib_body = c.get("/api/me/discord", headers=sib_h).json()
-        assert [b["discord_user_id"] for b in sib_body["bindings"]] == ["901"]
-
-        # A user with no binding at all gets a clean "not linked" answer, not
-        # a 404 or an error.
-        r = c.get("/api/me/discord", headers=loner_h)
-        assert r.status_code == 200
-        assert r.json()["linked"] is False
-        assert r.json()["bindings"] == []
-
-        # Unauthenticated is still 401, same as every other `user`-floor route.
-        assert c.get("/api/me/discord").status_code == 401
-
-
-def test_me_discord_not_linked_is_clean_without_discord_configured(tmp_path) -> None:
-    """No Discord collaborator at all still answers cleanly, not 503/error."""
-
-    async def seed(users: UserStore, _store: TicketStore, _svc: TicketService) -> dict:
-        kid = await users.create_user("kid", "pw-123456", "user")
-        return {"kid_pat": await users.create_pat(kid["id"], "t")}
-
-    app = _build_app(tmp_path, seed, with_discord=False)
-    with TestClient(app) as c:
-        h = _hdr(app.state.seed["kid_pat"])
-        r = c.get("/api/me/discord", headers=h)
-        assert r.status_code == 200
-        assert r.json()["linked"] is False
-        assert r.json()["bindings"] == []
-
-        r = c.delete("/api/me/discord", headers=h)
-        assert r.status_code == 200
-        assert r.json() == {"ok": True, "removed": 0}
-
-
-def test_user_cannot_remove_another_users_binding_by_any_route(tmp_path) -> None:
-    """The test that matters: kid can never take sib's binding down.
-
-    kid tries the obvious ways to aim ``DELETE /api/me/discord`` at sib's
-    binding — sib's snowflake, sib's guild, even sib's own user id — as query
-    params and as a JSON body, on top of the operator-only path-parameter
-    route. None of it works: the route resolves its target from
-    ``principal.user_id`` alone, so kid only ever removes kid's own binding.
-    """
-
-    async def seed(users: UserStore, _store: TicketStore, _svc: TicketService) -> dict:
-        kid = await users.create_user("kid", "pw-123456", "user")
-        sib = await users.create_user("sib", "pw-123456", "user")
-        su = await users.create_user("su", "pw-123456", "superuser")
-        return {
-            "kid_pat": await users.create_pat(kid["id"], "t"),
-            "sib_pat": await users.create_pat(sib["id"], "t"),
-            "su_pat": await users.create_pat(su["id"], "t"),
-            "kid_id": kid["id"],
-            "sib_id": sib["id"],
-        }
-
-    app = _build_app(tmp_path, seed, with_discord=True)
-    with TestClient(app) as c:
-        s = app.state.seed
-        su_h = _hdr(s["su_pat"])
-        kid_h, sib_h = _hdr(s["kid_pat"]), _hdr(s["sib_pat"])
-
-        assert (
-            c.post(
-                "/api/discord/identities",
-                json={"discord_user_id": "900", "user_id": s["kid_id"]},
-                headers=su_h,
-            ).status_code
-            == 201
-        )
-        assert (
-            c.post(
-                "/api/discord/identities",
-                json={"discord_user_id": "901", "user_id": s["sib_id"]},
-                headers=su_h,
-            ).status_code
-            == 201
-        )
-
-        # kid supplies sib's snowflake, sib's guild and sib's own user id —
-        # as both query params and a JSON body — trying to reach sib's row
-        # through the self-service route.
-        r = c.request(
-            "DELETE",
-            "/api/me/discord",
-            params={"discord_user_id": "901", "guild_id": GUILD, "user_id": str(s["sib_id"])},
-            json={"discord_user_id": "901", "guild_id": GUILD, "user_id": s["sib_id"]},
-            headers=kid_h,
-        )
-        assert r.status_code == 200
-        # Exactly one row removed — kid's own, never sib's.
-        assert r.json() == {"ok": True, "removed": 1}
-
-        # kid is unlinked now...
-        kid_after = c.get("/api/me/discord", headers=kid_h).json()
-        assert kid_after == {
-            "linked": False,
-            "bindings": [],
-            "note": kid_after["note"],
-        }
-        # ...but sib's binding is completely untouched, confirmed both from
-        # sib's own view and from the operator's admin listing.
-        sib_after = c.get("/api/me/discord", headers=sib_h).json()
-        assert sib_after["linked"] is True
-        assert [b["discord_user_id"] for b in sib_after["bindings"]] == ["901"]
-        listed = c.get("/api/discord/identities", headers=su_h).json()["identities"]
-        assert [i["discord_user_id"] for i in listed] == ["901"]
-
-        # A second self-service delete is a clean, idempotent no-op.
-        r = c.delete("/api/me/discord", headers=kid_h)
-        assert r.status_code == 200
-        assert r.json() == {"ok": True, "removed": 0}
-
-
-def test_operator_identity_delete_route_is_unchanged(tmp_path) -> None:
-    """Adding self-service unbind must not touch the operator confirmation path."""
-
-    async def seed(users: UserStore, _store: TicketStore, _svc: TicketService) -> dict:
-        kid = await users.create_user("kid", "pw-123456", "user")
-        su = await users.create_user("su", "pw-123456", "superuser")
-        return {
-            "su_pat": await users.create_pat(su["id"], "t"),
-            "kid_pat": await users.create_pat(kid["id"], "t"),
-            "kid_id": kid["id"],
-        }
-
-    app = _build_app(tmp_path, seed, with_discord=True)
-    with TestClient(app) as c:
-        s = app.state.seed
-        su_h, kid_h = _hdr(s["su_pat"]), _hdr(s["kid_pat"])
-
-        assert (
-            c.post(
-                "/api/discord/identities",
-                json={"discord_user_id": "900", "user_id": s["kid_id"]},
-                headers=su_h,
-            ).status_code
-            == 201
-        )
-        # A plain `user` still can't reach the operator route at all.
-        assert c.delete("/api/discord/identities/900", headers=kid_h).status_code == 403
-
-        assert c.delete("/api/discord/identities/900", headers=su_h).status_code == 200
-        assert c.delete("/api/discord/identities/900", headers=su_h).status_code == 404
-        # And the self-service view now agrees it's gone.
-        assert c.get("/api/me/discord", headers=kid_h).json()["linked"] is False
-
-
-def test_pending_claim_is_listed_and_confirmed_once(tmp_path) -> None:
-    """Enrollment path A: `/link` opens a claim, an operator confirms it."""
-
-    async def seed(users: UserStore, _store: TicketStore, _svc: TicketService) -> dict:
-        kid = await users.create_user("kid", "pw-123456", "user")
-        su = await users.create_user("su", "pw-123456", "superuser")
-        return {
-            "su_pat": await users.create_pat(su["id"], "t"),
-            "kid_id": kid["id"],
-            "su_id": su["id"],
-        }
-
-    app = _build_app(tmp_path, seed, with_discord=True)
-    with TestClient(app) as c:
-        s = app.state.seed
-        h = _hdr(s["su_pat"])
-        claim = c.portal.call(
-            partial(
-                app.state.identities.open_claim,
-                discord_user_id="900",
-                display_hint="Kid",
-                guild_id=GUILD,
-            )
-        )
-
-        pending = c.get("/api/discord/claims", headers=h).json()["claims"]
-        assert [p["code"] for p in pending] == [claim.code]
-        assert pending[0]["display_hint"] == "Kid"
-
-        assert c.post(f"/api/discord/claims/{claim.code}", json={}, headers=h).status_code == 400
-
-        r = c.post(
-            f"/api/discord/claims/{claim.code}", json={"user_id": s["kid_id"]}, headers=h
-        )
-        assert r.status_code == 200
-        assert r.json() == {
-            "discord_user_id": "900",
-            "user_id": s["kid_id"],
-            "guild_id": GUILD,
-            "linked_at": r.json()["linked_at"],
-            "linked_by": s["su_id"],
-            "linked_via": "claim",
-            "disabled": False,
-        }
-
-        # Single-use, and gone from the pending list.
-        assert c.get("/api/discord/claims", headers=h).json()["claims"] == []
-        assert (
-            c.post(
-                f"/api/discord/claims/{claim.code}", json={"user_id": s["kid_id"]}, headers=h
-            ).status_code
-            == 404
-        )
-        assert (
-            c.post("/api/discord/claims/nope", json={"user_id": s["kid_id"]}, headers=h
-                   ).status_code == 404
-        )
 
 
 def test_superuser_can_set_capability_profile(tmp_path) -> None:
@@ -1736,15 +1307,6 @@ def test_chat_stream_needs_assistant_agent_and_no_open_gate(tmp_path) -> None:
                 headers=kid_h,
             ).status_code == 409
         )
-        # Asking to mirror without a Discord thread bound (and no Discord at
-        # all here): 400.
-        assert (
-            c.post(
-                f"/api/tickets/{s['owned_id']}/chat/stream",
-                json={"message": "hi", "mirror_to_discord": True},
-                headers=kid_h,
-            ).status_code == 400
-        )
 
 
 def test_chat_stream_drives_a_turn_and_records_verbatim_text(tmp_path) -> None:
@@ -1791,8 +1353,7 @@ def test_chat_stream_envelopes_the_typed_message(tmp_path) -> None:
     ``_SYSTEM_PROMPT`` promises the model that every message arrives wrapped
     in a ``<message>`` envelope carrying the author's identity, role and
     ``actionable`` flag. This is the direct regression proof that a message
-    typed into the ticket composer gets one too, exactly like a Discord
-    message always has.
+    typed into the ticket composer gets one too.
     """
 
     async def seed(users: UserStore, _store: TicketStore, svc: TicketService) -> dict:
@@ -1816,7 +1377,7 @@ def test_chat_stream_envelopes_the_typed_message(tmp_path) -> None:
         calls = app.state.assistant.client.messages.calls
         sent = calls[0]["messages"][0]["content"]
         assert sent == (
-            f'<message discord_id="user:{s["kid_id"]}" kenny_user="kid" role="user" '
+            f'<message author="user:{s["kid_id"]}" kenny_user="kid" role="user" '
             'actionable="true">my pc is being slow today</message>'
         )
 
@@ -1850,7 +1411,7 @@ def test_chat_stream_envelopes_an_operator_on_someone_elses_ticket(tmp_path) -> 
 
         calls = app.state.assistant.client.messages.calls
         sent = calls[0]["messages"][0]["content"]
-        assert f'discord_id="operator:{s["op_id"]}"' in sent
+        assert f'author="operator:{s["op_id"]}"' in sent
         assert 'role="operator"' in sent
         assert 'actionable="true"' in sent
 
@@ -1890,83 +1451,6 @@ def test_chat_stream_gives_the_model_the_ticket_record(tmp_path) -> None:
         assert "Title: disk usage critical" in briefing
         assert "state: new" in briefing
         assert "Priority: high" in briefing
-
-
-def test_chat_stream_mirrors_to_discord_only_when_asked(tmp_path) -> None:
-    async def seed(users: UserStore, store: TicketStore, svc: TicketService) -> dict:
-        kid = await users.create_user("kid", "pw-123456", "user")
-        kid_pat = await users.create_pat(kid["id"], "t")
-        ticket = await svc.create(
-            title="slow pc", origin="dashboard", requester_user_id=kid["id"], agent_id="pc-1"
-        )
-        await store.bind_channel(
-            ticket_id=ticket.id,
-            guild_id=GUILD,
-            channel_id="chan-1",
-            thread_id="thread-1",
-            private=True,
-        )
-        return {"kid_pat": kid_pat, "ticket_id": ticket.id}
-
-    # mirror_to_discord=False (the default): nothing reaches the gateway.
-    app = _build_app(
-        tmp_path, seed, with_discord=True, scripted=[text_turn("no mirror here")]
-    )
-    with TestClient(app) as c:
-        s = app.state.seed
-        r = c.post(
-            f"/api/tickets/{s['ticket_id']}/chat/stream",
-            json={"message": "just dashboard, please"},
-            headers=_hdr(s["kid_pat"]),
-        )
-        assert r.status_code == 200
-        assert app.state.gateway.posted == []
-
-    # mirror_to_discord=True: exactly one post lands in the bound thread.
-    app = _build_app(
-        tmp_path / "2", seed, with_discord=True, scripted=[text_turn("mirrored reply")]
-    )
-    with TestClient(app) as c:
-        s = app.state.seed
-        r = c.post(
-            f"/api/tickets/{s['ticket_id']}/chat/stream",
-            json={"message": "also tell discord", "mirror_to_discord": True},
-            headers=_hdr(s["kid_pat"]),
-        )
-        assert r.status_code == 200
-        assert len(app.state.gateway.posted) == 1
-        channel_id, content = app.state.gateway.posted[0]
-        assert channel_id == "thread-1"
-        assert content == "mirrored reply"
-
-
-def test_approval_decide_resolves_the_discord_card(tmp_path) -> None:
-    async def seed(users: UserStore, store: TicketStore, svc: TicketService) -> dict:
-        op = await users.create_user("op", "pw-123456", "operator")
-        op_pat = await users.create_pat(op["id"], "t")
-        ticket = await svc.create(title="risky change", origin="discord", agent_id="pc-1")
-        approval = await svc.open_approval(
-            ticket.id, tool_use_id="tu-1", tool="winget_install", tool_class="normal_change",
-            args={},
-        )
-        await store.set_approval_message(
-            approval.id, channel_id="chan-1", message_id="card-1"
-        )
-        return {"op_pat": op_pat, "approval_id": approval.id}
-
-    app = _build_app(tmp_path, seed, with_discord=True)
-    with TestClient(app) as c:
-        s = app.state.seed
-        r = c.post(
-            f"/api/approvals/{s['approval_id']}", json={"approve": True},
-            headers=_hdr(s["op_pat"]),
-        )
-        assert r.status_code == 200
-        assert len(app.state.gateway.resolved) == 1
-        resolved = app.state.gateway.resolved[0]
-        assert resolved["channel_id"] == "chan-1"
-        assert resolved["message_id"] == "card-1"
-        assert resolved["outcome"] == "approved"
 
 
 # =============================================================================
@@ -2108,7 +1592,7 @@ def test_the_alerts_route_carries_the_same_ownership_rule_as_events(tmp_path) ->
 
 
 def test_the_alerts_route_says_so_when_no_telemetry_surface_is_wired(tmp_path) -> None:
-    """``alert_reader`` is optional exactly like ``discord`` and ``assistant``:
+    """``alert_reader`` is optional exactly like ``assistant``:
     the one route that needs it answers 503, every other ticket route works."""
 
     async def seed(users: UserStore, _store: TicketStore, svc: TicketService) -> dict:

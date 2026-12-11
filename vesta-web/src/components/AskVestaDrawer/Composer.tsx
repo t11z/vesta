@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { composerKeyAction } from '../../preferences'
 import { ArrowUp, ICON_STROKE_WIDTH } from '../icons'
-import CheckMark from '../TicketDraftForm/CheckMark'
 import styles from './Composer.module.css'
 
 export interface ComposerProps {
@@ -13,9 +12,7 @@ export interface ComposerProps {
   streaming: boolean
   /** Why the composer cannot be used at all, when that is the case — shown as the placeholder. */
   unavailable?: string
-  /** Offered only when the ticket this conversation belongs to has a thread to mirror into. */
-  offerDiscordMirror?: boolean
-  onSend: (message: string, mirrorToDiscord: boolean) => void
+  onSend: (message: string) => void
   onStop: () => void
 }
 
@@ -25,12 +22,10 @@ export default function Composer({
   gateLocked,
   streaming,
   unavailable,
-  offerDiscordMirror,
   onSend,
   onStop,
 }: ComposerProps) {
   const [value, setValue] = useState('')
-  const [mirror, setMirror] = useState(false)
   const locked = gateLocked || streaming || !!unavailable
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
@@ -45,7 +40,7 @@ export default function Composer({
   function submit() {
     const trimmed = value.trim()
     if (!trimmed || locked) return
-    onSend(trimmed, mirror)
+    onSend(trimmed)
     setValue('')
   }
 
@@ -89,18 +84,6 @@ export default function Composer({
           </button>
         )}
       </div>
-      {offerDiscordMirror && !locked && (
-        // Off by default, deliberately: vesta's answer is on the ticket
-        // either way, and putting it in the family's thread is a separate
-        // choice made per answer.
-        <label className={`ts-check ${styles.mirror}`}>
-          <input type="checkbox" checked={mirror} onChange={(e) => setMirror(e.target.checked)} />
-          <span className="ts-check__box" aria-hidden="true">
-            <CheckMark />
-          </span>
-          Also send to the Discord thread
-        </label>
-      )}
     </div>
   )
 }

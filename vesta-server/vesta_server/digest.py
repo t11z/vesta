@@ -61,8 +61,8 @@ class Digest:
     title: str
     # Plain text for every channel; links only as a trailing dashboard URL.
     body: str
-    # The same overview with each host linked, for channels that render
-    # markdown (Discord).
+    # The same overview with each host linked, as markdown (the dashboard's
+    # digest preview).
     markdown: str
 
 
