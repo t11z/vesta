@@ -11,15 +11,19 @@ See ARCHITECTURE.md for the push-model + SQLite rationale.
 from __future__ import annotations
 
 import asyncio
+import functools
 import json
+import logging
 import os
 import uuid
 import weakref
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
-from typing import Any, AsyncIterator, Callable, Mapping
+from typing import Any, AsyncIterator, Awaitable, Callable, Mapping, TypeVar, overload
 
 import aiosqlite
+
+logger = logging.getLogger("vesta.store")
 
 DEFAULT_DB_PATH = "vesta.sqlite"
 #: The database's file name before the rename.
@@ -184,6 +188,123 @@ async def write_lock() -> AsyncIterator[None]:
         state.lock.release()
 
 
+# -- no transaction outlives a store write ---------------------------
+#
+# Python's sqlite3 opens a transaction implicitly before the first DML
+# statement, and nothing ends it but ``commit()``/``rollback()`` on that same
+# connection. A store method that raises -- or whose task is cancelled, e.g. by
+# a client disconnect -- between ``execute()`` and ``commit()`` leaves that
+# transaction open, and an open write transaction keeps holding SQLite's single
+# WAL writer slot. Every *other* connection to the file (every other store)
+# then fails each write with "database is locked" once ``busy_timeout``
+# elapses, until this connection happens to commit again. ``write_lock`` does
+# not help: releasing it ends nothing on the connection. :func:`writes` is the
+# guard: it wraps every store method that commits, and when the outermost such
+# call on a connection exits with a transaction still open, it rolls it back.
+# tests/test_store_write_guard.py fails for any method that commits without it.
+
+_Fn = TypeVar("_Fn", bound=Callable[..., Awaitable[Any]])
+
+#: Connections (by id) a :func:`writes` call is active on, per asyncio task.
+#: Keyed on task identity for the same reason :func:`write_lock` is: a task
+#: spawned inside a write must not believe its parent's guard covers it.
+_GUARDED: "weakref.WeakKeyDictionary[asyncio.Task, set[int]]" = weakref.WeakKeyDictionary()
+
+
+async def _end_open_transaction(db: aiosqlite.Connection) -> None:
+    """Roll back ``db``'s open transaction, if any. Never raises."""
+
+    try:
+        if db.in_transaction:
+            await db.rollback()
+    except Exception:  # noqa: BLE001 - the original error is the one that matters
+        logger.exception("rollback of an abandoned transaction failed")
+
+
+@overload
+def writes(method: _Fn, /) -> _Fn: ...
+@overload
+def writes(*, hold_lock: bool = True) -> Callable[[_Fn], _Fn]: ...
+
+
+def writes(method: _Fn | None = None, /, *, hold_lock: bool = True) -> Any:
+    """Guarantee a store write method leaves no transaction open on ``self._db``.
+
+    The method runs under :func:`write_lock`, so no other task can have a write
+    in flight on any connection -- in particular not on ``self._db``, which the
+    store's concurrent callers share. Within that exclusivity an open
+    transaction can only be this call's own: on an exception (``CancelledError``
+    included) it is rolled back before the exception propagates, and on a
+    normal return it means the method wrote without committing, so it is rolled
+    back and logged rather than left holding SQLite's writer slot. Only the
+    outermost guarded call per connection and task acts, so a guarded method
+    called inside another one's transaction (``ticketstore`` nests writes)
+    never ends its caller's transaction early. The rollback runs even under
+    cancellation: aiosqlite executes queued calls in order on its worker thread
+    whether or not the awaiting task still waits for them.
+
+    ``hold_lock=False`` is for the few methods that loop over chunks or a slow
+    read and take :func:`write_lock` per chunk themselves, so other writers
+    interleave; the guard then takes the lock only for its own check and
+    rollback.
+    """
+
+    def decorate(fn: _Fn) -> _Fn:
+        @functools.wraps(fn)
+        async def guarded(self: Any, *args: Any, **kwargs: Any) -> Any:
+            if hold_lock:
+                async with write_lock():
+                    return await _guarded_call(fn, self, args, kwargs, relock=False)
+            return await _guarded_call(fn, self, args, kwargs, relock=True)
+
+        return guarded  # type: ignore[return-value]
+
+    return decorate(method) if method is not None else decorate
+
+
+async def _guarded_call(
+    fn: Callable[..., Awaitable[Any]],
+    store: Any,
+    args: tuple[Any, ...],
+    kwargs: dict[str, Any],
+    *,
+    relock: bool,
+) -> Any:
+    task = asyncio.current_task()
+    before = getattr(store, "_db", None)
+    active = _GUARDED.setdefault(task, set()) if task is not None else set()
+    key = id(before) if before is not None else None
+    if key is not None and key in active:
+        return await fn(store, *args, **kwargs)
+    if key is not None:
+        active.add(key)
+    try:
+        result = await fn(store, *args, **kwargs)
+    except BaseException:
+        db = getattr(store, "_db", None)
+        if db is not None:
+            if relock:
+                async with write_lock():
+                    await _end_open_transaction(db)
+            else:
+                await _end_open_transaction(db)
+        raise
+    finally:
+        if key is not None:
+            active.discard(key)
+    db = getattr(store, "_db", None)
+    if db is not None:
+        async with write_lock():
+            if db.in_transaction:
+                logger.error(
+                    "%s.%s returned with an uncommitted transaction; rolled back",
+                    type(store).__name__,
+                    fn.__name__,
+                )
+                await _end_open_transaction(db)
+    return result
+
+
 async def _begin_immediate(db: aiosqlite.Connection) -> None:
     """Take the WAL writer lock as the transaction's first act.
 
@@ -267,6 +388,7 @@ class TelemetryStore:
         for fn in self.annotators:
             fn(agent_id, snapshot, received_at)
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -286,6 +408,7 @@ class TelemetryStore:
             raise RuntimeError("TelemetryStore is not connected; call connect() first")
         return self._db
 
+    @writes
     async def insert(
         self,
         agent_id: str,
@@ -476,6 +599,7 @@ class TelemetryStore:
 
     _PRUNE_CHUNK = 500
 
+    @writes(hold_lock=False)
     async def prune(
         self, *, now: datetime | None = None, retention_days: int | None = None
     ) -> int:
@@ -513,6 +637,7 @@ class TelemetryStore:
             await asyncio.sleep(0)
         return total
 
+    @writes(hold_lock=False)
     async def clear_web_activity_domains(self, agent_id: str) -> int:
         """Empty ``web_activity.domains`` in every stored snapshot of ``agent_id``.
 
@@ -547,6 +672,7 @@ class TelemetryStore:
             await asyncio.sleep(0)
         return total
 
+    @writes
     async def delete_agent(self, agent_id: str) -> int:
         """Delete all snapshots for ``agent_id`` (host removed from inventory)."""
 
@@ -666,6 +792,7 @@ class HardwareHistoryStore:
     def _touch(self, agent_id: str) -> None:
         self._versions[agent_id] = self._versions.get(agent_id, 0) + 1
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -694,6 +821,7 @@ class HardwareHistoryStore:
             row = await cur.fetchone()
         return row["last_day"] if row else None
 
+    @writes
     async def record(
         self,
         agent_id: str,
@@ -753,6 +881,7 @@ class HardwareHistoryStore:
             )
         return out
 
+    @writes
     async def prune(
         self, *, now: datetime | None = None, retention_days: int | None = None
     ) -> int:
@@ -771,6 +900,7 @@ class HardwareHistoryStore:
         self._epoch += 1
         return cur.rowcount or 0
 
+    @writes
     async def delete_agent(self, agent_id: str) -> int:
         """Delete every metric row and the rollup state of ``agent_id``."""
 
@@ -831,6 +961,7 @@ class PresenceStore:
         # reported on every push -- costs no query.
         self._last_boot: dict[str, int] = {}
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -865,6 +996,7 @@ class PresenceStore:
 
     # -- server runs -------------------------------------------------------
 
+    @writes
     async def start_run(self, now: datetime | None = None) -> int:
         """Open this process's run; close whatever the previous one left open.
 
@@ -894,6 +1026,7 @@ class PresenceStore:
         self.run_id = int(cur.lastrowid)
         return self.run_id
 
+    @writes
     async def touch_run(self, now: datetime | None = None) -> None:
         """Advance this run's ``last_alive_at`` (called about once a minute)."""
 
@@ -906,6 +1039,7 @@ class PresenceStore:
             )
             await self._conn.commit()
 
+    @writes
     async def stop_run(self, now: datetime | None = None) -> None:
         """Graceful shutdown: end every open session and this run at ``now``."""
 
@@ -928,6 +1062,7 @@ class PresenceStore:
 
     # -- sessions ----------------------------------------------------------
 
+    @writes
     async def open_session(self, agent_id: str, now: datetime | None = None) -> int:
         """Record that ``agent_id`` connected; returns the session id."""
 
@@ -939,6 +1074,7 @@ class PresenceStore:
             await self._conn.commit()
         return int(cur.lastrowid)
 
+    @writes
     async def close_session(
         self, session_id: int, reason: str, now: datetime | None = None
     ) -> bool:
@@ -979,6 +1115,7 @@ class PresenceStore:
         self._last_boot[agent_id] = boot_unix
         return recorded
 
+    @writes
     async def _insert_boot(self, agent_id: str, boot_unix: int) -> bool:
         low = _boot_iso(max(0, boot_unix - BOOT_SAME_WITHIN_SECS))
         high = _boot_iso(boot_unix + BOOT_SAME_WITHIN_SECS)
@@ -998,6 +1135,7 @@ class PresenceStore:
             await self._conn.commit()
         return True
 
+    @writes(hold_lock=False)
     async def backfill_boots_from_snapshots(self) -> int:
         """Once per database: record the boot instants already in stored snapshots.
 
@@ -1148,6 +1286,7 @@ class PresenceStore:
 
     # -- retention ---------------------------------------------------------
 
+    @writes(hold_lock=False)
     async def prune(
         self, *, now: datetime | None = None, retention_days: int | None = None
     ) -> int:
@@ -1196,6 +1335,7 @@ class PresenceStore:
                 total += cur.rowcount or 0
         return total
 
+    @writes
     async def delete_agent(self, agent_id: str) -> int:
         """Delete every session and boot of ``agent_id`` (host removed from inventory)."""
 
@@ -1285,6 +1425,7 @@ class EventStore:
         self.retention_days = retention_days
         self._db: aiosqlite.Connection | None = None
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -1321,6 +1462,7 @@ class EventStore:
             raise RuntimeError("EventStore is not connected; call connect() first")
         return self._db
 
+    @writes
     async def insert_log(
         self,
         *,
@@ -1350,6 +1492,7 @@ class EventStore:
             )
             await self._conn.commit()
 
+    @writes
     async def insert_audit(
         self,
         *,
@@ -1382,6 +1525,7 @@ class EventStore:
             )
             await self._conn.commit()
 
+    @writes
     async def insert_alert(
         self,
         *,
@@ -1419,6 +1563,7 @@ class EventStore:
             await self._conn.commit()
         return int(event_id or 0)
 
+    @writes
     async def link_alert_to_ticket(self, event_id: int, ticket_id: str) -> None:
         """Record that ``event_id`` is one of ``ticket_id``'s alerts.
 
@@ -1542,6 +1687,7 @@ class EventStore:
             for row in rows
         ]
 
+    @writes
     async def prune(
         self, *, now: datetime | None = None, retention_days: int | None = None
     ) -> int:
@@ -1562,6 +1708,7 @@ class EventStore:
             await self._conn.commit()
         return cur.rowcount or 0
 
+    @writes
     async def delete_agent(self, agent_id: str) -> int:
         """Delete all events for ``agent_id`` (host removed from inventory)."""
 
@@ -1634,6 +1781,7 @@ class AlertStateStore:
         self.db_path = db_path
         self._db: aiosqlite.Connection | None = None
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -1673,6 +1821,7 @@ class AlertStateStore:
             rows = await cur.fetchall()
         return {r["scope"]: dict(r) for r in rows}
 
+    @writes
     async def upsert(
         self,
         agent_id: str,
@@ -1693,6 +1842,7 @@ class AlertStateStore:
             )
             await self._conn.commit()
 
+    @writes
     async def remove(self, agent_id: str, scope: str) -> bool:
         """Drop one ``(agent_id, scope)`` row; ``True`` if it existed.
 
@@ -1719,6 +1869,7 @@ class AlertStateStore:
             rows = await cur.fetchall()
         return [dict(r) for r in rows]
 
+    @writes
     async def delete_agent(self, agent_id: str) -> int:
         """Delete all alert state for ``agent_id`` (host removed from inventory)."""
 
@@ -1734,6 +1885,7 @@ class AlertStateStore:
 
     # -- channel messages a recovery can edit -----------------------
 
+    @writes
     async def save_message(
         self, channel: str, message_id: str, agent_id: str, doc: dict[str, Any], *, at: str
     ) -> None:
@@ -1757,6 +1909,7 @@ class AlertStateStore:
             rows = await cur.fetchall()
         return [{**dict(r), "doc": json.loads(r["doc"])} for r in rows]
 
+    @writes
     async def update_message(
         self, channel: str, message_id: str, doc: dict[str, Any], *, resolved_at: str | None
     ) -> None:
@@ -1768,6 +1921,7 @@ class AlertStateStore:
             )
             await self._conn.commit()
 
+    @writes
     async def drop_message(self, channel: str, message_id: str) -> None:
         async with write_lock():
             await self._conn.execute(
@@ -1776,6 +1930,7 @@ class AlertStateStore:
             )
             await self._conn.commit()
 
+    @writes
     async def prune(
         self, *, now: datetime | None = None, retention_days: int | None = None
     ) -> int:
@@ -1822,6 +1977,7 @@ class PolicyStore:
         self.db_path = db_path
         self._db: aiosqlite.Connection | None = None
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -1859,6 +2015,7 @@ class PolicyStore:
             for r in rows
         ]
 
+    @writes
     async def add(
         self, *, id: str, applies_to: str, pattern: str, reason: str
     ) -> None:
@@ -1872,6 +2029,7 @@ class PolicyStore:
         )
         await self._conn.commit()
 
+    @writes
     async def remove(self, id: str) -> bool:
         """Delete one operator rule by id. Returns True if a row was removed."""
 
@@ -1930,6 +2088,7 @@ class ShellAllowStore:
         #: operator has already curated (or deliberately emptied).
         self.created = False
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -1972,6 +2131,7 @@ class ShellAllowStore:
             for r in rows
         ]
 
+    @writes
     async def add(
         self, *, id: str, applies_to: str, pattern: str, reason: str, created_by: str = ""
     ) -> None:
@@ -1987,6 +2147,7 @@ class ShellAllowStore:
             )
             await self._conn.commit()
 
+    @writes
     async def remove(self, id: str) -> bool:
         """Delete one fleet allow rule by id. Returns True if a row was removed."""
 
@@ -2021,6 +2182,7 @@ class ShellAllowStore:
             (self._SEEDED, datetime.now(timezone.utc).isoformat()),
         )
 
+    @writes
     async def seed_defaults(self, rules: list[dict[str, Any]], *, seed: bool) -> bool:
         """Offer the shipped defaults once per database. Returns True if it seeded.
 
@@ -2047,6 +2209,7 @@ class ShellAllowStore:
             await self._conn.commit()
         return seeded
 
+    @writes
     async def reset_to_defaults(
         self, rules: list[dict[str, Any]], *, created_by: str = ""
     ) -> None:
@@ -2134,15 +2297,20 @@ async def _record_hits(
     if not hits:
         return
     async with write_lock():
-        for rule_id, (at, times) in sorted(hits.items()):
-            await db.execute(
-                f"UPDATE {table} SET "
-                "last_matched_at = CASE WHEN last_matched_at IS NULL OR last_matched_at < ? "
-                "THEN ? ELSE last_matched_at END, "
-                "match_count = match_count + ? WHERE id = ?",
-                (at, at, int(times), rule_id),
-            )
-        await db.commit()
+        # Not a method, so not @writes: the same guard, inline.
+        try:
+            for rule_id, (at, times) in sorted(hits.items()):
+                await db.execute(
+                    f"UPDATE {table} SET "
+                    "last_matched_at = CASE WHEN last_matched_at IS NULL OR last_matched_at < ? "
+                    "THEN ? ELSE last_matched_at END, "
+                    "match_count = match_count + ? WHERE id = ?",
+                    (at, at, int(times), rule_id),
+                )
+            await db.commit()
+        except BaseException:
+            await _end_open_transaction(db)
+            raise
 
 
 class ReliabilitySuppressionStore:
@@ -2168,6 +2336,7 @@ class ReliabilitySuppressionStore:
         self.db_path = db_path
         self._db: aiosqlite.Connection | None = None
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -2219,6 +2388,7 @@ class ReliabilitySuppressionStore:
 
         await _record_hits(self._conn, "reliability_suppressions", hits)
 
+    @writes
     async def add(
         self,
         *,
@@ -2240,6 +2410,7 @@ class ReliabilitySuppressionStore:
         )
         await self._conn.commit()
 
+    @writes
     async def remove(self, id: str) -> bool:
         """Delete one suppression rule by id. Returns True if a row was removed."""
 
@@ -2249,6 +2420,7 @@ class ReliabilitySuppressionStore:
         await self._conn.commit()
         return (cur.rowcount or 0) > 0
 
+    @writes
     async def delete_agent(self, agent_id: str) -> int:
         """Delete host-scoped rules for a removed host. Fleet-wide rules
         (``agent_id == ''``) are untouched by design -- they mute a Windows
@@ -2303,6 +2475,7 @@ class EventClassificationStore:
         self.db_path = db_path
         self._db: aiosqlite.Connection | None = None
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -2344,6 +2517,7 @@ class EventClassificationStore:
             rows = await cur.fetchall()
         return [dict(r) for r in rows]
 
+    @writes
     async def upsert_many(self, rows: list[dict[str, Any]]) -> None:
         """Insert or replace classifications. Each row carries ``source``,
         ``event_id``, ``category``, ``severity``, ``cause``, ``user_impact``,
@@ -2375,6 +2549,7 @@ class EventClassificationStore:
             )
             await self._conn.commit()
 
+    @writes
     async def delete_model_except(self, model: str) -> int:
         """Drop rows produced by any classifier other than ``model``, so a
         model upgrade re-classifies rather than serving stale verdicts.
@@ -2425,6 +2600,7 @@ class TicketRuleStore:
         self.db_path = db_path
         self._db: aiosqlite.Connection | None = None
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -2477,6 +2653,7 @@ class TicketRuleStore:
 
         await _record_hits(self._conn, "ticket_rules", hits)
 
+    @writes
     async def add(
         self,
         *,
@@ -2499,6 +2676,7 @@ class TicketRuleStore:
         )
         await self._conn.commit()
 
+    @writes
     async def remove(self, id: str) -> bool:
         """Delete one ticket rule by id. Returns True if a row was removed."""
 
@@ -2506,6 +2684,7 @@ class TicketRuleStore:
         await self._conn.commit()
         return (cur.rowcount or 0) > 0
 
+    @writes
     async def delete_agent(self, agent_id: str) -> int:
         """Delete host-scoped rules for a removed host. Fleet-wide rules
         (``agent_id == ''``) are untouched -- they are fleet policy, not tied
@@ -2546,6 +2725,7 @@ class BackupTargetStore:
         self.db_path = db_path
         self._db: aiosqlite.Connection | None = None
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -2597,6 +2777,7 @@ class BackupTargetStore:
             row = await cur.fetchone()
         return self._row_to_dict(row) if row else None
 
+    @writes
     async def add(
         self, *, id: str | None = None, kind: str, label: str, config: dict[str, Any]
     ) -> str:
@@ -2613,6 +2794,7 @@ class BackupTargetStore:
         await self._conn.commit()
         return target_id
 
+    @writes
     async def update(
         self, id: str, *, label: str | None = None, config: dict[str, Any] | None = None
     ) -> bool:
@@ -2637,6 +2819,7 @@ class BackupTargetStore:
 
     # POSSIBLY DEAD: no webui route or MCP tool flips a backup target's
     # enabled flag today — only tests call this directly.
+    @writes
     async def set_enabled(self, id: str, enabled: bool) -> bool:
         """Flip the enabled flag on one target. Returns True if it existed."""
 
@@ -2647,6 +2830,7 @@ class BackupTargetStore:
         await self._conn.commit()
         return (cur.rowcount or 0) > 0
 
+    @writes
     async def delete(self, id: str) -> bool:
         """Delete one target by id. Returns True if a row was removed."""
 
@@ -2758,6 +2942,7 @@ class UpdateStore:
         self.db_path = db_path
         self._db: aiosqlite.Connection | None = None
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -2789,6 +2974,7 @@ class UpdateStore:
 
     # -- availability (last detection pass) --------------------------------
 
+    @writes
     async def set_availability(
         self,
         component: str,
@@ -2880,6 +3066,7 @@ class UpdateStore:
             rows = await cur.fetchall()
         return [self._campaign_row(r) for r in rows]
 
+    @writes
     async def create_campaign(
         self,
         *,
@@ -2935,6 +3122,7 @@ class UpdateStore:
             rows = await cur.fetchall()
         return [dict(r) for r in rows]
 
+    @writes
     async def set_campaign_status(
         self,
         campaign_id: str,
@@ -3012,6 +3200,7 @@ class UpdateStore:
             out[d["agent_id"]] = d
         return out
 
+    @writes
     async def record_attempt(
         self,
         campaign_id: str,
@@ -3073,6 +3262,7 @@ class UpdateStore:
             row = await cur.fetchone()
         return row["channel"] if row is not None else "stable"
 
+    @writes
     async def set_desired_channel(self, agent_id: str, channel: str) -> None:
         """Set the operator-desired channel for ``agent_id`` (upsert)."""
 
@@ -3125,6 +3315,7 @@ class SettingsStore:
         self.db_path = db_path
         self._db: aiosqlite.Connection | None = None
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -3159,6 +3350,7 @@ class SettingsStore:
             rows = await cur.fetchall()
         return {r["key"]: r["value"] for r in rows}
 
+    @writes
     async def set(self, key: str, value: str) -> None:
         """Upsert one override, stamping ``updated_at``."""
 
@@ -3171,6 +3363,7 @@ class SettingsStore:
         )
         await self._conn.commit()
 
+    @writes
     async def delete(self, key: str) -> bool:
         """Remove one override. Returns True if a row was deleted."""
 
@@ -3307,6 +3500,7 @@ class WebFilterStore:
         self.retention_days = retention_days
         self._db: aiosqlite.Connection | None = None
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -3352,6 +3546,7 @@ class WebFilterStore:
             "(SELECT 1 FROM webfilter_config c WHERE c.agent_id = e.agent_id)"
         )
 
+    @writes
     async def ensure_config(self, agent_id: str, *, default_history: str) -> None:
         """Fix a host's history at first contact, if it has no config row yet.
 
@@ -3488,6 +3683,7 @@ class WebFilterStore:
             return None
         return bool(row["enabled"]), bool(row["block_mode"])
 
+    @writes
     async def set_config(
         self, agent_id: str, *, default_history: str = "violations", **fields: Any
     ) -> dict[str, Any]:
@@ -3575,6 +3771,7 @@ class WebFilterStore:
             await self._conn.commit()
         return await self.get_config(agent_id, default_history=default_history)
 
+    @writes
     async def set_applied_state(
         self,
         agent_id: str,
@@ -3632,6 +3829,7 @@ class WebFilterStore:
             for r in rows
         ]
 
+    @writes
     async def add_domain(
         self,
         agent_id: str,
@@ -3653,6 +3851,7 @@ class WebFilterStore:
         )
         await self._conn.commit()
 
+    @writes
     async def remove_domain(self, agent_id: str, domain: str) -> bool:
         """Delete one custom entry. Returns True if a row was removed."""
 
@@ -3691,6 +3890,7 @@ class WebFilterStore:
             rows = await cur.fetchall()
         return [self._window_row(r) for r in rows]
 
+    @writes
     async def add_window(self, window: dict[str, Any]) -> None:
         """Insert (or replace by id) one schedule window."""
 
@@ -3717,6 +3917,7 @@ class WebFilterStore:
         )
         await self._conn.commit()
 
+    @writes
     async def set_window_enabled(
         self, agent_id: str, window_id: str, enabled: bool
     ) -> bool:
@@ -3729,6 +3930,7 @@ class WebFilterStore:
         await self._conn.commit()
         return (cur.rowcount or 0) > 0
 
+    @writes
     async def remove_window(self, agent_id: str, window_id: str) -> bool:
         """Delete one window. Returns True if a row was removed."""
 
@@ -3756,6 +3958,7 @@ class WebFilterStore:
 
     # -- observed events ---------------------------------------------------
 
+    @writes
     async def upsert_events(self, agent_id: str, events: list[dict[str, Any]]) -> None:
         """Merge observed domains: min(first_seen), max(last_seen), hits +=, sources ∪.
 
@@ -3852,6 +4055,7 @@ class WebFilterStore:
             for r in rows
         ]
 
+    @writes
     async def prune(
         self, *, now: datetime | None = None, retention_days: int | None = None
     ) -> int:
@@ -3872,6 +4076,7 @@ class WebFilterStore:
             await self._conn.commit()
         return cur.rowcount or 0
 
+    @writes
     async def purge_unflagged_events(self, agent_id: str) -> int:
         """Delete ``agent_id``'s observed domains that matched nothing. Returns count.
 
@@ -3887,6 +4092,7 @@ class WebFilterStore:
             await self._conn.commit()
         return cur.rowcount or 0
 
+    @writes
     async def delete_agent(self, agent_id: str) -> None:
         """Delete all web-filter state for ``agent_id`` (host removed from inventory)."""
 
@@ -3945,6 +4151,7 @@ class ChatHistoryStore:
         self.db_path = db_path
         self._db: aiosqlite.Connection | None = None
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -3970,6 +4177,7 @@ class ChatHistoryStore:
             raise RuntimeError("ChatHistoryStore is not connected; call connect() first")
         return self._db
 
+    @writes
     async def save(
         self,
         *,
@@ -4046,6 +4254,7 @@ class ChatHistoryStore:
             for r in rows
         ]
 
+    @writes
     async def delete(self, id: str) -> bool:
         """Delete one conversation by id. Returns True if a row was removed."""
 

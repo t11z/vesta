@@ -26,7 +26,7 @@ from datetime import datetime, timedelta, timezone
 import aiosqlite
 
 from .registry import load_tokens
-from .store import _configure_connection
+from .store import _configure_connection, writes
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS agent_tokens (
@@ -73,6 +73,7 @@ class AgentTokenStore:
         self.db_path = db_path
         self._db: aiosqlite.Connection | None = None
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -105,6 +106,7 @@ class AgentTokenStore:
             raise RuntimeError("AgentTokenStore is not connected; call connect() first")
         return self._db
 
+    @writes
     async def _seed(self) -> None:
         """Bootstrap historic dev/env tokens without clobbering rotated ones."""
 
@@ -118,6 +120,7 @@ class AgentTokenStore:
             )
         await self._conn.commit()
 
+    @writes
     async def verify(self, agent_id: str, token: str) -> bool:
         """Return True iff ``token`` matches the current or grace-period token.
 
@@ -162,6 +165,7 @@ class AgentTokenStore:
             return True
         return datetime.now(timezone.utc) >= datetime.fromisoformat(expires_at)
 
+    @writes
     async def create_or_rotate(self, agent_id: str) -> str:
         """Mint a fresh token for ``agent_id``, persist its hash, return plaintext.
 
@@ -226,6 +230,7 @@ class AgentTokenStore:
         ) as cur:
             return await cur.fetchone() is not None
 
+    @writes
     async def delete(self, agent_id: str) -> None:
         """Forget an agent's token (host removed from inventory)."""
 

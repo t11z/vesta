@@ -599,10 +599,18 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   `PRAGMA table_info` + `ALTER TABLE ADD COLUMN`, with backfills idempotent by content. No
   migration framework.
 - **Writes are serialized in-process** by `store.write_lock()`: re-entrant per asyncio task,
-  scoped per event loop. Take it only inside individual store write methods, immediately
-  around the statements; never across a loop, a sweep, or an `await` that leaves the store
-  (tunnel, model call, callback). Large prunes are chunked. Multi-statement writers use
-  `BEGIN IMMEDIATE`; `busy_timeout` remains the backstop for out-of-process writers.
+  scoped per event loop. Never hold it across a sweep or an `await` that leaves the store
+  (tunnel, model call, callback). Large prunes are chunked and take it per chunk.
+  Multi-statement writers use `BEGIN IMMEDIATE`; `busy_timeout` remains the backstop for
+  out-of-process writers.
+- **No transaction outlives a store write.** An open write transaction holds SQLite's single
+  writer slot, so one left behind by a failed or cancelled write locks every other store out
+  ("database is locked") until its connection commits again. Every store method that commits
+  carries `@store.writes`: it runs the method under `write_lock()` (chunked methods opt out
+  with `hold_lock=False` and lock per chunk) and rolls back whatever transaction is still open
+  when the outermost guarded call on that connection exits, by exception, cancellation or
+  return. A module-level helper handed a connection guards inline. A test fails for any
+  committing function without the guard.
 - **Retention:** snapshots and `events` ~30 days (pruned); chat history unlimited,
   manual-delete only (copilot conversations persist only after a turn settles; transient gate
   state never persists for the copilot); ticket trails unpruned; hardware history per its

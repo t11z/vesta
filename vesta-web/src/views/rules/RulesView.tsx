@@ -185,7 +185,7 @@ export default function RulesView() {
         {loading ? (
           <Loading>Reading the rules…</Loading>
         ) : kind === 'web-filter' ? (
-          <WebFilterTab overviews={overviews} unreadable={unreadable} requests={requests} />
+          <WebFilterTab overviews={overviews} unreadable={unreadable} requests={requests} primary={requests.length === 0 && notApplied.length === 0} />
         ) : kind === 'auto-tickets' ? (
           <TicketRulesTab rules={tRules} vocabulary={vocabulary.data} agentIds={agentIds} />
         ) : kind === 'suppressions' ? (

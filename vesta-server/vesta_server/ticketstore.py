@@ -25,7 +25,7 @@ from typing import Any
 import aiosqlite
 
 from . import alert_subject
-from .store import DEFAULT_DB_PATH, _begin_immediate, _configure_connection, write_lock
+from .store import DEFAULT_DB_PATH, _begin_immediate, _configure_connection, write_lock, writes
 
 __all__ = [
     "DEFAULT_DB_PATH",
@@ -576,6 +576,7 @@ class TicketStore:
         self.run_retention_days = run_retention_days
         self._db: aiosqlite.Connection | None = None
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -693,6 +694,7 @@ class TicketStore:
 
     # -- tickets -----------------------------------------------------------
 
+    @writes
     async def create(
         self,
         *,
@@ -908,6 +910,7 @@ class TicketStore:
                     counts["working"] += 1
         return counts
 
+    @writes
     async def update(
         self,
         ticket_id: str,
@@ -940,6 +943,7 @@ class TicketStore:
         await self._conn.commit()
         return await self.get(ticket_id)
 
+    @writes
     async def set_state(
         self,
         ticket_id: str,
@@ -1001,6 +1005,7 @@ class TicketStore:
             await self._conn.commit()
         return await self.get(ticket_id)
 
+    @writes
     async def set_blocked(
         self,
         ticket_id: str,
@@ -1051,6 +1056,7 @@ class TicketStore:
             await self._conn.commit()
         return await self.get(ticket_id)
 
+    @writes
     async def mark_nudged(
         self,
         ticket_id: str,
@@ -1084,6 +1090,7 @@ class TicketStore:
             await self._conn.commit()
         return await self.get(ticket_id)
 
+    @writes
     async def delete(self, ticket_id: str) -> bool:
         """Delete a ticket and everything hanging off it. Operator action only."""
 
@@ -1115,6 +1122,7 @@ class TicketStore:
             row = await cur.fetchone()
         return TicketRun.from_row(row) if row else TicketRun(ticket_id=ticket_id)
 
+    @writes
     async def save_run(
         self,
         ticket_id: str,
@@ -1212,6 +1220,7 @@ class TicketStore:
                     "UPDATE tickets SET last_human_at = ? WHERE id = ?", (at, ticket_id)
                 )
 
+    @writes
     async def append_event(
         self,
         *,
@@ -1273,6 +1282,7 @@ class TicketStore:
     # A second pending row therefore raises ``sqlite3.IntegrityError``; callers
     # translate that into a conflict.
 
+    @writes
     async def create_approval(
         self,
         *,
@@ -1367,6 +1377,7 @@ class TicketStore:
             rows = await cur.fetchall()
         return [TicketApproval.from_row(r) for r in rows]
 
+    @writes
     async def decide_approval(
         self,
         approval_id: str,
@@ -1401,6 +1412,7 @@ class TicketStore:
             approval_id, status="expired", decided_via="timeout", now=now
         )
 
+    @writes
     async def set_approval_message(
         self,
         approval_id: str,
@@ -1420,6 +1432,7 @@ class TicketStore:
 
     # -- channels ----------------------------------------------------------
 
+    @writes
     async def bind_channel(
         self,
         *,
@@ -1466,6 +1479,7 @@ class TicketStore:
             row = await cur.fetchone()
         return TicketChannel.from_row(row) if row else None
 
+    @writes
     async def archive_channel(
         self, ticket_id: str, *, now: datetime | str | None = None
     ) -> bool:
@@ -1482,6 +1496,7 @@ class TicketStore:
 
     # -- pending requests (the pre-ticket "which PC?" phase) ------------------
 
+    @writes
     async def open_pending_request(
         self,
         *,
@@ -1536,6 +1551,7 @@ class TicketStore:
             row = await cur.fetchone()
         return PendingRequest.from_row(row) if row else None
 
+    @writes
     async def consume_pending_request(
         self, request_id: str, *, now: datetime | str | None = None
     ) -> PendingRequest | None:
@@ -1558,6 +1574,7 @@ class TicketStore:
         await self._conn.commit()
         return await self.get_pending_request(request_id)
 
+    @writes
     async def prune(
         self, *, now: datetime | None = None, retention_days: int | None = None
     ) -> int:
