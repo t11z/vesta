@@ -1,0 +1,29 @@
+name: PR title
+
+# PRs are squash-merged with the PR title as the commit subject, and release-please builds
+# the version bump and CHANGELOG.md from those subjects. A title release-please cannot parse
+# drops the change from the changelog, so this check requires a Conventional Commit title:
+#   <type>[(<scope>)][!]: <description>
+# The allowed types are read from `changelog-sections` in release-please-config.json, so the
+# check and the changelog cannot disagree on which types exist.
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  conventional-title:
+    name: Conventional Commit title
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The titles release-please and Dependabot generate must pass the same check.
+      - name: Test the check against the release and Dependabot configs
+        run: scripts/test-check-pr-title.sh
+      - name: Check the PR title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: scripts/check-pr-title.sh "$PR_TITLE"

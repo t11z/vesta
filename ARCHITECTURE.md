@@ -580,6 +580,13 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   (`_release-artifacts.yml`) and the same publish gate (image smoke test + e2e against the
   exact release binary on Windows and Linux). `releases/latest` is the stable source because
   it excludes prereleases by construction.
+- **Stable versions come from release-please,** one version for server, agent and dashboard
+  together (they ship as one release and share the wire contract). PRs are squash-merged with
+  the PR title as the commit subject; the title must be a Conventional Commit
+  (`.github/workflows/pr-title.yml`, types from `release-please-config.json`), because
+  release-please derives the bump and `CHANGELOG.md` from it. `CHANGELOG.md` is generated:
+  release-please keeps a release PR open on `main`, and merging it tags `vX.Y.Z` and calls
+  `release.yml`. Package manifests keep a placeholder version; the tag is stamped in at build.
 - **Update campaigns:** a background loop detects newer agent releases and server image tags
   (GHCR, manifest digest pinned). Approving a campaign snapshots one exact artifact
   (`{version, url, sha256}` or digest); every trigger under it sends that snapshot only.

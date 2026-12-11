@@ -6,6 +6,10 @@ updates:
     directory: /vesta-server
     schedule:
       interval: weekly
+    # Conventional Commit titles (chore(deps): ...), which the PR title check requires.
+    commit-message:
+      prefix: chore
+      include: scope
     open-pull-requests-limit: 5
     labels: ["dependencies", "python"]
     groups:
@@ -17,6 +21,10 @@ updates:
     directory: /vesta-agent
     schedule:
       interval: weekly
+    # Conventional Commit titles (chore(deps): ...), which the PR title check requires.
+    commit-message:
+      prefix: chore
+      include: scope
     open-pull-requests-limit: 5
     labels: ["dependencies", "rust"]
     groups:
@@ -28,6 +36,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Conventional Commit titles (chore(deps): ...), which the PR title check requires.
+    commit-message:
+      prefix: chore
+      include: scope
     labels: ["dependencies", "ci"]
     groups:
       actions:
@@ -38,4 +50,8 @@ updates:
     directory: /vesta-server
     schedule:
       interval: weekly
+    # Conventional Commit titles (chore(deps): ...), which the PR title check requires.
+    commit-message:
+      prefix: chore
+      include: scope
     labels: ["dependencies", "docker"]
