@@ -3,10 +3,11 @@ import { ApiError } from '../../api/client'
 import Panel from '../../components/Panel/Panel'
 import Status from '../../components/Status/Status'
 import { formatRelativeTime } from '../host/format'
-import { useAddSuppression, useRemoveSuppression } from '../host/api'
+import { useRemoveSuppression } from '../host/api'
 import { isUnused, UNUSED_AFTER_DAYS, type TrackedSuppression } from './model'
 import styles from './Rules.module.css'
 import ConfirmModal from '../admin/ConfirmModal'
+import SuppressionModal from './SuppressionModal'
 
 export interface SuppressionsTabProps {
   rules: TrackedSuppression[]
@@ -20,22 +21,26 @@ export interface SuppressionsTabProps {
  * machine" from the event itself; this is where all of them are reviewed.
  */
 export default function SuppressionsTab({ rules, agentIds, now }: SuppressionsTabProps) {
-  const [eventId, setEventId] = useState('')
-  const [source, setSource] = useState('')
-  const [agentId, setAgentId] = useState('')
-  const [note, setNote] = useState('')
-  const add = useAddSuppression()
+  const [adding, setAdding] = useState(false)
   const remove = useRemoveSuppression()
 
   // Kept apart from `open` so the dialog's text stays put while it fades out.
   const [confirm, setConfirm] = useState<{ open: boolean; rule: TrackedSuppression | null }>({ open: false, rule: null })
   const closeConfirm = () => setConfirm((c) => ({ ...c, open: false }))
 
-  const error = [add, remove].map((m) => (m.error instanceof ApiError ? m.error.message : m.isError ? 'Something went wrong. Try again.' : null)).find(Boolean)
+  const error = remove.error instanceof ApiError ? remove.error.message : remove.isError ? 'Something went wrong. Try again.' : null
 
   return (
     <>
-      <Panel title="Events that do not count toward reliability" flush>
+      <Panel
+        title="Events that do not count toward reliability"
+        flush
+        actions={
+          <button type="button" className="ts-btn ts-btn--primary" onClick={() => setAdding(true)}>
+            New suppression
+          </button>
+        }
+      >
         {rules.length === 0 ? (
           <p className={styles.empty}>No suppressions: every reliability event counts.</p>
         ) : (
@@ -102,54 +107,9 @@ export default function SuppressionsTab({ rules, agentIds, now }: SuppressionsTa
         )}
       </Panel>
 
-      <Panel title="Add suppression" flush>
-        <form
-          className={styles.form}
-          onSubmit={(e) => {
-            e.preventDefault()
-            const id = Number(eventId)
-            if (!Number.isInteger(id)) return
-            add.mutate(
-              { event_id: id, source: source.trim() || undefined, agent_id: agentId || undefined, note: note.trim() || undefined },
-              {
-                onSuccess: () => {
-                  setEventId('')
-                  setSource('')
-                  setNote('')
-                },
-              },
-            )
-          }}
-        >
-          <label className={styles.field}>
-            <span>Applies to</span>
-            <select className={styles.select} value={agentId} onChange={(e) => setAgentId(e.target.value)}>
-              <option value="">All machines</option>
-              {agentIds.map((id) => (
-                <option key={id} value={id}>
-                  {id}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={styles.field}>
-            <span>Event id</span>
-            <input type="text" inputMode="numeric" className={styles.text} value={eventId} onChange={(e) => setEventId(e.target.value)} required />
-          </label>
-          <label className={styles.field}>
-            <span>Source</span>
-            <input type="text" className={styles.text} value={source} placeholder="any" onChange={(e) => setSource(e.target.value)} />
-          </label>
-          <label className={`${styles.field} ${styles.grow}`}>
-            <span>Note</span>
-            <input type="text" className={styles.text} value={note} onChange={(e) => setNote(e.target.value)} />
-          </label>
-          <button type="submit" className="ts-btn" disabled={!Number.isInteger(Number(eventId)) || eventId.trim() === '' || add.isPending}>
-            {add.isPending ? 'Adding…' : 'Add suppression'}
-          </button>
-        </form>
-        {error && <p className={styles.error}>{error}</p>}
-      </Panel>
+      {error && <p className={styles.error}>{error}</p>}
+
+      <SuppressionModal open={adding} onClose={() => setAdding(false)} agentIds={agentIds} />
 
       <ConfirmModal
         open={confirm.open}

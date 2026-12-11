@@ -188,3 +188,28 @@
 .confirmText {
   margin: 0;
 }
+
+/* ── New-rule dialogs ───────────────────────────────────────────────── */
+
+.modalForm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* A field in a column is as tall as its content; the row form's flex basis is a width. */
+.modalForm .field {
+  flex: none;
+}
+
+.modalLead {
+  margin: 0;
+  font: 400 14px/21px var(--font-body);
+  color: var(--ink-soft);
+}
+
+.modalError {
+  composes: ts-callout ts-callout--alert from global;
+  display: block;
+  margin: 0;
+}

@@ -37,7 +37,7 @@ from datetime import datetime, timedelta, timezone
 import aiosqlite
 
 from . import security
-from .store import _configure_connection
+from .store import _configure_connection, writes
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -137,6 +137,7 @@ class UserStore:
         self.db_path = db_path
         self._db: aiosqlite.Connection | None = None
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -173,6 +174,7 @@ class UserStore:
             row = await cur.fetchone()
         return int(row["n"])
 
+    @writes
     async def create_user(
         self,
         username: str,
@@ -283,6 +285,7 @@ class UserStore:
             return None
         return row
 
+    @writes
     async def update_user(
         self,
         user_id: int,
@@ -324,6 +327,7 @@ class UserStore:
         await self._conn.commit()
         return await self.get_user(user_id)
 
+    @writes
     async def set_password(self, user_id: int, password: str) -> None:
         await self._conn.execute(
             "UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?",
@@ -331,6 +335,7 @@ class UserStore:
         )
         await self._conn.commit()
 
+    @writes
     async def set_totp_secret(self, user_id: int, secret: str | None) -> None:
         """Enable (secret) or disable (``None``) TOTP for an account."""
 
@@ -347,6 +352,7 @@ class UserStore:
         row = await self._get_row(user_id)
         return row["totp_secret"] if row else None
 
+    @writes
     async def set_capability_profile(self, user_id: int, profile: str | None) -> None:
         """Set (or clear, with ``None``) the account's capability profile.
 
@@ -371,6 +377,7 @@ class UserStore:
         )
         await self._conn.commit()
 
+    @writes
     async def set_theme(self, user_id: int, theme: str | None) -> None:
         """Persist (or clear, with ``None``) the account's console theme.
 
@@ -379,9 +386,7 @@ class UserStore:
         could otherwise write past. ``theme`` must be ``None`` or a member of
         :data:`THEMES`.
 
-        One statement plus its commit, like every other setter in this store —
-        no ``write_lock`` is involved, which is reserved for a write whose
-        several statements must land together.
+        One statement plus its commit, like every other setter in this store.
         """
 
         if theme is not None and theme not in THEMES:
@@ -408,6 +413,7 @@ class UserStore:
             row = await cur.fetchone()
         return int(row["n"])
 
+    @writes
     async def delete_user(self, user_id: int) -> None:
         """Delete an account and its tokens, sessions, and host scope."""
 
@@ -428,6 +434,7 @@ class UserStore:
             rows = await cur.fetchall()
         return {r["agent_id"] for r in rows}
 
+    @writes
     async def set_user_hosts(self, user_id: int, agent_ids: list[str]) -> None:
         await self._conn.execute(
             "DELETE FROM user_hosts WHERE user_id = ?", (user_id,)
@@ -439,6 +446,7 @@ class UserStore:
             )
         await self._conn.commit()
 
+    @writes
     async def purge_host(self, agent_id: str) -> None:
         """Drop scope rows for a host removed from inventory."""
 
@@ -449,6 +457,7 @@ class UserStore:
 
     # -- personal access tokens (PATs) ---------------------------------------
 
+    @writes
     async def create_pat(self, user_id: int, label: str | None = None) -> str:
         """Mint a PAT for ``user_id``; return the plaintext **once**."""
 
@@ -479,6 +488,7 @@ class UserStore:
             for r in rows
         ]
 
+    @writes
     async def revoke_pat(self, user_id: int, pat_id: int) -> bool:
         cur = await self._conn.execute(
             "UPDATE user_tokens SET revoked = 1 WHERE id = ? AND user_id = ?",
@@ -487,6 +497,7 @@ class UserStore:
         await self._conn.commit()
         return cur.rowcount > 0
 
+    @writes
     async def resolve_pat(self, token: str) -> aiosqlite.Row | None:
         """Resolve a raw PAT to its (enabled) account row; bumps ``last_used``."""
 
@@ -510,6 +521,7 @@ class UserStore:
 
     # -- sessions -------------------------------------------------------------
 
+    @writes
     async def create_session(
         self,
         user_id: int,
@@ -580,10 +592,12 @@ class UserStore:
             return None
         return row
 
+    @writes
     async def delete_session(self, session_id: str) -> None:
         await self._conn.execute("DELETE FROM sessions WHERE id = ?", (session_id,))
         await self._conn.commit()
 
+    @writes
     async def delete_user_sessions(self, user_id: int) -> None:
         """Invalidate all of a user's sessions (e.g. after a password reset)."""
 

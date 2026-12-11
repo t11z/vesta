@@ -48,7 +48,7 @@ from typing import Any
 
 import aiosqlite
 
-from ..store import DEFAULT_DB_PATH, _begin_immediate, _configure_connection, write_lock
+from ..store import DEFAULT_DB_PATH, _begin_immediate, _configure_connection, write_lock, writes
 from ..tool_classes import NORMAL_CHANGE, TOOL_CLASSES
 from ..tools import CAPABILITY_TOOLS
 from .spec import StewardSpec
@@ -238,6 +238,7 @@ class AuthorizationStore:
         self.db_path = db_path
         self._db: aiosqlite.Connection | None = None
 
+    @writes
     async def connect(self) -> None:
         if self._db is not None:
             return
@@ -259,6 +260,7 @@ class AuthorizationStore:
 
     # -- grant / revoke / void ---------------------------------------------
 
+    @writes
     async def grant(
         self,
         *,
@@ -330,6 +332,7 @@ class AuthorizationStore:
             raise RuntimeError(f"authorization {auth_id} vanished after insert")
         return granted
 
+    @writes
     async def revoke(
         self, authorization_id: str, actor: str, *, now: datetime | None = None
     ) -> Authorization:
@@ -351,6 +354,7 @@ class AuthorizationStore:
             raise KeyError(authorization_id)
         return found
 
+    @writes
     async def void_other_hashes(
         self,
         steward_id: str,
@@ -376,6 +380,7 @@ class AuthorizationStore:
             await self._conn.commit()
         return changed
 
+    @writes
     async def void_absent_stewards(
         self,
         steward_ids: Sequence[str],
@@ -416,6 +421,7 @@ class AuthorizationStore:
 
     # -- the gate's question -----------------------------------------------
 
+    @writes
     async def consume(
         self,
         *,
