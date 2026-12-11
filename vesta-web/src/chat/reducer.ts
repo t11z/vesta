@@ -293,7 +293,7 @@ export function applyChatEvent(state: ChatSessionState, event: ChatEvent): ChatS
     }
 
     /**
-     * Emitted only by the recommendation stream, which a host section modal
+     * Emitted only by the recommendation stream, which a host's flagged section
      * consumes directly — it never reaches a chat transcript. The event union is
      * shared across all four streams, so it is named here rather than left to the
      * exhaustiveness check, which would otherwise fail the build.

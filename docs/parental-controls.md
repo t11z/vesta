@@ -205,12 +205,12 @@ hits appear in the section detail with **domain, category, matched entry, and la
 
 ## The list editor
 
-Open a PC's [host page](dashboard.md#the-host-page), switch to **Sections**, then click
-the **Web filter** tile to open the section modal.
+Open a PC's [host page](dashboard.md#the-host-page), switch to **Areas**, choose
+**Family**, then open the **Web filter** block.
 
-![The Web filter section modal on a host page — flagged domains, observed domains, and the per-host parental-controls list editor.](assets/screenshots/parental-controls.png)
+![The Web filter block on a host page — flagged domains, observed domains, and the per-host parental-controls list editor.](assets/screenshots/parental-controls.png)
 
-The modal shows three things:
+The block shows three things:
 
 1. **Flagged** — domains that matched this PC's list (domain, category, matched entry, last seen).
 2. **Observed domains (24h)** — everything the agent saw, with hit counts and sources; only

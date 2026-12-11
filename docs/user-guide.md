@@ -111,8 +111,9 @@ The header states the PC's condition in one sentence. Below it, four tabs:
   without a key the same panel shows a concise deterministic summary) — and, in the right
   column, **Changed since yesterday** (what was installed, removed or reconfigured) and
   the standing **Posture** facts.
-- **Sections** — every telemetry section as a tile with its state and reason; a tile
-  opens the same section modal.
+- **Areas** — every telemetry section, grouped into areas (storage and hardware,
+  security, power, family, …); findings are expanded with the rule's reason, every
+  other section is one line that opens its data and, where it has any, its settings.
 - **Activity** — **Availability**, a 30-day (or 7-day) timeline of when the PC was
   reachable, with its availability percentage, outages, and reboot marks (time the server
   itself was down shows as unknown and does not count against the PC; see

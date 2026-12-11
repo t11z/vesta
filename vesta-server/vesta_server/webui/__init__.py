@@ -3911,7 +3911,7 @@ def section_target(agent_id: str, section: str) -> str:
 
     A queue row (``/api/inbox``, ``/api/today``) is about one finding, so its
     link opens that finding: ``#/fleet/{host}?section={name}`` is the host page
-    with that section's detail already open (the console reads the param in
+    with that section already open in its area (the console reads the param in
     ``FleetHost.tsx`` and resolves it against the section names in
     ``/api/agent/{id}``'s health). Bare ``#/fleet/{host}`` drops the reader on
     the machine and makes them find the section again.
