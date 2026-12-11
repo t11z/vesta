@@ -29,6 +29,7 @@ import {
   CircuitBoard,
   Microchip,
   Fan,
+  Moon,
   type LucideIcon as LucideIconType,
 } from 'lucide-react'
 
@@ -77,6 +78,7 @@ const EXTRA_ICONS: Record<string, LucideIconType> = {
   hardware_errors: CircuitBoard,
   gpu: Microchip,
   fans: Fan,
+  power: Moon,
 }
 
 /** A section's problem-card icon. `HardDrive`/`RotateCw` come from the shared,
@@ -124,6 +126,7 @@ const NAME_OVERRIDES: Record<string, string> = {
   listening_ports: 'Listening ports',
   installed_software: 'Installed software',
   browser_extensions: 'Browser extensions',
+  power: 'Sleep & power plan',
 }
 
 export function humanizeSectionName(name: string): string {
@@ -174,6 +177,10 @@ export function isGpuSection(name: string): boolean {
 
 export function isFansSection(name: string): boolean {
   return name.toLowerCase() === 'fans'
+}
+
+export function isPowerSection(name: string): boolean {
+  return name.toLowerCase() === 'power'
 }
 
 /**
