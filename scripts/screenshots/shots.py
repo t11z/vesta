@@ -256,6 +256,18 @@ MANIFEST: list[Shot] = [
         actions=[{"wait_for": "text=Which alerts open a ticket"}, {"sleep": SETTLE_MS}],
     ),
     Shot(
+        name="rules-new-rule",
+        hash="#/rules/auto-tickets",
+        mode="viewport",
+        note="New rule: the auto-ticket rule dialog the tab head's button opens.",
+        actions=[
+            {"wait_for": "text=Which alerts open a ticket"},
+            {"eval": "[...document.querySelectorAll('button')].find((b) => b.textContent === 'New rule').click()"},
+            {"wait_for": "[role=dialog]"},
+            {"sleep": SETTLE_MS},
+        ],
+    ),
+    Shot(
         name="rules-web-filter-editor",
         hash="#/rules/web-filter/kid-pc",
         mode="full_page",

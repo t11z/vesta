@@ -7,6 +7,7 @@ import { formatRelativeTime } from '../host/format'
 import { decisionWord, eventWord, TICKET_DEFAULTS, type TrackedTicketRule } from './model'
 import styles from './Rules.module.css'
 import ConfirmModal from '../admin/ConfirmModal'
+import TicketRuleModal from './TicketRuleModal'
 
 export interface TicketRulesTabProps {
   rules: TrackedTicketRule[]
@@ -14,27 +15,17 @@ export interface TicketRulesTabProps {
   agentIds: string[]
 }
 
-/** Rules → Auto-tickets: which alerts open a ticket, and the built-in defaults a rule deviates from. */
+/**
+ * Rules → Auto-tickets: which alerts open a ticket, and the built-in defaults a
+ * rule deviates from. New rule sits in the panel head, where every Rules tab
+ * puts the way to add its kind of rule.
+ */
 export default function TicketRulesTab({ rules, vocabulary, agentIds }: TicketRulesTabProps) {
   const queryClient = useQueryClient()
-  const [eventType, setEventType] = useState('')
-  const [section, setSection] = useState('')
-  const [agentId, setAgentId] = useState('')
-  const [decision, setDecision] = useState('')
-  const [note, setNote] = useState('')
+  const [adding, setAdding] = useState(false)
   const [warnings, setWarnings] = useState<string[]>([])
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['admin', 'ticket-rules'] })
 
-  const add = useMutation({
-    mutationFn: () =>
-      api.post<{ rules: TrackedTicketRule[]; warnings: string[] }>('/api/ticket-rules', { event_type: eventType, section, agent_id: agentId, decision, note }),
-    onSuccess: (res) => {
-      setWarnings(res.warnings)
-      setSection('')
-      setNote('')
-      void invalidate()
-    },
-  })
   const remove = useMutation({
     mutationFn: (id: string) => api.delete<{ ok: boolean }>(`/api/ticket-rules/${id}`),
     onSuccess: () => void invalidate(),
@@ -44,12 +35,19 @@ export default function TicketRulesTab({ rules, vocabulary, agentIds }: TicketRu
   const [confirm, setConfirm] = useState<{ open: boolean; rule: TrackedTicketRule | null }>({ open: false, rule: null })
   const closeConfirm = () => setConfirm((c) => ({ ...c, open: false }))
 
-  const sections = eventType && vocabulary ? (vocabulary.sections[eventType] ?? []) : []
-  const error = [add, remove].map((m) => (m.error instanceof ApiError ? m.error.message : m.isError ? 'Something went wrong. Try again.' : null)).find(Boolean)
+  const error = remove.error instanceof ApiError ? remove.error.message : remove.isError ? 'Something went wrong. Try again.' : null
 
   return (
     <>
-      <Panel title="Which alerts open a ticket" flush>
+      <Panel
+        title="Which alerts open a ticket"
+        flush
+        actions={
+          <button type="button" className="ts-btn ts-btn--primary" onClick={() => setAdding(true)}>
+            New rule
+          </button>
+        }
+      >
         <div className={styles.scroll}>
           <table className={`ts-table ${styles.table}`}>
             <colgroup>
@@ -112,77 +110,10 @@ export default function TicketRulesTab({ rules, vocabulary, agentIds }: TicketRu
         </div>
       </Panel>
 
-      <Panel title="Add rule" flush>
-        <form
-          className={styles.form}
-          onSubmit={(e) => {
-            e.preventDefault()
-            add.mutate()
-          }}
-        >
-          <label className={styles.field}>
-            <span>Applies to</span>
-            <select className={styles.select} value={agentId} onChange={(e) => setAgentId(e.target.value)}>
-              <option value="">All machines</option>
-              {agentIds.map((id) => (
-                <option key={id} value={id}>
-                  {id}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={styles.field}>
-            <span>When</span>
-            <select
-              className={styles.select}
-              value={eventType}
-              onChange={(e) => {
-                setEventType(e.target.value)
-                setSection('')
-              }}
-              required
-            >
-              <option value="">Choose…</option>
-              {vocabulary?.event_types.map((t) => (
-                <option key={t} value={t}>
-                  {eventWord(t)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={styles.field}>
-            <span>Section</span>
-            <select className={styles.select} value={section} onChange={(e) => setSection(e.target.value)}>
-              <option value="">Any section</option>
-              {sections.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={styles.field}>
-            <span>Then</span>
-            <select className={styles.select} value={decision} onChange={(e) => setDecision(e.target.value)} required>
-              <option value="">Choose…</option>
-              {vocabulary?.decisions.map((d) => (
-                <option key={d} value={d}>
-                  {decisionWord(d)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={`${styles.field} ${styles.grow}`}>
-            <span>Note</span>
-            <input type="text" className={styles.text} value={note} onChange={(e) => setNote(e.target.value)} />
-          </label>
-          <button type="submit" className="ts-btn" disabled={!eventType || !decision || add.isPending}>
-            {add.isPending ? 'Adding…' : 'Add rule'}
-          </button>
-        </form>
-        {error && <p className={styles.error}>{error}</p>}
-        {warnings.length > 0 && <p className={styles.notice}>{warnings.join(' ')}</p>}
-      </Panel>
+      {error && <p className={styles.error}>{error}</p>}
+      {warnings.length > 0 && <p className={styles.notice}>{warnings.join(' ')}</p>}
+
+      <TicketRuleModal open={adding} onClose={() => setAdding(false)} vocabulary={vocabulary} agentIds={agentIds} onAdded={setWarnings} />
 
       <ConfirmModal
         open={confirm.open}
