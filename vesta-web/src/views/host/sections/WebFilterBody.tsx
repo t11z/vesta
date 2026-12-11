@@ -44,7 +44,7 @@ function findOversizeCandidate(overview: WebfilterOverview): OversizeCandidate |
   return best
 }
 
-/** Full-edit web filter section modal body — the state banner, the
+/** Full-edit web filter section body — the state banner, the
  * enforcement level and history setting, category toggles, schedule, bypass
  * requests, the custom domain list, and Apply.
  * `GET/PUT/POST/DELETE /api/agent/{id}/webfilter*`.

@@ -34,7 +34,7 @@ function renderProse(text: string) {
 }
 
 /**
- * `POST /api/recommendation/stream` — fills the section modal's
+ * `POST /api/recommendation/stream` — fills a flagged section's
  * Recommendation block. Also the only place `remediation` (an extra event
  * type the frozen `ChatEvent` union doesn't carry — see `RecommendationEvent`'s
  * doc comment) matters: it's what "Fix via Ask vesta" hands to the chat drawer.
