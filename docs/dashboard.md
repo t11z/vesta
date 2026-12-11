@@ -719,13 +719,16 @@ policy is a mode, not a countable rule, and stays out of the count. Beside it: w
 rule last changed, and how many auto-ticket rules and suppressions are **unused**: no
 match in 90 tracked days, the same test the hygiene steward applies (`rule_hits.unused`).
 A tab carries its count as a badge, and a mark when something on it is open or not in
-effect.
+effect. Where a tab's rules can be added, the button that adds one sits in the head of
+the tab's panel (**New rule**, **New suppression**, **Set up a filter**) and opens a
+dialog.
 
 - **Web filter** (`#/rules/web-filter`) — one row per machine whose filter is on: its
   enforcement, the categories it blocks at all times, its own domains, its schedule
   windows, and whether the machine runs what the server would send now (*Applied*,
   *Not applied*, *Apply failed*, *Too large to apply*). Machines without a filter are
-  named below the table. **Needs you** lists the waiting unblock requests and the
+  named below the table, each a link to its filter; **Set up a filter** in the panel
+  head picks one of them and opens its editor, with enforcement still off. **Needs you** lists the waiting unblock requests and the
   filters that are not applied. A machine's name opens its filter at
   `#/rules/web-filter/{host}`: the same editor the host page's
   [Web filter](#web-filter) section opens, so a change made in either place is the
@@ -753,7 +756,8 @@ fixed rule — see
 By default every genuine alert opens a ticket and nothing else does; each rule here either
 narrows that (`never` on a noisy offline PC) or widens it (`open_all` on an inventory
 change). A rule names a host (or all machines), an event type, an optional section, and a decision
-(**Open a ticket** / **Only when critical** / **Never**); rules are most-specific-wins. Removing a fleet-wide rule asks
+(**Open a ticket** / **Only when critical** / **Never**); rules are most-specific-wins.
+**New rule** opens the dialog that adds one. Removing a fleet-wide rule asks
 for confirmation, since it changes behaviour on every PC.
 
 ### Suppressions
@@ -764,7 +768,7 @@ for confirmation, since it changes behaviour on every PC.
 host's health, every rule in one list — fleet-wide and per host — each with its state
 (*In effect* or *Unused 90 d*), its last match and **Remove**.
 Removing a fleet-wide rule asks for confirmation, since it re-arms the alarm on every PC.
-**Add suppression** takes an **event id**, an optional **source** (empty matches any
+**New suppression** opens a dialog that takes an **event id**, an optional **source** (empty matches any
 source), an optional **host** (empty means fleet-wide), and an optional note. The host
 page's [Reliability section](#reliability) suppresses a pattern from the event itself; see
 [Alarm suppression](telemetry.md#alarm-suppression) and
@@ -799,7 +803,12 @@ able to widen what may be run.
 
 <figure markdown>
   ![Auto-tickets](assets/screenshots/rules-auto-tickets.png)
-  <figcaption>The Auto-tickets tab: two rules, the built-in defaults as the last row, and the form that adds a rule.</figcaption>
+  <figcaption>The Auto-tickets tab: two rules and the built-in defaults as the last row.</figcaption>
+</figure>
+
+<figure markdown>
+  ![New auto-ticket rule](assets/screenshots/rules-new-rule.png)
+  <figcaption>New rule: the dialog the tab's panel head opens.</figcaption>
 </figure>
 
 <figure markdown>
