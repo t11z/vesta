@@ -1,0 +1,163 @@
+.power {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.headRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fieldLabel {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.select {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  cursor: pointer;
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line-strong);
+}
+
+.step {
+  position: relative;
+  flex: 1 1 120px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px 0 0;
+}
+
+.step::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.step[data-step='sleep']::before,
+.step[data-step='hibernate']::before {
+  background: var(--accent);
+}
+
+.stepLabel {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.stepAt {
+  font: var(--ts-data);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.stepHint {
+  font: var(--ts-small);
+}
+
+.timers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.applyRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.status {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.statusError {
+  font-size: 12px;
+  color: var(--alert);
+}
+
+.note,
+.policy {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0;
+}
+
+.policy {
+  color: var(--ink);
+}
+
+.features {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.eyebrow {
+  composes: ts-label from global;
+  margin-bottom: 6px;
+}
+
+.featureRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 6px 0;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  min-width: 140px;
+}
+
+.toggle input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--accent);
+}
+
+.effect {
+  flex: 1 1 240px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.confirmText {
+  font-size: 13px;
+  margin: 0;
+}

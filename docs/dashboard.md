@@ -336,8 +336,22 @@ sections, one block each:
   section is not called healthy unless a rule said so. Clicking the line opens it.
 
 An open block holds the section's own structured data as tables and fields, never raw
-JSON. `disk` and `disk_smart` share one block. The web filter, local accounts and
-reliability blocks are where their settings are changed. A section a collector can't
+JSON. `disk` and `disk_smart` share one block. The web filter, local accounts,
+reliability and power blocks are where their settings are changed.
+
+The **Power** area's *Sleep & power plan* block (Windows) draws what happens after the last
+input: screen off, sleep and, where the machine hibernates on a timer, hibernation, which
+counts from entering sleep. The plan and the timers (per power source on a laptop) are
+edited together and sent with one **Apply**; a sleep time under 10 minutes is not
+offered. *Hibernation* and *Fast startup* switch at once and state their side effect next
+to the switch (turning hibernation off asks first, because it also turns fast startup
+off); they need the operator role. After a change the block shows what the machine reports
+back, not what was requested.
+
+<figure markdown>
+  ![The power block](assets/screenshots/host-power.png)
+  <figcaption>Power on a Modern Standby laptop: what happens after the last input, the timers per power source, and the two switches with their side effects.</figcaption>
+</figure> A section a collector can't
 report on the host's OS (e.g. a Windows-only section on a Linux host) carries no signal
 and is omitted; it is still stored and reachable via the API.
 

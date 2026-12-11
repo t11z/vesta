@@ -156,6 +156,17 @@ MANIFEST: list[Shot] = [
         note="the areas tab: sections grouped by area, the worst area open.",
     ),
     Shot(
+        name="host-power",
+        hash="#/fleet/mama-laptop?section=power",
+        mode="viewport",
+        actions=[
+            {"wait_for": ".kc-hostactions"},
+            {"wait_for": "details[open]"},
+            {"sleep": SETTLE_MS},
+        ],
+        note="mama-laptop: the power block, idle timeline and per-source timers on Modern Standby.",
+    ),
+    Shot(
         name="host-activity",
         hash="#/fleet/study-pc?tab=activity",
         mode="full_page",

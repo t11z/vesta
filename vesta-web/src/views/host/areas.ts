@@ -48,7 +48,7 @@ export const AREAS: readonly AreaDef[] = [
       'listening_ports',
     ],
   },
-  { key: 'power', label: 'Power', sections: ['battery'] },
+  { key: 'power', label: 'Power', sections: ['power', 'battery'] },
   { key: 'family', label: 'Family', sections: ['web_activity', 'screen_time'] },
   {
     key: 'software',

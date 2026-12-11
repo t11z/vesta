@@ -7,6 +7,7 @@ import {
   type AgentDetail,
   type AgentTrends,
   type HardwareTrends,
+  type PowerActionResult,
   type ShareLinkResult,
   type SuppressionRule,
   type WebfilterActionResult,
@@ -279,6 +280,21 @@ export function useAccountAction(agentId: string) {
       api.post<AccountActionResult>(`/api/agent/${agentId}/accounts/${tool}`, args),
     // Re-pull telemetry so the checklist reflects the machine, not what the
     // operator hoped happened (notes/api-contract-actual.md §6).
+    onSuccess: () => invalidate(),
+  })
+}
+
+/* ── Power ──────────────────────────────────────────────────────────────── */
+
+export type PowerTool = 'power_set' | 'power_features_set'
+
+export function usePowerAction(agentId: string) {
+  const invalidate = useInvalidateAgent(agentId)
+  return useMutation({
+    mutationFn: ({ tool, args }: { tool: PowerTool; args: Record<string, unknown> }) =>
+      api.post<PowerActionResult>(`/api/agent/${agentId}/power/${tool}`, args),
+    // The server writes the host's read-back into the stored snapshot, so a
+    // refetch shows what the machine now reports.
     onSuccess: () => invalidate(),
   })
 }

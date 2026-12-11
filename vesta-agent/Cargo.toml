@@ -88,6 +88,7 @@ windows = { version = "0.62", features = [
     "Win32_System_RemoteDesktop",
     # ShellExecuteExW + SHELLEXECUTEINFOW (setup's UAC relaunch) live behind this feature.
     "Win32_System_Registry",
+    "Win32_System_Power",
     "Win32_Security",
     # screen_capture pipe hardening: explicit DACL from SDDL + verifying the
     # pipe server's owning SID on connect (SID string conversion, SD from SDDL).

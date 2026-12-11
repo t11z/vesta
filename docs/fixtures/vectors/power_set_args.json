@@ -1,0 +1,25 @@
+{
+  "description": "power_set argument decisions. The agent executes every case; the dashboard offers no sleep value the agent would refuse.",
+  "timer_max_s": 86400,
+  "sleep_floor_s": 600,
+  "cases": [
+    { "name": "one timer", "args": { "ac": { "sleep_s": 1800 } }, "verdict": "ok" },
+    { "name": "never sleep", "args": { "ac": { "sleep_s": 0 } }, "verdict": "ok" },
+    { "name": "sleep at the floor", "args": { "dc": { "sleep_s": 600 } }, "verdict": "ok" },
+    { "name": "sleep under the floor", "args": { "ac": { "sleep_s": 599 } }, "verdict": "blocked" },
+    { "name": "sleep after one minute", "args": { "dc": { "sleep_s": 60 } }, "verdict": "blocked" },
+    { "name": "display may be short", "args": { "ac": { "display_off_s": 60 } }, "verdict": "ok" },
+    { "name": "hibernate after sleep", "args": { "ac": { "hibernate_after_sleep_s": 3600 } }, "verdict": "ok" },
+    { "name": "scheme only", "args": { "scheme": "381b4222-f694-41f0-9685-ff5bb260df2e" }, "verdict": "ok" },
+    { "name": "nothing to change", "args": {}, "verdict": "bad_args" },
+    { "name": "empty timer object", "args": { "ac": {} }, "verdict": "bad_args" },
+    { "name": "over the maximum", "args": { "ac": { "display_off_s": 86401 } }, "verdict": "bad_args" },
+    { "name": "negative", "args": { "ac": { "sleep_s": -1 } }, "verdict": "bad_args" },
+    { "name": "not an integer", "args": { "ac": { "sleep_s": 1800.5 } }, "verdict": "bad_args" },
+    { "name": "string value", "args": { "ac": { "sleep_s": "1800" } }, "verdict": "bad_args" },
+    { "name": "unknown timer", "args": { "ac": { "lid_close_s": 0 } }, "verdict": "bad_args" },
+    { "name": "unknown key", "args": { "ac": { "sleep_s": 1800 }, "boost": true }, "verdict": "bad_args" },
+    { "name": "timers not an object", "args": { "ac": 1800 }, "verdict": "bad_args" },
+    { "name": "scheme not a guid", "args": { "scheme": "Balanced" }, "verdict": "bad_args" }
+  ]
+}

@@ -318,6 +318,23 @@ The agent refuses — with `blocked`, not overridable from the server — any ca
 disable, demote, delete or restrict the **last enabled administrator**, or delete a
 built-in account.
 
+### Power settings
+
+How the machine sleeps and boots, on **Windows only**. The inventory is the `power`
+telemetry section, which also lists what the host cannot change (Modern Standby, no
+hibernation support, a Group Policy that owns the settings). Both tools return the `power`
+section read back from the host. Timers are seconds, `0` meaning never.
+
+| Tool | Arguments | Tier |
+|------|-----------|------|
+| `power_set` | `scheme?` (GUID), `ac?` / `dc?` (`display_off_s`, `sleep_s`, `hibernate_after_sleep_s`) | `standard_change` |
+| `power_features_set` | `hibernate?`, `fast_startup?` | `normal_change`, `operator` role |
+
+The agent refuses a sleep timer between 1 and 599 seconds with `blocked`: a machine that
+sleeps within minutes of the last input is unreachable for remote work. Turning
+hibernation off also turns fast startup off, and fast startup needs hibernation.
+`hibernate_after_sleep_s` counts from entering sleep, not from the last input.
+
 ## Server-only orchestration tools
 
 These read server state and are never forwarded. All are read-only.

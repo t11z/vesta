@@ -1,0 +1,8 @@
+{
+  "type": "request",
+  "id": "c3e9a7d2-1f04-4b6a-8e2d-90b5f61a7c48",
+  "tool": "power_features_set",
+  "args": {
+    "fast_startup": false
+  }
+}
