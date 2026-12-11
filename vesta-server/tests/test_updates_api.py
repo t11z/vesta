@@ -180,3 +180,30 @@ def test_updates_resume_404_when_not_suspended(tmp_path) -> None:
     with TestClient(app) as c:
         r = c.post("/api/updates/campaigns/does-not-exist/resume", headers=_bearer(app))
         assert r.status_code == 404
+
+
+def test_campaign_create_rejects_malformed_fields(tmp_path, monkeypatch) -> None:
+    """Wrongly typed fields are a 400, never a 500 or a silently armed rollout."""
+
+    _write_cached_binary(tmp_path, monkeypatch, "updates_api.sqlite", "1.0.0")
+    app = _app(tmp_path)
+    with TestClient(app, raise_server_exceptions=False) as c:
+        h = _bearer(app)
+        for body in (
+            {"version": "1.0.0", "max_age_secs": "x"},
+            {"version": "1.0.0", "max_age_secs": 1e308},
+            {"version": "1.0.0", "max_age_secs": 2**70},
+            {"version": "1.0.0", "on_connect": "false"},
+            {"version": ["1.0.0"]},
+        ):
+            r = c.post("/api/updates/campaigns", json=body, headers=h)
+            assert r.status_code == 400, (body, r.text)
+        assert c.get("/api/updates", headers=h).json()["active_campaign"] is None
+
+        r = c.post(
+            "/api/updates/campaigns",
+            json={"version": "1.0.0", "on_connect": False, "max_age_secs": 3600},
+            headers=h,
+        )
+        assert r.status_code == 201
+        assert r.json()["campaign"]["on_connect"] is False

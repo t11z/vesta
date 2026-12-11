@@ -2561,11 +2561,18 @@ def build_api_routes(
         channel = body.get("channel") or "stable"
         if channel not in ("stable", "dev"):
             return JSONResponse({"error": "channel must be 'stable' or 'dev'"}, status_code=400)
+        on_connect = body.get("on_connect", False)
+        if not isinstance(on_connect, bool):
+            # bool("false") is True: a non-boolean must not silently arm auto-apply.
+            return JSONResponse({"error": "on_connect must be a boolean"}, status_code=400)
+        version = body.get("version")
+        if version is not None and not isinstance(version, str):
+            return JSONResponse({"error": "version must be a string"}, status_code=400)
         try:
             campaign = await update_mgr.approve_campaign(
-                version=body.get("version"),
+                version=version,
                 channel=channel,
-                on_connect=bool(body.get("on_connect", False)),
+                on_connect=on_connect,
                 max_age_secs=body.get("max_age_secs"),
             )
         except ValueError as exc:
