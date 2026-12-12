@@ -287,6 +287,11 @@ def validate_categories(values: Iterable[Any] | None) -> tuple[str, ...]:
 
     if values is None:
         return ()
+    # Raw request input reaches here; anything but a list/tuple of keys (a bare
+    # number or bool is not iterable, a string would iterate per character) is
+    # a caller error, reported as ValueError like every other bad category.
+    if not isinstance(values, (list, tuple)):
+        raise ValueError("categories must be a list of category keys")
     seen = {validate_category(v) for v in values}
     return tuple(k for k in CATEGORY_KEYS if k in seen)
 
@@ -864,6 +869,8 @@ def parse_recurrence(
     end_min = parse_hhmm(end)
     if start_min == end_min:
         raise ValueError("a window's start and end must differ")
+    if tz is not None and not isinstance(tz, str):
+        raise ValueError(f"timezone must be a string, got {type(tz).__name__}")
     zone = (tz or default_timezone()).strip()
     resolve_timezone(zone)
     return parse_days(days), start_min, end_min, zone

@@ -22,8 +22,6 @@ from .health_rules import _dicts, _number as _num
 #   {"agent_id", "online", "meta", "snapshot" | None, "health", "collected_at"}
 Agent = dict[str, Any]
 
-_SECTION_ORDER = {"crit": 2, "warn": 1, "ok": 0, "unknown": -1}
-
 
 def _member(agent_id: str, value: Any, detail: str) -> dict[str, Any]:
     return {"agent_id": agent_id, "value": value, "detail": detail}
@@ -115,10 +113,9 @@ def _reliability_categories(agents: list[Agent]) -> dict[str, Any]:
     for a in agents:
         aid = a["agent_id"]
         rel = _section(a.get("snapshot"), "reliability")
-        events = rel.get("events") if rel else None
-        for e in events or []:
-            if not isinstance(e, dict):
-                continue
+        # `events` is a section extra (protocol.Section allows any JSON value), so a
+        # buggy or compromised agent can push a number, bool or string there.
+        for e in _dicts(rel.get("events") if rel else None):
             category = str(e.get("category") or e.get("source") or "Other")
             count = int(_num(e.get("count")) or 0)
             if count <= 0:

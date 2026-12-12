@@ -11,9 +11,11 @@ A discriminated union on ``type`` covers all seven frame kinds. Use
 
 from __future__ import annotations
 
+import math
+from datetime import datetime, timezone
 from typing import Annotated, Any, Literal, Union
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator, model_validator
 
 # ---------------------------------------------------------------------------
 # Shared / leaf types
@@ -36,6 +38,26 @@ ErrorCode = Literal[
 ]
 
 
+def _reject_non_finite(value: Any) -> None:
+    """Raise ``ValueError`` if a JSON-decoded value holds a NaN or infinity.
+
+    Python's JSON parser, and pydantic's, accept ``NaN``/``Infinity`` and overflowing
+    literals such as ``1e999``, but they are not JSON: a stored snapshot carrying one
+    cannot be serialized back to the dashboard.
+    """
+
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, float):
+            if not math.isfinite(item):
+                raise ValueError("non-finite number in payload")
+        elif isinstance(item, dict):
+            stack.extend(item.values())
+        elif isinstance(item, list):
+            stack.extend(item)
+
+
 class Section(BaseModel):
     """Base for every telemetry section payload.
 
@@ -48,6 +70,11 @@ class Section(BaseModel):
 
     status: Status
     summary: str
+
+    @model_validator(mode="after")
+    def _finite_extras(self) -> "Section":
+        _reject_non_finite(self.model_extra)
+        return self
 
 
 class ResponseError(BaseModel):
@@ -163,6 +190,27 @@ class Telemetry(BaseModel):
     collected_at: str
     snapshot: dict[str, Section]
 
+    @field_validator("collected_at")
+    @classmethod
+    def _collected_at_is_an_instant(cls, value: str) -> str:
+        """Refuse a ``collected_at`` that is not an RFC 3339 instant.
+
+        The stored value orders a host's snapshots, is the "as of" instant its
+        history is scored at and feeds the availability record; one that does
+        not parse, or names no offset, breaks those reads for the whole fleet.
+        """
+
+        try:
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                raise ValueError("no UTC offset")
+            parsed.astimezone(timezone.utc)
+        except (ValueError, OverflowError):
+            raise ValueError(
+                "collected_at must be an RFC 3339 timestamp with a UTC offset"
+            ) from None
+        return value
+
 
 class Log(BaseModel):
     """``log`` frame: agent -> server, a structured log line."""
@@ -176,6 +224,12 @@ class Log(BaseModel):
     target: str
     message: str
     fields: dict[str, Any] | None = None
+
+    @field_validator("fields")
+    @classmethod
+    def _finite_fields(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        _reject_non_finite(value)
+        return value
 
 
 class PolicyRule(BaseModel):
@@ -257,6 +311,20 @@ def parse_frame(data: dict[str, Any] | str | bytes) -> Frame:
     if isinstance(data, (str, bytes, bytearray)):
         return _FRAME_ADAPTER.validate_json(data)
     return _FRAME_ADAPTER.validate_python(data)
+
+
+_SNAPSHOT_ADAPTER: TypeAdapter[dict[str, Section]] = TypeAdapter(dict[str, Section])
+
+
+def parse_snapshot(data: Any) -> dict[str, dict[str, Any]]:
+    """Validate a snapshot map and return it as plain JSON-ready dicts.
+
+    A ``telemetry`` frame's ``snapshot`` and a ``telemetry_collect`` result are the
+    same map of section name to section, so a snapshot that reaches the store by
+    either path is held to this one shape. Raises ``pydantic.ValidationError``.
+    """
+
+    return {k: v.model_dump() for k, v in _SNAPSHOT_ADAPTER.validate_python(data).items()}
 
 
 def dump_frame(model: BaseModel) -> dict[str, Any]:
