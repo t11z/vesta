@@ -180,7 +180,6 @@ export default function InboxTicket() {
       id: loaded.id,
       number: loaded.number,
       agentId: loaded.agent_id ?? "",
-      discordThread: !!loaded.discord_thread,
       assistantAvailable: loaded.assistant_available,
       gate: openApproval
         ? {

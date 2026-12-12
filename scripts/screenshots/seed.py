@@ -28,18 +28,14 @@ principal with no user row (``is_shared_token: true``), which would make
 password/2FA/PAT rows the Profile page actually has. ``capture.py`` uses the
 returned session id as the ``vesta_op`` cookie for the whole run.
 
-It also seeds a handful of demo **tickets** (``TicketService``, no Discord
-gateway involved) so the Tickets tab has a real list and one ticket shows a
+It also seeds a handful of demo **tickets** (``TicketService``) so the Tickets tab has a real list and one ticket shows a
 full lifecycle — a message, an autonomous ``standard_change`` call, a held
 ``normal_change`` that was approved, and a resolution — through
 ``TicketService`` itself rather than by writing rows directly, so the seeded
-state is exactly what driving the real gate would have produced. And a couple
-of **Discord identities** plus one pending link claim (``DiscordIdentityStore``,
-still no gateway) so the Settings Discord panel has real rows instead of the
-"nothing linked yet" empty state.
+state is exactly what driving the real gate would have produced.
 
 A handful of ``UserStore`` accounts back the requester/decided-by ids
-the tickets and identities above reference (``_seed_users``) — without them,
+the tickets above reference (``_seed_users``) — without them,
 every id shown in a screenshot would fall back to its bare ``#id`` form
 (``GET /api/users/directory`` returning nothing to resolve against), which
 would not demonstrate the dashboard's own username-resolution at all.
@@ -119,8 +115,6 @@ async def seed_app(app: Any, base: datetime | None = None) -> SeedResult:
     if getattr(state, "tickets", None) is not None:
         await _seed_tickets(state.tickets, base, user_ids)
         await _seed_ticket_alerts(state.event_store, base)
-    if getattr(state, "discord_identities", None) is not None:
-        await _seed_discord_identities(state.discord_identities, base, user_ids)
     if getattr(state, "stewards", None) is not None:
         await _seed_stewards(state.stewards)
 
@@ -198,8 +192,8 @@ async def _seed_stewards(runner: Any) -> None:
 
 
 async def _seed_users(user_store: Any) -> tuple[dict[str, int], str]:
-    """A few real accounts backing the ids ``_seed_tickets``/``_seed_discord_identities``
-    reference, keyed by role in this demo story rather than by number, plus the
+    """A few real accounts backing the ids ``_seed_tickets``
+    references, keyed by role in this demo story rather than by number, plus the
     "thomas" superuser the screenshot browser itself signs in as.
 
     Real rows (not just numbers) matter here: ``GET /api/users/directory`` — the
@@ -503,25 +497,29 @@ async def _seed_tickets(tickets: Any, base: datetime, user_ids: dict[str, int]) 
         tickets._now = lambda: base - timedelta(**delta)  # noqa: SLF001
 
     try:
-        # -- the rich one: a full Discord lifecycle through both gates --------
+        # -- the rich one: a full lifecycle through both gates ----------------
         _at(hours=2, minutes=10)
         flush = await tickets.create(
             id="demo-tkt-flush",
             title="Wi-Fi keeps dropping and games lag on grandpa-pc",
-            origin="discord",
+            origin="dashboard",
             requester_user_id=grandpa_id,
             agent_id="grandpa-pc",
             role_snapshot="user",
             profile_snapshot="self-service-basic",
             actor=f"user:{grandpa_id}",
-            reason="opened from Discord",
+            reason="opened from the dashboard",
         )
         await tickets.transition(
-            flush.id, "in_progress", actor="system", reason="opened from Discord"
+            flush.id, "in_progress", actor="system", reason="opened from the dashboard"
         )
         await tickets.append_event(
             flush.id, kind="message", actor=f"user:{grandpa_id}", summary="opening message",
-            fields={"actionable": True, "discord_id": "441029938271"},
+            fields={
+                "text": "My Wi-Fi keeps dropping and my games lag. Can you have a look?",
+                "actionable": True,
+                "surface": "dashboard",
+            },
         )
         _at(hours=2, minutes=6)
         await tickets.append_event(
@@ -529,9 +527,9 @@ async def _seed_tickets(tickets: Any, base: datetime, user_ids: dict[str, int]) 
             tool_class="read_only", ok=True, summary="diag_processes succeeded",
             fields={"agent_id": "grandpa-pc"},
         )
-        # A dashboard-chat exchange: unlike a Discord-origin message, a
-        # dashboard message and every vesta reply carry their verbatim wording in
-        # the trail, which is what the ticket-detail screenshot needs to show off.
+        # A dashboard-chat exchange: a dashboard message and every vesta reply
+        # carry their verbatim wording in the trail, which is what the
+        # ticket-detail screenshot needs to show off.
         _at(hours=2, minutes=5)
         await tickets.append_event(
             flush.id, kind="message", actor=f"user:{grandpa_id}", summary="message",
@@ -598,20 +596,24 @@ async def _seed_tickets(tickets: Any, base: datetime, user_ids: dict[str, int]) 
         printer = await tickets.create(
             id="demo-tkt-printer",
             title="Install printer driver on living-room-pc",
-            origin="discord",
+            origin="dashboard",
             requester_user_id=papa_id,
             agent_id="living-room-pc",
             role_snapshot="user",
             profile_snapshot="power-user",
             actor=f"user:{papa_id}",
-            reason="opened from Discord",
+            reason="opened from the dashboard",
         )
         await tickets.transition(
-            printer.id, "in_progress", actor="system", reason="opened from Discord"
+            printer.id, "in_progress", actor="system", reason="opened from the dashboard"
         )
         await tickets.append_event(
             printer.id, kind="message", actor=f"user:{papa_id}", summary="opening message",
-            fields={"actionable": True, "discord_id": "552017744102"},
+            fields={
+                "text": "Can you install the driver for the Brother printer?",
+                "actionable": True,
+                "surface": "dashboard",
+            },
         )
         _at(minutes=39)
         printer_approval = await tickets.open_approval(
@@ -720,45 +722,6 @@ async def _seed_tickets(tickets: Any, base: datetime, user_ids: dict[str, int]) 
         )
     finally:
         tickets._now = original_now  # noqa: SLF001
-
-
-_DEMO_GUILD_ID = "123456789012345678"
-
-
-async def _seed_discord_identities(
-    identities: Any, base: datetime, user_ids: dict[str, int]
-) -> None:
-    """Two linked accounts (one per enrollment path) and one pending claim.
-
-    The same two Discord snowflakes used in :func:`_seed_tickets`, so the
-    Settings panel and the ticket timeline agree with each other — and the
-    same two accounts from :func:`_seed_users`, so the Discord panel's own
-    id -> username resolution has something real to show too.
-    """
-
-    await identities.link(
-        discord_user_id="441029938271",
-        user_id=user_ids["grandpa"],
-        guild_id=_DEMO_GUILD_ID,
-        linked_via="claim",
-        linked_by=user_ids["operator"],
-        now=base - timedelta(days=12),
-    )
-    await identities.link(
-        discord_user_id="552017744102",
-        user_id=user_ids["papa"],
-        guild_id=_DEMO_GUILD_ID,
-        linked_via="member_list",
-        linked_by=user_ids["operator"],
-        now=base - timedelta(days=5),
-    )
-    await identities.open_claim(
-        discord_user_id="998877665544332211",
-        display_hint="papas_kid",
-        guild_id=_DEMO_GUILD_ID,
-        ttl_secs=3600,
-        now=base - timedelta(minutes=10),
-    )
 
 
 def _iso(dt: datetime) -> str:

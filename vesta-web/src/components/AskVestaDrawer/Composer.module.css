@@ -55,12 +55,6 @@
   text-overflow: ellipsis;
 }
 
-.mirror {
-  margin: -4px 20px 12px;
-  font: var(--ts-small);
-  color: var(--muted);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .input {
     transition: none;

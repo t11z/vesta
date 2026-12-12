@@ -67,7 +67,7 @@ async def service(tmp_path):
 async def _new_ticket(svc: TicketService, **kwargs):
     params = {
         "title": "Printer offline",
-        "origin": "discord",
+        "origin": "dashboard",
         "requester_user_id": REQUESTER_ID,
         "agent_id": "pc-03",
     }
@@ -336,7 +336,7 @@ async def test_requester_may_not_touch_another_persons_ticket(
 async def test_unknown_actor_prefix_is_never_authorized(service: TicketService) -> None:
     ticket = await _ticket_in(service, "new")
     with pytest.raises(TransitionError) as exc:
-        await service.transition(ticket.id, "in_progress", actor="discord-bot:1")
+        await service.transition(ticket.id, "in_progress", actor="chatbot:1")
     assert exc.value.code == "forbidden_actor"
 
 

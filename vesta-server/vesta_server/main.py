@@ -39,9 +39,6 @@ from .auth import (
 )
 from .backup import BackupManager, apply_pending_restore
 from .chat import ChatSessions
-from .discord_adapter import DiscordPyGateway, GatewayUnavailable
-from .discord_identity import DiscordIdentityStore
-from .discord_service import SLASH_COMMANDS, DiscordService
 from .agent_updates import AgentUpdateTools, UpdateOffers, build_update_routes
 from .distribution import ShareLinks, build_download_routes
 from .keystore import KeyStore
@@ -287,12 +284,6 @@ async def _presence_backfill(presence: PresenceStore) -> None:
         logging.getLogger("vesta.presence").exception("boot backfill failed")
 
 
-def _guild_ids(raw: Any) -> frozenset[str]:
-    """Parse ``VESTA_DISCORD_GUILD_IDS`` into an allowlist (empty = deny all)."""
-
-    return frozenset(part.strip() for part in str(raw or "").split(",") if part.strip())
-
-
 def _set_int(obj: Any, attr: str, value: Any) -> None:
     setattr(obj, attr, int(value))
 
@@ -341,8 +332,6 @@ def _bind_live_settings(
     ticket_service: TicketService,
     ticket_store: TicketStore,
     ticket_assistant: TicketAssistant | None,
-    discord_service: DiscordService | None,
-    discord_gateway: DiscordPyGateway | None,
 ) -> None:
     """Re-apply every ``live`` setting a constructed object holds as an attribute.
 
@@ -372,86 +361,9 @@ def _bind_live_settings(
     if ticket_assistant is not None:
         settings.on_change("VESTA_CHAT_MODEL", lambda v: setattr(ticket_assistant, "model", str(v)))
         settings.on_change(
-            "VESTA_DISCORD_MAX_TURNS_PER_TICKET",
+            "VESTA_TICKET_MAX_TURNS",
             lambda v: setattr(ticket_assistant, "max_turns_per_ticket", int(v)),
         )
-    if discord_service is not None:
-        def guilds(value: Any) -> None:
-            allowlist = _guild_ids(value)
-            discord_service.guild_ids = allowlist
-            if discord_gateway is not None:
-                discord_gateway.guild_allowlist = allowlist
-
-        settings.on_change("VESTA_DISCORD_GUILD_IDS", guilds)
-        settings.on_change(
-            "VESTA_DISCORD_SUPPORT_CHANNEL_ID",
-            lambda v: setattr(discord_service, "support_channel_id", str(v) or None),
-        )
-        settings.on_change(
-            "VESTA_DISCORD_OPERATOR_CHANNEL_ID",
-            lambda v: setattr(discord_service, "operator_channel_id", str(v) or None),
-        )
-        settings.on_change(
-            "VESTA_DISCORD_PRIVATE_THREADS",
-            lambda v: setattr(discord_service, "private_threads", bool(v)),
-        )
-        settings.on_change(
-            "VESTA_DISCORD_RATE_LIMIT_PER_USER_HOUR",
-            lambda v: setattr(discord_service, "rate_limit_per_hour", int(v)),
-        )
-        settings.on_change(
-            "VESTA_DISCORD_MODEL",
-            lambda v: setattr(discord_service, "model_override", str(v or "").strip() or None),
-        )
-
-
-async def _discord_loop(service: DiscordService) -> None:
-    """Connect the gateway and consume its events, isolated from the server.
-
-    Every failure mode ends this task and nothing else: a missing optional
-    dependency is a single WARNING (the operator asked for a surface that is not
-    installed), and anything else is logged with a traceback. The server, its
-    tickets and its dashboard keep running either way.
-    """
-
-    log = logging.getLogger("vesta.discord")
-    try:
-        await service.gateway.start()
-    except GatewayUnavailable as exc:
-        # Reaching here means the operator asked for the surface and the runtime
-        # cannot provide it, so this is a misconfiguration rather than a quiet
-        # opt-out — record it where /api/discord/status will show it.
-        service.startup_error = str(exc)
-        log.warning("Discord surface disabled: %s", exc)
-        return
-    except asyncio.CancelledError:
-        raise
-    except Exception as exc:  # noqa: BLE001 - never take the server down with the bot
-        service.startup_error = f"gateway failed to start: {exc}"
-        log.exception("Discord gateway failed to start; the surface stays off")
-        return
-    # Guild-scoped registration propagates immediately (a global registration
-    # can take up to an hour) and is safe to repeat on every startup — Discord
-    # treats it as an idempotent bulk replace, so re-registering the same set
-    # is a no-op server-side. register_commands is documented to never raise
-    # (a failure is logged as a warning by the gateway), but that is a
-    # contract on the implementation, not the type -- wrapped here too so a
-    # violation of it (any DiscordGateway, present or future) still can't
-    # cost the ticket surface below, which matters far more than commands.
-    try:
-        for guild_id in service.guild_ids:
-            commands = list(SLASH_COMMANDS)
-            await service.gateway.register_commands(guild_id=guild_id, commands=commands)
-    except asyncio.CancelledError:
-        raise
-    except Exception:  # noqa: BLE001 - never take the ticket surface down over this
-        log.exception("registering Discord slash commands failed; continuing without them")
-    try:
-        await service.run()
-    except asyncio.CancelledError:
-        raise
-    except Exception:  # noqa: BLE001 - never take the server down with the bot
-        log.exception("Discord event loop stopped")
 
 
 def _prior_checks_reader(sessions: ChatSessions) -> Any:
@@ -622,9 +534,8 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         settings=settings,
     )
     tunnel.on_agent_online = update_mgr.on_agent_connect
-    # Tickets: the ITSM record an assisted change hangs off. Store, lifecycle
-    # service and Discord identity mapping are built unconditionally — the
-    # ticket surface is fully functional on a server that has no Discord at all.
+    # Tickets: the ITSM record an assisted change hangs off. Store and
+    # lifecycle service are built unconditionally.
     # The two lifetime knobs are read again after ``settings.load()`` below so a
     # dashboard override applies from this boot.
     ticket_store = TicketStore(db_path)
@@ -636,7 +547,6 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         stall_giveup_secs=int(settings.get("VESTA_TICKET_STALL_GIVEUP_SECS")),
         abandon_secs=int(settings.get("VESTA_TICKET_ABANDON_SECS")),
     )
-    discord_identities = DiscordIdentityStore(db_path)
 
     def alert_dedup_key(note: Notification) -> str:
         """Name what an alert notification is *about*, for ticket deduplication.
@@ -661,7 +571,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
 
         ``origin='alert'`` and no requester: nobody asked for it, so it has no
         owner and is operator-only by the ticket API's own listing rule. The
-        alerting agent is frozen as the ticket's target the same way a Discord
+        alerting agent is frozen as the ticket's target the same way a
         requester's host is.
 
         **One open ticket per subject.** A condition that keeps re-crossing a
@@ -781,9 +691,6 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
             (event_store, None),
             (webfilter_store, None),
             (ticket_store, "VESTA_TICKET_RETENTION_DAYS"),
-            (discord_identities, None),
-            # The channel messages a recovery edits in place.
-            (alert_state, None),
         ],
         open_ticket=open_alert_ticket,
         close_ticket=resolve_alert_ticket,
@@ -791,12 +698,11 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         hw_history=hw_history,
     )
 
-    # The ticket assistant (dashboard chat +, if configured, Discord) is built
-    # whenever an Anthropic client can be constructed — independent of whether
-    # a Discord bot token is set, and of whether a key is set yet: whether a
-    # turn may run is ``ai_access.enabled("ticket_assistant")``, asked per turn,
-    # and the client is resolved per turn too. This is the one place both
-    # surfaces' turns are actually driven from.
+    # The ticket assistant (the ticket page's conversation) is built whenever
+    # an Anthropic client can be constructed — independent of whether a key is
+    # set yet: whether a turn may run is ``ai_access.enabled("ticket_assistant")``,
+    # asked per turn, and the client is resolved per turn too. This is the one
+    # place ticket turns are actually driven from.
     ticket_client: Any = None
     try:
         ticket_client = client_factory()
@@ -908,7 +814,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
             client=ticket_client,
             client_provider=client_factory,
             model=str(settings.get("VESTA_CHAT_MODEL")),
-            max_turns_per_ticket=int(settings.get("VESTA_DISCORD_MAX_TURNS_PER_TICKET")),
+            max_turns_per_ticket=int(settings.get("VESTA_TICKET_MAX_TURNS")),
             approval_ttl_secs=int(settings.get("VESTA_TICKET_APPROVAL_TTL_SECS")),
         )
         # The assistant's own tool — how a turn leaves a record on the ticket —
@@ -930,48 +836,11 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         steward_runner.triage = triage
         _bind_triage(settings, ai_access, ticket_service, triage, steward_runner)
 
-    # Discord bot surface (optional). The service is constructed only when a bot
-    # token exists — an env-only secret, so its presence is already known here —
-    # and started only when VESTA_DISCORD_ENABLED is set, which is re-read in the
-    # lifespan after the operator's DB overrides load. Constructing
-    # ``DiscordPyGateway`` imports nothing: discord.py is imported lazily inside
-    # ``start()``, so a server without the optional dependency builds normally.
-    # It shares the assistant above rather than owning its own model client —
-    # ``VESTA_DISCORD_MODEL``, when set, only overrides which model a
-    # Discord-driven turn uses (threaded through as a per-call
-    # ``model_override``, never mutating the shared assistant's own model).
-    discord_token = str(settings.get("VESTA_DISCORD_BOT_TOKEN") or "").strip()
-    discord_service: DiscordService | None = None
-    if discord_token and ticket_assistant is None:
-        logging.getLogger("vesta.discord").warning(
-            "Discord surface disabled: no usable Anthropic client"
-        )
-    discord_gateway: DiscordPyGateway | None = None
-    if discord_token and ticket_assistant is not None:
-        guild_allowlist = _guild_ids(settings.get("VESTA_DISCORD_GUILD_IDS"))
-        discord_gateway = DiscordPyGateway(token=discord_token, guild_allowlist=guild_allowlist)
-        discord_service = DiscordService(
-            gateway=discord_gateway,
-            identities=discord_identities,
-            tickets=ticket_service,
-            users=user_store,
-            executor=ticket_assistant.executor,
-            assistant=ticket_assistant,
-            guild_ids=guild_allowlist,
-            support_channel_id=str(settings.get("VESTA_DISCORD_SUPPORT_CHANNEL_ID")) or None,
-            operator_channel_id=str(settings.get("VESTA_DISCORD_OPERATOR_CHANNEL_ID")) or None,
-            private_threads=bool(settings.get("VESTA_DISCORD_PRIVATE_THREADS")),
-            rate_limit_per_hour=int(settings.get("VESTA_DISCORD_RATE_LIMIT_PER_USER_HOUR")),
-            model_override=str(settings.get("VESTA_DISCORD_MODEL") or "").strip() or None,
-            assistant_enabled=partial(ai_access.enabled, "ticket_assistant"),
-        )
     _bind_live_settings(
         settings,
         ticket_service=ticket_service,
         ticket_store=ticket_store,
         ticket_assistant=ticket_assistant,
-        discord_service=discord_service,
-        discord_gateway=discord_gateway,
     )
 
     mcp = FastMCP("vesta")
@@ -1047,7 +916,6 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         await backup_target_store.connect()
         await update_store.connect()
         await ticket_store.connect()
-        await discord_identities.connect()
         await steward_store.connect()
         await steward_authorizations.connect()
         await callback_store.connect()
@@ -1179,25 +1047,12 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
             ticket_task = asyncio.create_task(
                 ticket_sweep_loop(ticket_service, settings.get, sweep_secs, sweep_delay)
             )
-        # Discord bot surface. Only started when an operator both configured a bot
-        # token and enabled the surface; anything else is a one-line info and no
-        # task at all. Failures inside the task never reach the server.
-        discord_task: asyncio.Task | None = None
-        if discord_service is not None and bool(settings.get("VESTA_DISCORD_ENABLED")):
-            discord_task = asyncio.create_task(_discord_loop(discord_service))
-        else:
-            logging.getLogger("vesta.discord").info(
-                "Discord surface not started (enabled=%s, token=%s)",
-                bool(settings.get("VESTA_DISCORD_ENABLED")),
-                "set" if discord_token else "unset",
-            )
         presence_task = asyncio.create_task(
             _presence_touch_loop(presence, PRESENCE_TOUCH_SECS)
         )
         presence_backfill_task = asyncio.create_task(_presence_backfill(presence))
         # Exposed for tests/introspection: which optional loops this boot started.
         app.state.ticket_task = ticket_task
-        app.state.discord_task = discord_task
         # Capture server-side log records onto a bounded queue and persist them
         # via a background drain task (source='server').
         log_handler = StoreLogHandler()
@@ -1292,13 +1147,6 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
                 ticket_task.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
                     await ticket_task
-            if discord_task is not None:
-                discord_task.cancel()
-                with contextlib.suppress(asyncio.CancelledError):
-                    await discord_task
-            if discord_service is not None:
-                with contextlib.suppress(Exception):
-                    await discord_service.gateway.close()
             await presence.close()
             await token_store.close()
             await key_store.close()
@@ -1320,7 +1168,6 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
             await backup_target_store.close()
             await update_store.close()
             await ticket_store.close()
-            await discord_identities.close()
             await callback_store.close()
             await steward_authorizations.close()
             await steward_store.close()
@@ -1395,9 +1242,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         )
         for r in chat_routes
     ]
-    # Ticket/approval/Discord-identity/tool-class routes. Registered on every
-    # server: the Discord collaborators are optional and only the two routes that
-    # genuinely need a gateway answer 503 without one.
+    # Ticket/approval/tool-class routes. Registered on every server.
     ticket_alert_reader = TicketAlertReader(
         event_store=event_store,
         store=store,
@@ -1407,9 +1252,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
     ticket_routes = build_ticket_routes(
         tickets=ticket_service,
         store=ticket_store,
-        identities=discord_identities,
         user_store=user_store,
-        discord=discord_service,
         ticket_rules=ticket_rules,
         assistant=ticket_assistant,
         alert_reader=ticket_alert_reader,
@@ -1498,8 +1341,6 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
     app.state.alert_engine = alert_engine
     app.state.ticket_store = ticket_store
     app.state.tickets = ticket_service
-    app.state.discord_identities = discord_identities
-    app.state.discord_service = discord_service
     app.state.ticket_assistant = ticket_assistant
     app.state.triage = triage
     app.state.stewards = steward_runner
@@ -1510,7 +1351,6 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
     app.state.callback_store = callback_store
     # Replaced by the lifespan with the tasks it actually started (if any).
     app.state.ticket_task = None
-    app.state.discord_task = None
     # The provider, not a list: a list captured here would be a snapshot of the
     # channels at boot and would quietly disagree with what actually delivers.
     app.state.notifier_provider = notifier_provider

@@ -346,7 +346,8 @@ def test_failures_are_kept_because_they_explain_gaps():
 
 
 def test_a_message_kenny_does_not_keep_says_so_instead_of_showing_its_label():
-    """A Discord-origin message carries a summary, never the family's wording.
+    """A message from the retired Discord surface carries a summary, never the
+    family's wording.
 
     Rendering that summary as the message reads as though somebody typed
     "opening message". The gap is named instead.
@@ -398,7 +399,8 @@ def test_the_ticket_shows_what_a_turn_came_to_not_what_was_said():
         fields={"text": "I freed **12 GB**.", "surface": "dashboard"},
     )
     assert tl._drop_reason(reply) == "assistant_prose"
-    # A Discord-driven reply is vesta's too, and goes the same way.
+    # A reply recorded by the retired Discord surface is vesta's too, and goes
+    # the same way.
     assert tl._drop_reason(
         ev(2, "message", "assistant", summary="reply",
            fields={"text": "done", "surface": "discord"})

@@ -44,7 +44,7 @@ async def test_ticket_round_trips(tmp_path) -> None:
     try:
         ticket = await store.create(
             title="Printer offline",
-            origin="discord",
+            origin="dashboard",
             priority="high",
             category="hardware",
             requester_user_id=12,
@@ -86,7 +86,7 @@ async def test_ticket_round_trips(tmp_path) -> None:
 async def test_list_filters_by_state_and_requester(tmp_path) -> None:
     store = await _store(tmp_path)
     try:
-        a = await store.create(title="a", origin="discord", requester_user_id=1, now=NOW)
+        a = await store.create(title="a", origin="dashboard", requester_user_id=1, now=NOW)
         b = await store.create(
             title="b",
             origin="dashboard",
@@ -139,7 +139,7 @@ async def test_set_state_writes_event_and_stamps_closed_at(tmp_path) -> None:
 async def test_set_state_clears_the_block_when_leaving_in_progress(tmp_path) -> None:
     store = await _store(tmp_path)
     try:
-        ticket = await store.create(title="a", origin="discord", now=NOW)
+        ticket = await store.create(title="a", origin="dashboard", now=NOW)
         await store.set_state(ticket.id, "in_progress", actor="system", now=NOW)
         await store.set_blocked(ticket.id, "user", actor="system", ref="tu-1", now=NOW)
 
@@ -165,7 +165,7 @@ async def test_set_state_clears_the_block_when_leaving_in_progress(tmp_path) -> 
 async def test_set_blocked_records_block_event_and_resets_nudge(tmp_path) -> None:
     store = await _store(tmp_path)
     try:
-        ticket = await store.create(title="a", origin="discord", now=NOW)
+        ticket = await store.create(title="a", origin="dashboard", now=NOW)
         blocked = await store.set_blocked(
             ticket.id, "user", actor="system", ref="tu-1", reason="waiting", now=NOW
         )
@@ -214,9 +214,9 @@ async def test_set_blocked_records_block_event_and_resets_nudge(tmp_path) -> Non
 async def test_list_filters_by_blocked_on_and_nudged(tmp_path) -> None:
     store = await _store(tmp_path)
     try:
-        a = await store.create(title="a", origin="discord", now=NOW)
-        b = await store.create(title="b", origin="discord", now=NOW)
-        c = await store.create(title="c", origin="discord", now=NOW)
+        a = await store.create(title="a", origin="dashboard", now=NOW)
+        b = await store.create(title="b", origin="dashboard", now=NOW)
+        c = await store.create(title="c", origin="dashboard", now=NOW)
         for t in (a, b, c):
             await store.set_state(t.id, "in_progress", actor="system", now=NOW)
         await store.set_blocked(a.id, "user", actor="system", now=NOW)
@@ -247,22 +247,22 @@ async def test_counts_buckets_by_state_and_blocked_on(tmp_path) -> None:
     store = await _store(tmp_path)
     try:
         new_owned = await store.create(
-            title="new", origin="discord", requester_user_id=1, now=NOW
+            title="new", origin="dashboard", requester_user_id=1, now=NOW
         )
         new_alert = await store.create(title="alert", origin="alert", now=NOW)
         working = await store.create(
-            title="working", origin="discord", requester_user_id=1, now=NOW
+            title="working", origin="dashboard", requester_user_id=1, now=NOW
         )
         await store.set_state(working.id, "in_progress", actor="system", now=NOW)
         waiting = await store.create(
-            title="waiting", origin="discord", requester_user_id=1, now=NOW
+            title="waiting", origin="dashboard", requester_user_id=1, now=NOW
         )
         await store.set_state(waiting.id, "in_progress", actor="system", now=NOW)
         await store.set_blocked(waiting.id, "user", actor="system", now=NOW)
-        gated = await store.create(title="gated", origin="discord", now=NOW)
+        gated = await store.create(title="gated", origin="dashboard", now=NOW)
         await store.set_state(gated.id, "in_progress", actor="system", now=NOW)
         await store.set_blocked(gated.id, "approval", actor="system", now=NOW)
-        done = await store.create(title="done", origin="discord", now=NOW)
+        done = await store.create(title="done", origin="dashboard", now=NOW)
         await store.set_state(done.id, "in_progress", actor="system", now=NOW)
         await store.set_state(done.id, "resolved", actor="system", now=NOW)
 
@@ -310,7 +310,7 @@ async def test_migration_seeds_the_activity_clock_from_the_trail(tmp_path) -> No
             await raw.execute(
                 "INSERT INTO tickets (id, number, title, state, origin, priority, "
                 "requester_user_id, summary, created_at, updated_at) "
-                "VALUES (?, ?, 'x', 'in_progress', 'discord', 'normal', 1, '', ?, ?)",
+                "VALUES (?, ?, 'x', 'in_progress', 'dashboard', 'normal', 1, '', ?, ?)",
                 (ticket_id, number, to_iso(NOW), machine_at),
             )
             for actor, at in events:
@@ -379,7 +379,7 @@ async def test_migration_folds_legacy_states_into_the_two_axis_model(tmp_path) -
             await raw.execute(
                 "INSERT INTO tickets (id, number, title, state, origin, priority, "
                 "requester_user_id, summary, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, 'discord', 'normal', 1, '', ?, ?)",
+                "VALUES (?, ?, ?, ?, 'dashboard', 'normal', 1, '', ?, ?)",
                 (ticket_id, i + 1, state, state, to_iso(NOW), to_iso(NOW)),
             )
             await raw.execute(
@@ -486,7 +486,7 @@ async def test_run_state_round_trips_and_merges(tmp_path) -> None:
 async def test_approval_round_trips_and_decides(tmp_path) -> None:
     store = await _store(tmp_path)
     try:
-        ticket = await store.create(title="a", origin="discord", now=NOW)
+        ticket = await store.create(title="a", origin="dashboard", now=NOW)
         approval = await store.create_approval(
             ticket_id=ticket.id,
             tool_use_id="tu1",
@@ -509,9 +509,6 @@ async def test_approval_round_trips_and_decides(tmp_path) -> None:
             a.id for a in await store.list_open_approvals(due_at=NOW + timedelta(hours=2))
         ] == [approval.id]
 
-        assert await store.set_approval_message(
-            approval.id, channel_id="c1", message_id="m1"
-        )
         decided = await store.decide_approval(
             approval.id,
             status="approved",
@@ -523,8 +520,6 @@ async def test_approval_round_trips_and_decides(tmp_path) -> None:
         assert decided.status == "approved"
         assert decided.decided_by == 3
         assert decided.decided_via == "dashboard"
-        assert decided.discord_channel_id == "c1"
-        assert decided.discord_message_id == "m1"
         # A second decision finds nothing pending.
         assert await store.decide_approval(approval.id, status="denied") is None
         assert await store.get_open_approval(ticket.id) is None
@@ -535,7 +530,7 @@ async def test_approval_round_trips_and_decides(tmp_path) -> None:
 async def test_second_pending_approval_violates_partial_index(tmp_path) -> None:
     store = await _store(tmp_path)
     try:
-        ticket = await store.create(title="a", origin="discord", now=NOW)
+        ticket = await store.create(title="a", origin="dashboard", now=NOW)
         first = await store.create_approval(
             ticket_id=ticket.id,
             tool_use_id="tu1",
@@ -575,47 +570,12 @@ async def test_second_pending_approval_violates_partial_index(tmp_path) -> None:
         await store.close()
 
 
-async def test_channel_bind_get_and_lookup_by_thread(tmp_path) -> None:
-    store = await _store(tmp_path)
-    try:
-        ticket = await store.create(title="a", origin="discord", now=NOW)
-        bound = await store.bind_channel(
-            ticket_id=ticket.id,
-            guild_id="g1",
-            channel_id="c1",
-            thread_id="t1",
-            private=True,
-            now=NOW,
-        )
-        assert bound.private is True
-        assert await store.get_channel(ticket.id) == bound
-        found = await store.channel_by_thread("t1")
-        assert found is not None and found.ticket_id == ticket.id
-        assert await store.channel_by_thread("nope") is None
-
-        rebound = await store.bind_channel(
-            ticket_id=ticket.id,
-            guild_id="g1",
-            channel_id="c1",
-            thread_id="t2",
-            private=False,
-            now=NOW,
-        )
-        assert rebound.thread_id == "t2"
-        assert rebound.private is False
-        assert await store.archive_channel(ticket.id, now=NOW)
-        archived = await store.get_channel(ticket.id)
-        assert archived is not None and archived.archived_at == to_iso(NOW)
-    finally:
-        await store.close()
-
-
 async def test_prune_drops_old_runs_but_keeps_the_record(tmp_path) -> None:
     store = await _store(tmp_path, run_retention_days=30)
     try:
-        old = await store.create(title="old", origin="discord", now=NOW - timedelta(days=90))
-        recent = await store.create(title="recent", origin="discord", now=NOW)
-        live = await store.create(title="live", origin="discord", now=NOW)
+        old = await store.create(title="old", origin="dashboard", now=NOW - timedelta(days=90))
+        recent = await store.create(title="recent", origin="dashboard", now=NOW)
+        live = await store.create(title="live", origin="dashboard", now=NOW)
         for ticket in (old, recent, live):
             await store.save_run(ticket.id, messages=[{"role": "user"}], now=NOW)
         await store.set_state(
@@ -645,7 +605,7 @@ async def test_number_is_monotonic_under_concurrent_creates(tmp_path) -> None:
     await b.connect()
     try:
         first, second = await asyncio.gather(
-            a.create(title="a", origin="discord", now=NOW),
+            a.create(title="a", origin="dashboard", now=NOW),
             b.create(title="b", origin="dashboard", now=NOW),
         )
         assert {first.number, second.number} == {1, 2}
@@ -664,7 +624,7 @@ async def test_number_is_monotonic_under_concurrent_creates(tmp_path) -> None:
 async def test_delete_removes_everything_hanging_off_the_ticket(tmp_path) -> None:
     store = await _store(tmp_path)
     try:
-        ticket = await store.create(title="a", origin="discord", now=NOW)
+        ticket = await store.create(title="a", origin="dashboard", now=NOW)
         await store.save_run(ticket.id, messages=[{"role": "user"}], now=NOW)
         await store.append_event(
             ticket_id=ticket.id, kind="note", actor="operator:1", summary="hi", now=NOW
@@ -678,15 +638,11 @@ async def test_delete_removes_everything_hanging_off_the_ticket(tmp_path) -> Non
             kind="operator_approval",
             now=NOW,
         )
-        await store.bind_channel(
-            ticket_id=ticket.id, guild_id="g", channel_id="c", thread_id="t", now=NOW
-        )
 
         assert await store.delete(ticket.id) is True
         assert await store.get(ticket.id) is None
         assert await store.list_events(ticket.id) == []
         assert await store.get_open_approval(ticket.id) is None
-        assert await store.get_channel(ticket.id) is None
         assert (await store.load_run(ticket.id)).messages == []
         assert await store.delete(ticket.id) is False
     finally:
@@ -697,83 +653,6 @@ async def test_use_before_connect_raises(tmp_path) -> None:
     store = TicketStore(str(tmp_path / "tickets.sqlite"))
     with pytest.raises(RuntimeError):
         await store.get("x")
-
-
-# -- pending requests (the pre-ticket "which PC?" phase) ----------------------
-
-
-async def _pending(store: TicketStore, **kwargs):
-    return await store.open_pending_request(
-        discord_user_id="900000000000000001",
-        user_id=7,
-        guild_id="g1",
-        channel_id="c1",
-        content="my pc is slow",
-        candidates=["a-pc", "b-pc"],
-        **kwargs,
-    )
-
-
-async def test_pending_request_round_trips(tmp_path) -> None:
-    store = await _store(tmp_path)
-    try:
-        opened = await _pending(store, message_id="m1", now=NOW)
-        assert opened.candidates == ["a-pc", "b-pc"]
-        assert opened.consumed_at is None
-        # The window is derived from the creation stamp, not the wall clock, so
-        # an injected clock governs both ends of it.
-        assert opened.expires_at == to_iso(NOW + timedelta(seconds=900))
-        assert await store.get_pending_request(opened.id) == opened
-        assert await store.get_pending_request("nope") is None
-    finally:
-        await store.close()
-
-
-async def test_pending_request_is_consumed_exactly_once(tmp_path) -> None:
-    """Two buttons clicked in quick succession must not open two tickets."""
-
-    store = await _store(tmp_path)
-    try:
-        opened = await _pending(store, now=NOW)
-        claimed = await store.consume_pending_request(opened.id, now=NOW)
-        assert claimed is not None and claimed.content == "my pc is slow"
-        assert await store.consume_pending_request(opened.id, now=NOW) is None
-        # The losing click still finds the row — it just cannot claim it.
-        stale = await store.get_pending_request(opened.id)
-        assert stale is not None and stale.consumed_at is not None
-    finally:
-        await store.close()
-
-
-async def test_an_expired_pending_request_cannot_be_consumed(tmp_path) -> None:
-    """A card from last week must not open a ticket about last week's problem."""
-
-    store = await _store(tmp_path)
-    try:
-        opened = await _pending(store, ttl_secs=900, now=NOW)
-        late = NOW + timedelta(seconds=901)
-        assert await store.consume_pending_request(opened.id, now=late) is None
-        untouched = await store.get_pending_request(opened.id)
-        assert untouched is not None and untouched.consumed_at is None
-    finally:
-        await store.close()
-
-
-async def test_prune_clears_dead_pending_requests_only(tmp_path) -> None:
-    store = await _store(tmp_path)
-    try:
-        expired = await _pending(store, ttl_secs=60, now=NOW - timedelta(hours=1))
-        consumed = await _pending(store, now=NOW)
-        await store.consume_pending_request(consumed.id, now=NOW)
-        live = await _pending(store, now=NOW)
-
-        assert await store.prune(now=NOW) == 2
-
-        assert await store.get_pending_request(expired.id) is None
-        assert await store.get_pending_request(consumed.id) is None
-        assert await store.get_pending_request(live.id) is not None
-    finally:
-        await store.close()
 
 
 # -- write_lock: the _insert_event nesting must not deadlock -----
@@ -832,5 +711,59 @@ async def test_concurrent_set_state_calls_stay_exclusive(tmp_path) -> None:
         assert all(r is not None and r.state == "in_progress" for r in results)
         assert len(await store.list_events(a.id, kind="state")) == 1
         assert len(await store.list_events(b.id, kind="state")) == 1
+    finally:
+        await store.close()
+
+
+async def test_a_database_with_the_retired_discord_schema_still_works(tmp_path) -> None:
+    """A database written while vesta had a Discord surface keeps its
+    ``ticket_channels``/``discord_pending_requests`` tables, the two
+    ``discord_*`` approval columns and ``origin='discord'`` tickets. The store
+    must read and write around all of it."""
+
+    db = str(tmp_path / "legacy.sqlite")
+    store = TicketStore(db)
+    await store.connect()
+    await store.close()
+    conn = sqlite3.connect(db)
+    try:
+        conn.executescript(
+            """
+            ALTER TABLE ticket_approvals ADD COLUMN discord_channel_id TEXT;
+            ALTER TABLE ticket_approvals ADD COLUMN discord_message_id TEXT;
+            CREATE TABLE ticket_channels (
+                ticket_id TEXT PRIMARY KEY, guild_id TEXT NOT NULL,
+                channel_id TEXT NOT NULL, thread_id TEXT NOT NULL,
+                private INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL,
+                archived_at TEXT
+            );
+            CREATE TABLE discord_pending_requests (
+                id TEXT PRIMARY KEY, discord_user_id TEXT NOT NULL
+            );
+            """
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    store = TicketStore(db)
+    await store.connect()
+    try:
+        legacy = await store.create(title="from the bot", origin="discord", now=NOW)
+        approval = await store.create_approval(
+            ticket_id=legacy.id,
+            tool_use_id="tu1",
+            tool="winget_install",
+            tool_class="normal_change",
+            args={},
+            kind="operator_approval",
+            now=NOW,
+        )
+        decided = await store.decide_approval(
+            approval.id, status="approved", decided_by=1, decided_via="dashboard", now=NOW
+        )
+        assert decided is not None and decided.status == "approved"
+        assert (await store.get(legacy.id)).origin == "discord"
+        assert await store.delete(legacy.id) is True
     finally:
         await store.close()

@@ -169,8 +169,7 @@ export default function AskVestaDrawer() {
             gateLocked={gateOpen || !!ticketGate}
             streaming={state.streaming}
             unavailable={unavailable}
-            offerDiscordMirror={!!ticket?.discordThread}
-            onSend={(message, mirrorToDiscord) => void chat.sendMessage(message, mirrorToDiscord)}
+            onSend={(message) => void chat.sendMessage(message)}
             onStop={chat.stop}
           />
         </>

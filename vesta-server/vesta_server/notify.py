@@ -1,4 +1,4 @@
-"""Outbound operator notifications: ntfy, a generic JSON webhook, and Discord.
+"""Outbound operator notifications: ntfy and a generic JSON webhook.
 
 Alert delivery is best-effort by design: a dead or slow
 notification target must never stall or kill the evaluation loop, so every
@@ -6,9 +6,8 @@ notification target must never stall or kill the evaluation loop, so every
 evaluation still runs and records history, it just pushes nothing.
 
 Which channels exist is *resolved per dispatch*, not captured at startup.
-:class:`NotifierProvider` reads the four channel keys
-(``VESTA_NTFY_URL``, ``VESTA_NTFY_TOKEN``, ``VESTA_WEBHOOK_URL``,
-``VESTA_DISCORD_WEBHOOK_URL``) through :class:`~vesta_server.config.Settings`
+:class:`NotifierProvider` reads the three channel keys
+(``VESTA_NTFY_URL``, ``VESTA_NTFY_TOKEN``, ``VESTA_WEBHOOK_URL``) through :class:`~vesta_server.config.Settings`
 when one is wired — which resolves DB override > env var > default itself — and
 falls back to reading the environment directly when it is not, so a server
 constructed without a settings layer behaves exactly as it did before. The
@@ -17,11 +16,9 @@ built channels are memoised against the resolved values, so the common case
 
 *Whether* a notification interrupts anyone is its ``route``:
 ``push`` goes to the human channels now, ``daily`` waits for the daily
-summary, ``record`` stays in history and the ticket queue. The human channels
-(ntfy, Discord) receive ``push`` only; the generic webhook is a machine
-integration point and receives every route, labelled, to filter for itself.
-Discord additionally returns the id of the message it posted, so a recovery can
-edit that message in place instead of posting another one.
+summary, ``record`` stays in history and the ticket queue. The human channel
+(ntfy) receives ``push`` only; the generic webhook is a machine integration
+point and receives every route, labelled, to filter for itself.
 
 ``client_factory`` is injected so tests can supply an ``httpx.MockTransport``
 (same pattern as ``webfilter.ExternalListCache``).
@@ -31,11 +28,10 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Callable, Protocol
-from urllib.parse import quote
 
 import httpx
 
@@ -76,12 +72,8 @@ class Notification:
     # "daily" is held for the daily summary, "record" only lands in history and
     # the ticket queue. Routing decides interruption; ticket_rules decides work.
     route: str = "push"
-    # The body split per section -- {"section", "severity", "text"} -- for a
-    # channel that renders and later edits each finding on its own (Discord).
-    # Empty for producers whose body is not a list of section findings.
-    items: list[dict[str, str]] = field(default_factory=list)
-    # ``body`` rendered as markdown with links, for a channel that renders
-    # markdown (Discord); empty means the channel shows ``body`` as is.
+    # ``body`` rendered as markdown with links (the digest preview shows it);
+    # empty means only ``body`` exists.
     markdown: str = ""
 
 
@@ -184,40 +176,6 @@ class WebhookNotifier(_HttpNotifier):
         )
 
 
-_DISCORD_TITLE_LIMIT = 256
-_DISCORD_DESCRIPTION_LIMIT = 4096
-
-# Discord embed colors (decimal), keyed by the severity a reader should take
-# from the message -- not by ntfy priority, which conflated warn with recovery.
-_DISCORD_COLORS = {
-    "crit": 0xE74C3C,  # red
-    "warn": 0xF1C40F,  # amber
-    "resolved": 0x2ECC71,  # green
-    "info": 0x95A5A6,  # grey
-}
-_DISCORD_MARKERS = {"crit": "\U0001F534", "warn": "\U0001F7E0", "resolved": "\u2705", "info": ""}
-
-
-def _truncate(text: str, limit: int) -> str:
-    """Cut ``text`` to ``limit`` chars, replacing the tail with an ellipsis."""
-
-    if len(text) <= limit:
-        return text
-    return text[: limit - 1] + "…"
-
-
-def severity_of(notification: Notification) -> str:
-    """What a reader should take from ``notification``: crit, warn, resolved or info."""
-
-    if notification.kind == "recovery":
-        return "resolved"
-    if notification.priority in ("high", "urgent"):
-        return "crit"
-    if notification.priority == "low":
-        return "info"
-    return "warn"
-
-
 def public_link_base() -> str:
     """The dashboard origin a link in a chat message may point at, or ``""``.
 
@@ -229,184 +187,9 @@ def public_link_base() -> str:
     return os.environ.get("VESTA_PUBLIC_URL", "").strip().rstrip("/")
 
 
-def _duration(delta_s: float) -> str:
-    minutes = max(0, int(delta_s // 60))
-    if minutes < 60:
-        return f"{minutes}m"
-    hours, minutes = divmod(minutes, 60)
-    if hours < 48:
-        return f"{hours}h {minutes:02d}m" if minutes else f"{hours}h"
-    return f"{hours // 24}d {hours % 24}h"
-
-
-def discord_doc(
-    notification: Notification, *, at: datetime, base_url: str = ""
-) -> dict[str, Any]:
-    """The state of one Discord message, from which its embed is rendered.
-
-    Persisted with the message id (``AlertStateStore.save_message``) so a later
-    recovery re-renders the same message with some or all findings resolved,
-    rather than composing a second one.
-    """
-
-    url = ""
-    if base_url and notification.agent_id:
-        url = f"{base_url}/#/fleet/{quote(notification.agent_id, safe='')}"
-        worst = next(iter(notification.sections), "")
-        if worst:
-            url += f"?section={quote(worst, safe='')}"
-    return {
-        "title": notification.title,
-        "severity": severity_of(notification),
-        "items": [
-            {
-                "section": item.get("section", ""),
-                "severity": item.get("severity", ""),
-                "text": item.get("text", ""),
-                "resolved_at": None,
-            }
-            for item in notification.items
-        ],
-        "body": notification.markdown or notification.body,
-        "url": url,
-        "created_at": at.isoformat(),
-        "resolved_at": None,
-    }
-
-
-def discord_embed(doc: dict[str, Any]) -> dict[str, Any]:
-    """Render one embed from a :func:`discord_doc` state."""
-
-    resolved_at = doc.get("resolved_at")
-    severity = "resolved" if resolved_at else str(doc.get("severity") or "warn")
-    marker = _DISCORD_MARKERS.get(severity, "")
-    title = f"{marker} {doc.get('title', '')}".strip()
-    items = doc.get("items") or []
-    if items:
-        lines = []
-        for item in items:
-            text = f"**{item['section']}**: {item['text']}" if item.get("text") else f"**{item['section']}**"
-            if item.get("resolved_at"):
-                lines.append(f"{_DISCORD_MARKERS['resolved']} ~~{text}~~")
-            else:
-                lines.append(f"{_DISCORD_MARKERS.get(item.get('severity', ''), '')} {text}".strip())
-        description = "\n".join(lines)
-    else:
-        description = str(doc.get("body") or "")
-    embed: dict[str, Any] = {
-        "title": _truncate(title, _DISCORD_TITLE_LIMIT),
-        "description": _truncate(description, _DISCORD_DESCRIPTION_LIMIT),
-        "color": _DISCORD_COLORS.get(severity, _DISCORD_COLORS["warn"]),
-    }
-    if doc.get("created_at"):
-        embed["timestamp"] = doc["created_at"]
-    if doc.get("url"):
-        embed["url"] = doc["url"]
-    if resolved_at:
-        end = datetime.fromisoformat(resolved_at)
-        start = datetime.fromisoformat(doc["created_at"]) if doc.get("created_at") else end
-        embed["fields"] = [
-            {
-                "name": "Resolved",
-                "value": f"<t:{int(end.timestamp())}:R> · after "
-                f"{_duration((end - start).total_seconds())}",
-                "inline": False,
-            }
-        ]
-    return embed
-
-
-def resolve_doc(doc: dict[str, Any], sections: Iterable[str], *, at: datetime) -> bool:
-    """Mark ``sections`` resolved in ``doc``; ``True`` if anything changed.
-
-    The whole message counts as resolved once none of its findings is still
-    open. A message without per-section items resolves as a whole.
-    """
-
-    wanted = set(sections)
-    changed = False
-    items = doc.get("items") or []
-    for item in items:
-        if item.get("resolved_at") is None and item.get("section") in wanted:
-            item["resolved_at"] = at.isoformat()
-            changed = True
-    if doc.get("resolved_at") is None and (
-        (items and all(i.get("resolved_at") for i in items)) or (not items and wanted)
-    ):
-        doc["resolved_at"] = at.isoformat()
-        changed = True
-    return changed
-
-
-def doc_sections(doc: dict[str, Any]) -> set[str]:
-    """The sections a message still reports as open."""
-
-    return {i["section"] for i in doc.get("items") or [] if not i.get("resolved_at")}
-
-
-class DiscordNotifier(_HttpNotifier):
-    """POST a Discord webhook payload (embed) to a Discord channel webhook URL.
-
-    Posts with ``?wait=true`` so Discord answers with the message it created;
-    :meth:`send_tracked` hands its id back to the alert loop, and :meth:`edit`
-    later rewrites that message (``PATCH .../messages/<id>``) when the
-    condition resolves. A pushed alert is therefore one message that shows its
-    current state, not an alert followed by a recovery.
-    """
-
-    name = "discord"
-
-    def __init__(
-        self,
-        url: str,
-        *,
-        client_factory: ClientFactory | None = None,
-        base_url: Callable[[], str] = public_link_base,
-    ) -> None:
-        super().__init__(url, client_factory=client_factory)
-        self._base_url = base_url
-
-    def _endpoint(self, suffix: str = "") -> str:
-        base, sep, query = self._url.partition("?")
-        return f"{base.rstrip('/')}{suffix}{sep}{query}"
-
-    async def send(self, notification: Notification) -> str | None:
-        error, _message_id, _doc = await self.send_tracked(notification)
-        return error
-
-    async def send_tracked(
-        self, notification: Notification, *, at: datetime | None = None
-    ) -> tuple[str | None, str | None, dict[str, Any]]:
-        """Post ``notification``; returns ``(error, message_id, doc)``."""
-
-        doc = discord_doc(
-            notification, at=at or datetime.now(timezone.utc), base_url=self._base_url()
-        )
-        url = self._endpoint()
-        url += ("&" if "?" in url else "?") + "wait=true"
-        error, resp = await self._request("POST", url, json={"embeds": [discord_embed(doc)]})
-        message_id: str | None = None
-        if error is None and resp is not None:
-            try:
-                message_id = str(resp.json().get("id") or "") or None
-            except Exception:  # noqa: BLE001 - an unparseable answer only costs the edit
-                message_id = None
-        return error, message_id, doc
-
-    async def edit(self, message_id: str, doc: dict[str, Any]) -> str | None:
-        """Re-render an earlier message from ``doc``; ``None`` on success."""
-
-        error, _resp = await self._request(
-            "PATCH",
-            self._endpoint(f"/messages/{quote(message_id, safe='')}"),
-            json={"embeds": [discord_embed(doc)]},
-        )
-        return error
-
-
 # -- channel configuration -----------------------------------------
 
-# The four keys that decide which channels exist, in catalog order. Each is a
+# The three keys that decide which channels exist, in catalog order. Each is a
 # ``live`` setting in ``config.CATALOG`` and each is ``sensitive`` there: a
 # webhook or ntfy topic URL is bearer-equivalent, so it is never serialised
 # back out of the settings API.
@@ -414,7 +197,6 @@ CHANNEL_KEYS: tuple[str, ...] = (
     "VESTA_NTFY_URL",
     "VESTA_NTFY_TOKEN",
     "VESTA_WEBHOOK_URL",
-    "VESTA_DISCORD_WEBHOOK_URL",
 )
 
 
@@ -431,7 +213,6 @@ class ChannelConfig:
     ntfy_url: str = ""
     ntfy_token: str = ""
     webhook_url: str = ""
-    discord_webhook_url: str = ""
 
 
 def _channel_value(key: str, settings: SettingsReader | None, env: Mapping[str, str]) -> str:
@@ -460,7 +241,7 @@ def resolve_channels(
     settings: SettingsReader | None = None,
     env: Mapping[str, str] | None = None,
 ) -> ChannelConfig:
-    """Read the four channel keys into an immutable, comparable snapshot."""
+    """Read the three channel keys into an immutable, comparable snapshot."""
 
     env_map = env if env is not None else os.environ
     return ChannelConfig(*(_channel_value(key, settings, env_map) for key in CHANNEL_KEYS))
@@ -480,10 +261,6 @@ def build_notifiers(
         )
     if config.webhook_url:
         notifiers.append(WebhookNotifier(config.webhook_url, client_factory=client_factory))
-    if config.discord_webhook_url:
-        notifiers.append(
-            DiscordNotifier(config.discord_webhook_url, client_factory=client_factory)
-        )
     return notifiers
 
 
@@ -515,7 +292,7 @@ class NotifierProvider:
     a channel the operator adds, changes or clears from the dashboard applies
     to the very next dispatch — no restart, no re-composition. Construction is
     skipped whenever the resolved :class:`ChannelConfig` is unchanged, so the
-    steady-state cost per alert is four settings lookups (dict reads) and a
+    steady-state cost per alert is three settings lookups (dict reads) and a
     dataclass comparison.
 
     Not thread-safe and does not need to be: the server is a single process on

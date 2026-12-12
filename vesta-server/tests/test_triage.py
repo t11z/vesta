@@ -18,7 +18,7 @@ looks fine right up until it isn't:
    resolving anything.
 
 The fake Anthropic client's shape is copied from ``test_ticket_assistant.py``
-(which copied it from ``test_discord_service.py``) — deliberately duplicated
+— deliberately duplicated
 rather than shared, so a test file reads top to bottom.
 """
 
@@ -413,7 +413,7 @@ async def test_a_persons_ticket_is_never_resolved_for_them(world: World) -> None
     """Analysis, yes. Deciding their case is finished, no."""
 
     ticket = await world.tickets.create(
-        title="my pc is slow", origin="discord", agent_id=AGENT, requester_user_id=None
+        title="my pc is slow", origin="dashboard", agent_id=AGENT, requester_user_id=None
     )
     await world.tickets.append_event(
         ticket.id,

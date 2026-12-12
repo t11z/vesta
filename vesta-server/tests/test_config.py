@@ -173,17 +173,51 @@ async def test_load_drops_a_stored_override_for_an_env_only_key() -> None:
     assert await store.all() == {"VESTA_ALERT_COOLDOWN_SECS": "120"}
 
 
+async def test_load_moves_a_stored_override_to_the_renamed_key() -> None:
+    from vesta_server.env_compat import RENAMED
+
+    old, new = "VESTA_DISCORD_MAX_TURNS_PER_TICKET", "VESTA_TICKET_MAX_TURNS"
+    assert RENAMED[old] == new
+    store = _MemStore({old: "7"})
+    s = Settings(store, env={}, apply_hooks={})
+    await s.load()
+    assert s.get(new) == 7
+    assert await store.all() == {new: "7"}
+
+
+async def test_load_keeps_the_new_keys_own_override_over_a_renamed_one() -> None:
+    store = _MemStore({"VESTA_DISCORD_MAX_TURNS_PER_TICKET": "7", "VESTA_TICKET_MAX_TURNS": "9"})
+    s = Settings(store, env={}, apply_hooks={})
+    await s.load()
+    assert s.get("VESTA_TICKET_MAX_TURNS") == 9
+    assert await store.all() == {"VESTA_TICKET_MAX_TURNS": "9"}
+
+
+def test_every_renamed_setting_points_at_a_catalogued_key() -> None:
+    from vesta_server.env_compat import RENAMED
+
+    for old, new in RENAMED.items():
+        assert new in CATALOG, new
+        assert old not in CATALOG, old
+
+
+async def test_load_drops_a_stored_override_for_a_retired_key() -> None:
+    store = _MemStore({"VESTA_DISCORD_GUILD_IDS": "g1", "VESTA_ALERT_COOLDOWN_SECS": "120"})
+    s = Settings(store, env={}, apply_hooks={})
+    await s.load()
+    assert await store.all() == {"VESTA_ALERT_COOLDOWN_SECS": "120"}
+
+
 def test_describe_carries_a_slug_per_group() -> None:
     # The dashboard sidebar routes on this slug (#/settings/{slug}); a group
     # rename that silently changes it would break every bookmark and the
-    # discord-settings screenshot target, so the exact mapping is pinned here.
+    # settings screenshot targets, so the exact mapping is pinned here.
     s = _settings()
     slugs = {g["name"]: g["slug"] for g in s.describe()}
     assert slugs == {
         "Alerts & notifications": "alerts-notifications",
         "AI": "ai",
         "Tickets": "tickets",
-        "Discord": "discord",
         "Backup": "backup",
         "Updates": "updates",
         "Web filter": "web-filter",

@@ -828,8 +828,8 @@ def _tool_result_image(content: Any) -> tuple[str, str] | None:
 def _text_of(content: list[dict[str, Any]]) -> str:
     """The assistant's words, with any narrated reasoning folded out.
 
-    Every durable reader of a turn goes through here — the trail, a Discord
-    reply, a replayed conversation — so a model that writes its reasoning as
+    Every durable reader of a turn goes through here — the trail, a reply,
+    a replayed conversation — so a model that writes its reasoning as
     tagged prose cannot leak it into the record (:func:`strip_thinking_prose`).
     """
 
@@ -893,8 +893,7 @@ def _fold_staged_results(session: Any) -> None:
     Ordinarily this is the first content of a fresh user turn, so it starts a
     new message. The one exception: a ticket session can have a plain user
     message land on it *between* a hold and its resume (rebuilt from SQLite
-    each time — see ``ticket_assistant.session_for``'s and
-    ``discord_service.py``'s context-message path) — a third party's message,
+    each time — see ``ticket_assistant.session_for``) — a third party's message,
     appended and saved with no turn driven, while the gate that will
     eventually stage this ``tool_result`` is still open. Appending
     unconditionally there would produce two consecutive ``"user"`` messages,
@@ -1424,7 +1423,7 @@ def _tool_started_event(
 # Reasoning is a third channel, alongside the assistant's words and its tool
 # calls. It is streamed so a surface can show that vesta is working, and it
 # enters no record anyone reads: not the trail, not a ticket's timeline, not
-# Discord, not a replayed conversation. What vesta *concluded* is the record;
+# a replayed conversation. What vesta *concluded* is the record;
 # how it got there is scaffolding.
 #
 # The one place it does persist is the session's own ``messages`` — a signed
@@ -1521,8 +1520,7 @@ class _ThinkingTags:
 
     A model can narrate its reasoning as ordinary text wrapped in literal
     ``<thinking>`` tags, and that text is not a thinking block: left alone it
-    lands in the reply, in the trail and in the family's Discord thread, tags
-    and all. This routes it to the same channel the real blocks use.
+    lands in the reply and in the trail, tags and all. This routes it to the same channel the real blocks use.
 
     Stateful because a tag can be split across two deltas (``<thin`` / ``king>``
     is one token boundary away): a suffix that could still become a tag is held

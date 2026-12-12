@@ -61,7 +61,7 @@ seeds is the state the browser sees:
 |------|------|
 | `demo_fleet.py` | Builds ~6 hosts by deep-copying/varying `docs/fixtures/telemetry_snapshot.json`. Pure data. |
 | `desktop_image.py` | Pure-Python PNG of a mock desktop for the screenshot card (no Pillow). |
-| `seed.py` | Seeds a *running* app's stores in-process (telemetry, registry, webfilter, screenshots, activity, chat history, tickets, Discord identities, reliability category cache, the browser's own login session). |
+| `seed.py` | Seeds a *running* app's stores in-process (telemetry, registry, webfilter, screenshots, activity, chat history, tickets, reliability category cache, the browser's own login session). |
 | `shots.py` | The **manifest** — one `Shot` per figure. |
 | `harness.py` | Env, in-process server, demo seed, Chromium launch, font assertion — everything both entrypoints share. |
 | `capture.py` | Entrypoint: seed → serve → drive → write PNGs. |
@@ -115,9 +115,8 @@ an AI-generated Diagnosis/Action/Urgency recommendation — are not reproduced:
 both need a live Anthropic API key this offline harness doesn't have, and
 reconstructing their DOM by hand (as the old manifest did against the old
 hand-written HTML) is not a reasonable thing to do against React internals.
-Two other figures — Discord's "linked accounts" panel and an enlarged
-screenshot modal — were dropped for the same reason (no bot token configured;
-no such modal exists in the redesign) rather than faked.
+An enlarged screenshot modal was dropped for the same reason (no such modal
+exists in the redesign) rather than faked.
 
 ## Env knobs
 

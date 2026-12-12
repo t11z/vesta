@@ -1,18 +1,14 @@
 """Composition-root tests: what ``build_app`` actually wires up.
 
-Three properties this module pins down, because each of them is a promise the
+Two properties this module pins down, because each of them is a promise the
 integration makes rather than a property of any single component:
 
-* **Tickets do not depend on Discord.** A server with no Discord configuration
-  starts, serves the fleet API and serves the whole ticket API, and creates no
-  Discord task at all.
+* **The ticket surface stands on its own.** A server with no AI configuration
+  starts, serves the fleet API and serves the whole ticket API; the ticket chat
+  appears as soon as an API key does.
 * **The optional loops are opt-out at startup.** The ticket sweeper is created
   when its interval is non-zero and not created when it is zero, the same
   convention the alert/backup/update loops follow.
-* **The Discord surface can never take the server down.** With the optional
-  ``discord.py`` dependency missing, a fully configured Discord surface still
-  starts the server; the gateway's ``GatewayUnavailable`` is logged once and
-  swallowed.
 
 Plus the alert -> ticket hook, which is injected into the alert engine and must
 not make alert delivery any less best-effort.
@@ -21,7 +17,6 @@ not make alert delivery any less best-effort.
 from __future__ import annotations
 
 import asyncio
-import sys
 from datetime import datetime, timedelta, timezone
 from functools import partial
 from typing import Any
@@ -30,24 +25,17 @@ import pytest
 from starlette.testclient import TestClient
 
 from vesta_server.alerting import AlertEngine
-from vesta_server.discord_service import SLASH_COMMANDS
-from vesta_server.main import _discord_loop, build_app
+from vesta_server.main import build_app
 from vesta_server.notify import Notification
 from vesta_server.store import AlertStateStore, EventStore, TelemetryStore
 from vesta_server.ticketstore import TicketStore
 from vesta_server.tickets import TicketService
 
-from support.fake_discord import FakeDiscordGateway
-
 NOW = datetime(2026, 8, 1, 12, 0, 0, tzinfo=timezone.utc)
 
-# Discord keys are read at build/startup time; a leaked value from the ambient
+# These keys are read at build/startup time; a leaked value from the ambient
 # environment would silently change what these tests are testing.
-_DISCORD_ENV = (
-    "VESTA_DISCORD_BOT_TOKEN",
-    "VESTA_DISCORD_ENABLED",
-    "VESTA_DISCORD_GUILD_IDS",
-    "VESTA_DISCORD_MODEL",
+_STARTUP_ENV = (
     "VESTA_TICKET_SWEEP_INTERVAL_SECS",
     "VESTA_TICKET_SWEEP_INITIAL_DELAY",
 )
@@ -55,7 +43,7 @@ _DISCORD_ENV = (
 
 @pytest.fixture(autouse=True)
 def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    for key in _DISCORD_ENV:
+    for key in _STARTUP_ENV:
         monkeypatch.delenv(key, raising=False)
 
 
@@ -67,19 +55,17 @@ def _bearer(app: Any) -> dict[str, str]:
     return {"Authorization": f"Bearer {app.state.operator_token}"}
 
 
-# -- a server with no Discord configuration ------------------------------------
+# -- a server with no AI configuration -----------------------------------------
 
 
-def test_server_without_discord_serves_fleet_and_tickets(tmp_path) -> None:
-    app = build_app(db_path=str(tmp_path / "nodiscord.sqlite"))
-    assert app.state.discord_service is None
+def test_server_serves_fleet_and_tickets_without_an_assistant(tmp_path) -> None:
+    app = build_app(db_path=str(tmp_path / "plain.sqlite"))
 
     with TestClient(app) as c:
         h = _bearer(app)
-        assert app.state.discord_task is None
         assert c.get("/api/fleet", headers=h).status_code == 200
 
-        # The whole ticket surface works without Discord.
+        # The whole ticket surface works without an assistant.
         created = c.post("/api/tickets", json={"title": "printer jam"}, headers=h)
         assert created.status_code == 201
         ticket_id = created.json()["id"]
@@ -89,28 +75,29 @@ def test_server_without_discord_serves_fleet_and_tickets(tmp_path) -> None:
         assert c.get("/api/approvals", headers=h).json() == {"approvals": []}
         assert c.get("/api/tool-classes", headers=h).status_code == 200
 
-        # The identity store exists even with no bot: linking is a server-side
-        # mapping, so its routes answer rather than 503.
-        assert c.get("/api/discord/identities", headers=h).json() == {"identities": []}
-        assert c.get("/api/discord/claims", headers=h).json() == {"claims": []}
-        # ... but anything needing a live gateway is honestly unavailable.
-        assert c.get("/api/discord/members", headers=h).status_code == 503
-        assert c.get("/api/discord/status", headers=h).json()["configured"] is False
+
+def test_no_discord_route_is_served(tmp_path) -> None:
+    """vesta has no chat-platform surface of its own: nothing under /api/discord
+    and no per-user Discord binding is routed."""
+
+    app = build_app(db_path=str(tmp_path / "routes.sqlite"))
+    paths = {getattr(r, "path", "") for r in app.router.routes}
+    assert not [p for p in paths if "discord" in p.lower()]
+    with TestClient(app) as c:
+        h = _bearer(app)
+        assert c.get("/api/discord/status", headers=h).status_code == 404
+        assert c.get("/api/me/discord", headers=h).status_code == 404
 
 
-def test_assistant_exists_without_a_discord_token(tmp_path, monkeypatch) -> None:
-    """The ticket assistant only needs an API key and a usable Anthropic client.
-
-    Independent of ``VESTA_DISCORD_BOT_TOKEN`` — a self-hoster with an API key
-    but no Discord bot still gets a working ticket chat, and the dashboard
-    route it powers is registered on every server that has one.
+def test_assistant_exists_with_an_api_key(tmp_path, monkeypatch) -> None:
+    """The ticket assistant only needs an API key and a usable Anthropic client,
+    and the dashboard route it powers is registered on every server that has one.
     """
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-not-a-real-key")
     app = build_app(
         db_path=str(tmp_path / "assistant_only.sqlite"), client_factory=_FakeAnthropic
     )
-    assert app.state.discord_service is None
     assert app.state.ticket_assistant is not None
 
     chat_routes = [
@@ -121,11 +108,11 @@ def test_assistant_exists_without_a_discord_token(tmp_path, monkeypatch) -> None
 
     with TestClient(app) as c:
         h = _bearer(app)
-        created = c.post("/api/tickets", json={"title": "no discord here"}, headers=h)
+        created = c.post("/api/tickets", json={"title": "slow pc"}, headers=h)
         assert created.status_code == 201
         body = c.get(f"/api/tickets/{created.json()['id']}", headers=h).json()
         assert body["assistant_available"] is True
-        assert body["discord_thread"] is False
+        assert "discord_thread" not in body
 
 
 def test_the_ticket_chat_is_unavailable_without_a_key(tmp_path, monkeypatch) -> None:
@@ -148,7 +135,6 @@ def test_no_assistant_without_a_usable_anthropic_client(tmp_path) -> None:
 
     app = build_app(db_path=str(tmp_path / "no_client.sqlite"), client_factory=_boom)
     assert app.state.ticket_assistant is None
-    assert app.state.discord_service is None
 
 
 # -- the sweeper's start/no-start convention -----------------------------------
@@ -175,127 +161,6 @@ def test_ticket_sweeper_task_is_not_created_when_the_interval_is_zero(
     app = build_app(db_path=str(tmp_path / "sweep_off.sqlite"))
     with TestClient(app):
         assert app.state.ticket_task is None
-
-
-# -- Discord configured, discord.py missing ------------------------------------
-
-
-def test_startup_survives_a_missing_discord_dependency(
-    tmp_path, monkeypatch: pytest.MonkeyPatch, caplog
-) -> None:
-    """The optional dependency is forced unimportable, installed or not.
-
-    ``sys.modules["discord"] = None`` makes ``import discord`` raise
-    ``ImportError`` in CPython, so this asserts the self-hoster-without-the-extra
-    case even in an environment where the extra happens to be installed.
-    """
-
-    monkeypatch.setitem(sys.modules, "discord", None)
-    monkeypatch.setenv("VESTA_DISCORD_BOT_TOKEN", "bot-token")
-    monkeypatch.setenv("VESTA_DISCORD_ENABLED", "1")
-    monkeypatch.setenv("VESTA_DISCORD_GUILD_IDS", "guild-1")
-    app = build_app(
-        db_path=str(tmp_path / "discord.sqlite"), client_factory=_FakeAnthropic
-    )
-    assert app.state.discord_service is not None
-    assert app.state.discord_service.guild_ids == frozenset({"guild-1"})
-
-    with caplog.at_level("WARNING", logger="vesta.discord"):
-        with TestClient(app) as c:
-            task = app.state.discord_task
-            assert task is not None
-            # The task ends on its own: the gateway reports the optional
-            # dependency is missing and the loop returns instead of raising.
-            c.portal.call(partial(asyncio.wait_for, task, 5))
-            assert task.done() and task.exception() is None
-            # The server is entirely unaffected.
-            assert c.get("/api/fleet", headers=_bearer(app)).status_code == 200
-            assert c.get("/api/tickets", headers=_bearer(app)).status_code == 200
-    warnings = [r for r in caplog.records if "discord.py is not installed" in r.getMessage()]
-    assert len(warnings) == 1
-
-    # The routes still see the service, so status reports the real diagnostics.
-    with TestClient(app) as c:
-        body = c.get("/api/discord/status", headers=_bearer(app)).json()
-        assert body["configured"] is True
-        assert body["connected"] is False
-
-
-def test_no_discord_task_without_the_enabled_flag(
-    tmp_path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A token alone never connects a bot: enabling it is a separate decision."""
-
-    monkeypatch.setenv("VESTA_DISCORD_BOT_TOKEN", "bot-token")
-    monkeypatch.setenv("VESTA_DISCORD_GUILD_IDS", "guild-1")
-    app = build_app(
-        db_path=str(tmp_path / "discord_off.sqlite"), client_factory=_FakeAnthropic
-    )
-    with TestClient(app):
-        assert app.state.discord_task is None
-
-
-class _StubDiscordService:
-    """The minimum ``_discord_loop`` needs: a gateway, a guild allowlist, and a
-    ``run()`` that returns once there is nothing left to consume."""
-
-    def __init__(self, gateway: FakeDiscordGateway, guild_ids: frozenset[str]) -> None:
-        self.gateway = gateway
-        self.guild_ids = guild_ids
-        self.startup_error: str | None = None
-        self.ran = False
-
-    async def run(self) -> None:
-        self.ran = True
-        async for _ in self.gateway.events():
-            pass
-
-
-async def test_discord_loop_registers_the_slash_commands_on_every_allowed_guild() -> None:
-    """Reproduces the v2.0.1 gap: the gateway could register commands, the
-    service could dispatch them, but nothing ever called the former — so
-    the slash commands never appeared in Discord regardless of config. Pins the fix:
-    ``_discord_loop`` must register ``SLASH_COMMANDS`` for every guild in the
-    allowlist right after the gateway connects, before it starts consuming
-    events.
-    """
-
-    gateway = FakeDiscordGateway()
-    service = _StubDiscordService(gateway, frozenset({"guild-1", "guild-2"}))
-
-    await gateway.close()  # events() ends immediately, so service.run() returns
-    await _discord_loop(service)
-
-    assert {guild_id for guild_id, _ in gateway.registered_commands} == {
-        "guild-1",
-        "guild-2",
-    }
-    for _, commands in gateway.registered_commands:
-        assert [c.name for c in commands] == [c.name for c in SLASH_COMMANDS]
-
-
-class _RaisingRegisterGateway(FakeDiscordGateway):
-    async def register_commands(self, *, guild_id: str, commands) -> None:
-        raise RuntimeError("boom")
-
-
-async def test_discord_loop_reaches_service_run_even_if_register_commands_raises() -> None:
-    """register_commands is documented to never raise (discord_adapter.py
-    swallows every failure mode, including the RuntimeError a live run
-    actually hit — see its test suite), but that is a contract on the
-    implementation, not the type. Pins that _discord_loop defends against a
-    DiscordGateway that breaks it anyway: service.run() is what actually
-    processes mentions and interactions, and losing that over a slash-command
-    registration failure would be far worse than losing the commands.
-    """
-
-    gateway = _RaisingRegisterGateway()
-    service = _StubDiscordService(gateway, frozenset({"guild-1"}))
-    await gateway.close()  # events() ends immediately once run() is reached
-
-    await _discord_loop(service)  # must not raise
-
-    assert service.ran is True
 
 
 # -- alerts opening tickets ----------------------------------------------------
@@ -579,7 +444,7 @@ def test_human_tickets_are_never_deduplicated(tmp_path) -> None:
         store = app.state.ticket_store
 
         for _ in range(3):
-            asyncio.run(service.create(title="my PC is slow", origin="discord", agent_id="pc1"))
+            asyncio.run(service.create(title="my PC is slow", origin="dashboard", agent_id="pc1"))
         assert len(asyncio.run(store.list(limit=50))) == 3
         assert asyncio.run(store.find_open_by_dedup_key("")) is None
 

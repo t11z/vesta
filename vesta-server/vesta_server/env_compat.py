@@ -1,4 +1,7 @@
-"""Read the pre-rename ``KENNY_*`` variables as their ``VESTA_*`` names.
+"""Read pre-rename environment variables under their current names.
+
+``KENNY_*`` variables are read as their ``VESTA_*`` names, and the individual
+settings in :data:`RENAMED` as their new key.
 
 Runs once, from the package's ``__init__``, before any module reads the
 environment: every ``KENNY_<NAME>`` whose ``VESTA_<NAME>`` is unset is copied
@@ -16,6 +19,12 @@ from collections.abc import MutableMapping
 
 LEGACY_PREFIX = "KENNY_"
 PREFIX = "VESTA_"
+
+#: Settings whose key changed, old -> new. Read here for the environment and
+#: by ``config.Settings.load`` for a stored dashboard override.
+RENAMED: dict[str, str] = {
+    "VESTA_DISCORD_MAX_TURNS_PER_TICKET": "VESTA_TICKET_MAX_TURNS",
+}
 
 #: ``(level, message)`` pairs collected by :func:`adopt_legacy_env`.
 _notices: list[tuple[int, str]] = []
@@ -36,6 +45,14 @@ def adopt_legacy_env(environ: MutableMapping[str, str]) -> list[tuple[int, str]]
             notices.append(
                 (logging.WARNING, f"{legacy} and {current} are both set and differ; using {current}")
             )
+    for old, new in RENAMED.items():
+        if old not in environ:
+            continue
+        if new not in environ:
+            environ[new] = environ[old]
+            notices.append((logging.WARNING, f"{old} was renamed; read as {new}, set {new} instead"))
+        elif environ[new] != environ[old]:
+            notices.append((logging.WARNING, f"{old} and {new} are both set and differ; using {new}"))
     _notices.extend(notices)
     return notices
 

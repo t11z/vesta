@@ -1,8 +1,7 @@
 # vesta
 
 vesta is a self-hosted remote-admin, fleet-monitoring and ticketing system for the Windows
-and Linux machines you administer, operated through Claude (MCP), a web dashboard, and an
-optional Discord bot.
+and Linux machines you administer, operated through Claude (MCP) and a web dashboard.
 
 ## Language
 

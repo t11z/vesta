@@ -294,7 +294,7 @@ DROP_RULES: tuple[tuple[str, Any], ...] = (
     (
         # Vesta's own reply, in full. It belongs to the conversation it was said
         # in — the ticket's conversation tab (`replies=True` lifts this rule),
-        # the Discord thread — and it is in the trail, which the audit tab
+        # and it is in the trail, which the audit tab
         # shows verbatim. What the record shows of a turn is the summary vesta
         # wrote for it (`ticket_summary`) plus the deterministic lines this
         # module composes, so the record never becomes a second, worse
@@ -426,7 +426,8 @@ def _decision_text(event: TicketEvent) -> str:
     return f"approved `{tool}`" if event.ok else f"denied `{tool}`"
 
 
-#: A Discord-origin message the trail records only as a one-line summary,
+#: A message from a Discord ticket thread (``origin='discord'`` rows), which the
+#: trail records only as a one-line summary,
 #: because a family member's own words are not vesta's to keep.
 #: Rendering the summary as if it were the message reads as though somebody
 #: literally typed "opening message".

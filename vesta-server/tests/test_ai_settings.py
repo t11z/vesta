@@ -3,7 +3,7 @@
 Every AI feature asks ``vesta_server.ai`` whether it may run. These tests set the
 key and the switches the way the dashboard does — ``PUT /api/settings/{key}`` — and
 check the consumer on the other side: the chat and ticket routes, the host page's
-``ai_enabled``, triage, the Discord surface, and the backup copy that must never
+``ai_enabled``, triage, and the backup copy that must never
 carry the key.
 """
 
@@ -36,7 +36,6 @@ def _no_ambient_key(monkeypatch: pytest.MonkeyPatch) -> None:
         *ai.FEATURES.values(),
     ):
         monkeypatch.delenv(key, raising=False)
-    monkeypatch.setenv("VESTA_DISCORD_BOT_TOKEN", "bot-token")
 
 
 def _bearer(app: Any) -> dict[str, str]:
@@ -107,10 +106,10 @@ def test_each_switch_turns_its_feature_off_and_only_that_one(tmp_path, monkeypat
         created = c.post("/api/tickets", json={"title": "printer"}, headers=h).json()
         ticket = c.get(f"/api/tickets/{created['id']}", headers=h).json()
         assert ticket["assistant_available"] is False
-        assert app.state.discord_service.assistant_enabled() is False
 
         _put(c, app, "VESTA_AI_TICKET_ASSISTANT_ENABLED", True)
-        assert app.state.discord_service.assistant_enabled() is True
+        ticket = c.get(f"/api/tickets/{created['id']}", headers=h).json()
+        assert ticket["assistant_available"] is True
 
 
 def test_the_master_switch_turns_everything_off_and_back_to_each_switch(
@@ -132,14 +131,14 @@ def test_the_master_switch_turns_everything_off_and_back_to_each_switch(
         ticket = c.get(f"/api/tickets/{created['id']}", headers=h).json()
         assert ticket["assistant_available"] is False
         assert app.state.tickets._triage is None
-        assert app.state.discord_service.assistant_enabled() is False
 
         # On again: each feature follows its own switch, as it did before.
         _put(c, app, ai.MASTER_SETTING, True)
         features = c.get("/api/ai/status", headers=h).json()["features"]
         assert features == {name: name != "forecast" for name in ai.FEATURES}
         assert app.state.tickets._triage is not None
-        assert app.state.discord_service.assistant_enabled() is True
+        ticket = c.get(f"/api/tickets/{created['id']}", headers=h).json()
+        assert ticket["assistant_available"] is True
 
 
 def test_the_client_follows_a_changed_key(monkeypatch) -> None:

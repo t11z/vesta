@@ -1,5 +1,5 @@
 /* Shared parts of every Profile modal (password / 2FA / MCP tokens / edit
- * profile / sessions / Discord). The head and close cross are Modal's own
+ * profile / sessions). The head and close cross are Modal's own
  * (`title`); this is the body, the foot and the controls inside them. */
 
 .body {

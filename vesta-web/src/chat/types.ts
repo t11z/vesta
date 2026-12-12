@@ -30,7 +30,7 @@ export interface TicketDecisionRequest {
  * The gate a ticket is holding, as the ticket page read it from
  * `/api/approvals?ticket_id=…`.
  *
- * Present whoever raised it: a turn driven from this drawer, a Discord message,
+ * Present whoever raised it: a turn driven from this drawer, the ticket page,
  * or an unprompted investigation nobody started. That is the point — the panel
  * is where a decision is made, so it has to be able to show one it has no
  * transcript for.
@@ -51,7 +51,6 @@ export interface TicketGate {
  */
 export interface TicketChatRequest {
   message: string
-  mirror_to_discord: boolean
 }
 
 /** `POST /api/chat/steward-run-result` body. */
@@ -203,8 +202,8 @@ export interface PendingGate {
  * The ticket a conversation is bound to, when it is bound to one.
  *
  * Seeded by the ticket page (`InboxTicket`), which is the only place that
- * knows a ticket's number, its frozen host, whether it has a Discord thread
- * and whether it is currently parked on an approval. The drawer reads it and
+ * knows a ticket's number, its frozen host and whether it is currently
+ * parked on an approval. The drawer reads it and
  * never fetches it, so the drawer stays renderable without a query client.
  *
  * Its presence changes three things and nothing else: which endpoint a turn
@@ -218,7 +217,6 @@ export interface TicketChatTarget {
   number: number
   /** The ticket's frozen `agent_id`. Nothing in the conversation can move it. */
   agentId: string
-  discordThread: boolean
   assistantAvailable: boolean
   /** The open gate, or null. Non-null locks the composer: vesta is waiting on
    * this answer and nothing else can be asked of it until it has one. */

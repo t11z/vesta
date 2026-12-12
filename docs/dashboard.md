@@ -94,12 +94,11 @@ email, enable/disable), delete, reset a password, reset 2FA, assign the **host
 scope**, set its **capability profile**, and manage that user's access tokens. Host scope
 reads two ways depending on the role: for a `user` account it is a limit — the only hosts
 it can see — while for an operator or superuser it limits nothing and instead names which
-PCs are that person's own, which is what an unqualified Discord request is taken to be
-about (see [Which PC a request is about](itsm.md#which-pc-a-request-is-about)). A
+PCs are that person's own (see [Which PC a ticket is about](itsm.md#which-pc-a-ticket-is-about)). A
 capability profile is a named tool allowlist that only ever *narrows* what the account's
 role already allows — `self-service-basic`, `power-user`, `operator`, or `(none — role
-default)` are the shipped choices — and applies wherever that account acts, Discord
-included. See [Capability profiles](itsm.md#capability-profiles).
+default)` are the shipped choices — and applies wherever that account acts, ticket
+conversations and MCP included. See [Capability profiles](itsm.md#capability-profiles).
 
 Existing single-token installs keep working across the upgrade: the legacy
 `VESTA_OPERATOR_TOKEN` is still accepted as a back-compat superuser while you create real
@@ -523,9 +522,8 @@ set to `never`, or a ticket somebody cancelled — is read where it is derived, 
 
 **New ticket** opens a modal: pick the target PC, describe what vesta should do, and
 optionally check **start working immediately** (read-only steps run right away; anything
-state-changing still waits for approval). This lands exactly like a Discord-opened ticket
-except it has no thread attached — see [Tickets & the Discord bot](itsm.md) for what a
-ticket is and its lifecycle.
+state-changing still waits for approval). See [Tickets](itsm.md) for what a ticket is and
+its lifecycle.
 
 ---
 
@@ -537,10 +535,10 @@ ticket is and its lifecycle.
 </figure>
 
 Reached by clicking a row in the Inbox, or `#/inbox/ticket/{id}` directly — this is the
-landing page every "see the dashboard" link vesta posts into Discord goes to, so it works
-from a cold load, not just from clicking through the queue. It shows:
+landing page of every link to a ticket, so it works from a cold load, not just from
+clicking through the queue. It shows:
 
-- The **metadata** block — number, origin (`discord` / `dashboard` / `alert`), priority
+- The **metadata** block — number, origin (`dashboard` / `alert` / `copilot` / `steward`), priority
   and category (editable dropdowns, sourced from `GET /api/tickets/vocabulary`),
   requester (shown by username, not a bare id), target PC — fixed when the ticket is
   opened — and the created/updated timestamps.
@@ -584,7 +582,7 @@ from a cold load, not just from clicking through the queue. It shows:
 
     **Conversation** (the default) is where the work on a ticket happens. It is the
     Analysis reading below with vesta's own replies kept, so everything said on the
-    ticket — on this page, in the drawer, in Discord where wording is kept — is still there
+    ticket — on this page or in the drawer — is still there
     after a reload. Under it, on the same rail, the turn under way streams in: vesta's
     folded reasoning, each check as it runs, the answer as it is written. Once the turn has
     closed it is read back from the trail and the live copy gives way to the stored one, so
@@ -610,8 +608,8 @@ from a cold load, not just from clicking through the queue. It shows:
     deciding says so — *"I flushed the DNS cache without being asked — that is a routine
     change"* — because that is the one class of thing nobody was consulted about. What
     failed or was refused stays too, since it explains a gap. Lifecycle moves are kept but
-    set quietly, as time anchors. A Discord-origin family message still shows only its
-    existing one-line summary — no verbatim text is stored for it.
+    set quietly, as time anchors. A family message from vesta's former Discord surface
+    says that its wording was not kept — no verbatim text is stored for it.
 
     What vesta *said* is not here; it is in **Conversation**. The record keeps the
     outcome instead: at the end of a turn that found something out, changed something, or
@@ -629,8 +627,8 @@ from a cold load, not just from clicking through the queue. It shows:
     to the same ownership check; the analysis tab is a reading, never a permission.
 
 - A **held gate** is decided inline, on a card in the **Conversation** tab directly above
-  the composer it locks — no dialog. It shows whoever raised it: this conversation, a
-  Discord message, or an investigation nobody started. The card shows the exact tool and
+  the composer it locks — no dialog. It shows whoever raised it: this conversation, another
+  operator's turn, or an investigation nobody started. The card shows the exact tool and
   its frozen arguments, and deciding streams the work it releases straight back into the
   same conversation. This is the one place in the console where a ticket's gate is
   answered: the [Ask vesta](#ask-kenny) drawer on a ticket names what vesta is waiting for
@@ -664,16 +662,14 @@ from a cold load, not just from clicking through the queue. It shows:
   nothing said in the conversation can move it.
 
   The note keeps its operator+ gating; chatting does not — any `user` may talk about their
-  own ticket the same way they always could over Discord. Every turn opens with vesta
+  own ticket. Every turn opens with vesta
   already briefed on the ticket: its title, state, priority and category, the target
   machine's current health, who it belongs to and who is working it, and a digest of the
   trail (notes, state moves, consent/approval decisions) — so vesta picks up where the
   ticket actually is instead of starting from nothing. Sending streams
   `POST /api/tickets/{id}/chat/stream` through the same SSE event vocabulary the drawer
   already renders, and the durable record of the turn — your message and vesta's reply —
-  lands on the ticket's timeline behind it. A checkbox — **"Also send to the Discord
-  thread"** — appears only when the ticket has a bound thread, defaults off, and applies
-  the same redaction a Discord-bound reply has always gone through. The composer is
+  lands on the ticket's timeline behind it. The composer is
   disabled with a visible reason when it can't be used right now: *"The AI assistant is not
   available on this server."*, *"This ticket has no target machine."*, *"This ticket is
   closed."*, or, while a gate is open, *"Waiting on the confirmation above…"*
@@ -695,10 +691,6 @@ from a cold load, not just from clicking through the queue. It shows:
 
 Nothing here sets a block, claims a ticket or moves it to another PC — see
 [the ticket lifecycle](itsm.md#the-lifecycle-in-plain-language) for why.
-
-Resolving, cancelling or closing a ticket here — and the sweeper doing the same, whether
-auto-closing a resolved ticket or dropping one nobody worked — also posts a short message
-into the ticket's Discord thread (if it has one) and archives it at a terminal state.
 
 The **New ticket** modal (opened from [Inbox](#inbox)) includes a host picker, so a ticket
 opened from the dashboard can start with a real target machine — without one, the
@@ -961,25 +953,24 @@ able to widen what may be run.
 
 <figure markdown>
   ![The Admin page](assets/screenshots/admin.png)
-  <figcaption>Admin with Alerts & notifications open; the section nav lists Alerts & notifications, AI, Tickets, Discord, Backup, Updates, Web filter, System, and Users.</figcaption>
+  <figcaption>Admin with Alerts & notifications open; the section nav lists Alerts & notifications, AI, Tickets, Backup, Updates, Web filter, System, and Users.</figcaption>
 </figure>
 
 *(`#/admin/{section}` — a superuser sees every section; an operator sees only
 [Updates](#updates))*
 
 A left section nav picks one section at a time: **Alerts & notifications**, **AI**,
-**Tickets**, **Discord**, **Backup**, **Updates**, **Web filter**, **System**, and
-**Users**. Every section except Users is a group of `config.py`'s settings catalog, in the
-catalog's order. **AI** holds the global switch for every steward; the stewards themselves
-are a destination of their own, [Stewards](#stewards). Auto-ticket rules, suppressions and
-the shell policy are in [Rules](#rules); their old Admin links lead there.
+**Tickets**, **Backup**, **Updates**, **Web filter**, **System**, and **Users**. Every
+section except Users is a group of `config.py`'s settings catalog, in the catalog's order.
+**AI** holds the global switch for every steward; the stewards themselves are a
+destination of their own, [Stewards](#stewards). Auto-ticket rules, suppressions and the
+shell policy are in [Rules](#rules); their old Admin links lead there.
 
 **Everything Admin shows can be changed there.** `GET /api/settings` lists only the
 settings the dashboard can write. Bootstrap, network, auth and secret settings, and the
 cadence of the background loops, are set in the server environment and never appear in
 the dashboard — see [Environment variables](setup.md#environment-variables). Beside its
-settings, a section shows the state they act on: the Discord connection, the backup list,
-the update rollout.
+settings, a section shows the state they act on: the backup list, the update rollout.
 
 Two settings let vesta act on its own — **Let triage resolve a ticket**
 (`VESTA_TRIAGE_RESOLVE`) and the global switch for the
@@ -993,14 +984,14 @@ Every setting row shows its **label**, a description from the settings catalog, 
 `ENV` when the server environment sets it, `CHANGED` when it was saved here. A value saved
 here wins over the environment; **reset to default** drops it, so the setting
 falls back to the environment or the built-in default. A secret shows only as *set* /
-*not set* and can be replaced but never read back. Settings apply immediately, except
-**Discord bot enabled**, which takes effect on the next server restart: its editor says so,
-and the row carries a **Restart pending** chip while a stored change waits for one.
+*not set* and can be replaced but never read back. Settings apply immediately; a
+setting that only takes effect on the next server restart says so in its editor, and its
+row carries a **Restart pending** chip while a stored change waits for one.
 
 ### Alerts & notifications
 
 The alert cooldown and offline threshold, the weekly-digest schedule, and the push
-channels — ntfy topic and token, generic webhook, Discord webhook — see
+channels — ntfy topic and token, generic webhook — see
 [Alerting & digests](alerting.md). Two buttons check them without waiting for a real
 alert:
 
@@ -1010,7 +1001,8 @@ alert:
   `failed · <reason>`. With no channel configured, it says so.
 - **Preview digest** (`GET /api/digest/preview`) renders the weekly digest as it would go
   out now, without sending it. The panel shows the plain-text version that ntfy and the
-  webhook receive; the response also carries `markdown`, the linked rendering Discord gets.
+  webhook receive; the response also carries `markdown`, a linked rendering of the same
+  digest.
 
 ### AI
 
@@ -1043,12 +1035,11 @@ the models, and the assistant's limits
   prose is marked *AI*), new reliability events stay unclassified, the weekly digest goes out without its
   [In short](alerting.md#weekly-digest) line, and a ticket's chat is
   left to operators: on a ticket page the Ask vesta button and the pointer to a pending
-  decision disappear (in Discord, vesta says so in the thread). On a ticket, the Ask vesta
+  decision disappear. On a ticket, the Ask vesta
   button follows the ticket assistant's switch, not Ask vesta's.
 - **Chat model** — the Anthropic model id for Ask vesta, the ticket assistant, and triage.
 - **Fast model** — the model id for recommendations, forecast prose and reliability-event
   classification (default `claude-haiku-5-5`).
-- **Discord model** — the model for Discord-driven turns; empty uses the chat model.
 - **Investigate new tickets automatically** (on by default) — vesta runs one read-only
   check on the PC and writes the finding into the ticket before you open it.
 - **Let triage resolve a ticket** (off by default) — with it on, an alert-opened ticket
@@ -1056,7 +1047,7 @@ the models, and the assistant's limits
   `resolved`, still inside its normal reopen window.
 - **Triage steps per ticket** — how many model round-trips one investigation may take.
 - **Assistant turns per ticket** — the cap on the turns the ticket assistant takes on one
-  ticket, on the dashboard and in Discord alike, before it is handed to an operator.
+  ticket before it is handed to an operator.
 - **Stewards** (on by default) — the global switch for every steward vesta runs on
   its own, triage included; off, none starts.
 - **Steward runs at once** (default 2) and **Steward tokens per day** (default 0, no cap) —
@@ -1556,20 +1547,6 @@ up, and how long a closed ticket keeps its raw working transcript. `0` switches 
 timer it belongs to. See
 [Tickets → the lifecycle](itsm.md#the-lifecycle-in-plain-language).
 
-### Discord
-
-The settings first: **Discord bot enabled** (applies on the next restart), the **allowed
-guild IDs** (empty means deny everywhere), the **support** and **operator** channel IDs,
-**use private threads**, and the per-user **requests per hour**. Below them, the state
-they act on: a **status** card (connected or not, the model in use, the guild count, a
-startup error, and a warning when the Message Content intent is missing), the **pending
-claims** table for enrollment path A (`/link` in Discord), the **linked identities** (with
-an unlink button), and **link manually** for enrollment path B, with a guild-member picker.
-See [Enrollment: linking a Discord account](itsm.md#enrollment-linking-a-discord-account).
-
-Without a bot token (`VESTA_DISCORD_BOT_TOKEN`, set in the environment) the section shows
-the settings and a **No bot token** note in place of the rest.
-
 ### Backup
 
 vesta persists everything — telemetry, chat history, accounts, tokens, settings — in one
@@ -1710,12 +1687,6 @@ See [Accounts & roles](#accounts-roles-the-user-menu) above.
   personal access tokens — a PAT is a separate credential (how Claude Desktop and other MCP
   clients reach `/mcp`), and revoking it is a deliberate, separate action from the PAT row
   above, not a side effect of ending sessions.
-- **Discord** — a modal showing your own Discord binding(s) (the raw account id only — vesta
-  never stores a display name) with an **unlink** button. Linking a Discord account is still
-  not self-service: run `/link` in Discord and have an operator confirm the claim in
-  **Admin → Discord** (see
-  [Enrollment: linking a Discord account](itsm.md#enrollment-linking-a-discord-account)).
-  Unlinking only takes privilege away, so it needs no operator step.
 - **Set your theme** — persisted per account, independent of the browser you're on.
 
 A legacy shared-token identity (the back-compat `VESTA_OPERATOR_TOKEN` superuser) has no
@@ -1877,7 +1848,7 @@ staged binary comes from is set in the environment (see
 ## Old bookmarks & redirects
 
 Every hash route from before the redesign still resolves — old links, browser bookmarks,
-and the "see the dashboard" links vesta has already posted into Discord all keep working:
+and links shared before the redesign all keep working:
 
 | Old hash | Resolves to |
 |---|---|
@@ -1891,9 +1862,8 @@ and the "see the dashboard" links vesta has already posted into Discord all keep
 | `#/admin/shell-policy` | `#/rules/shell` |
 | `#/admin/alerting-digest` | `#/admin/alerts-notifications` |
 | `#/admin/chat-ai` | `#/admin/ai` |
-| `#/admin/discord-tickets` | `#/admin/discord` |
 | `#/admin/logging`, `#/admin/telemetry-limits` | `#/admin/system` |
-| `#/admin/environment`, `#/admin/network-process`, `#/admin/operator-agent-auth`, `#/admin/agent-distribution` | the first Admin section the role can see |
+| `#/admin/environment`, `#/admin/network-process`, `#/admin/operator-agent-auth`, `#/admin/agent-distribution`, `#/admin/discord-tickets`, `#/admin/discord` | the first Admin section the role can see |
 | `#/backup` | `#/admin/backup` |
 | `#/updates` | `#/admin/updates` |
 | `#/admin/stewards`, `#/admin/stewards/{id}` | `#/stewards`, `#/stewards/{id}` — the query carries over (`?draft=1`) |
@@ -1925,6 +1895,6 @@ and the "see the dashboard" links vesta has already posted into Discord all keep
 - **[User guide](user-guide.md)** — the common operator workflows.
 - **[Telemetry reference](telemetry.md)** — every section and its health rule.
 - **[Tool reference](tools.md)** — the capability and orchestration tools.
-- **[Tickets & the Discord bot](itsm.md)** — what a ticket is, its lifecycle, and the
+- **[Tickets](itsm.md)** — what a ticket is, its lifecycle, and the
   authorization model behind it.
 - **[Parental controls](parental-controls.md)** · **[Alerting & digests](alerting.md)**.

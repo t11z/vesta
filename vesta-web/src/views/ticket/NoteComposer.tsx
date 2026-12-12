@@ -52,7 +52,7 @@ export default function NoteComposer({ ticketId, requesterLabel, onPosted }: Not
       <textarea
         className={`ts-input ts-input--area ${styles.input}`}
         rows={1}
-        placeholder={requesterLabel ? `Add a note — visible to ${requesterLabel} in Discord…` : 'Add a note…'}
+        placeholder={requesterLabel ? `Add a note — visible to ${requesterLabel}…` : 'Add a note…'}
         value={text}
         aria-label="Add a note"
         onChange={(e) => setText(e.target.value)}

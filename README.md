@@ -102,21 +102,18 @@ _The Today dashboard — see the **[dashboard reference](docs/dashboard.md)** fo
   Windows-only tools (`winget_*`, Defender, BitLocker) answer `unsupported` there, and the
   server refuses a wrong-OS call before it reaches the wire.
 
-### Family self-service via Discord (simplified ITSM)
-- An optional **Discord bot** (its own application — no shared/hosted bot exists): a family
-  member `@mentions` it and vesta opens a private thread that behaves as a **ticket**,
-  diagnosing on that person's own PC and keeping a paraphrased record you read in the new
-  **Tickets tab**.
+### Family self-service tickets (simplified ITSM)
+- A family member with a vesta account opens a **ticket** for their own PC in the
+  dashboard and talks it through with vesta, which diagnoses on that PC and keeps a
+  paraphrased record you read in the **Inbox**.
 - **Three tool tiers**, not two: read-only runs, curated `standard_change` steps (flush DNS,
   open remote help) run **autonomously** with a trail row, everything else holds for your
-  **operator approval** — while the dashboard chat still confirms both change tiers exactly
-  as before. Privacy-sensitive tools (screen, files, browsing history) additionally need the
+  **operator approval** — while the dashboard chat still confirms both change tiers.
+  Privacy-sensitive tools (screen, files, browsing history) additionally need the
   **affected person's own consent**, a separate axis from authorization.
-- A Discord account only ever reaches the PCs you assign it, via an explicit enrollment
-  mapping (self-service `/link` + your confirmation, or you pick them from the guild
-  member list directly) and an optional per-account **capability profile** that narrows
-  which tools it may use. An alert can open a ticket too. See
-  **[Tickets & the Discord bot](docs/itsm.md)**.
+- An account only ever reaches the PCs you assign it, and an optional per-account
+  **capability profile** narrows which tools it may use. An alert can open a ticket too.
+  See **[Tickets](docs/itsm.md)**.
 
 ### Two ways to drive it with Claude
 - **Local MCP client** → `/mcp` (FastMCP Streamable HTTP), connected via the built-in **OAuth 2.1**

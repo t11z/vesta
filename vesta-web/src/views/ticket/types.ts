@@ -69,8 +69,6 @@ export interface Ticket {
   can_unblock: boolean
   /** Whether the ticket's own Ask vesta composer can be driven at all. */
   assistant_available: boolean
-  /** Whether there's a Discord thread to optionally mirror a chat turn into. Present on the single-ticket GET only. */
-  discord_thread?: boolean
 }
 
 /** One row of a ticket's audit trail, `GET /api/tickets/{id}/events`. */

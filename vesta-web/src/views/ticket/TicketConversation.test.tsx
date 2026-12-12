@@ -49,7 +49,6 @@ const TICKET: Ticket = {
   allowed_blocks: [],
   can_unblock: false,
   assistant_available: true,
-  discord_thread: false,
 }
 
 const GATE = {
@@ -79,7 +78,6 @@ function bind(ticket: Ticket, gate: typeof GATE | null) {
     id: ticket.id,
     number: ticket.number,
     agentId: ticket.agent_id ?? '',
-    discordThread: !!ticket.discord_thread,
     assistantAvailable: ticket.assistant_available,
     gate,
   })
@@ -136,7 +134,7 @@ describe('TicketConversation — asking vesta is the default', () => {
     await waitFor(() => expect(streamChatEventsMock).toHaveBeenCalled())
     const [url, body] = streamChatEventsMock.mock.calls[0] as [string, Record<string, unknown>]
     expect(url).toBe('/api/tickets/t-42/chat/stream')
-    expect(body).toEqual({ message: 'what is filling the disk?', mirror_to_discord: false })
+    expect(body).toEqual({ message: 'what is filling the disk?' })
     // The live turn streams into the conversation itself.
     await waitFor(() => expect(document.body.textContent).toContain('Drive C: is 98% full.'))
   })

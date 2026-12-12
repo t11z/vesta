@@ -171,25 +171,12 @@ notifications:
 
 A changed source URL applies on the next list refresh.
 
-**Discord bot & tickets** (see **[Tickets & the Discord bot](itsm.md)** for the full
-operator setup walkthrough — creating the Discord application, the two privileged intents,
-and both enrollment paths). Tickets themselves need none of this: the ticket store,
-lifecycle service and sweeper always run, and the dashboard's Inbox and `/api/tickets`
-work with nothing configured here. These keys only decide whether a Discord bot is also
-connected, install the optional dependency first: `pip install -e ".[discord]"`.
+**Tickets** (see **[Tickets](itsm.md)**). The ticket store, lifecycle service and sweeper
+always run; these keys tune them and the ticket assistant.
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `VESTA_DISCORD_BOT_TOKEN` | — | Bot token of the Discord application. Unset keeps the whole Discord surface off. |
-| `VESTA_DISCORD_ENABLED` | `0` | Connect the bot at startup. Needs the token above and at least one allowed guild. |
-| `VESTA_DISCORD_GUILD_IDS` | — | Comma-separated guild (server) snowflakes vesta reacts in. **Empty means deny everywhere** — there is no allow-all mode. |
-| `VESTA_DISCORD_SUPPORT_CHANNEL_ID` | — | Channel a mention has to be in to open a ticket; empty accepts a mention in any channel of an allowed guild. |
-| `VESTA_DISCORD_OPERATOR_CHANNEL_ID` | — | Where operator approval cards are posted; empty posts them into the ticket's own thread. |
-| `VESTA_DISCORD_PRIVATE_THREADS` | `1` | Open each ticket in a private thread with only the requester invited. |
-| `VESTA_DISCORD_MODEL` | — | Anthropic model id for the Discord surface; empty falls back to `VESTA_CHAT_MODEL`. |
-| `VESTA_DISCORD_MAX_TURNS_PER_TICKET` | `40` | Autonomous turn cap per ticket before it is handed to an operator. Ticket-wide (any turn on the ticket, from Discord or the dashboard's ticket chat), except an operator+-driven turn from either surface never counts against it. |
-| `VESTA_DISCORD_RATE_LIMIT_PER_USER_HOUR` | `20` | Per-account throttle on opening/driving tickets, ticket-wide across both surfaces; `0` = unlimited. An operator+-driven turn, from either surface, is exempt. |
-| `VESTA_DISCORD_WEBHOOK_URL` | — | Discord incoming-webhook URL for the alert push channel — independent of the bot. Also editable in Admin → Alerts & notifications; see [Alerting & digests](alerting.md#notification-channels). |
+| `VESTA_TICKET_MAX_TURNS` | `40` | Autonomous turn cap per ticket before it is handed to an operator; an operator+-driven turn never counts against it. Read under its former name `VESTA_DISCORD_MAX_TURNS_PER_TICKET` too (deprecated; the new name wins). |
 | `VESTA_TICKET_APPROVAL_TTL_SECS` | `86400` | How long a held approval/consent waits for a decision before the sweeper expires it (an expiry counts as a denial); `0` never expires. |
 | `VESTA_TICKET_AUTOCLOSE_SECS` | `172800` | Reopen window: a `resolved` ticket untouched this long is auto-closed; `0` disables. |
 | `VESTA_TICKET_STALL_NUDGE_SECS` | `172800` | A ticket blocked on a reply (from the requester or an operator) this long gets one reminder; `0` disables reminders. |
@@ -208,21 +195,16 @@ connected, install the optional dependency first: `pip install -e ".[discord]"`.
 | `VESTA_STEWARDS_COMMANDS_PER_DAY` | `10` | How many command runs of one steward — a run a superuser signed in to the dashboard starts now, in which the steward may act — may start in any 24 hours (minimum 1). A request over it is refused with `409`. One run of a steward on a machine that a person started, preview or command, runs at a time. |
 | `VESTA_STEWARDS_SCHEDULE_INTERVAL_SECS` | `300` | How often vesta checks whether a scheduled steward (package updates, posture review, rule hygiene) is due (minimum 60). The steward's own maintenance window decides whether it runs; this is only how finely vesta looks. |
 
-Every key in this table except the bot token and the two `VESTA_TICKET_SWEEP_*` keys
-(environment-only) is also editable in the dashboard's [Admin](dashboard.md#admin) page:
+Every key in this table except the two `VESTA_TICKET_SWEEP_*` keys (environment-only) is
+also editable in the dashboard's [Admin](dashboard.md#admin) page:
 
-- **Admin → Discord** — `VESTA_DISCORD_ENABLED`, `VESTA_DISCORD_GUILD_IDS`, the support and
-  operator channel IDs, `VESTA_DISCORD_PRIVATE_THREADS`, and
-  `VESTA_DISCORD_RATE_LIMIT_PER_USER_HOUR`.
-- **Admin → AI** — `VESTA_DISCORD_MODEL`, `VESTA_DISCORD_MAX_TURNS_PER_TICKET` (shown as
+- **Admin → AI** — `VESTA_TICKET_MAX_TURNS` (shown as
   *Assistant turns per ticket*), the three `VESTA_TRIAGE_*` keys, and the five
   `VESTA_STEWARDS_*` keys.
 - **Admin → Tickets** — the approval TTL, auto-close, stall, and abandon lifetimes, and
   `VESTA_TICKET_RETENTION_DAYS`.
-- **Admin → Alerts & notifications** — `VESTA_DISCORD_WEBHOOK_URL`.
 
-A change applies immediately, except `VESTA_DISCORD_ENABLED`, which applies on the next
-restart; the dashboard marks a stored change that waits for one as **Restart pending**.
+A change applies immediately.
 
 > **Security:** if `VESTA_OPERATOR_TOKEN` is unset the server uses a loud, insecure dev token. Always
 > set real tokens and serve over `wss`/`https` for anything non-local. See

@@ -27,7 +27,6 @@ import vesta_server
 from vesta_server.stewards.authorizations import AuthorizationStore
 from vesta_server.stewards.callbacks import CallbackStore
 from vesta_server.stewards.store import StewardStore
-from vesta_server.discord_identity import DiscordIdentityStore
 from vesta_server.keystore import KeyStore
 from vesta_server.oauthstore import OAuthStore
 from vesta_server.store import (
@@ -74,7 +73,6 @@ ALL_STORES: list[tuple[type, dict]] = [
     (UserStore, {}),
     (OAuthStore, {}),
     (TicketStore, {}),
-    (DiscordIdentityStore, {}),
     (StewardStore, {}),
     (AuthorizationStore, {}),
     (CallbackStore, {}),

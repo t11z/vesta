@@ -48,6 +48,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from . import ai
+from .env_compat import RENAMED
 from .logging_config import apply_log_level
 from .policy import SHELL_MODES
 from .store import WEBFILTER_HISTORY_MODES
@@ -163,7 +164,6 @@ GROUP_ORDER: tuple[str, ...] = (
     "Alerts & notifications",
     "AI",
     "Tickets",
-    "Discord",
     "Backup",
     "Updates",
     "Web filter",
@@ -235,12 +235,7 @@ _SPECS: list[SettingSpec] = [
           help="Optional bearer token for an access-controlled ntfy topic."),
     _spec("VESTA_WEBHOOK_URL", "Alerts & notifications", "secret", "",
           "Generic alert webhook URL", lifecycle="live", sensitive=True,
-          help="Incoming-webhook URL alerts are POSTed to, independent of the "
-               "Discord alert webhook. Empty means the channel is off."),
-    _spec("VESTA_DISCORD_WEBHOOK_URL", "Alerts & notifications", "secret", "",
-          "Discord alert webhook URL", lifecycle="live", sensitive=True,
-          help="Incoming-webhook URL used as a push notification channel for "
-               "alerts. Independent of the bot surface. Empty means the "
+          help="Incoming-webhook URL alerts are POSTed to. Empty means the "
                "channel is off."),
     # -- AI (ai.AiAccess resolves the key and every switch per call) --
     # The one secret the dashboard stores that is billed per use: it is kept out
@@ -293,16 +288,12 @@ _SPECS: list[SettingSpec] = [
                "crash markers alone."),
     _spec("VESTA_AI_TICKET_ASSISTANT_ENABLED", "AI", "bool", "1",
           "Ticket assistant", lifecycle="live",
-          help="vesta answering in a ticket's chat, on the dashboard and in Discord. "
+          help="vesta answering in a ticket's chat on the dashboard. "
                "Off leaves tickets to operators."),
     _spec("VESTA_CHAT_MODEL", "AI", "str", "claude-sonnet-4-6",
           "Chat model", lifecycle="live",
           help="Anthropic model id used by Ask vesta, the ticket assistant and "
                "triage."),
-    _spec("VESTA_DISCORD_MODEL", "AI", "str", "",
-          "Discord model", lifecycle="live",
-          help="Anthropic model id for Discord-driven turns. Empty uses the chat "
-               "model."),
     _spec("VESTA_FAST_MODEL", "AI", "str", ai.DEFAULT_FAST_MODEL,
           "Fast model", lifecycle="live",
           help="Model id for recommendations, forecast prose and reliability-event "
@@ -359,14 +350,12 @@ _SPECS: list[SettingSpec] = [
           help="How often vesta checks whether a scheduled steward is due. The "
                "steward's own maintenance window decides whether it runs; this is "
                "only how finely vesta looks."),
-    _spec("VESTA_DISCORD_MAX_TURNS_PER_TICKET", "AI", "int", "40",
+    _spec("VESTA_TICKET_MAX_TURNS", "AI", "int", "40",
           "Assistant turns per ticket", lifecycle="live", min=1,
-          help="Hard cap on the turns the ticket assistant takes on one ticket, "
-               "on the dashboard and in Discord alike; the ticket is handed to an "
-               "operator once it is reached."),
+          help="Hard cap on the turns the ticket assistant takes on one ticket; "
+               "the ticket is handed to an operator once it is reached."),
     # -- Tickets ---------------------------------------------------------------
-    # Tickets are independent of Discord: the ticket store, lifecycle service and
-    # sweeper run on every server.
+    # The ticket store, lifecycle service and sweeper run on every server.
     _spec("VESTA_TICKET_APPROVAL_TTL_SECS", "Tickets", "int", "86400",
           "Approval/consent lifetime (s)", lifecycle="live", min=0,
           help="How long a held tool call waits for a decision before the "
@@ -402,33 +391,6 @@ _SPECS: list[SettingSpec] = [
                "verbatim conversation and tool output needed only to resume it. "
                "The ticket, its summary and its audit trail are never pruned, so "
                "the record outlives the transcript by design."),
-    # -- Discord (whether and where the bot surface answers) -------------------
-    _spec("VESTA_DISCORD_ENABLED", "Discord", "bool", "0",
-          "Discord bot enabled", lifecycle="restart",
-          help="Connect the Discord bot surface at startup. Requires a bot "
-               "token and at least one allowed guild."),
-    _spec("VESTA_DISCORD_GUILD_IDS", "Discord", "str", "",
-          "Allowed guild IDs", lifecycle="live",
-          help="Comma-separated Discord server (guild) snowflakes vesta reacts "
-               "in, checked on every event. EMPTY MEANS DENY EVERYWHERE — there "
-               "is no allow-all mode."),
-    _spec("VESTA_DISCORD_SUPPORT_CHANNEL_ID", "Discord", "str", "",
-          "Support channel ID", lifecycle="live",
-          help="Channel snowflake where a mention opens a ticket. Empty accepts "
-               "a mention in any channel of an allowed guild."),
-    _spec("VESTA_DISCORD_OPERATOR_CHANNEL_ID", "Discord", "str", "",
-          "Operator channel ID", lifecycle="live",
-          help="Channel snowflake where operator approval cards are posted. "
-               "Empty posts them into the ticket thread instead."),
-    _spec("VESTA_DISCORD_PRIVATE_THREADS", "Discord", "bool", "1",
-          "Use private threads", lifecycle="live",
-          help="Open each ticket in a private thread with only the requester "
-               "invited. Falls back to a public thread where the server plan "
-               "does not allow private ones."),
-    _spec("VESTA_DISCORD_RATE_LIMIT_PER_USER_HOUR", "Discord", "int", "20",
-          "Requests per user per hour", lifecycle="live", min=0,
-          help="Per-account throttle on opening/driving tickets from Discord. "
-               "0 means unlimited."),
     # -- Backup (live; the backup loop and BackupManager read them per run) ----
     _spec("VESTA_BACKUP_INTERVAL_SECS", "Backup", "int", "21600",
           "Backup interval (s)", lifecycle="live", min=0,
@@ -638,10 +600,6 @@ _SPECS: list[SettingSpec] = [
           help="GHCR repository polled (read-only, tags + manifest digest) to "
                "detect a newer server image. Never pulled or applied automatically "
                "— the operator runs the shown, digest-pinned compose command."),
-    _spec("VESTA_DISCORD_BOT_TOKEN", ENV_GROUP, "secret", "",
-          "Discord bot token", lifecycle="env_only", sensitive=True,
-          help="Bot token of the Discord application. Managed via the "
-               "environment; without it the Discord surface stays off."),
     _spec("VESTA_TICKET_SWEEP_INTERVAL_SECS", ENV_GROUP, "int", "300",
           "Ticket sweep interval (s)", lifecycle="env_only", min=0,
           help="Cadence of the housekeeping pass that expires overdue gates and "
@@ -708,13 +666,27 @@ class Settings:
         """Load DB overrides into memory and re-apply live apply-hooks once."""
 
         self._overrides = await self._store.all()
+        # A stored override under a renamed key moves to the new key, unless
+        # the new key already has one of its own.
+        for old, new in RENAMED.items():
+            if old not in self._overrides:
+                continue
+            value = self._overrides.pop(old)
+            await self._store.delete(old)
+            if new in self._catalog and new not in self._overrides:
+                await self._store.set(new, value)
+                self._overrides[new] = value
+                logger.warning("moved the stored override for %s to %s", old, new)
         # A stored value for a key the dashboard cannot change (an env-only key,
         # or one that was editable in an earlier version) would still win over
         # the environment here and could never be seen or reset: drop it.
         for key in [k for k in self._overrides if not self._writable(k)]:
-            logger.warning(
-                "dropping stored override for %s: it is set via the environment only", key
-            )
+            if key in self._catalog:
+                logger.warning(
+                    "dropping stored override for %s: it is set via the environment only", key
+                )
+            else:
+                logger.warning("dropping stored override for %s: no such setting", key)
             await self._store.delete(key)
             del self._overrides[key]
         self._boot_raw = {

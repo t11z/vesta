@@ -37,9 +37,6 @@ interrupts, independently of whether it opens a ticket:
   of an episode that was never pushed, and any recovery an operator's own write
   caused.
 
-A pushed alert is tracked on channels that can edit (Discord), and its
-recovery rewrites that message instead of posting a new one.
-
 Offline detection is push-based: an agent is offline when its newest snapshot
 is older than ``offline_after_s`` (default three missed 900 s push intervals)
 and the in-memory registry has no live connection. Health evaluation is
@@ -85,7 +82,7 @@ from typing import Any, Protocol
 from . import ticket_rules as ticket_rules_module
 from .diffs import CHANGE_KINDS, SPECS, diff_snapshots
 from .health_rules import CONFIRM_BEFORE_ALARM, evaluate_snapshot
-from .notify import Notification, Notifier, doc_sections, public_link_base, resolve_doc
+from .notify import Notification, Notifier, public_link_base
 from .registry import AgentRegistry
 from . import hardware_history, hardware_metrics
 from .store import AlertStateStore, EventStore, HardwareHistoryStore, TelemetryStore
@@ -523,8 +520,6 @@ class AlertEngine:
         # what the operator would read.
         alert_sections: dict[str, str] = {}
         recovery_sections: dict[str, str] = {}
-        alert_items: list[dict[str, str]] = []
-        recovery_items: list[dict[str, str]] = []
         # Whether any recovered section belonged to a pushed episode -- only
         # then is its recovery news to the human channels.
         recovery_pushed = False
@@ -576,7 +571,6 @@ class AlertEngine:
                 if confirmed and (new == "crit" or self._cooldown_passed(row, now)):
                     alert_lines.append(f"[{new.upper()}] {name}: {reason}".rstrip(": "))
                     alert_sections[name] = new
-                    alert_items.append({"section": name, "severity": new, "text": reason})
                     if new == "crit" and alert_worst != "crit":
                         alert_worst = "crit"
                         headline = f"{name}: {reason}" if reason else name
@@ -590,7 +584,6 @@ class AlertEngine:
             elif new == "ok" and self._episode_was_notified(row):
                 recovery_lines.append(f"[RESOLVED] {name}: {reason}".rstrip(": "))
                 recovery_sections[name] = old
-                recovery_items.append({"section": name, "severity": "resolved", "text": reason})
                 notified = True
 
             if new not in _INCIDENT and f"pushed:{scope}" in state:
@@ -645,7 +638,6 @@ class AlertEngine:
                     event_type="health",
                     sections=alert_sections,
                     route="push" if pushed else "daily",
-                    items=alert_items,
                 )
             )
             if pushed:
@@ -665,9 +657,8 @@ class AlertEngine:
                     event_type="health",
                     sections=recovery_sections,
                     # An operator's own write (a suppression) caused this one:
-                    # telling them is noise. Tracked messages are still edited.
+                    # telling them is noise.
                     route="push" if recovery_pushed and not operator_initiated else "record",
-                    items=recovery_items,
                 )
             )
         return out
@@ -740,7 +731,6 @@ class AlertEngine:
             by_section.setdefault(change["section"], []).append(change)
 
         push_lines: list[str] = []
-        push_items: list[dict[str, str]] = []
         record_lines: list[str] = []
         push_sections: dict[str, str] = {}
         record_sections: dict[str, str] = {}
@@ -753,9 +743,6 @@ class AlertEngine:
                 line = f"{section}: {c['kind']} {c['key']}{detail}"
                 if (section, c["kind"]) in allow:
                     push_lines.append(line)
-                    push_items.append(
-                        {"section": section, "severity": "warn", "text": f"{c['kind']} {c['key']}{detail}"}
-                    )
                     # ``change`` has no severity axis of its own, so each
                     # subject carries "" -- the severity-wildcard slot
                     # ticket_rules.decide expects from such a producer.
@@ -787,7 +774,6 @@ class AlertEngine:
                     event_type="change",
                     sections=push_sections,
                     route="push",
-                    items=push_items,
                 )
             )
         if record_lines:
@@ -1098,53 +1084,15 @@ class AlertEngine:
         """Hand ``note`` to one channel according to its route.
 
         * A machine channel (``receives_all_routes``) gets everything.
-        * A channel that can edit (``edit``) never gets a new message for a
-          recovery: the message the alert became is rewritten instead, whatever
-          the recovery's route -- an edit is not a ping, and a resolved alert
-          left red would be a false statement in the channel.
-        * Otherwise a human channel gets ``push`` only. A pushed health alert
-          on a channel that reports message ids (``send_tracked``) is
-          remembered so its recovery can find it.
+        * A human channel gets ``push`` only.
         """
 
         if getattr(notifier, "receives_all_routes", False):
             await notifier.send(note)
             return
-        edit = getattr(notifier, "edit", None)
-        if note.kind == "recovery" and edit is not None:
-            await self._resolve_messages(notifier, note, now)
-            return
         if note.route != "push":
             return
-        send_tracked = getattr(notifier, "send_tracked", None)
-        if send_tracked is not None and note.kind == "alert" and note.items and note.agent_id:
-            _error, message_id, doc = await send_tracked(note, at=now)
-            if message_id:
-                await self._alert_state.save_message(
-                    notifier.name, message_id, note.agent_id, doc, at=now.isoformat()
-                )
-            return
         await notifier.send(note)
-
-    async def _resolve_messages(self, notifier: Any, note: Notification, now: datetime) -> None:
-        """Mark the recovered sections resolved on every open message naming them."""
-
-        if not note.agent_id or not note.sections:
-            return
-        for msg in await self._alert_state.open_messages(notifier.name, note.agent_id):
-            doc = msg["doc"]
-            if not resolve_doc(doc, set(note.sections) & doc_sections(doc), at=now):
-                continue
-            error = await notifier.edit(msg["message_id"], doc)
-            if error is not None and error.startswith("HTTP 404"):
-                # Deleted by hand, or posted through a webhook since replaced:
-                # there is nothing left to edit.
-                await self._alert_state.drop_message(notifier.name, msg["message_id"])
-                continue
-            if error is None:
-                await self._alert_state.update_message(
-                    notifier.name, msg["message_id"], doc, resolved_at=doc.get("resolved_at")
-                )
 
     # -- loop ---------------------------------------------------------------------
 

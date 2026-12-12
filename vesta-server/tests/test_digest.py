@@ -241,7 +241,7 @@ async def test_digest_links_hosts_only_when_the_dashboard_url_is_known(stores) -
     linked = await build_digest(
         store, events, FakeRegistry({"kids_pc"}), now=NOW, base_url="https://kenny.example/"
     )
-    # Markdown: the host name links to its worst section, escaped for Discord.
+    # Markdown: the host name links to its worst section, with markup escaped.
     assert "[kids\\_pc](https://kenny.example/#/fleet/kids_pc?section=disk): disk" in linked.markdown
     assert "[0 alerts (0 crit)](https://kenny.example/#/log)" in linked.markdown
     assert linked.markdown.endswith("[Open vesta](https://kenny.example/#/fleet)")
@@ -262,40 +262,6 @@ async def test_digest_caps_the_host_list(stores) -> None:
     body = (await build_digest(store, events, FakeRegistry(), now=NOW)).body
     assert "pc07: disk" in body and "pc08" not in body
     assert "+3 more hosts" in body
-
-
-async def test_digest_reaches_discord_with_host_links(stores, monkeypatch) -> None:
-    """Joined seam: scheduler -> Notification -> Discord embed carries the links."""
-
-    import json
-
-    import httpx
-
-    from vesta_server.notify import DiscordNotifier
-
-    monkeypatch.setenv("VESTA_PUBLIC_URL", "https://kenny.example")
-    captured: list[httpx.Request] = []
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        captured.append(request)
-        return httpx.Response(200, json={"id": "m-1"})
-
-    discord = DiscordNotifier(
-        "https://discord.example/webhook",
-        client_factory=lambda: httpx.AsyncClient(transport=httpx.MockTransport(handler)),
-    )
-    store, events, _ = stores
-    snapshot = {"disk": {"status": "ok", "summary": "", "volumes": [{"mount": "C:", "percent_used": 96.0}]}}
-    await store.insert("kids-pc", NOW.isoformat(), snapshot, received_at=NOW.isoformat())
-
-    engine = make_engine(stores, discord)
-    await engine.maybe_send_digest(NOW)
-    assert await engine.maybe_send_digest(datetime(2026, 7, 6, 8, 30, tzinfo=timezone.utc)) is True
-
-    embed = json.loads(captured[-1].content)["embeds"][0]
-    assert embed["title"] == "vesta weekly digest - 2026-07-06"
-    assert "[kids-pc](https://kenny.example/#/fleet/kids-pc?section=disk): disk" in embed["description"]
-    assert embed["description"].endswith("[Open vesta](https://kenny.example/#/fleet)")
 
 
 # -- the note ------------------------------------------------------------------
@@ -437,13 +403,48 @@ async def test_an_empty_fleet_asks_no_model(stores, ai_on) -> None:
     assert model.requests == []
 
 
+async def test_digest_reaches_the_webhook_with_the_dashboard_link(stores, monkeypatch) -> None:
+    """Joined seam: scheduler -> Notification -> webhook payload carries the link."""
+
+    import json
+
+    import httpx
+
+    from vesta_server.notify import WebhookNotifier
+
+    monkeypatch.setenv("VESTA_PUBLIC_URL", "https://kenny.example")
+    captured: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.append(request)
+        return httpx.Response(200, json={})
+
+    webhook = WebhookNotifier(
+        "https://hook.example/vesta",
+        client_factory=lambda: httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+    )
+    store, events, _ = stores
+    snapshot = {"disk": {"status": "ok", "summary": "", "volumes": [{"mount": "C:", "percent_used": 96.0}]}}
+    await store.insert("kids-pc", NOW.isoformat(), snapshot, received_at=NOW.isoformat())
+
+    engine = make_engine(stores, webhook)
+    await engine.maybe_send_digest(NOW)
+    assert await engine.maybe_send_digest(datetime(2026, 7, 6, 8, 30, tzinfo=timezone.utc)) is True
+
+    payload = json.loads(captured[-1].content)
+    assert payload["kind"] == "digest"
+    assert payload["title"] == "vesta weekly digest - 2026-07-06"
+    assert "kids-pc: disk" in payload["body"]
+    assert payload["body"].endswith("Details: https://kenny.example/#/fleet")
+
+
 def test_a_long_note_is_cut_at_a_word() -> None:
     clipped = digest_module._clip("word " * 200)
     assert len(clipped) <= digest_module._NOTE_MAX_CHARS + 2
     assert clipped.endswith("word …")
 
 
-async def test_markup_in_the_note_reaches_discord_as_text(stores, ai_on) -> None:
+async def test_markup_in_the_note_reaches_the_markdown_as_text(stores, ai_on) -> None:
     store, events, _ = stores
     await _fleet_with_one_struggling_host(store)
     model = _NoteModel("Look at **kids-pc** [now](https://evil.example).")
