@@ -6,6 +6,8 @@ import styles from './TicketActions.module.css'
 
 export interface TicketActionsProps {
   ticket: Ticket
+  /** Vesta is answering or carrying out a decision on this ticket: resolving now would cut it off. */
+  turnInFlight?: boolean
   onMutated: () => void
 }
 
@@ -30,7 +32,7 @@ export interface TicketActionsProps {
  * - **Reassigning to another host.** A ticket is about one machine, fixed when
  *   it is opened.
  */
-export default function TicketActions({ ticket, onMutated }: TicketActionsProps) {
+export default function TicketActions({ ticket, turnInFlight = false, onMutated }: TicketActionsProps) {
   const transition = useMutation({
     mutationFn: (to: string) => api.post(`/api/tickets/${ticket.id}/transition`, { to, reason: '' }),
     onSuccess: onMutated,
@@ -77,7 +79,7 @@ export default function TicketActions({ ticket, onMutated }: TicketActionsProps)
           <button
             type="button"
             className="ts-btn ts-btn--primary"
-            disabled={busy}
+            disabled={busy || (primary === 'resolved' && turnInFlight)}
             onClick={() => move(primary)}
           >
             {transitionLabel(ticket.state, primary)}
@@ -100,7 +102,7 @@ export default function TicketActions({ ticket, onMutated }: TicketActionsProps)
             key={state}
             type="button"
             className="ts-btn"
-            disabled={busy}
+            disabled={busy || (state === 'resolved' && turnInFlight)}
             onClick={() => move(state)}
           >
             {transitionLabel(ticket.state, state)}
