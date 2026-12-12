@@ -60,7 +60,7 @@ from vesta_server.tunnel import AgentTunnel
 
 from test_chat import FakeAnthropic, _Response, text_block, tool_use_block
 
-HOST = "thomas-pc"
+HOST = "pc-01"
 FIREFOX = "Mozilla.Firefox"
 KEY_ENV = {"ANTHROPIC_API_KEY": "sk-test-not-a-real-key"}
 

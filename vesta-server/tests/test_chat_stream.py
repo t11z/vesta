@@ -371,7 +371,7 @@ def test_dashboard_agent_selection_reaches_the_model_and_clears(tmp_path):
     history_store = ChatHistoryStore(db_path=store.db_path)
     sessions = ChatSessions(store=history_store)
     scripts = [
-        [_Response([text_block("linus-pc looks fine.")], "end_turn")],
+        [_Response([text_block("pc-02 looks fine.")], "end_turn")],
         [_Response([text_block("Here is the fleet overview.")], "end_turn")],
     ]
     clients: list[FakeAnthropic] = []
@@ -405,11 +405,11 @@ def test_dashboard_agent_selection_reaches_the_model_and_clears(tmp_path):
     with TestClient(app) as c:
         r1 = c.post(
             "/api/chat/stream",
-            json={"message": "which pc is this?", "agent_id": "linus-pc"},
+            json={"message": "which pc is this?", "agent_id": "pc-02"},
         )
         sid = _frames(r1.text)[-1]["session_id"]
         system1 = clients[0].messages.calls[-1]["system"]
-        assert any("linus-pc" in block["text"] for block in system1)
+        assert any("pc-02" in block["text"] for block in system1)
 
         r2 = c.post(
             "/api/chat/stream",
@@ -417,4 +417,4 @@ def test_dashboard_agent_selection_reaches_the_model_and_clears(tmp_path):
         )
         assert r2.status_code == 200
         system2 = clients[1].messages.calls[-1]["system"]
-        assert not any("linus-pc" in block["text"] for block in system2)
+        assert not any("pc-02" in block["text"] for block in system2)

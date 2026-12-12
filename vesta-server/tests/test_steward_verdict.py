@@ -38,7 +38,7 @@ from vesta_server.tunnel import AgentTunnel, ToolError
 
 from test_chat import FakeAnthropic, _Response, text_block, tool_use_block
 
-HOST = "thomas-pc"
+HOST = "pc-01"
 OTHER = "bob-pc"
 FINDING = "A remote-access service nobody installed starts with Windows."
 EVIDENCE = "diag_services listed 'AnyDeskSvc' running from a temp folder."
@@ -164,7 +164,7 @@ async def test_an_actionable_verdict_opens_a_steward_ticket_in_either_mode(
     assert ticket.agent_id == HOST
     assert ticket.requester_user_id is None
     assert ticket.dedup_key == dedup_key("posture", HOST)
-    assert FINDING in ticket.title and ticket.title.startswith("Posture review on thomas-pc")
+    assert FINDING in ticket.title and ticket.title.startswith("Posture review on pc-01")
     assert FINDING in ticket.summary and EVIDENCE in ticket.summary
     assert session.id in ticket.summary
     assert session.verdict["ticket_id"] == ticket.id

@@ -43,7 +43,7 @@ from vesta_server.tunnel import AgentTunnel, ToolError
 
 from test_chat import FakeAnthropic, _Response, text_block, tool_use_block
 
-HOST = "thomas-pc"
+HOST = "pc-01"
 OTHER = "bob-pc"
 FIREFOX = "Mozilla.Firefox"
 SEVENZIP = "7zip.7zip"

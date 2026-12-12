@@ -40,7 +40,7 @@ from vesta_server.triage import DEFAULT_MAX_ITERATIONS
 from vesta_server.tunnel import AgentTunnel
 from vesta_server.userstore import UserStore
 
-HOST = "thomas-pc"
+HOST = "pc-01"
 
 
 # -- the catalog ---------------------------------------------------------------
@@ -308,7 +308,7 @@ def test_the_triage_tools_read_no_other_host() -> None:
 
 # -- the scheduled stewards ------------------------------------------------------
 
-PATCH_HOST = "thomas-pc"
+PATCH_HOST = "pc-01"
 FIREFOX = "Mozilla.Firefox"
 SEVENZIP = "7zip.7zip"
 

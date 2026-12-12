@@ -69,7 +69,7 @@ async def test_a_gated_turn_emits_only_declared_events(store: TelemetryStore) ->
 
     tunnel.send_request = fake_send_request  # type: ignore[assignment]
 
-    session = FakeSession(id="seam", agent_id="linus-pc")
+    session = FakeSession(id="seam", agent_id="pc-02")
     session.messages.append({"role": "user", "content": "where has the space gone?"})
     policy = StubPolicy({"powershell_exec": Hold("operator_approval")})
     client = FakeAnthropic(

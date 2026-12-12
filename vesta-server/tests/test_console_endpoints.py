@@ -49,7 +49,7 @@ def test_scope_is_derived_from_agent_id_not_stored() -> None:
     session = FleetSession(id="s1")
     assert session.scope == "fleet"
 
-    session.agent_id = "linus-pc"
+    session.agent_id = "pc-02"
     assert session.scope == "host"
 
     # Clearing the selection returns to fleet — the dashboard sends `agent_id`
@@ -72,10 +72,10 @@ def test_both_scopes_state_themselves_to_the_model_uncached() -> None:
     """
 
     fleet = _context_note(FleetSession(id="s1"))
-    host = _context_note(FleetSession(id="s2", agent_id="linus-pc"))
+    host = _context_note(FleetSession(id="s2", agent_id="pc-02"))
     assert len(fleet) == 1 and len(host) == 1
     assert "fleet-wide" in fleet[0]["text"]
-    assert "linus-pc" in host[0]["text"]
+    assert "pc-02" in host[0]["text"]
     assert "cache_control" not in fleet[0]
     assert "cache_control" not in host[0]
 
@@ -94,11 +94,11 @@ async def test_scope_never_changes_a_tool_s_tier(tmp_path) -> None:
 
     policy = FleetPolicy()
     fleet_session = FleetSession(id="fleet")
-    host_session = FleetSession(id="host", agent_id="linus-pc")
+    host_session = FleetSession(id="host", agent_id="pc-02")
 
     for tool in sorted(tool_classes.TOOL_CLASSES):
         fleet_decision = await policy.gate(fleet_session, tool, {}, None)
-        host_decision = await policy.gate(host_session, tool, {}, "linus-pc")
+        host_decision = await policy.gate(host_session, tool, {}, "pc-02")
         assert type(fleet_decision) is type(host_decision), tool
         expected = Allow if tool_classes.classify(tool) == tool_classes.READ_ONLY else Hold
         assert isinstance(fleet_decision, expected), tool
@@ -125,13 +125,13 @@ async def test_auto_run_separates_an_unattended_call_from_an_approved_one(
         async def run_capability(self, tool: str, args: dict, *, agent_id: str, **_audit: Any) -> dict:
             return {"ok": True}
 
-    session = FleetSession(id="s1", agent_id="linus-pc")
+    session = FleetSession(id="s1", agent_id="pc-02")
     session.pending = PendingCall(
         id="p1",
         tool_use_id="tu1",
         tool="net_dns_flush",
         args={},
-        agent_id="linus-pc",
+        agent_id="pc-02",
         tool_class=tool_classes.classify("net_dns_flush"),
     )
     resumed = await apply_confirmation(session, approve=True, executor=_Executor())
@@ -160,13 +160,13 @@ async def test_the_live_loop_flags_the_two_cases_differently(tmp_path) -> None:
     await store.connect()
     try:
         executor, _registry, _tunnel = _executor(store)
-        session = FakeSession(id="s1", agent_id="linus-pc")
+        session = FakeSession(id="s1", agent_id="pc-02")
         session.messages.append({"role": "user", "content": "check it, then flush dns"})
         client = FakeAnthropic(
             [
                 _Response(
                     [
-                        tool_use_block("tu1", "agent_health", {"id": "linus-pc"}),
+                        tool_use_block("tu1", "agent_health", {"id": "pc-02"}),
                         tool_use_block("tu2", "net_dns_flush", {}),
                     ],
                     "tool_use",

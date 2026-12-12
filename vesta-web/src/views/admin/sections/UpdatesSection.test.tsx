@@ -17,7 +17,7 @@ const { default: UpdatesSection } = await import('./UpdatesSection')
 
 function agentRow(over: Partial<UpdateAgentRow> = {}): UpdateAgentRow {
   return {
-    agent_id: 'thomas-pc',
+    agent_id: 'pc-01',
     online: true,
     os: 'windows',
     arch: 'x86_64',
@@ -88,14 +88,14 @@ describe('UpdatesSection — desired channel', () => {
   // body literally makes the test fail if either half moves.
   it('PUTs the agent channel route when an operator flips desired to dev', async () => {
     apiGetMock.mockResolvedValue(response())
-    apiPutMock.mockResolvedValue({ ok: true, agent_id: 'thomas-pc', desired_channel: 'dev' })
+    apiPutMock.mockResolvedValue({ ok: true, agent_id: 'pc-01', desired_channel: 'dev' })
 
     renderSection()
 
-    const select = await screen.findByLabelText('desired channel for thomas-pc')
+    const select = await screen.findByLabelText('desired channel for pc-01')
     fireEvent.change(select, { target: { value: 'dev' } })
 
-    await waitFor(() => expect(apiPutMock).toHaveBeenCalledWith('/api/agent/thomas-pc/channel', { channel: 'dev' }))
+    await waitFor(() => expect(apiPutMock).toHaveBeenCalledWith('/api/agent/pc-01/channel', { channel: 'dev' }))
   })
 
   it('shows the built channel alongside the desired one, and preselects desired', async () => {
@@ -103,7 +103,7 @@ describe('UpdatesSection — desired channel', () => {
 
     renderSection()
 
-    expect(await screen.findByLabelText('desired channel for thomas-pc')).toHaveValue('dev')
+    expect(await screen.findByLabelText('desired channel for pc-01')).toHaveValue('dev')
     expect(screen.getByText('stable')).toBeInTheDocument()
   })
 })

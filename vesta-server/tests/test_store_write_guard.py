@@ -66,8 +66,8 @@ async def test_failed_write_does_not_lock_out_other_stores(tmp_path) -> None:
             await _log(events)
         assert not events._db.in_transaction
         # The joined half: another store's write still gets the writer slot.
-        await telemetry.insert("lena-pc", _now(), {"cpu": {}})
-        assert (await telemetry.latest("lena-pc")) is not None
+        await telemetry.insert("pc-03", _now(), {"cpu": {}})
+        assert (await telemetry.latest("pc-03")) is not None
     finally:
         await events.close()
         await telemetry.close()
@@ -90,7 +90,7 @@ async def test_cancelled_write_does_not_lock_out_other_stores(tmp_path) -> None:
         with pytest.raises(asyncio.CancelledError):
             await task
         assert not events._db.in_transaction
-        await telemetry.insert("lena-pc", _now(), {"cpu": {}})
+        await telemetry.insert("pc-03", _now(), {"cpu": {}})
     finally:
         await events.close()
         await telemetry.close()
@@ -115,7 +115,7 @@ async def test_unguarded_failed_write_does_lock_out_other_stores(tmp_path) -> No
             await unguarded(events, source="server", at=_now(), level="info", message="x")
         assert events._db.in_transaction
         with pytest.raises(sqlite3.OperationalError, match="database is locked"):
-            await telemetry.insert("lena-pc", _now(), {"cpu": {}})
+            await telemetry.insert("pc-03", _now(), {"cpu": {}})
         await events._db.rollback()
     finally:
         await events.close()

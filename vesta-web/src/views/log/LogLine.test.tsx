@@ -8,7 +8,7 @@ function stubWidths(scrollWidth: number, clientWidth: number) {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(clientWidth)
 }
 
-const MESSAGE = 'telemetry insert failed for marianne-pc; keeping tunnel open'
+const MESSAGE = 'telemetry insert failed for pc-05; keeping tunnel open'
 
 afterEach(() => vi.restoreAllMocks())
 

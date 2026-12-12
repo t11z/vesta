@@ -32,7 +32,7 @@ const TICKET: Ticket = {
   priority: 'normal',
   category: null,
   requester_user_id: 3,
-  agent_id: 'linus-pc',
+  agent_id: 'pc-02',
   role_snapshot: null,
   profile_snapshot: null,
   summary: '',
@@ -55,7 +55,7 @@ const GATE = {
   id: 'ap-1',
   tool: 'powershell_exec',
   args: { command: 'Get-PnpDevice -Class Bluetooth' },
-  agentId: 'linus-pc',
+  agentId: 'pc-02',
   toolClass: 'normal_change',
 }
 

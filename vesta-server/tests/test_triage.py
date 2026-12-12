@@ -41,7 +41,7 @@ from vesta_server.triage import TriageService, may_resolve
 from vesta_server.tunnel import AgentTunnel
 from vesta_server.userstore import UserStore
 
-AGENT = "thomas-pc"
+AGENT = "pc-01"
 
 
 # -- fake Anthropic client -----------------------------------------------------

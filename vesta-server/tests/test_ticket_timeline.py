@@ -58,7 +58,7 @@ def full_trail() -> list[TicketEvent]:
         ev(1, "state", "system", to_state="new", summary="opened from an alert"),
         ev(2, "note", "triage", summary="looking into this before anyone is asked to"),
         ev(3, "state", "system", from_state="new", to_state="in_progress", summary="work started"),
-        tool_call(4, "agent_health", actor="triage", args={"id": "linus-pc"}),
+        tool_call(4, "agent_health", actor="triage", args={"id": "pc-02"}),
         tool_call(5, "diag_eventlog", actor="triage", args={"log": "System", "count": 50}),
         tool_call(6, "fs_disk_usage", actor="triage"),
         tool_call(7, "diag_eventlog", actor="triage", args={"log": "Setup", "count": 50}),
@@ -520,7 +520,7 @@ async def test_may_resolve_still_sees_a_call_the_view_condensed(store: TicketSto
     closing verdict, because ``may_resolve`` reads ``ticket_events``.
     """
 
-    ticket = await store.create(title="linus-pc: disk", origin="alert", agent_id="linus-pc")
+    ticket = await store.create(title="pc-02: disk", origin="alert", agent_id="pc-02")
     await store.append_event(
         ticket_id=ticket.id,
         kind="tool_call",

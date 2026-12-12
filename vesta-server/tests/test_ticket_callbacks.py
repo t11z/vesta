@@ -28,7 +28,7 @@ from vesta_server.toolloop import STEWARD_VERDICT_TOOL
 
 from test_chat import FakeAnthropic, _Response, text_block, tool_use_block
 
-HOST = "marianne-pc"
+HOST = "pc-05"
 PASSWORD = "pw-123456"
 
 PACKAGE = "defender.repair"

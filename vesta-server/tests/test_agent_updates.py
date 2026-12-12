@@ -109,19 +109,19 @@ def test_is_behind(current, staged, behind):
 
 async def test_outdated_agents_lists_only_agents_behind_the_staged_version():
     reg = _registry(
-        linus_pc={"version": "2.5.1"},
-        thomas_pc={"version": "2.6.0"},
+        pc_01={"version": "2.5.1"},
+        pc_02={"version": "2.6.0"},
         current_pc={"version": "2.7.0"},
         unknown_pc={},
-        maria_pc={"version": "2.5.1", "online": False},
+        pc_04={"version": "2.5.1", "online": False},
         # No Linux binary is staged, so a Linux agent has nothing to be behind.
         penguin={"version": "2.5.1", "os": "linux"},
     )
     rows = await outdated_agents(reg, FakeUpdateStore())
 
-    assert [r["agent_id"] for r in rows] == ["linus-pc", "thomas-pc", "maria-pc"]  # online first
+    assert [r["agent_id"] for r in rows] == ["pc-01", "pc-02", "pc-04"]  # online first
     assert rows[0] == {
-        "agent_id": "linus-pc",
+        "agent_id": "pc-01",
         "online": True,
         "os": "windows",
         "arch": "x86_64",
@@ -144,7 +144,7 @@ async def test_an_agent_on_the_dev_channel_is_compared_with_the_dev_binary(tmp_p
 
 
 async def test_update_agent_sends_the_staged_artifact_with_a_minted_url(staged):
-    reg = _registry(linus_pc={"version": "2.5.1"})
+    reg = _registry(pc_01={"version": "2.5.1"})
     tunnel, links = FakeTunnel(), ShareLinks()
 
     done = await update_agent(
@@ -152,7 +152,7 @@ async def test_update_agent_sends_the_staged_artifact_with_a_minted_url(staged):
         tunnel=tunnel,
         share_links=links,
         update_store=FakeUpdateStore(),
-        agent_id="linus-pc",
+        agent_id="pc-01",
     )
 
     (frame,) = tunnel.sent
@@ -163,7 +163,7 @@ async def test_update_agent_sends_the_staged_artifact_with_a_minted_url(staged):
     assert url.startswith("https://kenny.example.com/d/binary/")
     # The nonce in that URL serves exactly the staged file, for this agent.
     entry = links.resolve_entry(url.rsplit("/", 1)[1], "binary", consume=False)
-    assert entry is not None and entry.agent_id == "linus-pc"
+    assert entry is not None and entry.agent_id == "pc-01"
     assert done["from_version"] == "2.5.1" and done["version"] == "2.7.0"
 
 
@@ -207,11 +207,11 @@ async def test_update_agent_refuses_an_unknown_agent():
 
 async def test_update_outdated_bundles_and_one_failure_does_not_stop_the_rest():
     reg = _registry(
-        linus_pc={"version": "2.5.1"},
-        thomas_pc={"version": "2.6.0"},
+        pc_01={"version": "2.5.1"},
+        pc_02={"version": "2.6.0"},
         broken_pc={"version": "2.6.0"},
         current_pc={"version": "2.7.0"},
-        maria_pc={"version": "2.5.1", "online": False},
+        pc_04={"version": "2.5.1", "online": False},
     )
     tunnel = FakeTunnel(fail={"broken-pc"})
 
@@ -220,27 +220,27 @@ async def test_update_outdated_bundles_and_one_failure_does_not_stop_the_rest():
     )
 
     by_agent = {r["agent_id"]: r for r in out["results"]}
-    assert by_agent["linus-pc"]["status"] == "sent"
-    assert by_agent["thomas-pc"]["status"] == "sent"
+    assert by_agent["pc-01"]["status"] == "sent"
+    assert by_agent["pc-02"]["status"] == "sent"
     assert by_agent["broken-pc"]["status"] == "failed"
-    assert by_agent["maria-pc"] == {"agent_id": "maria-pc", "status": "skipped", "reason": "offline"}
+    assert by_agent["pc-04"] == {"agent_id": "pc-04", "status": "skipped", "reason": "offline"}
     assert "current-pc" not in by_agent  # already current: not touched, not listed
     assert out["sent"] == 2
-    assert sorted(f["agent_id"] for f in tunnel.sent) == ["linus-pc", "thomas-pc"]
+    assert sorted(f["agent_id"] for f in tunnel.sent) == ["pc-01", "pc-02"]
 
 
 async def test_update_outdated_can_be_narrowed_to_some_agents():
-    reg = _registry(linus_pc={"version": "2.5.1"}, thomas_pc={"version": "2.6.0"})
+    reg = _registry(pc_01={"version": "2.5.1"}, pc_02={"version": "2.6.0"})
     tunnel = FakeTunnel()
     out = await update_outdated(
         registry=reg,
         tunnel=tunnel,
         share_links=ShareLinks(),
         update_store=FakeUpdateStore(),
-        only=["thomas-pc"],
+        only=["pc-02"],
     )
-    assert [r["agent_id"] for r in out["results"]] == ["thomas-pc"]
-    assert [f["agent_id"] for f in tunnel.sent] == ["thomas-pc"]
+    assert [r["agent_id"] for r in out["results"]] == ["pc-02"]
+    assert [f["agent_id"] for f in tunnel.sent] == ["pc-02"]
 
 
 # -- the routes ------------------------------------------------------------------
@@ -260,10 +260,10 @@ def test_routes_list_and_update_outdated_agents(tmp_path, monkeypatch):
 
     monkeypatch.setattr(type(app.state.tunnel), "send_request", fake_send)
     app.state.registry.register_signed_async(
-        "linus-pc", {"os": "windows", "arch": "x86_64", "version": "2.5.1"}, _noop
+        "pc-01", {"os": "windows", "arch": "x86_64", "version": "2.5.1"}, _noop
     )
     app.state.registry.register_signed_async(
-        "thomas-pc", {"os": "windows", "arch": "x86_64", "version": "2.7.0"}, _noop
+        "pc-02", {"os": "windows", "arch": "x86_64", "version": "2.7.0"}, _noop
     )
     with TestClient(app) as c:
         assert c.get("/api/agents/outdated").status_code == 401
@@ -271,14 +271,14 @@ def test_routes_list_and_update_outdated_agents(tmp_path, monkeypatch):
 
         h = _bearer(app)
         listed = c.get("/api/agents/outdated", headers=h).json()["agents"]
-        assert [a["agent_id"] for a in listed] == ["linus-pc"]
+        assert [a["agent_id"] for a in listed] == ["pc-01"]
 
         r = c.post("/api/agents/update-outdated", headers=h)
         assert r.status_code == 200, r.text
         assert r.json()["sent"] == 1
-        assert [(a, t) for a, t, _ in sent] == [("linus-pc", "agent_update")]
+        assert [(a, t) for a, t, _ in sent] == [("pc-01", "agent_update")]
 
-        bad = c.post("/api/agents/update-outdated", headers=h, json={"agents": "linus-pc"})
+        bad = c.post("/api/agents/update-outdated", headers=h, json={"agents": "pc-01"})
         assert bad.status_code == 400
 
 
@@ -304,19 +304,19 @@ def _copilot(reg: AgentRegistry, tunnel: FakeTunnel, log: RecordingCallLog) -> A
 
 
 class _Session:
-    agent_id = "linus-pc"
+    agent_id = "pc-01"
     principal = None
 
 
 async def test_the_status_tool_names_the_staged_version_and_who_is_behind():
-    reg = _registry(linus_pc={"version": "2.5.1"}, thomas_pc={"version": "2.7.0"})
+    reg = _registry(pc_01={"version": "2.5.1"}, pc_02={"version": "2.7.0"})
     out = await _copilot(reg, FakeTunnel(), RecordingCallLog()).status({}, session=_Session())
     assert {"os": "windows", "arch": "x86_64", "channel": "stable", "version": "2.7.0"} in out["staged"]
-    assert [a["agent_id"] for a in out["outdated"]] == ["linus-pc"]
+    assert [a["agent_id"] for a in out["outdated"]] == ["pc-01"]
 
 
 async def test_the_update_tool_sends_the_staged_binary_and_audits_it():
-    reg = _registry(linus_pc={"version": "2.5.1"})
+    reg = _registry(pc_01={"version": "2.5.1"})
     tunnel, log = FakeTunnel(), RecordingCallLog()
     out = await _copilot(reg, tunnel, log).update({"version": "2.7.0"}, session=_Session())
 
@@ -324,13 +324,13 @@ async def test_the_update_tool_sends_the_staged_binary_and_audits_it():
     (frame,) = tunnel.sent
     assert frame["args"]["sha256"] == SHA and frame["args"]["url"].startswith("https://")
     assert log.rows == [
-        {"agent_id": "linus-pc", "tool": "agent_update_staged", "args": {"version": "2.7.0"},
+        {"agent_id": "pc-01", "tool": "agent_update_staged", "args": {"version": "2.7.0"},
          "ok": True, "error": None}
     ]
 
 
 async def test_the_update_tool_refuses_a_version_other_than_the_one_confirmed():
-    reg = _registry(linus_pc={"version": "2.5.1"})
+    reg = _registry(pc_01={"version": "2.5.1"})
     tunnel, log = FakeTunnel(), RecordingCallLog()
     with pytest.raises(ToolError) as exc:
         await _copilot(reg, tunnel, log).update({"version": "2.6.0"}, session=_Session())
@@ -340,7 +340,7 @@ async def test_the_update_tool_refuses_a_version_other_than_the_one_confirmed():
 
 
 async def test_the_update_tool_needs_a_version_and_a_target():
-    cu = _copilot(_registry(linus_pc={"version": "2.5.1"}), FakeTunnel(), RecordingCallLog())
+    cu = _copilot(_registry(pc_01={"version": "2.5.1"}), FakeTunnel(), RecordingCallLog())
     with pytest.raises(ToolError) as exc:
         await cu.update({}, session=_Session())
     assert exc.value.code == "bad_args"
@@ -363,10 +363,10 @@ async def test_a_scoped_principal_cannot_update_a_host_outside_its_scope():
             return agent_id == "own-pc"
 
     class Session:
-        agent_id = "linus-pc"
+        agent_id = "pc-01"
         principal = Scoped()
 
-    reg = _registry(linus_pc={"version": "2.5.1"})
+    reg = _registry(pc_01={"version": "2.5.1"})
     tunnel = FakeTunnel()
     with pytest.raises(ToolError) as exc:
         await _copilot(reg, tunnel, RecordingCallLog()).update({"version": "2.7.0"}, session=Session())
@@ -409,7 +409,7 @@ async def test_the_executor_routes_the_tools_to_the_handler():
     from vesta_server.tools import CallLog, ScreenshotStore
     from vesta_server.tunnel import AgentTunnel
 
-    reg = _registry(linus_pc={"version": "2.5.1"})
+    reg = _registry(pc_01={"version": "2.5.1"})
     store = TelemetryStore(db_path=":memory:")
     tunnel = AgentTunnel(reg, store, EventStore(db_path=":memory:"))
     executor = ToolExecutor(
@@ -422,7 +422,7 @@ async def test_the_executor_routes_the_tools_to_the_handler():
     _copilot(reg, FakeTunnel(), RecordingCallLog()).register_tools(executor)
 
     out = await executor.run_server_tool("agent_update_status", {}, session=_Session())
-    assert [a["agent_id"] for a in out["outdated"]] == ["linus-pc"]
+    assert [a["agent_id"] for a in out["outdated"]] == ["pc-01"]
 
 
 # -- telling the operator ----------------------------------------------------------------
@@ -439,7 +439,7 @@ class Channel:
 
 
 async def test_one_batched_offer_per_staged_version():
-    reg = _registry(linus_pc={"version": "2.5.1"}, thomas_pc={"version": "2.6.0"})
+    reg = _registry(pc_01={"version": "2.5.1"}, pc_02={"version": "2.6.0"})
     ch = Channel()
     offers = UpdateOffers(
         registry=reg, update_store=FakeUpdateStore(), notifiers=lambda: [ch], delay_s=0
@@ -447,8 +447,8 @@ async def test_one_batched_offer_per_staged_version():
 
     first = await offers.announce()
     assert first is not None and len(ch.sent) == 1
-    assert "linus-pc: 2.5.1 -> 2.7.0" in ch.sent[0].body
-    assert "thomas-pc: 2.6.0 -> 2.7.0" in ch.sent[0].body
+    assert "pc-01: 2.5.1 -> 2.7.0" in ch.sent[0].body
+    assert "pc-02: 2.6.0 -> 2.7.0" in ch.sent[0].body
     assert ch.sent[0].event_type == "agent_outdated"
 
     assert await offers.announce() is None  # nothing new: no second message
@@ -456,30 +456,30 @@ async def test_one_batched_offer_per_staged_version():
 
     # A newly reconnecting agent that is behind is announced alone, not the others again.
     reg2 = _registry(
-        linus_pc={"version": "2.5.1"}, thomas_pc={"version": "2.6.0"}, anna_pc={"version": "2.4.0"}
+        pc_01={"version": "2.5.1"}, pc_02={"version": "2.6.0"}, anna_pc={"version": "2.4.0"}
     )
     offers._registry = reg2  # noqa: SLF001
     await offers.announce()
     assert len(ch.sent) == 2
-    assert "anna-pc" in ch.sent[1].body and "linus-pc" not in ch.sent[1].body
+    assert "anna-pc" in ch.sent[1].body and "pc-01" not in ch.sent[1].body
 
 
 async def test_an_agent_that_caught_up_is_announced_again_for_the_next_release():
-    reg = _registry(linus_pc={"version": "2.5.1"})
+    reg = _registry(pc_01={"version": "2.5.1"})
     ch = Channel()
     offers = UpdateOffers(
         registry=reg, update_store=FakeUpdateStore(), notifiers=lambda: [ch], delay_s=0
     )
     await offers.announce()
-    offers._registry = _registry(linus_pc={"version": "2.7.0"})  # noqa: SLF001 - it updated
+    offers._registry = _registry(pc_01={"version": "2.7.0"})  # noqa: SLF001 - it updated
     assert await offers.announce() is None
-    offers._registry = _registry(linus_pc={"version": "2.5.1"})  # noqa: SLF001 - behind again
+    offers._registry = _registry(pc_01={"version": "2.5.1"})  # noqa: SLF001 - behind again
     assert await offers.announce() is not None
     assert len(ch.sent) == 2
 
 
 async def test_without_a_channel_nothing_is_marked_announced():
-    reg = _registry(linus_pc={"version": "2.5.1"})
+    reg = _registry(pc_01={"version": "2.5.1"})
     offers = UpdateOffers(
         registry=reg, update_store=FakeUpdateStore(), notifiers=lambda: [], delay_s=0
     )
@@ -498,7 +498,7 @@ async def test_a_dead_channel_does_not_raise_or_hide_the_others():
             raise RuntimeError("down")
 
     ok = Channel()
-    reg = _registry(linus_pc={"version": "2.5.1"})
+    reg = _registry(pc_01={"version": "2.5.1"})
     offers = UpdateOffers(
         registry=reg, update_store=FakeUpdateStore(), notifiers=lambda: [Dead(), ok], delay_s=0
     )
@@ -507,13 +507,13 @@ async def test_a_dead_channel_does_not_raise_or_hide_the_others():
 
 
 async def test_connect_hook_never_raises_and_batches():
-    reg = _registry(linus_pc={"version": "2.5.1"})
+    reg = _registry(pc_01={"version": "2.5.1"})
     ch = Channel()
     offers = UpdateOffers(
         registry=reg, update_store=FakeUpdateStore(), notifiers=lambda: [ch], delay_s=0.01
     )
-    await offers.on_agent_connect("linus-pc")
-    await offers.on_agent_connect("linus-pc")  # a second connect inside the window adds nothing
+    await offers.on_agent_connect("pc-01")
+    await offers.on_agent_connect("pc-01")  # a second connect inside the window adds nothing
     import asyncio
 
     await asyncio.sleep(0.1)
@@ -541,7 +541,7 @@ async def test_chat_holds_the_update_at_the_confirm_gate_until_the_operator_appr
     store = TelemetryStore(db_path=str(tmp_path / "chat.sqlite"))
     await store.connect()
     try:
-        reg = _registry(linus_pc={"version": "2.5.1"})
+        reg = _registry(pc_01={"version": "2.5.1"})
         tunnel = FakeTunnel()
         executor = ChatExecutor(
             registry=reg,
@@ -559,17 +559,17 @@ async def test_chat_holds_the_update_at_the_confirm_gate_until_the_operator_appr
         ).register_tools(executor)
 
         session = FleetSession(id="upd")
-        session.agent_id = "linus-pc"
+        session.agent_id = "pc-01"
         client = FakeAnthropic(
             [
                 _Response(
                     [tool_use_block("t1", "agent_update_staged", {"version": "2.7.0"})], "tool_use"
                 ),
-                _Response([text_block("Linus-PC is updating to 2.7.0.")], "end_turn"),
+                _Response([text_block("pc-01 is updating to 2.7.0.")], "end_turn"),
             ]
         )
 
-        held = await run_turn(session, "update linus-pc", executor=executor, client=client)
+        held = await run_turn(session, "update pc-01", executor=executor, client=client)
         assert held.done is False and held.pending is not None
         assert held.pending["tool"] == "agent_update_staged"
         assert held.pending["args"] == {"version": "2.7.0"}
@@ -679,7 +679,7 @@ async def test_mcp_update_needs_the_operator_role_and_respects_host_scope(monkey
 
     monkeypatch.setattr(tools_module, "_mcp_principal", lambda: Member())
 
-    reg = _registry(linus_pc={"version": "2.5.1"}, own_pc={"version": "2.5.1"})
+    reg = _registry(pc_01={"version": "2.5.1"}, own_pc={"version": "2.5.1"})
     fake = FakeTunnel()
     store = TelemetryStore(db_path=":memory:")
     mcp = FastMCP("t")
@@ -695,5 +695,5 @@ async def test_mcp_update_needs_the_operator_role_and_respects_host_scope(monkey
         with pytest.raises(McpToolError):
             await client.call_tool("agent_update_staged", {"version": "2.7.0", "agent_id": "own-pc"})
         status = (await client.call_tool("agent_update_status", {})).data
-        assert [a["agent_id"] for a in status["outdated"]] == ["own-pc"]  # linus-pc is not theirs
+        assert [a["agent_id"] for a in status["outdated"]] == ["own-pc"]  # pc-01 is not theirs
     assert fake.sent == []

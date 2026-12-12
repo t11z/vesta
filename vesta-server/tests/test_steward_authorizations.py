@@ -27,7 +27,7 @@ from vesta_server.stewards.spec import StewardSpec, ArgConstraint, Trigger
 from vesta_server.tool_classes import NORMAL_CHANGE, TOOL_CLASSES
 
 NOW = datetime(2026, 10, 8, 12, 0, tzinfo=timezone.utc)
-HOST = "thomas-pc"
+HOST = "pc-01"
 OTHER = "bob-pc"
 SEVENZIP = "7zip.7zip"
 HASH = "a" * 64

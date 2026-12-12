@@ -245,9 +245,9 @@ def test_context_note_names_the_selected_agent() -> None:
     assert "fleet-wide" in fleet[0]["text"]
     assert "cache_control" not in fleet[0]
 
-    note = _context_note(FleetSession(id="s2", agent_id="linus-pc"))
+    note = _context_note(FleetSession(id="s2", agent_id="pc-02"))
     assert len(note) == 1
-    assert "linus-pc" in note[0]["text"]
+    assert "pc-02" in note[0]["text"]
     # Must stay out of the cached system block so it never busts that prefix.
     assert "cache_control" not in note[0]
 

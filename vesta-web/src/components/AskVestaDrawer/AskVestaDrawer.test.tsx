@@ -160,7 +160,7 @@ describe('AskVestaDrawer — a ticket is the second context, not a second drawer
   const TICKET = {
     id: 't-42',
     number: 76,
-    agentId: 'linus-pc',
+    agentId: 'pc-02',
     assistantAvailable: true,
     gate: null as { id: string; tool: string; args: Record<string, unknown>; agentId?: string | null; toolClass?: string } | null,
   }
@@ -191,7 +191,7 @@ describe('AskVestaDrawer — a ticket is the second context, not a second drawer
 
   it('names the ticket it is talking about, so the gate in force is readable', () => {
     openOnTicket()
-    expect(screen.getByText('ticket #76 · linus-pc')).toBeInTheDocument()
+    expect(screen.getByText('ticket #76 · pc-02')).toBeInTheDocument()
   })
 
   it('offers no conversation history — the ticket timeline is its history', () => {
@@ -204,7 +204,7 @@ describe('AskVestaDrawer — a ticket is the second context, not a second drawer
     id: 'ap-1',
     tool: 'powershell_exec',
     args: { command: 'Get-PnpDevice -Class Bluetooth' },
-    agentId: 'linus-pc',
+    agentId: 'pc-02',
     toolClass: 'standard_change',
   }
 
@@ -229,7 +229,7 @@ describe('AskVestaDrawer — a ticket is the second context, not a second drawer
 
   it('drops the live trace of a gate once the ticket holds it durably', async () => {
     streamChatEventsMock.mockImplementation(async function* () {
-      yield { type: 'pending', tool: 'powershell_exec', args: {}, agent_id: 'linus-pc' }
+      yield { type: 'pending', tool: 'powershell_exec', args: {}, agent_id: 'pc-02' }
     })
 
     openOnTicket()

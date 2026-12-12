@@ -48,7 +48,7 @@ async def test_ticket_round_trips(tmp_path) -> None:
             priority="high",
             category="hardware",
             requester_user_id=12,
-            agent_id="pc-lena",
+            agent_id="pc-03",
             role_snapshot="user",
             profile_snapshot="family",
             summary="cannot print",
@@ -442,14 +442,14 @@ async def test_event_round_trips(tmp_path) -> None:
             tool_class="admin",
             ok=True,
             summary="created account",
-            fields={"args": {"username": "lena"}},
+            fields={"args": {"username": "user01"}},
             now=NOW,
         )
         (event,) = await store.list_events(ticket.id, kind="tool_call")
         assert event.tool == "account_create"
         assert event.tool_class == "admin"
         assert event.ok is True
-        assert event.fields == {"args": {"username": "lena"}}
+        assert event.fields == {"args": {"username": "user01"}}
         assert event.from_state is None
     finally:
         await store.close()
@@ -492,14 +492,14 @@ async def test_approval_round_trips_and_decides(tmp_path) -> None:
             tool_use_id="tu1",
             tool="account_create",
             tool_class="admin",
-            args={"username": "lena", "password": "hunter2"},
+            args={"username": "user01", "password": "hunter2"},
             kind="operator_approval",
-            agent_id="pc-lena",
+            agent_id="pc-03",
             expires_at=NOW + timedelta(hours=1),
             now=NOW,
         )
         assert approval.status == "pending"
-        assert approval.args == {"username": "lena", "password": "hunter2"}
+        assert approval.args == {"username": "user01", "password": "hunter2"}
         assert approval.expires_at == to_iso(NOW + timedelta(hours=1))
 
         assert await store.get_open_approval(ticket.id) == approval

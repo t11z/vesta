@@ -58,7 +58,7 @@ describe('Transcript — a call that is still running', () => {
         id: 'g1',
         tool: 'powershell_exec',
         args: { script: 'Get-ChildItem C:\\ -Recurse', timeout_s: 300 },
-        agentId: 'linus-pc',
+        agentId: 'pc-02',
         resolution: 'running',
       },
     ]

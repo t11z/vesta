@@ -69,7 +69,7 @@ async def _new_ticket(svc: TicketService, **kwargs):
         "title": "Printer offline",
         "origin": "dashboard",
         "requester_user_id": REQUESTER_ID,
-        "agent_id": "pc-lena",
+        "agent_id": "pc-03",
     }
     params.update(kwargs)
     return await svc.create(**params)
@@ -108,7 +108,7 @@ async def test_create_mints_new_and_records_genesis(service: TicketService) -> N
     assert ticket.blocked_on == ""
     assert ticket.assignee_user_id is None
     assert ticket.number == 1
-    assert ticket.agent_id == "pc-lena"
+    assert ticket.agent_id == "pc-03"
     assert ticket.role_snapshot == "user"
     assert ticket.profile_snapshot == "family"
 
@@ -716,25 +716,25 @@ def test_redact_args_by_key_name() -> None:
     assert redact_args({"api_token": "t"}) == {"api_token": "***"}
     assert redact_args({"client_secret": "s"}) == {"client_secret": "***"}
     assert redact_args({"ssh_key": "k"}) == {"ssh_key": "***"}
-    assert redact_args({"username": "lena"}) == {"username": "lena"}
+    assert redact_args({"username": "user01"}) == {"username": "user01"}
 
 
 def test_redact_args_recurses_into_nested_structures() -> None:
     args = {
-        "username": "lena",
+        "username": "user01",
         "account": {"password": "hunter2", "groups": ["users"]},
         "hosts": [
-            {"name": "pc-lena", "credentials": {"api_key": "abc", "user": "lena"}},
+            {"name": "pc-03", "credentials": {"api_key": "abc", "user": "user01"}},
             {"name": "pc-tom", "tokens": ["a", "b"]},
         ],
         "count": 3,
         "flag": None,
     }
     assert redact_args(args) == {
-        "username": "lena",
+        "username": "user01",
         "account": {"password": "***", "groups": ["users"]},
         "hosts": [
-            {"name": "pc-lena", "credentials": {"api_key": "***", "user": "lena"}},
+            {"name": "pc-03", "credentials": {"api_key": "***", "user": "user01"}},
             {"name": "pc-tom", "tokens": "***"},
         ],
         "count": 3,
@@ -756,12 +756,12 @@ async def test_tool_call_args_are_redacted_before_they_are_persisted(
         tool="account_create",
         tool_class="admin",
         ok=True,
-        args={"username": "lena", "password": "hunter2", "opts": {"token": "t"}},
+        args={"username": "user01", "password": "hunter2", "opts": {"token": "t"}},
         summary="created account",
     )
     (event,) = [e for e in await service.events(ticket.id) if e.kind == "tool_call"]
     assert event.fields == {
-        "args": {"username": "lena", "password": "***", "opts": {"token": "***"}}
+        "args": {"username": "user01", "password": "***", "opts": {"token": "***"}}
     }
     assert "hunter2" not in str(event.as_dict())
 
@@ -776,8 +776,8 @@ async def test_open_approval_is_exclusive_per_ticket(service: TicketService) -> 
         tool_use_id="tu1",
         tool="account_create",
         tool_class="admin",
-        args={"username": "lena", "password": "hunter2"},
-        agent_id="pc-lena",
+        args={"username": "user01", "password": "hunter2"},
+        agent_id="pc-03",
     )
     assert approval.status == "pending"
     assert approval.expires_at == to_iso(

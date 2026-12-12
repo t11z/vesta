@@ -656,7 +656,7 @@ clicking through the queue. It shows:
 
   ⌘K on a ticket opens the drawer on the same conversation. There, a ticket is a second
   context rather than a second chat: the scope chip
-  reads `ticket #76 · linus-pc`, there is no conversation history to browse because the
+  reads `ticket #76 · pc-02`, there is no conversation history to browse because the
   ticket's own timeline is its history, and the turn runs against the ticket's frozen PC
   under the ticket's gate. There is no host to leave: the target PC is the ticket's and
   nothing said in the conversation can move it.

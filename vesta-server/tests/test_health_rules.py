@@ -256,7 +256,7 @@ def _eval_reliability(events: list[dict], **fields: object) -> dict:
 
 
 def test_reliability_internal_chatter_is_never_a_finding() -> None:
-    # The live thomas-pc shape: a 3373-event certificate-service firehose, a
+    # The live pc-01 shape: a 3373-event certificate-service firehose, a
     # 260-event device-pairing complaint on 6 of 7 days, and a handful of
     # service errors. Every one of them is internal; none has a counterpart a
     # person would notice. Volume, recurrence and recency all say "active" --
@@ -279,7 +279,7 @@ def test_reliability_internal_chatter_is_never_a_finding() -> None:
 def test_reliability_shutdown_cluster_is_not_a_finding() -> None:
     """The case that made the module worth deleting.
 
-    On the live fleet thomas-pc was `crit` because of three "serious" events
+    On the live fleet pc-01 was `crit` because of three "serious" events
     from one evening: Volsnap/25, VSS/13 and VSS/8193, all carrying
     `0x8007045b` -- ERROR_SHUTDOWN_IN_PROGRESS. The machine had not crashed;
     the user had shut it down, and VSS complained on the way out. There is no
@@ -348,7 +348,7 @@ def test_reliability_data_at_risk_still_needs_to_recur_to_crit() -> None:
 
 
 def test_reliability_degraded_warns_however_long_it_persists() -> None:
-    # marianne-pc: BitLocker asks for the recovery key on every restart, 24
+    # pc-05: BitLocker asks for the recovery key on every restart, 24
     # times over 6 days. Genuinely worth fixing, genuinely not worth paging
     # about -- the machine works. A standing annoyance that goes red every day
     # is how this section became ignorable.
@@ -434,7 +434,7 @@ def test_reliability_reason_never_names_the_log_vocabulary() -> None:
 
 
 def test_reliability_impact_that_stopped_is_history_not_a_finding() -> None:
-    # maria-pc: the same VSS pair, quiet for ten days. It self-clears rather
+    # pc-04: the same VSS pair, quiet for ten days. It self-clears rather
     # than staying a dated warning until it leaves the window.
     events = [
         _pattern("Microsoft-Windows-Kernel-Power", 41, days={6: 1}, level="critical",
@@ -1013,7 +1013,7 @@ def test_tier_of_and_attention_for_every_status() -> None:
 
 
 def test_services_windows_auto_stopped_is_posture() -> None:
-    # The live thomas-pc list: every "auto service stopped" is a trigger-start
+    # The live pc-01 list: every "auto service stopped" is a trigger-start
     # or updater service idling by design. Posture, not a warning.
     stopped = ["amd3dvcacheSvc", "AsusUpdateCheck", "edgeupdate", "GoogleUpdaterInternalService152",
                "GoogleUpdaterService152", "gpsvc", "MapsBroker", "PrismaAccessBrowserUpdater",
@@ -1095,7 +1095,7 @@ def _wu(kb: str, at: str, result: str = "failed") -> dict:
 
 
 def test_win_update_repeated_failure_over_days_is_crit() -> None:
-    # The live linus-pc payload: two KBs retried every ~4h for three days.
+    # The live pc-02 payload: two KBs retried every ~4h for three days.
     recent = [
         _wu("KB5121003", "2026-06-04T15:46:00Z"), _wu("KB5120708", "2026-06-04T15:46:00Z"),
         _wu("KB5121003", "2026-06-04T11:46:00Z"), _wu("KB5120708", "2026-06-04T11:46:00Z"),

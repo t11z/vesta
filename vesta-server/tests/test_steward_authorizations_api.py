@@ -73,7 +73,7 @@ def _expiry(days: int = 7) -> str:
 def _grant_body(**overrides: Any) -> dict[str, Any]:
     body: dict[str, Any] = {
         "tool": "winget_install",
-        "scope": ["thomas-pc"],
+        "scope": ["pc-01"],
         "max_attempts_per_day": 2,
         "expires_at": _expiry(),
         "note": "monthly 7-Zip",

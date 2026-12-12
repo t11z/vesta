@@ -94,7 +94,7 @@ describe('applyChatEvent — resolving a gate', () => {
 
 describe('applyChatEvent — tool_started', () => {
   it('opens one running row for an auto-run call, and the result settles that same row', () => {
-    let s = makeInitialState('linus-pc')
+    let s = makeInitialState('pc-02')
     s = applyChatEvent(s, { type: 'tool_started', tool: 'fs_disk_usage', auto_run: true })
     expect(s.items).toEqual([{ kind: 'auto_run', id: 'item-0', tool: 'fs_disk_usage', running: true }])
     expect(s.openToolItemId).toBe('item-0')
@@ -107,12 +107,12 @@ describe('applyChatEvent — tool_started', () => {
   })
 
   it('takes the confirm gate down and marks the row running — the wait is not still a decision', () => {
-    let s = makeInitialState('linus-pc')
+    let s = makeInitialState('pc-02')
     s = applyChatEvent(s, {
       type: 'pending',
       tool: 'powershell_exec',
       args: { script: 'Get-ChildItem C:\\ -Recurse', timeout_s: 300 },
-      agent_id: 'linus-pc',
+      agent_id: 'pc-02',
     })
     s = { ...s, deciding: true, resolvingGateItemId: s.pendingGate!.itemId, streaming: true }
 
@@ -132,7 +132,7 @@ describe('applyChatEvent — tool_started', () => {
   })
 
   it('leaves a stopped turn saying the outcome is unknown, never claiming one', () => {
-    let s = makeInitialState('linus-pc')
+    let s = makeInitialState('pc-02')
     s = applyChatEvent(s, { type: 'tool_started', tool: 'powershell_exec', auto_run: true })
     s = applyChatEvent(s, { type: 'done' })
     expect(s.openToolItemId).toBeNull()
@@ -203,7 +203,7 @@ describe('applyChatEvent — thinking_delta', () => {
   it('is ended by a tool call, a gate and the turn itself', () => {
     for (const event of [
       { type: 'tool_result', tool: 'diag_services', ok: true, auto_run: true },
-      { type: 'pending', tool: 'powershell_exec', args: {}, agent_id: 'linus-pc' },
+      { type: 'pending', tool: 'powershell_exec', args: {}, agent_id: 'pc-02' },
       { type: 'done' },
     ] as const) {
       let s = applyChatEvent(makeInitialState(''), { type: 'thinking_delta', text: 'reasoning' })

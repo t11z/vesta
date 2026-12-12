@@ -22,7 +22,7 @@ const { ApiError } = await import('../../api/client')
 function view(over: Partial<TicketCallbackView> = {}): TicketCallbackView {
   return {
     ticket_id: 'tkt_1',
-    host_id: 'marianne-pc',
+    host_id: 'pc-05',
     sections: ['defender'],
     callback: null,
     can_arm: true,
@@ -94,7 +94,7 @@ describe('StewardCallback', () => {
           id: 'cb1',
           ticket_id: 'tkt_1',
           steward_id: 'fixer',
-          host_id: 'marianne-pc',
+          host_id: 'pc-05',
           effective_hash: 'h',
           sections: ['defender'],
           armed_by: 'admin',
