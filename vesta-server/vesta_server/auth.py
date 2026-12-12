@@ -441,10 +441,15 @@ _PAGE_STYLE = """
     letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); margin-top:4px; }}
   form {{ background:var(--surface); border:1px solid var(--line); border-radius:20px;
     padding:28px; text-align:left; }}
+  /* Each label and its input share a .field wrapper. Password managers read the
+     text beside a field as its label; without the wrapper the next field's label
+     ("2FA code") reads as the password field's own, and Bitwarden then skips the
+     password field as a one-time-code input. */
+  .field {{ margin-top:18px; }}
+  .field:first-of-type {{ margin-top:0; }}
   label {{ font-family:'IBM Plex Mono', ui-monospace, monospace; font-size:11px;
     letter-spacing:0.12em; text-transform:uppercase; color:var(--muted);
-    display:block; margin:18px 0 6px; }}
-  label:first-of-type {{ margin-top:0; }}
+    display:block; margin:0 0 6px; }}
   label .opt {{ text-transform:none; letter-spacing:0; }}
   input {{ width:100%; height:44px; padding:0 12px; border:1px solid var(--line-strong);
     border-radius:12px; background:var(--void); color:var(--ink); font:inherit; font-size:15px;
@@ -496,15 +501,21 @@ _LOGIN_HTML = (
     <div><div class="name">vesta</div><div class="sub">Sign in</div></div>
   </div>
   <form method="post" action="/login">
-    <label for="username">Username</label>
-    <input id="username" type="text" name="username" placeholder="username" autofocus
-      autocomplete="username" />
-    <label for="password">Password</label>
-    <input id="password" type="password" name="password" placeholder="password"
-      autocomplete="current-password" />
-    <label for="totp">2FA code <span class="opt">(if enabled)</span></label>
-    <input id="totp" type="text" name="totp" placeholder="123456" inputmode="numeric"
-      autocomplete="one-time-code" />
+    <div class="field">
+      <label for="username">Username</label>
+      <input id="username" type="text" name="username" placeholder="username" autofocus
+        autocomplete="username" />
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" type="password" name="password" placeholder="password"
+        autocomplete="current-password" />
+    </div>
+    <div class="field">
+      <label for="totp">2FA code <span class="opt">(if enabled)</span></label>
+      <input id="totp" type="text" name="totp" placeholder="123456" inputmode="numeric"
+        autocomplete="one-time-code" />
+    </div>
     {next_field}
     <button type="submit">Sign in</button>
     {msg}
@@ -581,15 +592,21 @@ _SETUP_HTML = (
     <p class="muted" style="margin-top:0">
       This is the first account on this server. It becomes the superuser.
     </p>
-    <label for="username">Username</label>
-    <input id="username" type="text" name="username" placeholder="username" autofocus
-      autocomplete="username" />
-    <label for="password">Password</label>
-    <input id="password" type="password" name="password" placeholder="password"
-      autocomplete="new-password" />
-    <label for="email">Email <span class="opt">(optional)</span></label>
-    <input id="email" type="email" name="email" placeholder="you@example.com"
-      autocomplete="email" />
+    <div class="field">
+      <label for="username">Username</label>
+      <input id="username" type="text" name="username" placeholder="username" autofocus
+        autocomplete="username" />
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" type="password" name="password" placeholder="password"
+        autocomplete="new-password" />
+    </div>
+    <div class="field">
+      <label for="email">Email <span class="opt">(optional)</span></label>
+      <input id="email" type="email" name="email" placeholder="you@example.com"
+        autocomplete="email" />
+    </div>
     <button type="submit">Create &amp; sign in</button>
     {msg}
   </form>
