@@ -346,7 +346,7 @@ def test_redeeming_is_what_mints_the_credential(tmp_path, binary) -> None:
         # caller who minted the link.
         cfg = json.loads(
             zipfile.ZipFile(io.BytesIO(r.content))
-            .read("kenny-agent.setup.json")
+            .read("vesta-agent.setup.json")
             .decode()
         )
         assert cfg["agent_id"] == "opened-pc"

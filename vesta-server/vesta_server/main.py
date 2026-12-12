@@ -43,6 +43,7 @@ from .agent_updates import AgentUpdateTools, UpdateOffers, build_update_routes
 from .distribution import ShareLinks, build_download_routes
 from .keystore import KeyStore
 from .env_compat import log_notices as log_env_notices
+from .env_compat import retired_message, retired_variables
 from .logging_config import StoreLogHandler, configure_logging, drain_log_queue
 from .notify import Notification, NotifierProvider
 from .oauth import build_oauth_routes
@@ -1369,6 +1370,11 @@ def run() -> None:
 
     configure_logging()
     log_env_notices(logging.getLogger("vesta.config"))
+    retired = retired_variables(os.environ)
+    if retired:
+        message = retired_message(retired)
+        logging.getLogger("vesta.config").error(message)
+        raise SystemExit(message)
     host = os.environ.get("VESTA_HOST", "127.0.0.1")
     port = int(os.environ.get("VESTA_PORT", "8000"))
     # Trust X-Forwarded-For from the reverse proxy so per-client logic (e.g. the

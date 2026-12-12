@@ -71,10 +71,12 @@ appears in the dashboard, and a stored dashboard value for it is dropped with a 
 startup. A background loop whose interval is environment-only (`0` disables it) reads that
 interval at startup.
 
-Every variable is named `VESTA_*`. Until release 3.0.0 the server and the agent also read the
-`KENNY_*` spelling of each one when the `VESTA_*` name is unset, and log a warning naming the
-variable to set instead; when both are set, `VESTA_*` wins. Dashboard values saved
-under a `KENNY_*` key move to the `VESTA_*` key on startup. `compose.yaml` interpolates the
+Every variable is named `VESTA_*`. The server does not read the pre-rename `KENNY_*`
+spelling: while any `KENNY_*` variable is set it refuses to start and names each one with
+the `VESTA_*` name to use instead. The agent still reads the `KENNY_*` spelling when the
+`VESTA_*` name is unset and logs a warning naming the variable to set instead; when both
+are set, `VESTA_*` wins. Dashboard values saved under a `KENNY_*` key move to the `VESTA_*`
+key on startup. `compose.yaml` interpolates the
 `VESTA_*` names, so an `.env` file written for an older template needs its names changed when
 it is used with this one.
 
@@ -278,7 +280,7 @@ environment:
 ```
 
 Then the dashboard's **download installer** / **share link** / **update agent** buttons work. The
-installer bundles `setup.bat` + a `kenny-agent.setup.json` sidecar carrying the per-agent
+installer bundles `setup.bat` + a `vesta-agent.setup.json` sidecar carrying the per-agent
 `--server`, `--agent-id`, a minted one-time `--enroll-token`, and the pinned `--server-pubkey`. The
 relative double-clicks `setup.bat`; the agent self-elevates and installs itself into
 `%ProgramFiles%\vesta` (see
@@ -309,8 +311,7 @@ environment:
 
 On startup (and via the dashboard's **retry GitHub fetch** button) the server downloads the latest
 release's agent binaries — `vesta-agent-<tag>-x86_64-pc-windows-msvc.exe` and the Linux
-`…-<arch>-unknown-linux-musl` variants (releases that carry only the older `kenny-agent-` names
-are read too) — verifies each against its published `.sha256`, and caches
+`…-<arch>-unknown-linux-musl` variants — verifies each against its published `.sha256`, and caches
 them on the `/data` volume. The fetch is **best-effort** and per-asset — if the repo is unreachable
 the dashboard shows a banner with manual instructions instead. Operator-placed
 `VESTA_AGENT_BINARY` / `VESTA_AGENT_BINARY_LINUX` always win over the fetched cache. The dashboard's
@@ -330,7 +331,7 @@ reach a private release repo at all, and that deployment needs `VESTA_AGENT_BINA
 ## Installing the agent on Windows
 
 The normal path is the dashboard bundle: **double-click `setup.bat` and approve the Windows
-security prompt**. `setup` reads `kenny-agent.setup.json`, elevates via UAC, copies the binary into
+security prompt**. `setup` reads `vesta-agent.setup.json`, elevates via UAC, copies the binary into
 `%ProgramFiles%\vesta`, and registers the auto-start service — no unzip-and-right-click ritual (see
 [ARCHITECTURE.md §3](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#3-agent)
 and [ARCHITECTURE.md §3](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#3-agent)).
@@ -338,7 +339,7 @@ and [ARCHITECTURE.md §3](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.m
 The single binary manages its own service. For manual/debugging use:
 
 ```powershell
-vesta-agent.exe setup              # self-elevating install (config from kenny-agent.setup.json,
+vesta-agent.exe setup              # self-elevating install (config from vesta-agent.setup.json,
                                    #   or pass the flags below explicitly)
 
 # equivalent explicit install (run as Administrator):
@@ -444,8 +445,6 @@ flowchart LR
 - The Linux agent binaries are cross-built as **static musl** artifacts (`cross`),
   `vesta-agent-<tag>-x86_64-unknown-linux-musl` and `…-aarch64-unknown-linux-musl`, each hashed and
   attached to the Release. The x86_64 build is e2e-gated before publish.
-- Every agent binary is attached a second time under the legacy `kenny-agent-` prefix, with its
-  own `.sha256`, so servers that predate the rename keep fetching agents.
 - Pull the release binaries to the host and point `VESTA_AGENT_BINARY` (Windows) and
   `VESTA_AGENT_BINARY_LINUX` / `VESTA_AGENT_BINARY_LINUX_AARCH64` (Linux) at them to enable GUI
   downloads/updates against that version — only needed for a private repo, since the server
@@ -526,14 +525,15 @@ move it:
 
 1. In `compose.yaml` (or wherever the image is set), change `image:` to
    `ghcr.io/t11z/vesta-server:<tag>`.
-2. Remove `KENNY_SERVER_IMAGE_REF`/`VESTA_SERVER_IMAGE_REF` and `KENNY_GITHUB_REPO`/`VESTA_GITHUB_REPO`
-   from the environment if they name the old location (`ghcr.io/nullthrone/kenny-server`, `nullthrone/kenny`); the defaults point at
-   the new one.
+2. Rename every `KENNY_*` variable in the environment (`.env`, `compose.yaml`) to its
+   `VESTA_*` name; the server does not start while one is set. Remove
+   `VESTA_SERVER_IMAGE_REF` and `VESTA_GITHUB_REPO` if they name the old location
+   (`ghcr.io/nullthrone/kenny-server`, `nullthrone/kenny`); the defaults point at the new one.
 3. `docker compose pull && docker compose up -d`.
 
 Keep the volume your compose file already mounts at `/data` (the template now calls it
 `vesta-data`; renaming a volume detaches its data). Nothing else has to change: the data volume, enrolled agents and their keys carry over as they are,
-and `KENNY_*` variables are still read (see [Environment variables](#environment-variables)).
+once the `KENNY_*` variables are renamed (see [Environment variables](#environment-variables)).
 Agents need no step of their own.
 
 ### Hosts installed before the rename

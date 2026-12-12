@@ -305,10 +305,8 @@ class ShareLinks:
 WINDOWS_BINARY_NAME = "vesta-agent.exe"
 LINUX_BINARY_NAME = "vesta-agent"
 
-# The setup sidecar keeps its pre-rename name until 3.0.0: agents from before
-# the rename read only this name, and current agents read it when the current one is
-# absent, so one bundle installs either.
-SETUP_SIDECAR_NAME = "kenny-agent.setup.json"
+# The agent's ``setup`` reads this name (``SETUP_FILE`` in vesta-agent/src/setup.rs).
+SETUP_SIDECAR_NAME = "vesta-agent.setup.json"
 
 
 def _setup_bat() -> str:

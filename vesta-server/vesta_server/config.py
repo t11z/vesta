@@ -1,8 +1,7 @@
 """Runtime settings: a declarative catalog + a DB-over-env-over-default resolver.
 
-vesta was historically configured entirely through ``KENNY_*`` environment
-variables read via scattered ``os.environ.get`` calls. This module introduces a
-single, structured layer so the operator can change the runtime-safe knobs from
+Settings were once read through scattered ``os.environ.get`` calls. This module
+is a single, structured layer so the operator can change the runtime-safe knobs from
 the web dashboard without editing the environment and restarting.
 
 Three pieces:

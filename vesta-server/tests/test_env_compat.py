@@ -1,8 +1,8 @@
-"""Pre-rename KENNY_* names keep working as VESTA_*."""
+"""Renamed variables are read under their new name; KENNY_* is not read at all."""
 
 from __future__ import annotations
 
-import logging
+import os
 
 import aiosqlite
 import pytest
@@ -11,57 +11,66 @@ from vesta_server import env_compat
 from vesta_server.store import SettingsStore
 
 
-def test_a_legacy_variable_is_read_under_its_new_name() -> None:
-    env = {"KENNY_DB_PATH": "/data/vesta.sqlite"}
-    notices = env_compat.adopt_legacy_env(env)
-    assert env["VESTA_DB_PATH"] == "/data/vesta.sqlite"
-    assert [lvl for lvl, _ in notices] == [logging.WARNING]
-    assert "set VESTA_DB_PATH instead" in notices[0][1]
-
-
-def test_the_new_name_wins_when_both_are_set() -> None:
-    env = {"KENNY_PORT": "1", "VESTA_PORT": "2"}
-    notices = env_compat.adopt_legacy_env(env)
-    assert env["VESTA_PORT"] == "2"
-    assert "both set and differ" in notices[0][1]
-
-
-def test_agreeing_names_and_unrelated_variables_are_left_alone() -> None:
-    env = {"KENNY_PORT": "2", "VESTA_PORT": "2", "PATH": "/bin"}
-    assert env_compat.adopt_legacy_env(env) == []
-    assert env == {"KENNY_PORT": "2", "VESTA_PORT": "2", "PATH": "/bin"}
-
-
 def test_a_renamed_setting_is_read_under_its_new_key() -> None:
     env = {"VESTA_DISCORD_MAX_TURNS_PER_TICKET": "7"}
-    notices = env_compat.adopt_legacy_env(env)
+    notices = env_compat.adopt_renamed_env(env)
     assert env["VESTA_TICKET_MAX_TURNS"] == "7"
     assert "set VESTA_TICKET_MAX_TURNS instead" in notices[0][1]
 
 
 def test_the_new_key_wins_over_a_renamed_one() -> None:
     env = {"VESTA_DISCORD_MAX_TURNS_PER_TICKET": "7", "VESTA_TICKET_MAX_TURNS": "9"}
-    notices = env_compat.adopt_legacy_env(env)
+    notices = env_compat.adopt_renamed_env(env)
     assert env["VESTA_TICKET_MAX_TURNS"] == "9"
     assert "both set and differ" in notices[0][1]
 
 
-def test_the_package_import_already_applied_the_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The shim is wired where it runs before any module reads the environment."""
+def test_a_kenny_variable_is_not_read() -> None:
+    env = {"KENNY_PORT": "1", "PATH": "/bin"}
+    assert env_compat.adopt_renamed_env(env) == []
+    assert env == {"KENNY_PORT": "1", "PATH": "/bin"}
+
+
+def test_the_package_import_adopts_renamed_names_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The shim runs before any module reads the environment, and ignores KENNY_*."""
 
     import importlib
 
     import vesta_server
 
-    monkeypatch.delenv("VESTA_SERVER_VERSION", raising=False)
+    for key in ("VESTA_SERVER_VERSION", "VESTA_TICKET_MAX_TURNS"):
+        monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("KENNY_SERVER_VERSION", "9.9.9")
+    monkeypatch.setenv("VESTA_DISCORD_MAX_TURNS_PER_TICKET", "7")
     importlib.reload(vesta_server)
     try:
-        assert vesta_server.__version__ == "9.9.9"
+        assert vesta_server.__version__ != "9.9.9"
+        assert os.environ["VESTA_TICKET_MAX_TURNS"] == "7"
     finally:
-        monkeypatch.delenv("VESTA_SERVER_VERSION", raising=False)
         monkeypatch.delenv("KENNY_SERVER_VERSION", raising=False)
+        monkeypatch.delenv("VESTA_DISCORD_MAX_TURNS_PER_TICKET", raising=False)
+        monkeypatch.delenv("VESTA_TICKET_MAX_TURNS", raising=False)
         importlib.reload(vesta_server)
+
+
+def test_the_server_refuses_to_start_with_a_kenny_variable(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``vesta-server`` stops before serving and names every variable to rename."""
+
+    import uvicorn
+
+    from vesta_server import main
+
+    def _never(*_a, **_kw):  # pragma: no cover - reaching it is the failure
+        raise AssertionError("served despite a KENNY_* variable")
+
+    monkeypatch.setattr(uvicorn, "run", _never)
+    monkeypatch.setenv("KENNY_PORT", "8000")
+    monkeypatch.setenv("KENNY_OPERATOR_TOKEN", "t")
+    with pytest.raises(SystemExit) as exc:
+        main.run()
+    message = str(exc.value)
+    assert "KENNY_OPERATOR_TOKEN -> VESTA_OPERATOR_TOKEN" in message
+    assert "KENNY_PORT -> VESTA_PORT" in message
 
 
 async def test_stored_overrides_move_to_their_new_keys(tmp_path) -> None:

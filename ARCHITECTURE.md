@@ -658,15 +658,24 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
 
 ## 15. Naming transition (vesta ⇐ kenny)
 
-- Everything current is named `vesta`/`VESTA_*`. Until release 3.0.0: every `KENNY_*`
-  variable is read when its `VESTA_*` counterpart is unset (deprecation warning; `VESTA_*`
-  wins on conflict, logged); agent assets are published under both prefixes and the server
-  prefers `vesta-agent-`; deny rules protect both names; a `kenny.sqlite` beside a missing
-  `vesta.sqlite` is renamed with its WAL files on start; existing Compose volumes keep their
+- Everything current is named `vesta`/`VESTA_*`. The server reads no `KENNY_*` variable and
+  refuses to start while one is set, naming the `VESTA_*` replacement for each — running on
+  defaults the operator never chose (a fresh operator token, another database path) would
+  fail silently. Agent release assets carry only the `vesta-agent-` prefix.
+- The agent still reads a `KENNY_*` variable when its `VESTA_*` counterpart is unset
+  (deprecation warning; `VESTA_*` wins on conflict, logged): an agent that loses its server
+  cannot be reached to repair it.
+- An older installation is adopted once: a `kenny.sqlite` beside a missing
+  `vesta.sqlite` is renamed with its WAL files on start, dashboard overrides stored under a
+  `KENNY_*` key move to the `VESTA_*` key, `kenny-backup-*` files stay listable and
+  restorable, deny rules protect both service names, and existing Compose volumes keep their
   name.
 - The agent migrates a host from the legacy layout by copying state, installing and starting
   the new service, and removing the old one only after the new one authenticated; otherwise it
-  rolls back. The host migration stays after 3.0.0 because agents may update from any older
-  version. Release 3.0.0 drops the legacy asset prefix and the `KENNY_*` fallback.
+  rolls back. The migration stays because agents may update from any older version.
+- Installer bundles name the setup sidecar `vesta-agent.setup.json`; the agent also reads
+  `kenny-agent.setup.json` from older bundles. Wire identifiers that predate the rename (the
+  OAuth scope `kenny:mcp`, the mutual-auth transcript labels) are part of the contract and
+  keep their names.
 - Seams between producer and consumer names (image, asset names, variable names) are tested
   so the transition cannot drift silently.

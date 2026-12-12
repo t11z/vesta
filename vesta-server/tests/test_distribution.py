@@ -53,11 +53,11 @@ def test_installer_returns_zip_with_token(tmp_path, binary):
         assert {
             "vesta-agent.exe",
             "setup.bat",
-            "kenny-agent.setup.json",
+            "vesta-agent.setup.json",
             "README.txt",
         } <= names
         # the connection settings (including the secret enroll token) live in the sidecar
-        cfg = json.loads(zf.read("kenny-agent.setup.json").decode())
+        cfg = json.loads(zf.read("vesta-agent.setup.json").decode())
         assert cfg["server"] == "wss://kenny.example.com/agent/ws"
         assert cfg["agent_id"] == "example-pc"
         assert cfg["enroll_token"]  # minted one-time enrollment token provisions the agent
@@ -803,8 +803,8 @@ def test_manual_fetch_persists_its_outcome_durably(tmp_path, monkeypatch):
 
 
 def test_bundle_sidecar_is_a_name_the_agent_reads() -> None:
-    """Seam: the sidecar name the server writes into the installer bundle must be one the
-    agent's `setup` reads (`SETUP_FILE` or `LEGACY_SETUP_FILE` in vesta-agent/src/setup.rs).
+    """Seam: the sidecar name the server writes into the installer bundle is the agent's
+    current `SETUP_FILE` (vesta-agent/src/setup.rs).
     """
     import re
     from pathlib import Path
@@ -814,4 +814,4 @@ def test_bundle_sidecar_is_a_name_the_agent_reads() -> None:
     setup_rs = Path(__file__).resolve().parents[2] / "vesta-agent" / "src" / "setup.rs"
     names = dict(re.findall(r'pub const (\w*SETUP_FILE): &str = "([^"]+)";', setup_rs.read_text()))
     assert set(names) == {"SETUP_FILE", "LEGACY_SETUP_FILE"}, names
-    assert SETUP_SIDECAR_NAME in names.values()
+    assert SETUP_SIDECAR_NAME == names["SETUP_FILE"]

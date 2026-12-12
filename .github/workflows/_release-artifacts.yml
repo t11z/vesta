@@ -182,7 +182,6 @@ jobs:
           $name = "vesta-agent-${{ inputs.version }}-x86_64-pc-windows-msvc.exe"
           Copy-Item target/release/vesta-agent.exe $name
           "artifact=$name" >> $env:GITHUB_OUTPUT
-          "legacy=kenny-agent-${{ inputs.version }}-x86_64-pc-windows-msvc.exe" >> $env:GITHUB_OUTPUT
       # Optional Authenticode signing when a cert is configured (skipped otherwise).
       - name: Code sign (optional)
         if: ${{ env.HAS_CERT == 'true' }}
@@ -196,17 +195,13 @@ jobs:
           & "${env:ProgramFiles(x86)}\Windows Kits\10\bin\x64\signtool.exe" sign `
             /f cert.pfx /p $env:CERT_PW /tr http://timestamp.digicert.com /td sha256 /fd sha256 `
             "${{ steps.stage.outputs.artifact }}"
-      # The same (signed) bytes go out under the legacy name too, so servers that only
-      # know the kenny-agent-* prefix keep fetching agents. Each name gets its
-      # own .sha256, because the file names the asset it hashes.
-      - name: Copy to the legacy name and hash both
+      # Hashed after signing: the .sha256 names the asset it hashes.
+      - name: Hash the artifact
         shell: pwsh
         working-directory: vesta-agent
         run: |
-          Copy-Item "${{ steps.stage.outputs.artifact }}" "${{ steps.stage.outputs.legacy }}"
-          foreach ($name in @("${{ steps.stage.outputs.artifact }}", "${{ steps.stage.outputs.legacy }}")) {
-            (Get-FileHash $name -Algorithm SHA256).Hash.ToLower() + "  " + $name | Out-File "$name.sha256" -Encoding ascii
-          }
+          $name = "${{ steps.stage.outputs.artifact }}"
+          (Get-FileHash $name -Algorithm SHA256).Hash.ToLower() + "  " + $name | Out-File "$name.sha256" -Encoding ascii
       - name: Publish to the Release
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
         with:
@@ -215,8 +210,6 @@ jobs:
           files: |
             vesta-agent/${{ steps.stage.outputs.artifact }}
             vesta-agent/${{ steps.stage.outputs.artifact }}.sha256
-            vesta-agent/${{ steps.stage.outputs.legacy }}
-            vesta-agent/${{ steps.stage.outputs.legacy }}.sha256
 
   agent-binary-linux:
     name: vesta-agent (linux musl) -> Release asset
@@ -283,15 +276,10 @@ jobs:
         working-directory: vesta-agent
         run: |
           set -euo pipefail
-          # Published under the current and the legacy prefix.
           name="vesta-agent-${{ inputs.version }}-${{ matrix.target }}"
-          legacy="kenny-agent-${{ inputs.version }}-${{ matrix.target }}"
           cp "target/${{ matrix.target }}/release/vesta-agent" "$name"
-          cp "$name" "$legacy"
           sha256sum "$name" > "$name.sha256"
-          sha256sum "$legacy" > "$legacy.sha256"
           echo "artifact=$name" >> "$GITHUB_OUTPUT"
-          echo "legacy=$legacy" >> "$GITHUB_OUTPUT"
       - name: Publish to the Release
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
         with:
@@ -300,5 +288,3 @@ jobs:
           files: |
             vesta-agent/${{ steps.stage.outputs.artifact }}
             vesta-agent/${{ steps.stage.outputs.artifact }}.sha256
-            vesta-agent/${{ steps.stage.outputs.legacy }}
-            vesta-agent/${{ steps.stage.outputs.legacy }}.sha256
