@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
@@ -88,6 +88,7 @@ export default function InboxTicket() {
   // The same answer the shell gates the drawer on: with the assistant switched
   // off there is nobody to talk to and no gate to decide.
   const assistantOn = useAiFeature("ticket_assistant");
+  const chat = useSyncExternalStore(chatStore.subscribe, chatStore.getState);
 
   const directory = useQuery({
     queryKey: ["users", "directory"],
@@ -267,7 +268,12 @@ export default function InboxTicket() {
             {t.agent_id ? ` · ${t.agent_id}` : ""}
           </div>
         </div>
-        <TicketActions ticket={t} onMutated={refetchTicket} />
+        <TicketActions
+          ticket={t}
+          // Resolving while vesta is mid-turn or mid-decision would cut it off.
+          turnInFlight={chat.ticket?.id === t.id && (chat.streaming || chat.deciding)}
+          onMutated={refetchTicket}
+        />
       </div>
       <Tabs
         tabs={ACTIVITY_TABS}

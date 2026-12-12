@@ -6,7 +6,6 @@ import GateCard from '../../components/GateCard/GateCard'
 import Loading from '../../components/Loading/Loading'
 import { useFollowBottom } from '../../hooks/useFollowBottom'
 import NoteComposer from './NoteComposer'
-import ResolveAction from './ResolveAction'
 import Timeline from './Timeline'
 import type { DirectoryUser, Ticket, TimelineEntry } from './types'
 import styles from './TicketConversation.module.css'
@@ -186,18 +185,20 @@ export default function TicketConversation({
             />
           </div>
         )}
-        <div className={styles.bar}>
-          {isOperator && (
+        {isOperator && (
+          <div className={styles.bar}>
             <div className="ts-seg" role="group" aria-label="What the composer does">
               <button
                 type="button"
                 className="ts-seg__opt"
+                // The composer's own arrow is "Send" too: the mode says to whom.
+                aria-label="Send to vesta"
                 aria-pressed={mode === 'chat'}
                 disabled={!canChat}
                 title={unavailable}
                 onClick={() => setChosen('chat')}
               >
-                Ask vesta
+                Send
               </button>
               <button
                 type="button"
@@ -208,9 +209,8 @@ export default function TicketConversation({
                 Note
               </button>
             </div>
-          )}
-          <ResolveAction ticket={ticket} busy={bound && (chat.streaming || chat.deciding)} onResolved={onMutated} />
-        </div>
+          </div>
+        )}
       </div>
       <div ref={endRef} className={styles.end} aria-hidden="true" />
     </div>

@@ -22,11 +22,11 @@ function ticket(over: Partial<Ticket> = {}): Ticket {
   } as Ticket
 }
 
-function renderActions(over: Partial<Ticket> = {}) {
+function renderActions(over: Partial<Ticket> = {}, turnInFlight = false) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
-      <TicketActions ticket={ticket(over)} onMutated={vi.fn()} />
+      <TicketActions ticket={ticket(over)} turnInFlight={turnInFlight} onMutated={vi.fn()} />
     </QueryClientProvider>,
   )
 }
@@ -126,5 +126,14 @@ describe('TicketActions — what this surface no longer offers', () => {
   it('keeps the whole surface to the forward move and one quiet exit', () => {
     renderActions({ state: 'in_progress', allowed_transitions: ['resolved', 'cancelled'] })
     expect(screen.getAllByRole('button')).toHaveLength(2)
+  })
+})
+
+describe('TicketActions — a turn in flight', () => {
+  it('holds the resolve move while vesta is answering or carrying out a decision', () => {
+    renderActions({ state: 'in_progress', allowed_transitions: ['resolved', 'cancelled'] }, true)
+    expect(screen.getByText('Mark resolved')).toBeDisabled()
+    // Only resolving would cut the turn off; the exit stays available.
+    expect(screen.getByRole('button', { name: /cancel/i })).toBeEnabled()
   })
 })

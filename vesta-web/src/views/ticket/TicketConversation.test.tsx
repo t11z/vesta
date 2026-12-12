@@ -128,7 +128,7 @@ describe('TicketConversation — asking vesta is the default', () => {
     })
     show()
 
-    expect(screen.getByRole('button', { name: 'Ask vesta' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Send to vesta' })).toHaveAttribute('aria-pressed', 'true')
     sendMessage('what is filling the disk?')
 
     await waitFor(() => expect(streamChatEventsMock).toHaveBeenCalled())
@@ -159,7 +159,7 @@ describe('TicketConversation — asking vesta is the default', () => {
     show({ ticket: { agent_id: null } })
 
     expect(screen.getByLabelText('Add a note')).toBeInTheDocument()
-    const ask = screen.getByRole('button', { name: 'Ask vesta' })
+    const ask = screen.getByRole('button', { name: 'Send to vesta' })
     expect(ask).toBeDisabled()
     expect(ask).toHaveAttribute('title', 'This ticket has no target machine.')
   })
@@ -248,27 +248,9 @@ describe('TicketConversation — the durable conversation and the live turn', ()
   })
 })
 
-describe('TicketConversation — resolving from the conversation', () => {
-  it('resolves through the transition route with an optional line on what fixed it', async () => {
-    apiPostMock.mockResolvedValue({})
-    const onMutated = vi.fn()
-    show({ onMutated })
-
-    fireEvent.click(screen.getByRole('button', { name: 'Resolve ticket' }))
-    fireEvent.change(screen.getByLabelText('What fixed it'), { target: { value: '  removed update leftovers ' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Resolve' }))
-
-    await waitFor(() =>
-      expect(apiPostMock).toHaveBeenCalledWith('/api/tickets/t-42/transition', {
-        to: 'resolved',
-        reason: 'removed update leftovers',
-      }),
-    )
-    await waitFor(() => expect(onMutated).toHaveBeenCalled())
-  })
-
-  it('is offered only where the server licenses the move', () => {
-    show({ ticket: { allowed_transitions: ['in_progress'] } })
-    expect(screen.queryByRole('button', { name: 'Resolve ticket' })).not.toBeInTheDocument()
+describe('TicketConversation — resolving lives in the header', () => {
+  it('offers no resolve control under the conversation', () => {
+    show()
+    expect(screen.queryByRole('button', { name: /resolve/i })).not.toBeInTheDocument()
   })
 })

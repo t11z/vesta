@@ -590,15 +590,14 @@ clicking through the queue. It shows:
     bottom of the page it follows the conversation down as it grows; scroll up to read and
     it stays where you put it, until you send something.
 
-    The composer under the conversation has a toggle: **Ask vesta** (the default) or
-    **Note**. Asking vesta is open to anyone who may see the ticket; a note is
-    operator+, and someone who may not write one sees the chat composer alone. Where vesta
-    cannot work the ticket — the assistant is off, the ticket has no target machine, or it
-    is closed — **Ask vesta** is disabled with the reason as its tooltip and the composer
-    starts on **Note**. Next to the toggle, **Resolve ticket** (shown only when the ticket
-    may be resolved by you) resolves it from where the work happened, with an optional line
-    on what fixed it that the timeline shows beside the move. Vesta cannot resolve a ticket
-    itself; this button is the same move as the header's.
+    The composer under the conversation has a toggle: **Send** (the default, which sends
+    the message to vesta) or **Note**. Sending to vesta is open to anyone who may see the
+    ticket; a note is operator+, and someone who may not write one sees the chat composer
+    alone. Where vesta cannot work the ticket — the assistant is off, the ticket has no
+    target machine, or it is closed — **Send** is disabled with the reason as its tooltip
+    and the composer starts on **Note**. Resolving is the header's **Mark resolved**, held
+    while vesta is answering or carrying out a decision on the ticket. Vesta cannot resolve
+    a ticket itself.
 
     **Analysis** is the ticket read as a story, oldest first: findings, what
     people wrote, what vesta found or changed, and the moves somebody decided. Each line is
@@ -680,7 +679,8 @@ clicking through the queue. It shows:
 - **Mark resolved** / **Start work** / **Close now** — the forward move, whichever it is
   from where the ticket stands. Resolving works from `new` or `in_progress`; it denies a
   pending approval rather than leaving it open. Closing is available once `resolved`, for
-  when you would rather not wait out the auto-close window.
+  when you would rather not wait out the auto-close window. Resolving is held while vesta
+  is answering or carrying out a decision on the ticket, so it cannot cut that turn off.
 - **Reopen** — while still `resolved`, move it back to `in_progress`.
 - **Cancel ticket** — withdraw it. Available to the ticket's own requester as well as an
   operator+, from `new` or `in_progress`.
