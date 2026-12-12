@@ -566,7 +566,8 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
 
 - **Server image** `ghcr.io/t11z/vesta-server` (slim Python base), run with Compose; the
   SQLite file lives on a named volume. The image ships `docs/policy/` for the server-side
-  policy mirror and the compiled dashboard; the runtime never needs Node. The dashboard build
+  policy mirror and the compiled dashboard; the runtime never needs Node, and the dashboard
+  stage builds on the build host's platform, so a multi-arch image never runs Node emulated. The dashboard build
   output (`vesta_server/webui/dist/`) is never committed; a source checkout without a build
   fails with an instruction.
 - **Agent assets** `vesta-agent-<tag>-<target>` with a `.sha256` beside each. The server
