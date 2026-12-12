@@ -596,7 +596,11 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   per-agent server state, default `stable`), expire, can be revoked (in-flight calls are not
   recalled), and hold an agent after its attempt budget is spent (`paused` does not count;
   `disabled`/`blocked` do). On-connect rollout is opt-in (`VESTA_AGENT_ROLLOUT_ON_CONNECT`,
-  default off). Server updates are detect-and-show-command: the operator runs the
+  default off). A campaign is measured against every agent ever seen connecting (durable
+  `update_agents_seen`), not only those connected since start; it completes only when every
+  eligible agent has *reported* the target version, and an agent known from telemetry whose
+  platform was never recorded keeps it open. An accepted `agent_update` that comes back on a
+  new connection with an older version counts as a failed attempt and is sent again. Server updates are detect-and-show-command: the operator runs the
   digest-pinned `docker compose` command; vesta never recreates its own container.
 - **Fresh Linux installs** pin the operator-chosen arch from `SUPPORTED_TARGETS` into the
   install script (`curl … | sudo sh`, nonce-gated, single-use).

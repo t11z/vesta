@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../../../api/client'
 import EmptyState from '../../../components/EmptyState/EmptyState'
-import { formatRelativeTime } from '../../host/format'
+import { formatExpiry, formatRelativeTime } from '../../host/format'
 import type { AdminRow, UpdateAgentRow, UpdateCampaign, UpdatesResponse } from '../types'
 import GenericSettingsSection from './GenericSettingsSection'
 import shared from '../shared.module.css'
@@ -222,7 +222,7 @@ export default function UpdatesSection({ rows = [] }: UpdatesSectionProps) {
               <dt>Campaign on-connect</dt>
               <dd>{activeCampaign.on_connect ? 'on' : 'off (apply now only)'}</dd>
               <dt>Expires</dt>
-              <dd>{activeCampaign.expires_at ? formatRelativeTime(activeCampaign.expires_at) : 'never'}</dd>
+              <dd>{activeCampaign.expires_at ? formatExpiry(activeCampaign.expires_at) : 'never'}</dd>
             </>
           ) : null}
         </dl>

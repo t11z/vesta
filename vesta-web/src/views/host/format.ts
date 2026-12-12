@@ -102,6 +102,21 @@ export function formatCountdown(iso: string | null | undefined): string {
 }
 
 /**
+ * When a campaign expires, which lies ahead: "in 14 days (26 Dec 2026)", or a
+ * countdown on its last day. Never a past-tense relative time, which reads a
+ * future instant as "just now".
+ */
+export function formatExpiry(iso: string, now: number = Date.now()): string {
+  const then = new Date(iso).getTime()
+  if (Number.isNaN(then)) return 'unknown'
+  if (then <= now) return 'expired'
+  const days = Math.floor((then - now) / 86_400_000)
+  if (days < 1) return `in ${formatCountdown(iso)}`
+  const date = new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+  return `in ${days} ${days === 1 ? 'day' : 'days'} (${date})`
+}
+
+/**
  * Best-effort text rendering for an arbitrary telemetry field whose shape
  * this view has no specific model for — the generic-walk fallback the notes
  * describe ("the UI walks generically"). Never a health judgement, purely
