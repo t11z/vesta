@@ -837,13 +837,24 @@ mod tests {
             std::fs::set_permissions(&target, perms).unwrap();
         }
 
-        let mut child = std::process::Command::new(&target)
-            .args([SLEEPER_TEST, "--exact", "--test-threads=1", "--quiet"])
+        let mut cmd = std::process::Command::new(&target);
+        cmd.args([SLEEPER_TEST, "--exact", "--test-threads=1", "--quiet"])
             .env(SLEEPER_ENV, "1")
             .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .spawn()
-            .expect("spawn child running target");
+            .stderr(std::process::Stdio::null());
+        // Another test thread forking while `fs::copy` still held the copy open for
+        // writing leaves that fd in its child until it execs, and exec of a file open
+        // for writing fails with ETXTBSY. The window is brief; retry through it.
+        let mut attempts = 0;
+        let mut child = loop {
+            match cmd.spawn() {
+                Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy && attempts < 50 => {
+                    attempts += 1;
+                    std::thread::sleep(std::time::Duration::from_millis(20));
+                }
+                other => break other.expect("spawn child running target"),
+            }
+        };
         // Give the child a moment to appear in the process table.
         std::thread::sleep(std::time::Duration::from_millis(200));
         assert!(

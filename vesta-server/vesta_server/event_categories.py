@@ -259,7 +259,7 @@ _failed_until: dict[tuple[str, int], float] = {}
 def _key(source: Any, event_id: Any) -> tuple[str, int]:
     try:
         eid = int(event_id)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         eid = -1
     return (str(source or "").strip(), eid)
 
@@ -720,8 +720,9 @@ async def annotate_snapshots(
     groups: list[dict[str, Any]] = []
     for snap in snapshots:
         rel = snap.get("reliability") if isinstance(snap, dict) else None
-        if isinstance(rel, dict):
-            groups.extend(e for e in (rel.get("events") or []) if isinstance(e, dict))
+        events = rel.get("events") if isinstance(rel, dict) else None
+        if isinstance(events, list):
+            groups.extend(e for e in events if isinstance(e, dict))
     if not groups:
         return
     factory = client_factory or default_client
