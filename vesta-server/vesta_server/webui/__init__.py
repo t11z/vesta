@@ -1599,6 +1599,47 @@ def build_api_routes(
         runs = await stewards.store.list_runs(steward_id=steward_id, limit=min(limit, _MAX_RUNS_LIMIT))
         return JSONResponse({"runs": [run.to_public() for run in runs]})
 
+    async def api_steward_recommendations(request: Request) -> JSONResponse:
+        """The runs whose recommendations still wait for a person, newest first.
+
+        A run stops waiting when someone marks it done
+        (``POST /api/stewards/runs/{run_id}/review``) or when a newer completed
+        run of the same steward on the same host supersedes it.
+        """
+
+        if stewards is None:
+            return JSONResponse(_STEWARDS_UNAVAILABLE, status_code=503)
+        runs = await stewards.open_recommendations(limit=_MAX_RUNS_LIMIT)
+        return JSONResponse({"runs": [run.to_public() for run in runs]})
+
+    async def api_steward_run_review(request: Request) -> JSONResponse:
+        """Mark one run's recommendations as looked at (``{"state": "done"}``).
+
+        Operator+, any credential: it changes nothing on any host and nothing a
+        steward may do, only what the dashboard lists as waiting. 404 for an
+        unknown run, 409 for one that is not waiting (it recommended nothing, is
+        already marked, or a newer run superseded it).
+        """
+
+        if stewards is None:
+            return JSONResponse(_STEWARDS_UNAVAILABLE, status_code=503)
+        run_id = request.path_params["run_id"]
+        try:
+            body = json.loads(await request.body() or b"{}")
+        except ValueError:
+            return JSONResponse({"error": "invalid JSON body"}, status_code=400)
+        if not isinstance(body, dict) or body.get("state") != "done":
+            return JSONResponse({"error": 'state must be "done"'}, status_code=400)
+        if await stewards.store.get_run(run_id) is None:
+            return JSONResponse({"error": "run not found"}, status_code=404)
+        if not await stewards.mark_reviewed(run_id, actor=_actor_of(request) or "unknown"):
+            reason = (
+                "this run has nothing waiting: it recommended nothing, is already "
+                "marked done, or a newer run replaced it"
+            )
+            return JSONResponse({"error": reason}, status_code=409)
+        return JSONResponse({"run_id": run_id, "state": "done"})
+
     async def api_steward_run(request: Request) -> JSONResponse:
         """One run, with what it did and proposed."""
 
@@ -3114,6 +3155,12 @@ def build_api_routes(
         ),
         Route("/api/stewards", guard(api_stewards_list, **op)),
         Route("/api/stewards/runs", guard(api_steward_runs, **op)),
+        Route("/api/stewards/recommendations", guard(api_steward_recommendations, **op)),
+        Route(
+            "/api/stewards/runs/{run_id}/review",
+            guard(api_steward_run_review, **op),
+            methods=["POST"],
+        ),
         # Static, so before every ``/api/stewards/{steward_id}`` route.
         Route("/api/stewards/commands", guard(api_steward_commands, **op)),
         Route("/api/stewards/builder/catalog", guard(api_steward_builder_catalog, **op)),

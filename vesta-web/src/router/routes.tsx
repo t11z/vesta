@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useParams } from 'react-router'
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router'
 import Shell from '../components/Shell/Shell'
 import Today from '../views/Today'
 import Fleet from '../views/Fleet'
@@ -8,6 +8,7 @@ import InboxTicket from '../views/InboxTicket'
 import Log from '../views/Log'
 import Admin from '../views/Admin'
 import Rules from '../views/Rules'
+import StewardsView from '../views/stewards/StewardsView'
 import WebFilterEditor from '../views/rules/WebFilterEditor'
 import Profile from '../views/Profile'
 
@@ -19,7 +20,9 @@ import Profile from '../views/Profile'
  */
 function ParamRedirect({ build }: { build: (params: Readonly<Record<string, string | undefined>>) => string }) {
   const params = useParams()
-  return <Navigate to={build(params)} replace />
+  // The query survives the move: `#/admin/stewards/new?draft=1` still opens the draft.
+  const { search } = useLocation()
+  return <Navigate to={`${build(params)}${search}`} replace />
 }
 
 /**
@@ -27,7 +30,7 @@ function ParamRedirect({ build }: { build: (params: Readonly<Record<string, stri
  *
  *   #/today  #/fleet  #/fleet/:host  #/inbox  #/inbox/:group
  *   #/inbox/ticket/:id  #/log  #/rules/:kind  #/rules/web-filter/:host
- *   #/admin/:section  #/admin/stewards/:steward  #/profile
+ *   #/stewards  #/stewards/:steward  #/admin/:section  #/profile
  *
  * plus redirects for every old route published as a bookmarkable deep link
  * (notes/api-contract-actual.md §5), so none of them 404:
@@ -41,6 +44,8 @@ function ParamRedirect({ build }: { build: (params: Readonly<Record<string, stri
  *   #/flagged/warn         → #/inbox
  *   #/flagged/crit         → #/inbox
  *   #/settings/:section    → #/admin/:section
+ *   #/admin/stewards       → #/stewards
+ *   #/admin/stewards/:id   → #/stewards/:id
  *
  * and the old app's bare aliases, which resolve to the section they used to open
  * rather than dumping the visitor on the landing page:
@@ -75,9 +80,10 @@ export default function AppRoutes() {
         <Route path="rules" element={<Rules />} />
         <Route path="rules/web-filter/:host" element={<WebFilterEditor />} />
         <Route path="rules/:kind" element={<Rules />} />
+        <Route path="stewards" element={<StewardsView />} />
+        {/* One steward (`?area=` picks its page), or `new` for the builder. */}
+        <Route path="stewards/:steward" element={<StewardsView />} />
         <Route path="admin/:section" element={<Admin />} />
-        {/* One item inside a section: #/admin/stewards/{steward id}. */}
-        <Route path="admin/:section/:detail" element={<Admin />} />
         {/* Bare #/admin renders the section nav and resolves to the first group the
             server returns. The section list is server-derived (config.GROUP_ORDER →
             group_slug) — there is no hardcoded slug to redirect to. */}
@@ -98,6 +104,8 @@ export default function AppRoutes() {
         <Route path="settings" element={<Navigate to="/admin" replace />} />
         <Route path="backup" element={<Navigate to="/admin/backup" replace />} />
         <Route path="updates" element={<Navigate to="/admin/updates" replace />} />
+        <Route path="admin/stewards" element={<Navigate to="/stewards" replace />} />
+        <Route path="admin/stewards/:id" element={<ParamRedirect build={(p) => `/stewards/${encodeURIComponent(p.id ?? '')}`} />} />
 
         {/* Unrecognised hash → #/today. */}
         <Route path="*" element={<Navigate to="/today" replace />} />

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../../api/client'
-import { consentErrorMessage } from '../../views/admin/sections/stewards/queries'
+import { consentErrorMessage } from '../../views/stewards/queries'
 import { formatBytes } from '../../views/host/format'
 import styles from './TicketDraftCard.module.css'
 import own from './StewardRunProposalCard.module.css'
@@ -167,7 +167,7 @@ export default function StewardRunProposalCard({
     onFinished(itemId, runId)
   }, [finished, runId, resultReported, itemId, onFinished])
 
-  const stewardLink = `#/admin/stewards/${encodeURIComponent(stewardId)}`
+  const stewardLink = `#/stewards/${encodeURIComponent(stewardId)}`
 
   if (resolution === 'started') {
     const summary = watch.run ? summarizeRun(watch.run) : null

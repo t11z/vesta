@@ -31,12 +31,14 @@ Every view shares one frame: a sidebar on the left and a topbar above the page.
 **Sidebar**
 
 - **Brand** — the vesta mark and name (top-left).
-- **Operate** — **Today · Fleet · Inbox · Log**, the daily work. The active destination
-  carries a filled dot; **Inbox** carries a live count for however many items currently
-  need you, mirroring the **Needs you** group's count. Clicking the item always opens
-  [the Inbox page](#inbox) itself; the count is informational, not a filter.
-- **Manage** — **Admin** and **Profile**. **Admin** only appears for an operator or
-  superuser (see below).
+- **Operate** — **Today · Fleet · Inbox · Log · Stewards**, the daily work. The active
+  destination carries a filled dot; **Inbox** carries a live count for however many items
+  currently need you, mirroring the **Needs you** group's count, and **Stewards** the number
+  of runs whose recommendations wait for you. Clicking an item always opens its page; the
+  count is informational, not a filter. **Stewards** only appears for an operator or
+  superuser.
+- **Manage** — **Rules**, **Admin** and **Profile**. **Rules** and **Admin** only appear
+  for an operator or superuser (see below).
 - **Account block** — at the foot of the sidebar: your initials, your username and your
   role. It links to [Profile](#profile). Beside it is **Log out** (`/logout`), a plain link
   rather than a request, so signing out survives a broken session.
@@ -149,7 +151,7 @@ read in a few seconds, not studied.
   clean.
 - **Stewards** *(right column, operator and above)* — each
   [steward](#stewards), the mode it runs in and when it last ran; a name opens it under
-  Admin.
+  [Stewards](#stewards).
 - **Inbox** *(right column)* — the queue as four counts, with the number that needs you.
 
 **"All quiet" is a first-class state**, not an empty placeholder: when nothing ranks for
@@ -728,6 +730,117 @@ where [alerts](alerting.md) land as an audit trail, and where the
 
 ---
 
+## Stewards
+
+<figure markdown>
+  ![The Stewards catalog](assets/screenshots/stewards.png)
+  <figcaption>Stewards: what runs now, what waits for you and what is next, then one card per steward with Send.</figcaption>
+</figure>
+
+*(`#/stewards`, one steward at `#/stewards/{id}` with `?area=overview|setup|permissions|runs`,
+the builder at `#/stewards/new` — operator+ reads and sends previews; changing a steward and
+sending a run that may act is a superuser's, signed in at the dashboard)*
+
+The stewards vesta runs on its own
+([ARCHITECTURE.md §10](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#10-unattended-work-stewards)),
+configured and sent from one place; the API it reads is described under
+[AI → Stewards](#stewards_1). A banner appears when the global switch (Admin → AI) is
+off: no steward starts, whatever its mode says. The sidebar item carries the number of
+runs whose recommendations wait for you, and no badge while none does.
+
+**The strip** at the top answers three questions:
+
+- **Running now** — each run in flight, its steward and PC, and when it started.
+- **Waiting for you** — how many runs recommended a change they were not allowed to make,
+  and which. A run waits until someone marks it done or a newer completed run of the same
+  steward on the same PC (or the server) replaces it: the newest run describes the machine
+  as it is now.
+- **Next up** — the steward whose maintenance window opens first, and when
+  (`next_window` in `GET /api/stewards`). It says when the scheduler will look, not that a
+  run will start: the PCs, the minimum interval and the machine's readiness still decide.
+
+**The cards** — one per steward, filtered by mode (**All · Act · Shadow · Off**). A card
+names the steward with its **mode badge** (`OFF`, `SHADOW`, `ACT`, plus `ACT UNBOUND` when a
+stored `act` no longer matches the steward's effective hash) and, for a built one, `BUILT`;
+then **When** (its window and what else starts it: an event, a person's command), **Where**
+(its PCs, `server only`, or the ticket's PC for triage) and **Last** (when and where it last
+ran and how that ended). A card whose runs wait for you is outlined and says how many. A built
+steward that no longer validates is listed with its errors and does not run. A superuser gets
+**New steward**.
+
+<figure markdown>
+  ![Sending a steward](assets/screenshots/steward-send.png)
+  <figcaption>Send: the steward's PCs with the server's answer for each, and preview or run now.</figcaption>
+</figure>
+
+**Send…** starts the steward now, one run per PC:
+
+- **To** — the steward's own PCs (the whole fleet for one that declares none); a
+  server-only steward takes none. For each PC the dialog asks the server what it would
+  accept (`GET /api/stewards/{id}/command?host_id=`) and shows its reason beside a PC it
+  would refuse (offline, somebody signed in, a run already in flight, the day's limit).
+- **How** — **Preview** runs it in `shadow`, whatever its mode: **a preview never changes
+  anything**; every change it would make is only recorded as a recommendation. It spends
+  model tokens. **Run now** is a command run that may act within the steward's limits; it
+  is offered only to a superuser, only for a steward in `act` with **run on command**
+  switched on, and says which of these is missing otherwise. It names the effective hash
+  the server showed: a steward changed meanwhile is refused.
+- Pressing start posts one run per PC (`POST /api/stewards/{id}/runs`) and then lists,
+  per PC, that it started or the server's reason it did not. **Open runs** goes to the
+  steward's Runs.
+
+A steward that starts from a new ticket (triage) has nothing to send.
+
+<figure markdown>
+  ![One steward: setup](assets/screenshots/steward-detail.png)
+  <figcaption>One steward: the head with Send, and its Setup beside the sub-navigation.</figcaption>
+</figure>
+
+**One steward** has a head — what it is, its mode badge, **Send…**, and for a superuser
+**Clone as a new steward** (a shipped one) or **Edit** and **Delete** (a built one) — and four
+areas beside a sub-navigation:
+
+- **Overview** — **Waiting for you**: each of its runs whose recommendations wait, with
+  the PC, when, its finding and the calls it recommends; **Open run** shows the record and
+  **Mark done** takes it off the list (`POST /api/stewards/runs/{run_id}/review`). Marking
+  changes nothing on any PC. **At a glance**: when it may start, the next window, where it
+  acts and its last run.
+- **Setup** — **Mode**: `OFF`, `SHADOW`, `ACT`. Choosing `ACT` first asks for confirmation,
+  which names the hash being bound, and the request carries exactly the effective hash the
+  page shows. If the steward changed since the page loaded the server answers `409` and the
+  page says *the steward changed since you loaded it — reload and review it*, with a
+  **Reload** button; a `403` reads *sign in to the dashboard as a superuser* (a token, an
+  OAuth token or the shared operator token cannot make this choice). Operators see the mode
+  but not the controls. **Parameters**: the maintenance **window** (days, start, end, time
+  zone), the **hosts** (a checkbox per enrolled PC; an empty selection means none, never
+  all), the **allowed package ids** (one per line) and whether to **only run when nobody is
+  signed in**. Only the parameters a steward declares appear; triage takes none. **Triggers**:
+  a switch for its schedule (with an optional minimum number of days between runs), one for
+  each event its spec allows (with a cooldown in hours), and one for **run on command**; a
+  switch the spec does not allow does not appear. Saving parameters or triggers drops the
+  steward back to `shadow` and voids its standing authorizations for good — the page says so
+  above each save button and reports what the server did afterwards.
+- **Permissions** — **What it may do**: its tools, each with a tier badge (`READ-ONLY`,
+  `STANDARD CHANGE`, `NORMAL CHANGE`); its argument constraints, each marked **literal**
+  (values the spec fixes), **param** (values set under Setup, shown with their current
+  value) or **evidence** (values the server computes at run start from its own records);
+  and the per-tool timeouts. An omitted or empty argument never satisfies a constraint.
+  **Standing authorizations**: a table of tool, scope (PCs or `the server`), attempts per PC
+  per day (with the attempts spent in the last 24 hours), expiry, who granted it and its
+  state: `LIVE`, `REVOKED`, `VOIDED` (the steward changed) or `EXPIRED`. A superuser can
+  **revoke** a live one and **grant** a new one: the tool list holds only the steward's
+  `normal_change` tools (`shell_exec`, `powershell_exec` and `agent_update` can never be
+  authorized), the scope must name at least one PC or be the server, and it expires in 1 to
+  180 days. A grant is bound to the hash the page shows; a `409` is explained as above.
+- **Runs** — the steward's recent runs, newest first. **Details** opens a run: its status
+  and mode, what started it, the PC or ticket it was bound to, the hash it ran under, its
+  verdict and finding, any error, the token usage, the **actions** it took (tool,
+  redacted arguments, tier, result and the id of the authorization it ran under) and the
+  **recommendations** it was not allowed to carry out. A person can do a recommendation
+  through the ordinary confirm step, as themselves.
+
+---
+
 ## Rules
 
 <figure markdown>
@@ -770,7 +883,7 @@ dialog.
 - **Steward authorizations** (`#/rules/steward-authorizations`) — what a steward may
   change on its own: tool, daily limit, expiry, scope and uses in the last
   24 hours. Granting and revoking stay with the steward in
-  [Stewards](#stewards-view), where the spec an authorization is bound to is shown.
+  [Stewards](#stewards), where the spec an authorization is bound to is shown.
 
 On a phone Rules has no tab in the bottom bar; the bar's five destinations are taken.
 
@@ -848,19 +961,18 @@ able to widen what may be run.
 
 <figure markdown>
   ![The Admin page](assets/screenshots/admin.png)
-  <figcaption>Admin with Alerts & notifications open; the section nav lists Alerts & notifications, AI, Stewards, Tickets, Discord, Backup, Updates, Web filter, System, and Users.</figcaption>
+  <figcaption>Admin with Alerts & notifications open; the section nav lists Alerts & notifications, AI, Tickets, Discord, Backup, Updates, Web filter, System, and Users.</figcaption>
 </figure>
 
 *(`#/admin/{section}` — a superuser sees every section; an operator sees only
-[Updates](#updates) and [Stewards](#stewards-view))*
+[Updates](#updates))*
 
 A left section nav picks one section at a time: **Alerts & notifications**, **AI**,
-**Stewards**, **Tickets**, **Discord**, **Backup**, **Updates**, **Web filter**,
-**System**, and **Users**. Every section except Stewards and Users is a group of
-`config.py`'s settings catalog, in the catalog's order; Stewards sits right after AI,
-whose settings hold the global switch for every steward. Auto-ticket rules,
-suppressions and the shell policy are in [Rules](#rules); their old Admin links lead
-there.
+**Tickets**, **Discord**, **Backup**, **Updates**, **Web filter**, **System**, and
+**Users**. Every section except Users is a group of `config.py`'s settings catalog, in the
+catalog's order. **AI** holds the global switch for every steward; the stewards themselves
+are a destination of their own, [Stewards](#stewards). Auto-ticket rules, suppressions and
+the shell policy are in [Rules](#rules); their old Admin links lead there.
 
 **Everything Admin shows can be changed there.** `GET /api/settings` lists only the
 settings the dashboard can write. Bootstrap, network, auth and secret settings, and the
@@ -972,9 +1084,20 @@ off is `shadow`, on is `act`.
   latest run. `builtin` says whether a superuser [built it](#built-stewards); a built one
   also carries `source`, `version`, `created_by`/`created_at` and `updated_by`/`updated_at`.
   A built steward that no longer validates follows the others with `invalid: true`, its
-  `errors`, `mode` `off` and the `effective_hash` a fix must name.
+  `errors`, `mode` `off` and the `effective_hash` a fix must name. `next_window` is the
+  maintenance window a scheduled steward may next start in — `{start, end, open}`, `open`
+  while it is open now (`start` is then now) — and `null` while nothing scheduled can start
+  it (the schedule off, the steward `off`, no readable window).
 - `GET /api/stewards/runs?steward_id=&limit=` *(operator+)* — runs newest first, optionally
   for one steward (`limit` defaults to 50, at most 500).
+- `GET /api/stewards/recommendations` *(operator+)* — the runs whose recommendations still
+  wait for a person, newest first: completed, recommended at least one change, not marked
+  done, and not replaced by a newer completed run of the same steward on the same PC (or the
+  server).
+- `POST /api/stewards/runs/{run_id}/review` with `{"state": "done"}` *(operator+, any
+  credential)* — marks one waiting run as looked at; it changes nothing on any PC and nothing
+  a steward may do, and who did it goes on the event log. `404` for an unknown run, `409` for
+  one that does not wait (it recommended nothing, is already done, or was replaced).
 - `GET /api/stewards/runs/{run_id}` *(operator+)* — one run: what started it, the host or
   ticket it was bound to, its mode and status (`running`, `completed`, `failed`,
   `skipped`), its verdict, the changes it made and proposed (arguments redacted), the
@@ -1331,7 +1454,7 @@ admitted answers `202` with `{"run_id", "steward_id", "host_id", "mode", "trigge
 /api/stewards/runs/{run_id}`. The run starts only with the effective hash the request
 named: if the steward changed between these checks and the run's start, it is refused
 with `409` (`hash_stale`) and nothing is recorded. Like every consent write, the request
-must come from the dashboard's own origin as JSON (see [Stewards](#stewards)).
+must come from the dashboard's own origin as JSON (see [AI → Stewards](#stewards_1)).
 
 - `GET /api/stewards/{steward_id}/command?host_id=` *(operator+)* — what the caller may
   start of one steward on that machine (omit `host_id` for a steward that works on none),
@@ -1424,79 +1547,6 @@ conversation once. On a host page an empty Ask vesta conversation lists the stew
 `GET /api/stewards/commands?host_id=` returns for that machine; choosing one adds the same
 card and starts nothing. The model only ever proposes; a person presses the button.
 
-### Stewards view
-
-<figure markdown>
-  ![The Stewards list](assets/screenshots/admin-stewards.png)
-  <figcaption>The steward list: each steward's mode, effective hash and latest run.</figcaption>
-</figure>
-
-*(`#/admin/stewards`, one steward at `#/admin/stewards/{id}` — operator+ reads and may start a
-preview; changing a steward is a superuser's, signed in at the dashboard)*
-
-The view for the stewards vesta runs on its own
-([ARCHITECTURE.md §10](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#10-unattended-work-stewards)); the API it
-reads is described under [AI → Stewards](#stewards). A banner appears
-when the global switch (Admin → AI) is off: no steward starts, whatever its mode says.
-
-**The list** shows, per steward, its title and description, what triggers it, a **mode
-badge** (`OFF`, `SHADOW`, `ACT`, plus `ACT UNBOUND` when a stored `act` no longer matches
-the steward's effective hash), the effective hash in short form and the latest run with its
-status. A title opens the steward.
-
-<figure markdown>
-  ![One steward: tools, parameters, runs and a run record](assets/screenshots/admin-steward-detail.png)
-  <figcaption>One steward: what it may do, its mode, parameters, standing authorizations, preview and runs, with a run record open.</figcaption>
-</figure>
-
-**One steward**, top to bottom:
-
-- **What it may do** — its tools, each with a tier badge (`READ-ONLY`, `STANDARD CHANGE`,
-  `NORMAL CHANGE`); its argument constraints, each marked **literal** (values the spec
-  fixes), **param** (values an admin sets under Parameters, shown with their current
-  value) or **evidence** (values the server computes at run start from its own records);
-  and the per-tool timeouts. An omitted or empty argument never satisfies a constraint.
-- **Mode** — `OFF`, `SHADOW`, `ACT`. Choosing `ACT` first asks for confirmation, which
-  names the hash being bound, and the request carries exactly the effective hash the page
-  shows. If the steward changed since the page loaded the server answers `409` and the page
-  says *the steward changed since you loaded it — reload and review it*, with a **Reload**
-  button; a `403` reads *sign in to the dashboard as a superuser* (a token, an OAuth token
-  or the shared operator token cannot make this choice). Operators see the mode but not
-  the controls.
-- **Parameters** — what an install sets without a code change: the maintenance
-  **window** (days, start, end, time zone), the **hosts** (a checkbox per enrolled PC; an
-  empty selection means none, never all), the **allowed package ids** (one per line) and
-  whether to **only run when nobody is signed in**. Only the parameters a steward
-  declares appear; triage takes none. Saving a change to these values drops the steward back to
-  `shadow` and voids its standing authorizations for good — the page says so above the
-  save button and reports what the server did afterwards.
-- **Triggers** — what starts the steward: a switch for its schedule (with an optional
-  minimum number of days between runs), one for each event its spec allows (with a cooldown
-  in hours), and one for **run on command**; a switch the spec does not allow does not
-  appear. Operators and a triage steward, whose triggers are fixed, see what is switched
-  on but not the controls. Saving a change moves the steward back to `shadow` and voids its
-  standing authorizations for good, like a parameter edit; the page says so above the save
-  button, and a `409` is explained as for the mode.
-- **Standing authorizations** — a table of tool, scope (PCs or `the server`),
-  attempts per PC per day (with the attempts spent in the last 24 hours), expiry, who
-  granted it and its state: `LIVE`, `REVOKED`, `VOIDED` (the steward changed) or
-  `EXPIRED`. A superuser can **revoke** a live one and **grant** a new one: the tool list
-  holds only the steward's `normal_change` tools (`shell_exec`, `powershell_exec` and
-  `agent_update` can never be authorized), the scope must name at least one PC or be the
-  server, and it expires in 1 to 180 days. A grant is bound to the hash the page shows;
-  a `409` is explained as above.
-- **Preview** — **Run preview** starts one run of the steward in `shadow`, whatever its
-  mode. **A preview never changes anything**: every change it would make is only recorded
-  as a recommendation. It spends model tokens. A steward that works on PCs asks which PC
-  first. A steward that starts from a new ticket has no preview. On a server that does not
-  offer preview runs yet the button answers with that, and nothing else changes.
-- **Runs** — the steward's recent runs, newest first. **Details** opens a run: its status
-  and mode, what started it, the PC or ticket it was bound to, the hash it ran under, its
-  verdict and finding, any error, the token usage, the **actions** it took (tool,
-  redacted arguments, tier, result and the id of the authorization it ran under) and the
-  **recommendations** it was not allowed to carry out. A person can do a recommendation
-  through the ordinary confirm step, as themselves.
-
 ### Tickets
 
 The lifetimes the ticket sweeper enforces: how long an approval or consent waits for a
@@ -1552,7 +1602,7 @@ for the full rationale.
 ### Updates
 
 *(operator+ — one of the two sections an operator's Admin nav shows, alongside
-[Stewards](#stewards-view))*
+[Stewards](#stewards))*
 
 vesta checks for newer agent releases (GitHub Releases) and a newer server image (GHCR,
 read-only) on a schedule and shows both here — see
@@ -1729,10 +1779,10 @@ not navigate away from wherever you were.
   A preview is always shadow, so it changes nothing on any machine. The proposal shows as
   a card naming the steward, the PC and why; nothing starts until you press **START
   PREVIEW**, and the card then links the new run to the steward's page under
-  [Stewards](#stewards-view). These tools are not offered on a
+  [Stewards](#stewards). These tools are not offered on a
   ticket's own chat.
   Asked for a new steward, vesta can also **draft** one (`steward_draft_propose`:
-  `{spec, reason}`, the data form of a [built steward](#stewards-view)). The draft is checked
+  `{spec, reason}`, the data form of a [built steward](#stewards)). The draft is checked
   by the rules a save applies; one they refuse goes back to vesta as field errors and no
   card appears. An accepted one is a `steward_draft` event (`{draft, reason, tool_classes, sensitive_tools}`, the canonical
   data form; live only, not replayed when a conversation is reopened) and a card showing the
@@ -1740,7 +1790,7 @@ not navigate away from wherever you were.
   starts it and the ceiling on that, the budget and timeouts, the parameters and
   preconditions, the full prompt (collapsed, shown as text) and vesta's reason labelled as
   its suggestion. **Open in editor** hands the draft to the stewards builder
-  (`#/admin/stewards/new?draft=1`, the draft in `sessionStorage` under `vesta.stewardDraft`);
+  (`#/stewards/new?draft=1`, the draft in `sessionStorage` under `vesta.stewardDraft`);
   nothing is saved by the card or by vesta, only a superuser saving it in the editor makes
   it a steward, and it starts in shadow. The editor shows the draft's triggers as drafted but
   never carries over its `sensitive_ok`: the consent to read private data is ticked by the
@@ -1846,6 +1896,7 @@ and the "see the dashboard" links vesta has already posted into Discord all keep
 | `#/admin/environment`, `#/admin/network-process`, `#/admin/operator-agent-auth`, `#/admin/agent-distribution` | the first Admin section the role can see |
 | `#/backup` | `#/admin/backup` |
 | `#/updates` | `#/admin/updates` |
+| `#/admin/stewards`, `#/admin/stewards/{id}` | `#/stewards`, `#/stewards/{id}` — the query carries over (`?draft=1`) |
 
 ---
 
@@ -1861,7 +1912,7 @@ and the "see the dashboard" links vesta has already posted into Discord all keep
   colour.
 - **Deep links** — every view is a URL hash you can bookmark or share: `#/today`,
   `#/fleet`, `#/fleet/{host}`, `#/fleet/{host}?tab={tab}`, `#/fleet/{host}?section={name}`, `#/inbox`,
-  `#/inbox/{group}`, `#/inbox/ticket/{id}`, `#/log`, `#/admin/{section}`, `#/admin/stewards/{steward}`, `#/profile`. See
+  `#/inbox/{group}`, `#/inbox/ticket/{id}`, `#/log`, `#/stewards`, `#/stewards/{steward}`, `#/admin/{section}`, `#/profile`. See
   [Old bookmarks & redirects](#old-bookmarks-redirects) above for what still works from
   before.
 - **Keyboard & motion** — Escape closes modals and the Ask vesta overlay; ⌘K/Ctrl+K opens

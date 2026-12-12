@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import type { InvalidSteward } from '../../types'
+import type { InvalidSteward } from '../admin/types'
 import { BuilderActions, DeleteBuiltModal, EditEditor } from './BuilderEntry'
 import { ModeBadge, shortHash } from './badges'
-import shared from '../../shared.module.css'
+import shared from '../admin/shared.module.css'
 import styles from './stewards.module.css'
 
 /**
@@ -27,7 +27,7 @@ export default function InvalidStewardDetail({ steward, canManage }: { steward: 
 
   return (
     <div>
-      <Link to="/admin/stewards" className={styles.back}>
+      <Link to="/stewards" className={styles.back}>
         ← All stewards
       </Link>
       <div className={styles.detailHead}>

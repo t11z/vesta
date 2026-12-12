@@ -17,6 +17,10 @@ under :func:`~vesta_server.store.write_lock`).
   its constraints were fed at start), what started it and the person who asked
   for it, if one did (``initiated_by``), the mode it ran in, how it ended and
   what it cost.
+* ``steward_reviews`` — per run: a person marked what it recommended as looked
+  at (``state`` ``done``), when and who. Kept beside the run, which is a record
+  and never rewritten; a run superseded by a newer completed run of the same
+  steward on the same host needs no row (:meth:`StewardStore.open_recommendations`).
 * ``steward_specs`` — the stewards a superuser built in the dashboard:
   per id, its data form (``spec``, as ``stewards.builder.spec_to_data`` writes
   it), the ``version`` the server gave its latest save, where it came from
@@ -116,6 +120,13 @@ CREATE TABLE IF NOT EXISTS steward_runs (
 CREATE INDEX IF NOT EXISTS idx_steward_runs_steward ON steward_runs (steward_id, started_at DESC);
 CREATE INDEX IF NOT EXISTS idx_steward_runs_started ON steward_runs (started_at DESC);
 
+CREATE TABLE IF NOT EXISTS steward_reviews (
+    run_id      TEXT PRIMARY KEY,
+    state       TEXT NOT NULL,
+    reviewed_at TEXT NOT NULL,
+    reviewed_by TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS steward_specs (
     id         TEXT PRIMARY KEY,
     spec       TEXT NOT NULL,
@@ -141,6 +152,25 @@ _RUN_COLUMNS = (
     "ticket_id, error, actions, recommendations, started_at, finished_at, "
     "params, effective_hash, evidence, initiated_by"
 )
+
+#: The predicate of a run (alias ``r``) whose recommendations still wait:
+#: completed, recommended something, not marked done, and not superseded by a
+#: newer completed run of the same steward on the same host.
+_OPEN = (
+    "r.status = 'completed' AND r.recommendations != '[]' "
+    "AND NOT EXISTS (SELECT 1 FROM steward_reviews v WHERE v.run_id = r.id) "
+    "AND NOT EXISTS (SELECT 1 FROM steward_runs n "
+    "WHERE n.steward_id = r.steward_id AND n.host_id IS r.host_id "
+    "AND n.status = 'completed' "
+    "AND (n.started_at > r.started_at OR (n.started_at = r.started_at AND n.rowid > r.rowid)))"
+)
+
+
+def _qualified(alias: str) -> str:
+    """:data:`_RUN_COLUMNS` qualified by a table alias, for a query that joins runs to runs."""
+
+    return ", ".join(f"{alias}.{c.strip()}" for c in _RUN_COLUMNS.split(","))
+
 
 #: Columns added after a table was first shipped, with their DDL; added by
 #: :meth:`StewardStore._migrate` to a database that predates them.
@@ -672,6 +702,51 @@ class StewardStore:
             rows = await cur.fetchall()
         return [StewardRun._from_row(row) for row in rows]
 
+    async def open_recommendations(self, *, limit: int = 100) -> list[StewardRun]:
+        """Completed runs whose recommendations still wait for a person, newest first.
+
+        Open: the run completed, recommended at least one change, nobody marked
+        it done, and no newer completed run of the same steward on the same host
+        (``NULL`` for the server) exists — the newest run describes the machine as
+        it is now, so it supersedes what an older one proposed. Derived here, never
+        written: a finished run stays a record.
+        """
+
+        sql = f"SELECT {_qualified('r')} FROM steward_runs r WHERE {_OPEN} "
+        sql += "ORDER BY r.started_at DESC, r.rowid DESC LIMIT ?"
+        async with self._conn.execute(sql, (max(0, int(limit)),)) as cur:
+            rows = await cur.fetchall()
+        return [StewardRun._from_row(row) for row in rows]
+
+    @writes
+    async def mark_reviewed(self, run_id: str, *, actor: str) -> bool:
+        """Mark ``run_id``'s recommendations as looked at; ``False`` if it was not open.
+
+        Only a run :meth:`open_recommendations` would list can be marked, checked
+        and written in one transaction, so two people marking it leave one row.
+        """
+
+        async with write_lock():
+            await _begin_immediate(self._conn)
+            try:
+                async with self._conn.execute(
+                    f"SELECT 1 FROM steward_runs r WHERE r.id = ? AND {_OPEN}", (run_id,)
+                ) as cur:
+                    still_open = await cur.fetchone() is not None
+                if not still_open:
+                    await self._conn.rollback()
+                    return False
+                await self._conn.execute(
+                    "INSERT INTO steward_reviews (run_id, state, reviewed_at, reviewed_by) "
+                    "VALUES (?, 'done', ?, ?)",
+                    (run_id, _now_iso(), actor),
+                )
+                await self._conn.commit()
+            except BaseException:
+                await self._conn.rollback()
+                raise
+        return True
+
     async def scheduled_runs(self, steward_id: str, *, prefix: str) -> list[StewardRun]:
         """Every run of ``steward_id`` whose ``trigger`` starts with ``prefix``, newest first.
 
@@ -879,6 +954,9 @@ class StewardStore:
                 (cutoff,),
             )
             deleted = cur.rowcount or 0
+            await self._conn.execute(
+                "DELETE FROM steward_reviews WHERE run_id NOT IN (SELECT id FROM steward_runs)"
+            )
             await self._conn.commit()
         return deleted
 

@@ -420,7 +420,7 @@ A proposal is refused for an unknown steward, triage, a steward whose mode is `o
 the server does not know, a missing machine for a steward that works on one, and a machine
 given to a steward that works on none.
 
-`steward_draft_propose` drafts a new steward for the dashboard's [builder](dashboard.md#stewards-view)
+`steward_draft_propose` drafts a new steward for the dashboard's [builder](dashboard.md#stewards)
 ([ARCHITECTURE.md §10](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#10-unattended-work-stewards)). It reads `spec` with
 the builder's own rules (the call a save makes) and writes nothing. A draft those rules refuse
 (a banned tool, an evidence constraint, a bad id, an id already taken, more than 32,000
