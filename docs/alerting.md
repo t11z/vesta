@@ -19,9 +19,9 @@ decides *interruption*, auto-ticket rules decide *work*.
 |-------|-------|-----------------------|
 | A section escalates to `crit` | **push** | One message now. Any `warn` lines from the same pass ride along as context |
 | A section escalates to `warn` only | **daily** | A line in the next daily summary |
-| A pushed episode recovers | **push** | Discord edits the original message; ntfy gets a silent low-priority note |
+| A pushed episode recovers | **push** | ntfy gets a silent low-priority note |
 | An episode that was never pushed recovers | **record** | Nothing |
-| A recovery the operator caused (a suppression) | **record** | Nothing. A Discord message is still edited |
+| A recovery the operator caused (a suppression) | **record** | Nothing |
 | A host goes silent for `VESTA_ALERT_MISSING_AFTER_DAYS` | **daily** | A line in the next daily summary |
 | A host goes offline or comes back | — | Nothing. Offline only pauses health evaluation |
 | An inventory change on the allowlist | **push** | One message now |
@@ -30,7 +30,7 @@ decides *interruption*, auto-ticket rules decide *work*.
 | A hardware forecast names a new device at risk | **daily** | A line in the next daily summary; announced again only when a new device or reason joins the set |
 | Weekly digest | **push** | One message a week |
 
-Human channels (ntfy, Discord) receive `push` only. The generic webhook is a machine
+The human channel (ntfy) receives `push` only. The generic webhook is a machine
 integration point: it receives every route, labelled with a `route` field, and filters for
 itself. Every route writes the same events-table row and makes the same ticket decision.
 
@@ -109,7 +109,7 @@ page with no extra UI plumbing.
 ## An alert can open a ticket
 
 A genuine alert (not a recovery, not the digest) can also open a [ticket](itsm.md) — the
-same ITSM record a Discord conversation or a dashboard action produces, so a
+same record a dashboard action produces, so a
 Defender-disabled or a disk-forecast notification arrives with somewhere to work it rather
 than just a push you have to remember. This runs **after** delivery and is strictly
 best-effort: a failure to open the ticket is logged and swallowed, never lets a failing
@@ -327,11 +327,11 @@ line is on the dashboard. Rendered from data already in the stores, it holds:
 - posture findings as a count per host;
 - 7-day screen time per host.
 
-When `VESTA_PUBLIC_URL` is set, Discord shows every host name as a link to its host page
-(opened at the relevant section), the alert count as a link to the Log, and a closing
-**Open vesta** link to the fleet. ntfy and the generic webhook get the same overview as
-plain text ending in one `Details:` URL. Without `VESTA_PUBLIC_URL` the digest carries no
-links.
+When `VESTA_PUBLIC_URL` is set, ntfy and the generic webhook get the overview as plain
+text ending in one `Details:` URL, and the preview's markdown rendering links every host
+name to its host page (opened at the relevant section), the alert count to the Log, and
+closes with an **Open vesta** link to the fleet. Without `VESTA_PUBLIC_URL` the digest
+carries no links.
 
 - Scheduled by default **Monday 08:00** (`VESTA_DIGEST_DAY` / `VESTA_DIGEST_HOUR`); the
   last-sent time is persisted so a restart never double-sends, and the first digest
@@ -342,23 +342,13 @@ links.
 
 ## Notification channels
 
-Delivery goes through three best-effort channels, **all off unless configured** (a single
+Delivery goes through two best-effort channels, **both off unless configured** (a single
 HTTP POST each):
 
 | Channel | Setting | Payload |
 |---------|---------|---------|
 | **ntfy** | `VESTA_NTFY_URL` (+ optional `VESTA_NTFY_TOKEN` bearer) | POST body to an ntfy topic; title/priority/tags as headers — works out of the box with the ntfy phone apps |
 | **Generic webhook** | `VESTA_WEBHOOK_URL` | JSON POST (`kind`, `route`, `title`, `body`, `priority`, `tags`, `agent_id`, `event_type`, `sections`, `at`) — every route, not only pushes |
-| **Discord** | `VESTA_DISCORD_WEBHOOK_URL` | A Discord embed with one line per finding, coloured by severity (red crit, amber warn, green resolved, grey informational), a timestamp, and a link to the host page when `VESTA_PUBLIC_URL` is set (in the weekly digest, each host name links to its host page) |
-
-A pushed health alert on Discord is **one message that shows its current state**:
-
-- vesta posts with `?wait=true`, keeps the returned message id for 30 days, and on recovery
-  edits that message instead of posting another one.
-- A finding that resolves is struck through. Once every finding has resolved, the message
-  turns green and says when and after how long.
-- An edit does not notify anyone in Discord.
-- If the message is gone (deleted, or the webhook URL was replaced), the edit is dropped.
 
 Set them in **Admin → Alerts & notifications**, or in the environment. A value saved in the
 dashboard wins over the environment and takes effect on the next alert, with no restart.
@@ -400,15 +390,14 @@ See [`setup.md`](setup.md) for the full list.
 | `VESTA_NTFY_URL` | *(empty)* | ntfy topic URL; empty = channel off |
 | `VESTA_NTFY_TOKEN` | *(empty)* | Optional ntfy bearer token |
 | `VESTA_WEBHOOK_URL` | *(empty)* | Generic JSON webhook URL; empty = channel off |
-| `VESTA_DISCORD_WEBHOOK_URL` | *(empty)* | Discord webhook URL; empty = channel off |
 
 ## See also
 
 - [`setup.md`](setup.md) — hosting, TLS, and the full environment-variable list
 - [`dashboard.md`](dashboard.md) — the Today KPIs and the per-host Forecast panel
 - [`telemetry.md`](telemetry.md) — the sections and health rules these alerts evaluate
-- [`itsm.md`](itsm.md) — tickets, the Discord bot, and what an alert-opened ticket looks like
-- [ARCHITECTURE.md §8](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#8-alerting) — transitions, routes, the daily summary, editing in place, the weekly digest
+- [`itsm.md`](itsm.md) — tickets, and what an alert-opened ticket looks like
+- [ARCHITECTURE.md §8](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#8-alerting) — transitions, routes, the daily summary, the weekly digest
 - [ARCHITECTURE.md §7](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#7-telemetry-health-and-findings) — the per-device hardware history the hardware forecasts are fitted on
 - `vesta-server/vesta_server/ticket_rules.py` — the auto-ticket rule model, and why an
   empty rule table reproduces the coded default

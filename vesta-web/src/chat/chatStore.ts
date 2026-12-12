@@ -106,7 +106,7 @@ class ChatStore {
     if (s.ticket?.id === ticket.id) {
       // Rebinding the same ticket only refreshes what the drawer knows —
       // including whether a gate is open, which is why a decision made from
-      // Discord or by another operator quietly takes the card away here, and
+      // the ticket page or by another operator quietly takes the card away here, and
       // why one made here stops offering itself the moment the server agrees.
       this.update((st) => ({ ...st, agentId: ticket.agentId, ticket }))
       return
@@ -115,13 +115,7 @@ class ChatStore {
     this.set(makeInitialState(ticket.agentId, ticket))
   }
 
-  /**
-   * `mirrorToDiscord` applies to a ticket turn only, and is a per-send choice
-   * rather than session state: the ticket's own trail is the record either
-   * way, and whether this particular answer should also land in the family's
-   * thread is decided per answer.
-   */
-  sendMessage = async (message: string, mirrorToDiscord = false): Promise<void> => {
+  sendMessage = async (message: string): Promise<void> => {
     const s = this.state
     // Never overlap turns — and a ticket's durable gate counts, whoever raised
     // it: vesta is waiting on that answer before it can do anything else.
@@ -139,7 +133,7 @@ class ChatStore {
       // is why the reducer below does not know the difference.
       await this.runStream(
         `/api/tickets/${encodeURIComponent(s.ticket.id)}/chat/stream`,
-        { message, mirror_to_discord: mirrorToDiscord },
+        { message },
         controller,
       )
       return
@@ -163,7 +157,7 @@ class ChatStore {
    * transcript.
    *
    * A ticket's gate is still durable, still the ticket's, and may still be
-   * decided by a different operator or from Discord;
+   * decided by a different operator or on the ticket page;
    * what changed is where *this* operator answers it. Deciding it here is not
    * deciding without evidence — the frozen call and its arguments are on the
    * card being clicked — and it is the only way the conversation that raised

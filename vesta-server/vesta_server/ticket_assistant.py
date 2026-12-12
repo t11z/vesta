@@ -1,32 +1,29 @@
 """The ticket-bound assistant loop: gated tool turns over one ticket's history.
 
-This is the transport-agnostic half of what used to be ``discord_service.py``.
 It knows how to build a ticket's authorization context, gate a tool call
-through the same four controls the Discord surface has always enforced
-(profile, host scope, consent, tier), drive :func:`toolloop.drive_events`,
-persist the resumable turn state, and hand the result to whichever
-:class:`TicketSurface` objects are listening. It knows nothing about Discord,
-Server-Sent Events, or any other transport — a surface is a narrow
+through the four controls every delegated surface enforces (profile, host
+scope, consent, tier), drive :func:`toolloop.drive_events`, persist the
+resumable turn state, and hand the result to whichever :class:`TicketSurface`
+objects are listening. It knows nothing about Server-Sent Events or any other
+transport — a surface is a narrow
 ``deliver_reply``/``announce_gate``/``on_transition``/``notify_stalled``
-protocol, and :class:`~vesta_server.discord_service.DiscordService` is simply
-its first implementation.
+protocol a mirrored transport implements.
 
 **Two things are true of every turn, whichever surface drove it:**
 
 1. The session's authorization context is built from the *acting* principal
    (whoever is typing right now), not always the ticket's requester — see
    :meth:`TicketAssistant.session_for` for the exact narrowing rule.
-2. The turn cap and Discord's per-user rate limit exist to bound *autonomous*
-   work; an operator driving a turn (from the dashboard, most commonly to
-   unblock a ticket sitting on ``blocked_on="operator"``) is the human the cap
-   was written to defer to, so an operator-driven turn is neither capped nor
-   limited.
+2. The turn cap exists to bound *autonomous* work; an operator driving a
+   turn (from the dashboard, most commonly to unblock a ticket sitting on
+   ``blocked_on="operator"``) is the human the cap was written to defer to, so
+   an operator-driven turn is not capped.
 
 The trail is the one place a reply is durable across surfaces: every message
 this module appends goes through :meth:`TicketAssistant.append_message`, which
 decides — by ``verbatim`` — whether the trail carries the words themselves or
-just a summary. Redaction (``_scrub``/``redacted_payloads``) governs what may
-leave the server *outward*, over Discord; it never touches what the trail
+just a summary. Redaction (:meth:`TicketAssistant.outbound_text`) governs what may
+leave the server *outward*, over a mirrored surface; it never touches what the trail
 itself stores, because the trail is the server, not a place text departs from.
 """
 
@@ -35,8 +32,6 @@ from __future__ import annotations
 import json
 import logging
 import re
-import time
-from collections import deque
 from collections.abc import AsyncIterator, Callable, Collection, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
@@ -148,8 +143,6 @@ _HOST_ARG_TOOLS: frozenset[str] = frozenset(
 #: operator had already approved it.
 ROUTABLE_TOOLS: frozenset[str] = frozenset(SERVER_TOOLS) | frozenset(CAPABILITY_TOOLS)
 
-_RATE_WINDOW_SECS = 3600.0
-
 #: Ceiling on the verbatim text a trail row carries (see
 #: :meth:`TicketAssistant.append_message`). The full, uncapped text always
 #: still lives in ``ticket_runs`` — this only bounds what one SQLite row in the
@@ -193,8 +186,8 @@ ResumeStatus = Literal["resumed", "degraded", "no_ticket", "no_decision", "no_se
 _SYSTEM_PROMPT = (
     "You are vesta, a support assistant working one ticket for a family whose "
     "Windows PCs you administer. You have tools that run on exactly one "
-    "machine: the host this ticket was opened against. The conversation may "
-    "reach you from a Discord thread, a dashboard chat, or both.\n\n"
+    "machine: the host this ticket was opened against. The conversation "
+    "reaches you through the ticket's chat in the vesta dashboard.\n\n"
     "How this conversation reaches you:\n"
     "- Every message arrives wrapped in a <message> envelope carrying the "
     'author\'s identity, their vesta account, their vesta role, and '
@@ -240,13 +233,13 @@ _SYSTEM_PROMPT = (
     "suggest what would unblock it. Never work around a refusal.\n"
     "- You cannot resolve, close, cancel, or reassign this ticket yourself — there is "
     "no tool for it. If asked to, say so plainly and point at the real mechanism: "
-    "the dashboard, or (over Discord) `/close`/`/cancel`. Never say you closed, "
+    "the ticket page in the dashboard. Never say you closed, "
     "resolved, cancelled, or reassigned the ticket — you didn't, and you can't.\n"
     "- Screenshots, file contents, event-log text and browsing history must NOT "
     "be quoted back into the chat. Summarise what you found in your own words "
     "and point to the ticket in the dashboard for the detail.\n"
     "- Write for a non-technical family member: short, plain, no raw JSON.\n"
-    "- Light markdown is rendered on both surfaces: **bold**, `inline code`, "
+    "- Light markdown is rendered in the dashboard: **bold**, `inline code`, "
     "and bullet (`-`) or numbered lists. Use it only where structure genuinely "
     "helps a short answer read better. Do not use headings, tables, images, "
     "links, or raw HTML — they are not part of what gets rendered.\n"
@@ -323,21 +316,19 @@ def _resume_done(
 
 
 def envelope(
-    *, discord_id: str, kenny_user: str, role: str, actionable: bool, content: str
+    *, author: str, kenny_user: str, role: str, actionable: bool, content: str
 ) -> str:
     """Wrap one inbound message for the model context.
 
     The envelope is the only thing that says who is speaking and whether they
     are the requester. It is written by the server from the resolved
-    principal — the message never contributes to its own attributes. The
-    attribute is named ``discord_id`` for historical reasons (every envelope
-    predates the dashboard surface); a dashboard-originated message passes its
-    own account identifier through the same attribute.
+    principal — the message never contributes to its own attributes.
+    ``author`` is the speaker's actor string (``operator:<id>``/``user:<id>``).
     """
 
     flag = "true" if actionable else "false"
     return (
-        f'<message discord_id="{_attr(discord_id)}" kenny_user="{_attr(kenny_user)}" '
+        f'<message author="{_attr(author)}" kenny_user="{_attr(kenny_user)}" '
         f'role="{_attr(role)}" actionable="{flag}">'
         f"{_neutralize(content)}"
         "</message>"
@@ -588,10 +579,8 @@ def allowed_tools_for(
 async def _principal_from_row(users: UserStore, row: Any, *, role: str | None = None) -> Principal:
     """Build a :class:`Principal` from an account row, optionally with a narrowed role.
 
-    Shared between :class:`TicketAssistant` (building a requester's narrowed
-    session context) and :class:`~vesta_server.discord_service.DiscordService`
-    (resolving a snowflake's principal for a fresh event) so the two never
-    drift on how a role name becomes host scope.
+    Used by :class:`TicketAssistant` to build a requester's narrowed session
+    context, so a role name becomes host scope in one place.
     """
 
     effective = role or row["role"]
@@ -625,9 +614,6 @@ class TicketSession:
     principal: Principal
     agent_id: str | None
     allowed_tools: frozenset[str]
-    guild_id: str = ""
-    thread_id: str | None = None
-    channel_id: str | None = None
     profile: str | None = None
     consented: set[str] = field(default_factory=set)
     messages: list[dict[str, Any]] = field(default_factory=list)
@@ -638,10 +624,9 @@ class TicketSession:
     # Discarded ``agent_id``/``id`` arguments seen in this turn, drained into
     # ``handoff`` trail rows by the gate (``resolve_target`` cannot await).
     _retargets: list[tuple[str, str]] = field(default_factory=list)
-    # Set by ``TicketAssistant.run_turn`` just before handing the turn's reply
-    # to its surfaces. ``TicketSurface.deliver_reply`` only receives the reply
-    # text (not the whole ``_TurnState``), so this is the handoff a surface
-    # needs to reproduce Discord's "never leak a redacted payload" scrub.
+    # Set by ``TicketAssistant.run_turn`` from the finished turn, for
+    # ``TicketAssistant.outbound_text``: what the turn's tools returned that
+    # must not leave the server.
     turn_blobs: list[str] = field(default_factory=list)
     turn_redacted_tools: list[str] = field(default_factory=list)
     # tool_use ids ``session_for`` healed (staged an error tool_result for)
@@ -974,33 +959,6 @@ class _TurnState:
     blobs: list[str] = field(default_factory=list)
 
 
-class _RateLimiter:
-    """Fixed-window-per-caller throttle (in-memory, dev-grade like ``CallLog``).
-
-    Discord-only: the assistant's turn cap (below) bounds *autonomous* work
-    ticket-wide, while this bounds how often one Discord account may open a
-    fresh turn — a distinct concern the dashboard, sitting behind its own
-    authenticated session, does not need.
-    """
-
-    def __init__(self, limit: int, *, clock: Callable[[], float] = time.monotonic) -> None:
-        self.limit = limit
-        self._clock = clock
-        self._hits: dict[str, deque[float]] = {}
-
-    def allow(self, key: str) -> bool:
-        if self.limit <= 0:
-            return True
-        now = self._clock()
-        hits = self._hits.setdefault(key, deque())
-        while hits and now - hits[0] > _RATE_WINDOW_SECS:
-            hits.popleft()
-        if len(hits) >= self.limit:
-            return False
-        hits.append(now)
-        return True
-
-
 #: What replaces a stripped span. Short, and it points at the one place the
 #: detail legitimately lives.
 _REDACTION_MARKER = "[redacted — see the ticket in the dashboard]"
@@ -1160,12 +1118,11 @@ class TicketSurface(Protocol):
     """A place a ticket turn's output goes, in addition to the trail.
 
     The trail write is the assistant's own job (:meth:`TicketAssistant.append_message`)
-    — a surface never becomes the record, it only mirrors. Discord
-    (:class:`~vesta_server.discord_service.DiscordService`) is the first and,
-    for now, only implementation; the dashboard chat route drives
+    — a surface never becomes the record, it only mirrors. No transport
+    implements it at present; the dashboard chat route drives
     :meth:`TicketAssistant.run_turn` directly and forwards its events as SSE
-    instead of implementing this protocol, since the browser is the caller
-    itself, not a third-party platform vesta pushes into.
+    instead, since the browser is the caller itself, not a third-party
+    platform vesta pushes into.
     """
 
     #: Short, stable name used as the ``fields.surface`` label on a trail row
@@ -1173,7 +1130,9 @@ class TicketSurface(Protocol):
     #: :meth:`TicketAssistant.run_turn`).
     name: str
 
-    async def deliver_reply(self, ticket: Ticket, session: TicketSession, text: str) -> None: ...
+    async def deliver_reply(self, ticket: Ticket, session: TicketSession, text: str) -> None:
+        """Mirror vesta's reply. ``text`` is already :meth:`TicketAssistant.outbound_text`."""
+        ...
 
     async def announce_gate(self, ticket: Ticket, session: TicketSession) -> None: ...
 
@@ -1191,12 +1150,11 @@ class TicketAssistant:
     Holds the model client, the executor, and the two ticket-wide knobs
     (``max_turns_per_ticket``, ``approval_ttl_secs``) every surface shares —
     there is one assistant per server process, not one per surface, so a turn
-    started from Discord and continued from the dashboard (or the reverse) is
-    the same ticket-run state either way.
+    started on one surface and continued on another is the same ticket-run
+    state either way.
 
     Registers itself as the ticket service's gate resumer and transition
-    notifier at construction, for the same reason
-    ``DiscordService.__init__`` used to: an expired gate and a lifecycle
+    notifier at construction: an expired gate and a lifecycle
     transition both originate inside ``tickets.py``, which knows nothing about
     models or surfaces, so whoever drives the assistant has to register here —
     constructor-time, so it cannot be forgotten at a wiring site.
@@ -1236,6 +1194,28 @@ class TicketAssistant:
         tickets.set_transition_notifier(self.notify_transition)
         tickets.set_stall_notifier(self.notify_stalled)
 
+    def outbound_text(self, ticket: Ticket, session: TicketSession, text: str) -> str:
+        """A reply as it may leave the server: payloads stripped, detail linked.
+
+        Applied here, once, to everything handed to a :class:`TicketSurface`,
+        so the non-echo rule does not depend on each transport remembering it.
+        The model may read a file — that is what the tool is for — but its body
+        (and a screenshot's pixels, an event log's text, browsing history) must
+        not be pasted into a channel vesta does not own. The trail
+        (:meth:`append_message`) stores the unscrubbed text: it is the server's
+        record, not a place text departs from. Empty when nothing is left to say.
+        """
+
+        body = _scrub(text, session.turn_blobs, redacted_payloads(session)).strip()
+        if session.turn_redacted_tools:
+            names = ", ".join(sorted(set(session.turn_redacted_tools)))
+            note = (
+                f"I looked at {names} on `{ticket.agent_id}`. The detail stays on the "
+                f"server — you can read it in the ticket: {self.ticket_url(ticket.id)}"
+            )
+            body = f"{body}\n\n{note}" if body else note
+        return body
+
     def register_surface(self, surface: TicketSurface) -> None:
         """Add a surface to the default set (see ``_default_surfaces`` above)."""
 
@@ -1258,7 +1238,7 @@ class TicketAssistant:
         """Handle ``ticket_summary``: write what this turn came to on the ticket.
 
         A conversation belongs to the surface it happened on — the drawer, the
-        Discord thread — and stays there. The ticket keeps a record instead, and
+        ticket chat — and stays there. The ticket keeps a record instead, and
         this is the one row in it that vesta composed rather than the server:
         every other presented line is deterministic prose over the trail
         (``ticket_timeline.py``), and this one is a model's sentence, marked as
@@ -1293,7 +1273,7 @@ class TicketAssistant:
     async def notify_transition(self, ticket: Ticket, to_state: str) -> None:
         """The registered ``TransitionNotifier`` — fan out to every default surface.
 
-        Best-effort per surface: one surface's failure (a Discord API error, say)
+        Best-effort per surface: one surface's failure (a transport API error, say)
         must not stop another surface's notification, and neither may re-raise
         into ``TicketService.transition``, which already committed the state
         change before this runs.
@@ -1347,9 +1327,7 @@ class TicketAssistant:
         own requester: that snapshot is the requester's frozen context, and it
         must neither narrow nor widen a third party (typically an operator
         working someone else's ticket from the dashboard) who happens to be
-        driving this turn instead. For Discord this changes nothing — there,
-        the acting principal is always the requester on every actionable
-        message.
+        driving this turn instead.
 
         The persisted transcript is healed here too (see
         :func:`toolloop.stage_missing_tool_results`): a trailing ``tool_use``
@@ -1395,7 +1373,6 @@ class TicketAssistant:
         allowed = allowed_tools_for(
             profile=live_profile, snapshot_profile=snapshot_profile, scoped=principal.scoped
         )
-        channel = await self.store.get_channel(ticket.id)
         run = await self.store.load_run(ticket.id)
         events = await self.tickets.events(ticket.id)
         consented = {e.tool for e in events if e.kind == "consent" and e.ok and e.tool}
@@ -1404,9 +1381,6 @@ class TicketAssistant:
             principal=principal,
             agent_id=ticket.agent_id,
             allowed_tools=allowed,
-            guild_id=channel.guild_id if channel else "",
-            thread_id=channel.thread_id if channel else None,
-            channel_id=channel.channel_id if channel else None,
             profile=ticket.profile_snapshot,
             consented=consented,
             messages=list(run.messages),
@@ -1569,7 +1543,7 @@ class TicketAssistant:
         """Append one person's typed words, always inside a provenance envelope.
 
         The only place a person's own text may enter a ticket's model
-        context — every surface (Discord, the dashboard chat) is required to
+        context — every surface (the dashboard chat, any mirrored transport) is required to
         call this rather than :meth:`append_user_message` directly, so the
         promise ``_SYSTEM_PROMPT`` makes ("every message arrives wrapped in a
         <message> envelope carrying the author's identity, their vesta
@@ -1583,7 +1557,7 @@ class TicketAssistant:
         self.append_user_message(
             session,
             envelope(
-                discord_id=author_id,
+                author=author_id,
                 kenny_user=kenny_user,
                 role=role,
                 actionable=actionable,
@@ -1616,8 +1590,8 @@ class TicketAssistant:
         ticket (the turn cap, the ordinary end-of-turn hold, and
         ``TicketPolicy.on_hold``'s approval gate) goes through that method, so
         a ticket opened straight into ``new`` — an alert, with no requester to
-        ever send an actionable message that would otherwise trigger this via
-        Discord's own transition — would never pick up a ``blocked_on`` value
+        ever send an actionable message that would otherwise trigger this —
+        would never pick up a ``blocked_on`` value
         at all without this. Called once, at the top of :meth:`run_turn`, so
         every caller benefits regardless of which of the three holds fires;
         the degraded path of :meth:`resume` calls it too, for the same reason.
@@ -1688,7 +1662,7 @@ class TicketAssistant:
         every reply of vesta's own, whatever surface it went out on, are
         curated working state, not somebody's private conversation.
         ``verbatim=False`` keeps the row a bare summary, exactly as much detail
-        a Discord-originated family message has always carried.
+        a legacy chat-platform message carried.
         """
 
         fields: dict[str, Any] = {"actionable": actionable, "surface": surface}
@@ -1716,8 +1690,8 @@ class TicketAssistant:
         """The ``fields.surface`` value for a reply produced with these surfaces.
 
         Joined (deduplicated, order-preserving) when more than one surface was
-        driven at once — a dashboard message mirrored to Discord went out both
-        places, and the trail should say so rather than picking one. No surface
+        driven at once — a message mirrored to another transport went out to
+        both, and the trail should say so rather than picking one. No surface
         at all is a plain dashboard turn: the only caller that ever drives one
         with an empty ``surfaces`` sequence is the dashboard chat route, which
         is not itself a :class:`TicketSurface` (see that protocol's docstring).
@@ -1789,14 +1763,13 @@ class TicketAssistant:
 
         An async generator (not a plain coroutine) so a streaming caller — the
         dashboard's ``/chat/stream`` route — can forward every event as SSE
-        while every other caller (Discord, ``resume``) just drains it with
+        while every other caller (``resume``) just drains it with
         ``async for _ in run_turn(...): pass``. Every path through this method
         yields a terminal ``done`` or ``error`` event before returning, so a
         draining caller never has to guess whether the turn actually finished.
 
-        The turn cap (and, by the caller's own choice, Discord's rate limit —
-        never consulted in here) exist to bound autonomous work; an operator+
-        principal is exempted from both, per this module's docstring.
+        The turn cap exists to bound autonomous work; an operator+ principal
+        is exempted from it, per this module's docstring.
 
         ``max_iterations`` overrides how many model round-trips this one drive
         may take (:func:`toolloop.drive_events`). Distinct from the turn cap and
@@ -1906,6 +1879,7 @@ class TicketAssistant:
 
         session.turn_blobs = state.blobs
         session.turn_redacted_tools = state.redacted_tools
+        outbound = self.outbound_text(ticket, session, state.text) if surfaces else ""
         if state.text:
             await self.append_message(
                 ticket,
@@ -1915,8 +1889,9 @@ class TicketAssistant:
                 surface=self._surface_label(surfaces),
                 verbatim=True,
             )
-        for surface in surfaces:
-            await surface.deliver_reply(ticket, session, state.text)
+        if outbound:
+            for surface in surfaces:
+                await surface.deliver_reply(ticket, session, outbound)
         if state.held:
             for surface in surfaces:
                 await surface.announce_gate(ticket, session)
@@ -2021,7 +1996,7 @@ class TicketAssistant:
         """Continue a ticket after its open gate was decided, discarding the events.
 
         The draining half of :meth:`resume_events`, for every caller that only
-        needs to know whether the ticket moved: Discord's button, the sweeper,
+        needs to know whether the ticket moved: the sweeper,
         the plain JSON decision route. A caller that wants to *watch* the turn
         it released — the dashboard, whose operator is looking at the
         conversation this gate interrupted — iterates the generator instead.
@@ -2055,8 +2030,7 @@ class TicketAssistant:
         decision and the work it releases are one continuous thing, and the
         surface where the decision was made is where the operator is watching.
         Before this existed, a dashboard decision resumed the ticket *behind*
-        the conversation that raised the gate — the trail moved, Discord was
-        told, and the browser that had just clicked CONFIRM sat on a transcript
+        the conversation that raised the gate — the trail moved, and the browser that had just clicked CONFIRM sat on a transcript
         frozen at "awaiting your decision" until it was reloaded.
 
         Exactly one terminal event is yielded on every path, always a ``done``
@@ -2072,9 +2046,8 @@ class TicketAssistant:
 
         1. The ticket's own requester (see :meth:`_requester_principal`) —
            resuming continues the requester's own turn, whoever happened to
-           click the button. Unchanged, and the only branch Discord's
-           ``user_consent`` gates ever reach (``decide_approval`` already
-           requires the requester to grant those).
+           click the button. The only branch a ``user_consent`` gate reaches
+           (``decide_approval`` already requires the requester to grant those).
         2. ``decided_by``, but *only* if it is at least an operator — reached
            only when the ticket has no requester at all (or that account is
            gone). A non-operator third party must never become the turn's

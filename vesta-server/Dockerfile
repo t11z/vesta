@@ -27,13 +27,11 @@ COPY --from=web-build /repo/vesta-server/vesta_server/webui/dist /app/vesta_serv
 # (the resolver's container candidate is /app/docs/policy/deny_rules.json).
 COPY docs/policy/ /app/docs/policy/
 
-# Install every optional extra the running server can need. discord.py is an
-# extra because a source install without it still works — the gateway degrades
-# to "surface off" — but the image is the deployment shape, so an
-# operator configuring the Discord surface here has no pip step to add it at.
-# tests/test_packaging.py fails the build if this list and the runtime's
-# optional imports drift apart.
-RUN pip install --no-cache-dir ".[discord]" && mkdir -p /data
+# Install the server. A runtime optional extra added to pyproject.toml must be
+# named here as `".[extra]"`: the image is the deployment shape and an operator
+# has no pip step to add it at. tests/test_packaging.py fails the build if the
+# two drift apart.
+RUN pip install --no-cache-dir . && mkdir -p /data
 
 # The release workflow passes the git tag here so the running server reports its
 # real version (see vesta_server/__init__.py); unset for local/dev builds.

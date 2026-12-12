@@ -240,12 +240,12 @@ async def test_a_setting_change_is_visible_to_the_next_resolution() -> None:
     second = provider.current()
     assert await _post_target(second[0], captured) == "https://hook.example/two"
 
-    await settings.set("VESTA_DISCORD_WEBHOOK_URL", "https://discord.example/hook")
-    assert [n.name for n in provider.current()] == ["webhook", "discord"]
+    await settings.set("VESTA_NTFY_URL", "https://ntfy.example/topic")
+    assert [n.name for n in provider.current()] == ["ntfy", "webhook"]
 
     # Resetting drops the override and falls back to env/default (here: off).
     await settings.reset("VESTA_WEBHOOK_URL")
-    assert [n.name for n in provider.current()] == ["discord"]
+    assert [n.name for n in provider.current()] == ["ntfy"]
 
 
 async def test_clearing_a_channel_does_not_fall_back_to_the_environment() -> None:
@@ -263,12 +263,12 @@ async def test_clearing_a_channel_does_not_fall_back_to_the_environment() -> Non
     assert provider.current() == []
 
 
-async def test_all_four_channels_resolve_from_settings() -> None:
+async def test_every_channel_resolves_from_settings() -> None:
     settings = _settings()
     for key in CHANNEL_KEYS:
         await settings.set(key, "tok" if key.endswith("_TOKEN") else f"https://x.example/{key}")
     provider = NotifierProvider(settings=settings)
-    assert [n.name for n in provider.current()] == ["ntfy", "webhook", "discord"]
+    assert [n.name for n in provider.current()] == ["ntfy", "webhook"]
 
 
 async def test_the_ntfy_token_reaches_the_built_channel() -> None:
@@ -308,7 +308,6 @@ def test_resolve_channels_reads_exactly_the_catalogued_keys() -> None:
         ntfy_url="value-VESTA_NTFY_URL",
         ntfy_token="value-VESTA_NTFY_TOKEN",
         webhook_url="value-VESTA_WEBHOOK_URL",
-        discord_webhook_url="value-VESTA_DISCORD_WEBHOOK_URL",
     )
     assert resolve_channels(env={}) == ChannelConfig()
     # Whitespace-only configuration is not configuration.

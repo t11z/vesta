@@ -14,11 +14,11 @@ const { default: EditableSettingRow } = await import('./EditableSettingRow')
 /** One row exactly as `config.py::Settings.describe` puts it on the wire. */
 function wireRow(over: Partial<RawSettingRow> = {}): RawSettingRow {
   return {
-    key: 'VESTA_DISCORD_Enabled',
-    group: 'Discord & Tickets',
+    key: 'VESTA_TRIAGE_ENABLED',
+    group: 'Tickets',
     type: 'bool',
-    label: 'Discord bot enabled',
-    help: 'Connect the Discord bot surface at startup.',
+    label: 'Triage enabled',
+    help: 'Let vesta investigate a new ticket before anyone looks at it.',
     lifecycle: 'restart',
     source: 'db',
     editable: true,

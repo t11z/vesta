@@ -10,8 +10,7 @@ import styles from './Markdown.module.css'
  *
  * What the subset is matters beyond this file: the two conversational system
  * prompts (`ticket_assistant.py`, `chat.py`) tell the model to stay inside
- * **bold**, `inline code`, and `-`/`1.` lists, and the same reply is also
- * delivered to Discord, which renders exactly that subset natively. Anything
+ * **bold**, `inline code`, and `-`/`1.` lists. Anything
  * wider is still parsed here rather than shown as raw punctuation — a table
  * beats pipe soup — but it is not what the model is asked for.
  *

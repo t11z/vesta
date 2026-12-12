@@ -29,12 +29,9 @@ from .store import DEFAULT_DB_PATH, _begin_immediate, _configure_connection, wri
 
 __all__ = [
     "DEFAULT_DB_PATH",
-    "PENDING_REQUEST_TTL_SECS",
-    "PendingRequest",
     "RUN_RETENTION_DAYS",
     "Ticket",
     "TicketApproval",
-    "TicketChannel",
     "TicketEvent",
     "TicketRun",
     "TicketStore",
@@ -46,19 +43,13 @@ __all__ = [
 # Only ``ticket_runs`` is subject to this; see ``TicketStore.prune``.
 RUN_RETENTION_DAYS = 30
 
-# How long an unanswered "which PC?" picker stays clickable. Matched to the
-# link-claim window in ``discord_identity``: both are a card a human is looking
-# at right now, and a stale one should expire rather than open a ticket about a
-# problem from last week.
-PENDING_REQUEST_TTL_SECS = 900
-
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS tickets (
     id                TEXT PRIMARY KEY,
     number            INTEGER NOT NULL,          -- monotonic display number
     title             TEXT NOT NULL,
     state             TEXT NOT NULL,
-    origin            TEXT NOT NULL,             -- discord | dashboard | alert
+    origin            TEXT NOT NULL,             -- dashboard | alert | copilot (legacy: discord)
     priority          TEXT NOT NULL DEFAULT 'normal',
     category          TEXT,
     requester_user_id INTEGER,                   -- NULL for alert-origin
@@ -141,39 +132,11 @@ CREATE TABLE IF NOT EXISTS ticket_approvals (
     expires_at         TEXT,
     decided_at         TEXT,
     decided_by         INTEGER,
-    decided_via        TEXT,
-    discord_channel_id TEXT,
-    discord_message_id TEXT
+    decided_via        TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_ticket_approvals_open
     ON ticket_approvals (ticket_id) WHERE status = 'pending';
 
-CREATE TABLE IF NOT EXISTS ticket_channels (
-    ticket_id   TEXT PRIMARY KEY,
-    guild_id    TEXT NOT NULL,
-    channel_id  TEXT NOT NULL,
-    thread_id   TEXT NOT NULL,
-    private     INTEGER NOT NULL DEFAULT 1,
-    created_at  TEXT NOT NULL,
-    archived_at TEXT
-);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_ticket_channels_thread ON ticket_channels (thread_id);
-
-CREATE TABLE IF NOT EXISTS discord_pending_requests (
-    id              TEXT PRIMARY KEY,
-    discord_user_id TEXT NOT NULL,
-    user_id         INTEGER NOT NULL,
-    guild_id        TEXT NOT NULL,
-    channel_id      TEXT NOT NULL,
-    message_id      TEXT,
-    content         TEXT NOT NULL,
-    candidates      TEXT NOT NULL,      -- JSON array; what was offered, display only
-    created_at      TEXT NOT NULL,
-    expires_at      TEXT NOT NULL,
-    consumed_at     TEXT
-);
-CREATE INDEX IF NOT EXISTS idx_discord_pending_open
-    ON discord_pending_requests (consumed_at, expires_at);
 """
 
 
@@ -362,8 +325,6 @@ class TicketApproval:
     decided_at: str | None = None
     decided_by: int | None = None
     decided_via: str | None = None
-    discord_channel_id: str | None = None
-    discord_message_id: str | None = None
 
     @classmethod
     def from_row(cls, row: aiosqlite.Row) -> TicketApproval:
@@ -382,36 +343,6 @@ class TicketApproval:
             decided_at=row["decided_at"],
             decided_by=None if row["decided_by"] is None else int(row["decided_by"]),
             decided_via=row["decided_via"],
-            discord_channel_id=row["discord_channel_id"],
-            discord_message_id=row["discord_message_id"],
-        )
-
-    def as_dict(self) -> dict[str, Any]:
-        return asdict(self)
-
-
-@dataclass(slots=True)
-class TicketChannel:
-    """Where a ticket's conversation lives, when it has one."""
-
-    ticket_id: str
-    guild_id: str
-    channel_id: str
-    thread_id: str
-    private: bool
-    created_at: str
-    archived_at: str | None = None
-
-    @classmethod
-    def from_row(cls, row: aiosqlite.Row) -> TicketChannel:
-        return cls(
-            ticket_id=row["ticket_id"],
-            guild_id=row["guild_id"],
-            channel_id=row["channel_id"],
-            thread_id=row["thread_id"],
-            private=bool(row["private"]),
-            created_at=row["created_at"],
-            archived_at=row["archived_at"],
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -444,53 +375,6 @@ class TicketRun:
         return asdict(self)
 
 
-@dataclass(slots=True)
-class PendingRequest:
-    """A support request waiting for its author to say which PC it is about.
-
-    This is the pre-ticket phase, and it exists because there is deliberately no
-    conversational state before a ticket: the target host is frozen when the
-    ticket is opened and nothing said afterwards may move it, so the question
-    "which PC?" cannot be answered by a later message. It is answered by a
-    button click instead, and this row is what the click resolves back to.
-
-    ``candidates`` records what was offered, for the trail. It is **not** the
-    authorization list — a click re-checks the chosen host against the clicker's
-    scope as it is at click time, so a scope narrowed in between still bites.
-    """
-
-    id: str
-    discord_user_id: str
-    user_id: int
-    guild_id: str
-    channel_id: str
-    message_id: str | None
-    content: str
-    candidates: list[str]
-    created_at: str
-    expires_at: str
-    consumed_at: str | None = None
-
-    @classmethod
-    def from_row(cls, row: aiosqlite.Row) -> PendingRequest:
-        return cls(
-            id=row["id"],
-            discord_user_id=row["discord_user_id"],
-            user_id=int(row["user_id"]),
-            guild_id=row["guild_id"],
-            channel_id=row["channel_id"],
-            message_id=row["message_id"],
-            content=row["content"],
-            candidates=json.loads(row["candidates"]),
-            created_at=row["created_at"],
-            expires_at=row["expires_at"],
-            consumed_at=row["consumed_at"],
-        )
-
-    def as_dict(self) -> dict[str, Any]:
-        return asdict(self)
-
-
 # Largest value SQLite can bind as an INTEGER; a caller-supplied ``limit`` is capped to it
 # so an absurd value means "no cap" instead of an OverflowError at bind time.
 _SQLITE_MAX_INT = 2**63 - 1
@@ -508,13 +392,7 @@ _EVENT_COLUMNS = (
 )
 _APPROVAL_COLUMNS = (
     "id, ticket_id, tool_use_id, tool, tool_class, args, agent_id, kind, status, "
-    "requested_at, expires_at, decided_at, decided_by, decided_via, "
-    "discord_channel_id, discord_message_id"
-)
-_CHANNEL_COLUMNS = "ticket_id, guild_id, channel_id, thread_id, private, created_at, archived_at"
-_PENDING_COLUMNS = (
-    "id, discord_user_id, user_id, guild_id, channel_id, message_id, content, "
-    "candidates, created_at, expires_at, consumed_at"
+    "requested_at, expires_at, decided_at, decided_by, decided_via"
 )
 
 # States whose entry stamps ``closed_at`` (and thus starts the transcript
@@ -1097,7 +975,7 @@ class TicketStore:
         async with write_lock():
             await _begin_immediate(self._conn)
             cur = await self._conn.execute("DELETE FROM tickets WHERE id = ?", (ticket_id,))
-            for table in ("ticket_runs", "ticket_events", "ticket_approvals", "ticket_channels"):
+            for table in ("ticket_runs", "ticket_events", "ticket_approvals"):
                 await self._conn.execute(
                     f"DELETE FROM {table} WHERE ticket_id = ?", (ticket_id,)
                 )
@@ -1295,8 +1173,6 @@ class TicketStore:
         id: str | None = None,
         agent_id: str | None = None,
         expires_at: datetime | str | None = None,
-        discord_channel_id: str | None = None,
-        discord_message_id: str | None = None,
         now: datetime | str | None = None,
     ) -> TicketApproval:
         """Open a gate. Raises ``sqlite3.IntegrityError`` if one is already open.
@@ -1309,7 +1185,7 @@ class TicketStore:
         approval_id = id or uuid.uuid4().hex
         await self._conn.execute(
             f"INSERT INTO ticket_approvals ({_APPROVAL_COLUMNS}) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, NULL, NULL, NULL, ?, ?)",
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, NULL, NULL, NULL)",
             (
                 approval_id,
                 ticket_id,
@@ -1321,8 +1197,6 @@ class TicketStore:
                 kind,
                 _stamp(now),
                 None if expires_at is None else _stamp(expires_at),
-                discord_channel_id,
-                discord_message_id,
             ),
         )
         await self._conn.commit()
@@ -1412,167 +1286,7 @@ class TicketStore:
             approval_id, status="expired", decided_via="timeout", now=now
         )
 
-    @writes
-    async def set_approval_message(
-        self,
-        approval_id: str,
-        *,
-        channel_id: str | None,
-        message_id: str | None,
-    ) -> bool:
-        """Record where the gate was posted. Returns True if the row existed."""
-
-        cur = await self._conn.execute(
-            "UPDATE ticket_approvals SET discord_channel_id = ?, discord_message_id = ? "
-            "WHERE id = ?",
-            (channel_id, message_id, approval_id),
-        )
-        await self._conn.commit()
-        return (cur.rowcount or 0) > 0
-
-    # -- channels ----------------------------------------------------------
-
-    @writes
-    async def bind_channel(
-        self,
-        *,
-        ticket_id: str,
-        guild_id: str,
-        channel_id: str,
-        thread_id: str,
-        private: bool = True,
-        now: datetime | str | None = None,
-    ) -> TicketChannel:
-        """Bind (or rebind) a ticket to its conversation thread."""
-
-        await self._conn.execute(
-            f"INSERT INTO ticket_channels ({_CHANNEL_COLUMNS}) "
-            "VALUES (?, ?, ?, ?, ?, ?, NULL) "
-            "ON CONFLICT(ticket_id) DO UPDATE SET "
-            "guild_id=excluded.guild_id, channel_id=excluded.channel_id, "
-            "thread_id=excluded.thread_id, private=excluded.private",
-            (ticket_id, guild_id, channel_id, thread_id, 1 if private else 0, _stamp(now)),
-        )
-        await self._conn.commit()
-        channel = await self.get_channel(ticket_id)
-        if channel is None:  # pragma: no cover - upsert just succeeded
-            raise RuntimeError(f"channel binding for {ticket_id} vanished after insert")
-        return channel
-
-    async def get_channel(self, ticket_id: str) -> TicketChannel | None:
-        """Return a ticket's channel binding, or None."""
-
-        async with self._conn.execute(
-            f"SELECT {_CHANNEL_COLUMNS} FROM ticket_channels WHERE ticket_id = ?",
-            (ticket_id,),
-        ) as cur:
-            row = await cur.fetchone()
-        return TicketChannel.from_row(row) if row else None
-
-    async def channel_by_thread(self, thread_id: str) -> TicketChannel | None:
-        """Return the binding owning ``thread_id`` (inbound message routing)."""
-
-        async with self._conn.execute(
-            f"SELECT {_CHANNEL_COLUMNS} FROM ticket_channels WHERE thread_id = ?",
-            (thread_id,),
-        ) as cur:
-            row = await cur.fetchone()
-        return TicketChannel.from_row(row) if row else None
-
-    @writes
-    async def archive_channel(
-        self, ticket_id: str, *, now: datetime | str | None = None
-    ) -> bool:
-        """Stamp ``archived_at`` on a binding. Returns True if it existed."""
-
-        cur = await self._conn.execute(
-            "UPDATE ticket_channels SET archived_at = ? WHERE ticket_id = ?",
-            (_stamp(now), ticket_id),
-        )
-        await self._conn.commit()
-        return (cur.rowcount or 0) > 0
-
     # -- retention ---------------------------------------------------------
-
-    # -- pending requests (the pre-ticket "which PC?" phase) ------------------
-
-    @writes
-    async def open_pending_request(
-        self,
-        *,
-        discord_user_id: str,
-        user_id: int,
-        guild_id: str,
-        channel_id: str,
-        content: str,
-        candidates: Sequence[str],
-        message_id: str | None = None,
-        ttl_secs: int = PENDING_REQUEST_TTL_SECS,
-        now: datetime | str | None = None,
-    ) -> PendingRequest:
-        """Record a request whose target host is still unanswered."""
-
-        created = _stamp(now)
-        # Derive the expiry from the creation stamp rather than the wall clock,
-        # so an injected clock governs both ends of the window.
-        expires = to_iso(
-            datetime.fromisoformat(created) + timedelta(seconds=max(0, ttl_secs))
-        )
-        request_id = uuid.uuid4().hex
-        await self._conn.execute(
-            f"INSERT INTO discord_pending_requests ({_PENDING_COLUMNS}) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)",
-            (
-                request_id,
-                discord_user_id,
-                user_id,
-                guild_id,
-                channel_id,
-                message_id,
-                content,
-                json.dumps(list(candidates)),
-                created,
-                expires,
-            ),
-        )
-        await self._conn.commit()
-        pending = await self.get_pending_request(request_id)
-        if pending is None:  # pragma: no cover - insert just succeeded
-            raise RuntimeError(f"pending request {request_id} vanished after insert")
-        return pending
-
-    async def get_pending_request(self, request_id: str) -> PendingRequest | None:
-        """Return one pending request by id, consumed or not."""
-
-        async with self._conn.execute(
-            f"SELECT {_PENDING_COLUMNS} FROM discord_pending_requests WHERE id = ?",
-            (request_id,),
-        ) as cur:
-            row = await cur.fetchone()
-        return PendingRequest.from_row(row) if row else None
-
-    @writes
-    async def consume_pending_request(
-        self, request_id: str, *, now: datetime | str | None = None
-    ) -> PendingRequest | None:
-        """Claim a pending request exactly once; None if unknown, used or stale.
-
-        Single-use is what stops a picker card from opening a second ticket when
-        two buttons are clicked in quick succession — the losing click finds the
-        row already consumed rather than racing the winner.
-        """
-
-        stamp = _stamp(now)
-        cur = await self._conn.execute(
-            "UPDATE discord_pending_requests SET consumed_at = ? "
-            "WHERE id = ? AND consumed_at IS NULL AND expires_at > ?",
-            (stamp, request_id, stamp),
-        )
-        if (cur.rowcount or 0) == 0:
-            await self._conn.rollback()
-            return None
-        await self._conn.commit()
-        return await self.get_pending_request(request_id)
 
     @writes
     async def prune(
@@ -1582,10 +1296,7 @@ class TicketStore:
 
         Only ``ticket_runs`` rows go: the ticket and its event trail are the
         operator-curated record and are never pruned, the stance
-        ``ChatHistoryStore`` takes about conversations. Dead pending requests
-        (consumed or expired) go too — an unanswered picker leaves nothing worth
-        keeping, and a consumed one's outcome is already the ticket it opened.
-        Returns rows deleted.
+        ``ChatHistoryStore`` takes about conversations. Returns rows deleted.
 
         ``retention_days`` overrides ``self.run_retention_days`` for this call
         — accepted for conformance with the ``AlertEngine`` prunable protocol;
@@ -1603,11 +1314,5 @@ class TicketStore:
                 (cutoff,),
             )
             deleted = cur.rowcount or 0
-            cur = await self._conn.execute(
-                "DELETE FROM discord_pending_requests "
-                "WHERE consumed_at IS NOT NULL OR expires_at <= ?",
-                (to_iso(now),),
-            )
-            deleted += cur.rowcount or 0
             await self._conn.commit()
         return deleted

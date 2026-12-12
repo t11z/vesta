@@ -8,13 +8,12 @@ import KeyValueRow from '../../components/KeyValueRow/KeyValueRow'
 import EmptyState from '../../components/EmptyState/EmptyState'
 import Avatar from '../../components/Avatar/Avatar'
 import { roleLabel } from '../../components/format'
-import type { DiscordMeStatus, Pat, ProfileMe, SessionRow } from './types'
+import type { Pat, ProfileMe, SessionRow } from './types'
 import PasswordModal from './PasswordModal'
 import TotpModal from './TotpModal'
 import PatModal from './PatModal'
 import EditProfileModal from './EditProfileModal'
 import SessionsModal from './SessionsModal'
-import DiscordModal from './DiscordModal'
 import styles from './ProfileView.module.css'
 import Loading from '../../components/Loading/Loading'
 
@@ -29,7 +28,7 @@ function sinceLabel(createdAt: string | null): string | null {
   return `since ${d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}`
 }
 
-type OpenModal = 'edit' | 'password' | 'totp' | 'pats' | 'sessions' | 'discord' | null
+type OpenModal = 'edit' | 'password' | 'totp' | 'pats' | 'sessions' | null
 
 /**
  * `#/profile` — the signed-in account, separate from fleet administration.
@@ -50,12 +49,6 @@ export default function ProfileView() {
   const sessions = useQuery({
     queryKey: ['me', 'sessions'],
     queryFn: () => api.get<{ sessions: SessionRow[] }>('/api/me/sessions'),
-    enabled: !!me.data && !me.data.is_shared_token,
-  })
-
-  const discord = useQuery({
-    queryKey: ['me', 'discord'],
-    queryFn: () => api.get<DiscordMeStatus>('/api/me/discord'),
     enabled: !!me.data && !me.data.is_shared_token,
   })
 
@@ -134,19 +127,6 @@ export default function ProfileView() {
                 }
                 action={{ label: 'Manage', onClick: () => setOpenModal('sessions') }}
               />
-              <KeyValueRow
-                label="Discord"
-                value={
-                  discord.data ? (
-                    <Status tone={discord.data.linked ? 'ok' : 'neutral'}>
-                      {discord.data.linked ? 'Linked' : 'Not linked'}
-                    </Status>
-                  ) : (
-                    <span className={styles.quiet}>…</span>
-                  )
-                }
-                action={{ label: 'Manage', onClick: () => setOpenModal('discord') }}
-              />
             </Panel>
           )}
         </>
@@ -159,7 +139,6 @@ export default function ProfileView() {
           <TotpModal open={openModal === 'totp'} onClose={() => setOpenModal(null)} enabled={me.data.totp_enabled} />
           <PatModal open={openModal === 'pats'} onClose={() => setOpenModal(null)} />
           <SessionsModal open={openModal === 'sessions'} onClose={() => setOpenModal(null)} />
-          <DiscordModal open={openModal === 'discord'} onClose={() => setOpenModal(null)} />
         </>
       )}
     </Page>

@@ -1,38 +1,29 @@
-# Tickets & the Discord bot
+# Tickets
 
-vesta has a **Discord bot** you can add to your family's server. A family member mentions
-it, vesta opens a private thread and works the problem right there — diagnosing on that
-person's own PC, running the safe stuff itself, and asking you when something needs your
-say-so. Every thread is also a **ticket**: a record you can read, search and act on from
-the dashboard, whether it came from Discord, from you, or from an alert.
+A **ticket** is one support case on one PC: a record you can read, search and act on from
+the dashboard, with its own conversation with vesta. A family member with a vesta account
+can open one for their own PC and talk it through with vesta; vesta diagnoses on that PC,
+runs the safe steps itself, and asks you when something needs your say-so. Tickets also
+come from alerts and from your own investigations.
 
-This page is the operator's guide to running that surface: what a ticket is, what vesta
-may do without asking, how the two enrollment paths work, and the Discord application
-setup you have to do yourself. **Why it is built this way — the trust model, the four
-controls that make handing tool-use to a family member's chat message defensible — is
-stated in `ARCHITECTURE.md`**, linked throughout; this page is about running it, not justifying it.
+This page is the operator's guide to tickets: what a ticket is, what vesta may do without
+asking, and what is recorded. **Why it is built this way — the trust model, the four
+controls that make handing tool use to a family member's message defensible — is stated in
+`ARCHITECTURE.md`**, linked throughout; this page is about running it, not justifying it.
 
 !!! warning "Consent and scope"
     This is for machines **you** administer, in a family setting, with the knowledge and
-    consent of the people who use them. A Discord account only ever reaches the PCs *you*
-    assign to the vesta account it is linked to — see
-    [Enrollment: linking a Discord account](#enrollment-linking-a-discord-account) below.
+    consent of the people who use them. A `user` account only ever reaches the PCs *you*
+    assign to it — see [Which PC a ticket is about](#which-pc-a-ticket-is-about) below.
 
 ## What a ticket is, and where it comes from
 
 A ticket is one support conversation: a title, a state, the one PC it is about, a running
 paraphrase of what happened, and a machine-readable trail of every message, tool call,
-approval and state change underneath it. Four things can open one:
+approval and state change underneath it. Three things can open one:
 
-- **A Discord mention.** Someone `@kenny`s the bot in the support channel (or runs
-  `/help-me`), vesta opens a private thread for it, and the ticket is born already
-  pointed at that person's PC. If more than one PC could be meant, vesta asks first with a
-  row of buttons and opens nothing until one is clicked — publicly, replying to the
-  mention, or privately to the caller alone for `/help-me` — see
-  [Which PC a request is about](#which-pc-a-request-is-about).
 - **The dashboard.** Any signed-in account — including a scoped `user` — can open a ticket
-  with **New ticket** in the [Inbox](dashboard.md#inbox). This is the same record type, it
-  just starts without a Discord thread attached.
+  with **New ticket** in the [Inbox](dashboard.md#inbox).
 - **An alert.** A genuine alert (not a recovery, not the digest) can open its own ticket
   automatically, so a Defender-disabled or a failing-disk notification arrives with
   somewhere to work it, not just a push you have to remember. An alert-origin ticket has no
@@ -45,7 +36,7 @@ approval and state change underneath it. Four things can open one:
   While a ticket for the same subject is still open, a repeat alert is recorded **on that
   ticket** instead of opening a second one, and is readable there — see
   [one open ticket per subject](alerting.md#one-open-ticket-per-subject).
-- **An Ask vesta conversation.** While you are investigating in the drawer, ask vesta to
+- **An Ask vesta conversation** (a variant of the dashboard path). While you are investigating in the drawer, ask vesta to
   make a ticket out of it and it fills in the same form the Inbox's **New ticket** uses —
   title, description and host already written from what the conversation established. You
   correct it and press **Open ticket**; nothing is filed until you do, and what gets filed
@@ -60,11 +51,10 @@ every row there is a ticket, and every row opens its ticket. A standing critical
 finding that no rule turned into a ticket is read on
 [Fleet](dashboard.md#the-host-page) and [Today](dashboard.md#today) instead.
 
-The dashboard is not just where you read, note and close a ticket — a ticket has
-its own **chat with vesta**, gated the same way Discord always was, so a ticket opened
-without a Discord thread at all (or worked by an operator who isn't the requester) is just
-as fully workable as one that came in over `@kenny`. It lives in the Ask vesta drawer,
-bound to whichever ticket you have open. See
+The dashboard is not just where you read, note and close a ticket — a ticket has its own
+**conversation with vesta**, so the requester and an operator working someone else's ticket
+can both work it from there. It lives in the ticket's Conversation tab, and in the Ask
+vesta drawer while that ticket is open. See
 [Ticket detail](dashboard.md#ticket-detail),
 [ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets).
 
@@ -79,8 +69,8 @@ either: there is no route, no button and no tool that retargets a ticket. That i
 deliberate: a ticket that could be quietly retargeted mid-conversation would undercut every
 other guarantee on this page, and a problem worth a ticket is a problem on one machine. If
 the wrong host was picked, cancel the ticket and open the right one. See
-[ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets) for why the ticket, not the
-chat thread, is the thing that actually exists.
+[ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets) for why the ticket is the
+thing that actually exists.
 
 ## The lifecycle, in plain language
 
@@ -109,7 +99,7 @@ Who the ball is with, while `in_progress` — a ticket can be **blocked on**:
 **Nobody sets a block by hand.** Vesta blocks a ticket when it asks the requester
 something or opens an approval gate, and the housekeeping sweep blocks one on `operator`
 when it escalates. What an operator *can* do is clear a block — when the answer reached you
-in the kitchen rather than in Discord, or when you are picking up an escalated ticket. An
+in the kitchen rather than in the ticket, or when you are picking up an escalated ticket. An
 `approval` block is the exception on both sides: it ends with the decision or with the
 gate's own timeout, never by someone declaring the wait over.
 
@@ -122,8 +112,7 @@ gets nudged by this: it has its own clock, the approval TTL below.
 **A ticket nobody works is eventually dropped.** If neither an operator nor the requester
 touches a `new` or `in_progress` ticket for `VESTA_TICKET_ABANDON_SECS` (default 14 days),
 the sweep cancels it and records *why* — the ticket reads "dropped, nobody worked on it"
-rather than looking like somebody withdrew it, and the Discord thread is told in as many
-words. This is the last rung of the same ladder: remind, escalate, give up. Only people
+rather than looking like somebody withdrew it. This is the last rung of the same ladder: remind, escalate, give up. Only people
 count — vesta working away on a ticket by itself does not keep it alive — and a ticket
 sitting on an approval gate is never dropped this way, because that wait has its own
 timeout and ending the ticket would deny a live request as a side effect. Set the value to
@@ -153,12 +142,10 @@ done. The requester can cancel their own ticket from `new` or `in_progress` at a
 ## What vesta may do on its own, and what waits for you
 
 Every tool vesta can call is one of three tiers — see [Tool reference](tools.md) for the
-full breakdown. On the **ticket's own chat** — whether it's reached over Discord or from the
-ticket detail view in the dashboard — the rules below apply identically: the same
-`TicketPolicy` gate drives both, it just has two transports now. Whoever is typing on a
-given turn (the ticket's own requester, or an operator working someone else's ticket from
+full breakdown. On the **ticket's own conversation** the rules below apply, enforced by
+the `TicketPolicy` gate. Whoever is typing on a given turn (the ticket's own requester, or an operator working someone else's ticket from
 the dashboard) decides which host-scope/capability-profile applies to *that* turn, but never
-which host it targets — the target PC stays exactly as frozen as it always was:
+which host it targets — the target PC stays frozen:
 
 - **Read-only** tools (looking at telemetry, listing processes, checking service status)
   run immediately.
@@ -179,20 +166,19 @@ always has. The chip is how you tell which context is in force.
 See [Tool reference § the confirm-gate](tools.md#three-tiers-and-who-enforces-what) for the
 surface-by-surface table, [ARCHITECTURE.md §5](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#5-tools-and-gates) for why the
 tier and the gate are kept apart on purpose, and
-[ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets) for why the ticket detail view
-qualifies for the same autonomy Discord always had.
+[ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets) for how one assistant drives
+every ticket conversation.
 
-When a step needs you, vesta posts an **approval card** — in the operator channel if you
-configured one, otherwise in the ticket's own thread — with the exact tool and arguments.
+When a step needs you, vesta holds it on an **approval card** in the ticket's conversation,
+with the exact tool and arguments.
 The [Inbox](dashboard.md#inbox) says which ticket is waiting for one and the sidebar's
 **Inbox badge** counts it from anywhere in the dashboard. Approvals are **persistent**:
 they survive a server restart, and they expire after `VESTA_TICKET_APPROVAL_TTL_SECS`
 (default 24 h) — an expiry counts as a denial, and vesta tells the requester so.
 
-In the dashboard a gate is answered in the **Ask vesta** drawer, the one place vesta asks
-for anything, and answering it carries the conversation on from where the gate stopped it
-(see [Ticket detail](dashboard.md#ticket-detail)). Wherever it is answered, the card being
-decided carries the exact tool and its frozen arguments: a confirmation shown without the
+A gate is answered on the ticket page, on the card in its Conversation tab, and answering
+it carries the conversation on from where the gate stopped it (see
+[Ticket detail](dashboard.md#ticket-detail)). The card being decided carries the exact tool and its frozen arguments: a confirmation shown without the
 call it confirms is a decision made without its evidence, and that rule is what fixes
 *how* a gate may be presented, not which screen presents it.
 
@@ -319,69 +305,14 @@ gate and — if it also needs an operator — asks for that next. A ticket only 
 open ask at a time. See [ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication) for consent as an axis
 separate from authorization.
 
-## Enrollment: linking a Discord account
-
-vesta only ever acts as the **vesta account** a Discord snowflake is mapped to — never
-from a display name, never from a Discord role. **That mapping is what decides whose
-machines a person may ask about**, so it is worth getting right. There are two ways to
-create it, both landing in the same table and both logged:
-
-**A — the person links themselves.** They run `/link` in Discord. Vesta opens a
-short-lived claim and hands back a code; you confirm it in **Admin → Discord →
-Pending claims**, picking which vesta account it belongs to. The claim expires on its own
-if nobody confirms it.
-
-**B — you link them directly.** In **Admin → Discord → Link manually**, the guild-member
-picker lists everyone in the server (this needs the **Guild Members** intent — see below) and
-lets you bind one straight to a vesta account, no code required.
-
-<figure markdown>
-  ![The Admin page.](assets/screenshots/admin.png)
-  <figcaption>The Admin page; Admin → Discord holds the bot settings, connection status, pending claims, linked identities, and the guild-member picker.</figcaption>
-</figure>
-
-Either way, the person can check what vesta thinks of them with `/whoami` — their
-vesta account, role, capability profile, and which PCs it can see. That command exists
-specifically so a mis-mapping is visible to the person it affects, not silent.
-
-An account can be **unlinked** at any time (Admin → Discord → **Unlink** on
-a linked row); a disabled/removed mapping makes that Discord user completely inert
-again — no ticket, no reply, no model call, exactly as if they had never linked.
-
-A user can also see and remove their **own** binding, from their [Profile](dashboard.md#profile)
-— the raw Discord account id only, never a display name. Unlinking is self-service because
-it only ever takes privilege away; *linking* stays the two-path operator-confirmed process
-above, on purpose ([ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication)).
-
-## Which PC a request is about
+## Which PC a ticket is about
 
 A ticket is about exactly one machine, and that machine is fixed before the ticket exists
 — nothing said afterwards can move it ([ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication),
-control 1). So "my PC is slow" has to be resolved to one host up front, and vesta never
-infers it from the wording.
-
-Two things decide it, and they are **not** the same question:
-
-- **What the account may reach.** A scoped `user` account reaches only the hosts assigned
-  to it. An operator or superuser reaches the whole fleet.
-- **Which of those are its own.** The host scope in **Users → (a user) → Host scope**,
-  which for an operator limits nothing and instead names the machines it lives with.
-
-An unqualified request goes to the second list. One host on it → the ticket opens straight
-away. More than one → vesta posts one button per host and opens nothing until the asker
-clicks. A bare mention gets a public card replying to it; `/help-me` gets the same
-buttons back as its own private reply, wherever the command was typed — including inside
-an existing ticket thread, so it never leaks into the public support channel. Only the
-person who asked can answer, the click is good once, and the chosen host is re-checked
-against their scope at click time — a card that has been sitting around since before an
-assignment changed does not get to use the old answer.
-
-Set the host scope for an operator too. Without it every bare mention from an operator
-account has to be answered with a question first, because reaching the whole fleet is
-indistinguishable from owning all of it.
-
-`/help-me host:<id>` still names any host the account may reach, whether or not it
-is one of its own — the shortlist steers the default, it does not shrink the reach.
+control 1). vesta never infers it from the wording: **New ticket** asks for the host, and
+offers only what the account may reach. A scoped `user` account reaches only the hosts
+assigned to it in **Users → (a user) → Host scope**; an operator or superuser reaches the
+whole fleet.
 
 ## Capability profiles
 
@@ -396,7 +327,7 @@ what an account's role would otherwise allow, never widens it. Set it per user i
 | `operator` | Unrestricted — today's behavior. |
 | *(none set)* | Role default — the profile column is nullable on purpose. |
 
-A profile applies everywhere that account acts — Discord and MCP alike — and it is
+A profile applies everywhere that account acts — ticket conversations and MCP alike — and it is
 checked **twice**: the disallowed tool is not even offered to the model, and dispatch
 refuses it again if it somehow got called anyway. See
 [ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication) for why this is a profile column rather than a
@@ -419,25 +350,20 @@ checked. Nothing is lost: every line in the analysis view knows which trail rows
 for, and a row it does not show is one the server named as bookkeeping — see
 [ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets).
 
-**Whether a `message` row carries the actual wording depends on where it came from.** A
-message you type into the ticket's own chat in the dashboard, and every reply vesta sends —
-whichever surface(s) it went out on — carries its verbatim text in the trail, so it survives
-a restart and a raw-transcript prune and reads back exactly as written. A message from a
-Discord thread still carries only a short summary, unchanged from before: the reasoning is
-that a dashboard message (or an operator's own note) is curated work you chose to put on the
-record, the same way an unbounded Ask vesta chat history already is, while a family member's
-side of a Discord conversation is not something vesta needs to keep verbatim to operate the
-system — vesta's own words are never a private conversation regardless of which door they
-went out, so they are always kept in full. See
-[ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets) for the full reasoning, which
-amends [ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets) on this point. One
-practical consequence: the trail was already never pruned, and it now grows with how much a
-ticket's chat is actually used — there is still no knob to bound that.
+**A `message` row carries the actual wording.** A message typed into the ticket's
+conversation, and every reply vesta sends, carries its verbatim text in the trail, so it
+survives a restart and a raw-transcript prune and reads back exactly as written. Tickets
+from vesta's former Discord surface are the exception: their family members' messages were
+stored as a short summary only, and the ticket says so instead of showing the summary as if
+someone had typed it. See
+[ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets). One
+practical consequence: the trail is never pruned, so it grows with how much a ticket's
+conversation is used — there is no knob to bound that.
 
 **Stored is not the same as shown.** Vesta's replies live in the trail and are read in the
 Audit tab; what the ticket *shows* of a turn is a line vesta writes for it — one or two
-sentences saying what it found or changed — because the conversation itself is legible on
-the surface it was had on and the ticket is a record, not a second transcript of it
+sentences saying what it found or changed — because the conversation itself is legible in its
+own tab and the ticket is a record, not a second transcript of it
 ([ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets)).
 
 The **raw transcript** — the verbatim back-and-forth vesta needs only to resume a ticket
@@ -446,162 +372,28 @@ after a restart — is working state, not the record. It is pruned after
 ticket, its summary, or its audit trail depends on the transcript still existing; deleting
 it loses nothing you would ever need to read back.
 
-Screenshots, file contents, event-log text and browsing history **never leave the server
-toward Discord** — vesta summarises what it found in plain language and links to the
-ticket in the authenticated dashboard for the detail. Discord threads are private (invite
-the requester only) and slash commands answer ephemerally, but the output-redaction rule
-holds regardless of thread privacy. **The same rule applies to the "also post in the
-Discord thread" checkbox** in the dashboard's ticket chat: mirroring a reply to Discord is
-opt-in per message, off by default, and only offered when the ticket has a bound thread —
-and it goes through the same redaction a Discord-bound reply has always gone through, so
-checking it never lets anything reach Discord that couldn't already reach it before.
-
-**Lifecycle moves now reach the thread, too.** Resolving, cancelling or closing a ticket from
-the dashboard — and the auto-close sweeper doing the same — used to be silent in Discord: the
-thread just sat there while the ticket itself moved on. It now posts a short message and, at
-a terminal state, archives the thread, the same way the Discord-driven `/close` path always
-has.
-
-## Setting up the Discord application
-
-The bot needs its own Discord application — vesta cannot use Discord's own assistant
-("Clyde" was retired at the end of 2024), and there is no shared vesta bot to add. This
-part is on you, once, in the [Discord Developer Portal](https://discord.com/developers/applications):
-
-### 1. Create the application and its bot
-
-**Applications → New Application**, name it (this name and its avatar are what the family
-sees — "vesta" and the dog mark keep it recognisable), then open the **Bot** tab and add a
-bot.
-
-While you are on that tab, turn **Public Bot** off unless you have a reason not to. It only
-controls whether *other people* can invite your bot; leaving it on does not grant anyone
-access to your server, but there is no reason to advertise it.
-
-### 2. The token
-
-**Bot → Token → Reset Token**, then copy the value. Discord shows a bot token exactly
-once — there is no "reveal" later, so if you lose it you reset it again, and resetting
-immediately invalidates the previous one.
-
-Put it in `VESTA_DISCORD_BOT_TOKEN`. This one is **environment-only**: it is never written
-to vesta's database and never editable in the Admin UI, so rotating it means changing
-the environment and restarting. A leaked bot token lets anyone act as your bot in your
-server — treat it like the operator token.
-
-### 3. Privileged intents
-
-Still on the **Bot** tab, under **Privileged Gateway Intents**:
-
-| Intent | Needed for | If missing |
-|---|---|---|
-| **Message Content** | **Required.** Reading what someone actually wrote. | Mentions arrive with **empty content**. vesta cannot tell what was asked and the bot looks dead. This exact symptom is detected and reported once in the operator channel and in `/api/discord/status`, so it does not read as a silent hang. |
-| **Server Members** | The guild-member picker (enrollment path B). | The picker returns an empty list with a warning; enrollment path A (`/link`) still works. |
-| Presence | nothing — leave it off. | — |
-
-vesta asks for no other intent. Under 100 servers these are toggles; above that Discord
-requires verification, which a household install will never reach.
-
-### 4. Bot permissions and the invite
-
-Use **OAuth2 → URL Generator** rather than writing the URL by hand — it computes the
-permission bits for you.
-
-**Scopes:** `bot` **and** `applications.commands`. The second one is easy to forget and is
-what allows the slash commands to be registered; without it the bot joins and the
-the slash commands never appear.
-
-**Bot permissions** — check exactly these:
-
-| Permission | Why |
-|---|---|
-| View Channels | See the support and operator channels at all |
-| Send Messages | Reply, and post approval cards |
-| Send Messages in Threads | Everything after a ticket is opened happens in a thread |
-| Create Private Threads | A ticket thread is private by default (`VESTA_DISCORD_PRIVATE_THREADS`) |
-| Manage Threads | Archive and lock a thread when its ticket closes |
-| Read Message History | Read the thread it is working in |
-| Embed Links | Approval cards are embeds |
-
-Nothing else. vesta never posts files or images to Discord — screenshots, file contents and
-event-log text are deliberately kept on the server — so it needs no attachment permission,
-and it never moderates, so it needs no kick, ban or role permission. If you are tempted to
-grant Administrator to "make it work", don't: it will not fix a missing intent, which is the
-usual real cause.
-
-Open the generated URL, pick your server, and authorise.
-
-**Channel overwrites can still block it.** Server-level permissions are not the whole story
-— if the support or operator channel has its own permission overwrites, add the bot's role
-there too. A bot that can see the server but not the channel behaves exactly like one that
-was never invited.
-
-### 5. Point vesta at the right places
-
-Turn on **User Settings → Advanced → Developer Mode**, then right-click a server or channel
-and **Copy ID** to get the snowflakes for:
-
-- **`VESTA_DISCORD_GUILD_IDS`** — the server(s) vesta may react in. **This is a hard
-  allowlist and an empty one denies everywhere**; there is no allow-all mode, on purpose. An
-  event from any other guild is dropped before anything else happens, including before the
-  author is looked up.
-- **`VESTA_DISCORD_SUPPORT_CHANNEL_ID`** — where a mention opens a ticket.
-- **`VESTA_DISCORD_OPERATOR_CHANNEL_ID`** — where approval cards go (the ticket thread
-  otherwise).
-
-Restrict the operator channel to yourself as good hygiene — but understand what that is and
-is not. Deciding an approval requires the vesta `operator` role either way; channel
-visibility governs who *sees* the card, not who may act on it. Discord roles are never read
-as authorization ([ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication)), so this
-is defence in depth, not the control.
-
-### 6. Switch it on
-
-Set `VESTA_DISCORD_ENABLED=1` (or turn on **Discord bot enabled** in **Admin → Discord**)
-and restart. The bot connects on startup; nothing happens before that, and nothing happens
-at all without a token.
-
-### Checking it actually worked
-
-**Admin → Discord** shows the gateway status. Three things it will tell you:
-
-- **connected** — the gateway is up.
-- **failed to start** with a reason — most often the optional `discord.py` dependency is
-  missing from a source install (the published image ships it), or the token is rejected.
-- a **Message Content** warning — the intent is off; mentions are arriving empty.
-
-Then mention the bot in the support channel. You should get a private thread. If nothing
-happens at all, work down: is the account linked (`/whoami`), is the guild on the
-allowlist, can the bot see the channel?
-
-An unmapped Discord account is **completely inert** by design — no thread, no reply, not
-even a model call — so "the bot ignores me" is the expected behaviour before enrollment,
-not a fault.
-
-A server with no Discord configuration at all still runs the full ticket surface — the
-store, the lifecycle, the dashboard's Inbox and API all work with nothing pointed at
-Discord; only the bot connection itself is opt-in. See [`setup.md`](setup.md) for the
-complete environment-variable reference and [ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication)
-for why Discord roles are never read as authorization, however tempting that shortcut looks.
+Screenshots, file contents, event-log text and browsing history are shown only in the
+authenticated dashboard. Anything vesta's ticket conversation hands to a transport other
+than the dashboard is the same paraphrase with a link back to the ticket, never the content
+itself ([ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication)).
 
 ## See also
 
 - [`dashboard.md`](dashboard.md) — the Inbox, its inline approval gates, and the Admin →
-  Discord, Tickets and AI sections, widget by widget.
+  Tickets and AI sections, widget by widget.
 - [`tools.md`](tools.md) — the three tool tiers and the full confirm-gate table.
-- [`alerting.md`](alerting.md) — how an alert opens a ticket, how to configure which ones do,
-  and the Discord webhook notification channel.
-- [ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication) — delegated identity,
-  no parallel authorization.
+- [`alerting.md`](alerting.md) — how an alert opens a ticket and how to configure which ones do.
+- [ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication) — the four
+  controls on a household member's ticket conversation.
 - [ARCHITECTURE.md §5](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#5-tools-and-gates) — the tier belongs to the tool, the
   gate to the surface.
 - [ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets) — the ticket is the
-  entity; the chat thread is a binding.
+  entity.
 - [ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication) — capability profiles as a third
   authorization axis.
 - [Alerting → which events open a ticket](alerting.md#which-events-open-a-ticket-is-configurable) — operator-configurable
   auto-ticket rules.
-- [ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets) — the ticket detail view as a
-  second chat surface, verbatim trail wording, and the closed lifecycle-notification gap.
+- [ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets) — the ticket conversation and
+  verbatim trail wording.
 - [ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets) — why the
   ticket shows findings while the trail, complete and one tab away, stays the audit.

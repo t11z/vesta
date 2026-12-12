@@ -1745,17 +1745,6 @@ CREATE TABLE IF NOT EXISTS alert_state (
     last_notified_at TEXT,
     PRIMARY KEY (agent_id, scope)
 );
-CREATE TABLE IF NOT EXISTS notification_messages (
-    channel     TEXT NOT NULL,
-    message_id  TEXT NOT NULL,
-    agent_id    TEXT NOT NULL,
-    created_at  TEXT NOT NULL,
-    resolved_at TEXT,
-    doc         TEXT NOT NULL,
-    PRIMARY KEY (channel, message_id)
-);
-CREATE INDEX IF NOT EXISTS idx_notification_messages_open
-    ON notification_messages (channel, agent_id, resolved_at);
 """
 
 
@@ -1768,14 +1757,7 @@ class AlertStateStore:
     memory) means a server restart does not re-fire alerts for conditions that
     were already notified. State rows are tiny and pruned implicitly
     by being overwritten.
-
-    The same database also holds ``notification_messages``: the channel message
-    each pushed alert became, so a recovery can edit that message in place
-    instead of posting a new one. Those rows do accumulate and are
-    pruned by :meth:`prune`.
     """
-
-    retention_days = 30
 
     def __init__(self, db_path: str = DEFAULT_DB_PATH) -> None:
         self.db_path = db_path
@@ -1876,76 +1858,6 @@ class AlertStateStore:
         async with write_lock():
             cur = await self._conn.execute(
                 "DELETE FROM alert_state WHERE agent_id = ?", (agent_id,)
-            )
-            await self._conn.execute(
-                "DELETE FROM notification_messages WHERE agent_id = ?", (agent_id,)
-            )
-            await self._conn.commit()
-        return cur.rowcount or 0
-
-    # -- channel messages a recovery can edit -----------------------
-
-    @writes
-    async def save_message(
-        self, channel: str, message_id: str, agent_id: str, doc: dict[str, Any], *, at: str
-    ) -> None:
-        async with write_lock():
-            await self._conn.execute(
-                "INSERT OR REPLACE INTO notification_messages "
-                "(channel, message_id, agent_id, created_at, resolved_at, doc) "
-                "VALUES (?, ?, ?, ?, NULL, ?)",
-                (channel, message_id, agent_id, at, json.dumps(doc)),
-            )
-            await self._conn.commit()
-
-    async def open_messages(self, channel: str, agent_id: str) -> list[dict[str, Any]]:
-        """Unresolved messages for one host on one channel, oldest first."""
-
-        async with self._conn.execute(
-            "SELECT channel, message_id, agent_id, created_at, doc FROM notification_messages "
-            "WHERE channel = ? AND agent_id = ? AND resolved_at IS NULL ORDER BY created_at",
-            (channel, agent_id),
-        ) as cur:
-            rows = await cur.fetchall()
-        return [{**dict(r), "doc": json.loads(r["doc"])} for r in rows]
-
-    @writes
-    async def update_message(
-        self, channel: str, message_id: str, doc: dict[str, Any], *, resolved_at: str | None
-    ) -> None:
-        async with write_lock():
-            await self._conn.execute(
-                "UPDATE notification_messages SET doc = ?, resolved_at = ? "
-                "WHERE channel = ? AND message_id = ?",
-                (json.dumps(doc), resolved_at, channel, message_id),
-            )
-            await self._conn.commit()
-
-    @writes
-    async def drop_message(self, channel: str, message_id: str) -> None:
-        async with write_lock():
-            await self._conn.execute(
-                "DELETE FROM notification_messages WHERE channel = ? AND message_id = ?",
-                (channel, message_id),
-            )
-            await self._conn.commit()
-
-    @writes
-    async def prune(
-        self, *, now: datetime | None = None, retention_days: int | None = None
-    ) -> int:
-        """Forget channel messages older than the retention window.
-
-        A message this old is scrolled out of any channel a person reads; an
-        episode still open after it simply resolves without an edit.
-        """
-
-        now = now or datetime.now(timezone.utc)
-        days = retention_days if retention_days is not None else self.retention_days
-        cutoff = (now - timedelta(days=days)).isoformat()
-        async with write_lock():
-            cur = await self._conn.execute(
-                "DELETE FROM notification_messages WHERE created_at < ?", (cutoff,)
             )
             await self._conn.commit()
         return cur.rowcount or 0

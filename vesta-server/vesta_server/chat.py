@@ -874,8 +874,7 @@ async def _surface_events(
     ``toolloop.drive_events`` is deliberately transport-blind: it reports that a
     tool ran, not what a browser should do about it. Turning a ``ticket_draft``
     call into the editable form the operator sees is the dashboard's business,
-    so the translation lives here rather than in the loop — the same split that
-    lets the ticket surface forward the identical events to Discord.
+    so the translation lives here rather than in the loop.
 
     The draft's arguments *are* the draft, and the loop already puts them on the
     event, so this reshapes what is there rather than reaching for the tool's

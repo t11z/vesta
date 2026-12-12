@@ -55,7 +55,7 @@ export function chatUnavailableReason(ticket: Ticket, assistantOn: boolean): str
  *
  * **The decision is made here.** A held gate is the ticket's, durable, and the
  * card that answers it sits directly above the composer it locks — whoever
- * raised it (this conversation, Discord, an unprompted investigation). Deciding
+ * raised it (this conversation, another operator, an unprompted investigation). Deciding
  * streams what it releases back into this same conversation.
  *
  * **Asking is the default; a note is the alternative.** A note is written
@@ -168,10 +168,9 @@ export default function TicketConversation({
             gateLocked={!!gate || (bound && chat.pendingGate !== null)}
             streaming={bound && chat.streaming}
             unavailable={unavailable ?? (!bound ? 'Opening this ticket…' : undefined)}
-            offerDiscordMirror={!!ticket.discord_thread}
-            onSend={(message, mirror) => {
+            onSend={(message) => {
               follow()
-              void chatStore.sendMessage(message, mirror)
+              void chatStore.sendMessage(message)
             }}
             onStop={chatStore.stop}
           />
