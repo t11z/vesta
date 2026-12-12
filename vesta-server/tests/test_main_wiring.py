@@ -629,6 +629,17 @@ def test_boot_warms_the_classifier_from_stored_snapshots(tmp_path, monkeypatch) 
         event_categories.reset_state()
 
 
+def _within_retention() -> datetime:
+    """A dispatch time the running app's event prune leaves alone.
+
+    The wired app prunes events older than the retention window against the real
+    clock, in the background. A fixed calendar date ages out of that window and
+    lets the prune delete rows mid-test, so these tests dispatch a few hours ago.
+    """
+
+    return datetime.now(timezone.utc).replace(microsecond=0) - timedelta(hours=6)
+
+
 def test_the_alert_event_is_linked_to_the_ticket_it_opened(tmp_path) -> None:
     """Dispatch writes the alert, decides, opens the ticket, and hangs the
     alert on it — so the ticket can show what it is about.
@@ -643,7 +654,7 @@ def test_the_alert_event_is_linked_to_the_ticket_it_opened(tmp_path) -> None:
         engine = app.state.alert_engine
         note = _alert("pc1", title="pc1: disk is full", sections={"disk": "crit"})
 
-        asyncio.run(engine._dispatch(note, datetime(2026, 9, 1, 8, 0, tzinfo=timezone.utc)))
+        asyncio.run(engine._dispatch(note, _within_retention()))
 
         tickets = asyncio.run(app.state.ticket_store.list(limit=50))
         assert len(tickets) == 1
@@ -659,7 +670,7 @@ def test_a_deduplicated_recurrence_links_to_the_same_ticket(tmp_path) -> None:
     app = build_app(db_path=str(tmp_path / "link2.sqlite"))
     with TestClient(app):
         engine = app.state.alert_engine
-        at = datetime(2026, 9, 1, 8, 0, tzinfo=timezone.utc)
+        at = _within_retention()
         for i in range(3):
             note = _alert("pc1", title=f"pc1: disk is full ({i})", sections={"disk": "crit"})
             asyncio.run(engine._dispatch(note, at + timedelta(hours=i)))
@@ -681,7 +692,7 @@ def test_an_alert_that_opens_no_ticket_is_linked_to_nothing(tmp_path) -> None:
     app = build_app(db_path=str(tmp_path / "link3.sqlite"))
     with TestClient(app):
         engine = app.state.alert_engine
-        at = datetime(2026, 9, 1, 8, 0, tzinfo=timezone.utc)
+        at = _within_retention()
         asyncio.run(engine._dispatch(_alert("pc1", title="up", sections={"disk": "crit"}), at))
         recovery = Notification(
             title="pc1 recovered",
