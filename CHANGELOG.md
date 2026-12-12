@@ -1,5 +1,47 @@
 # Changelog
 
+## [3.0.0](https://github.com/t11z/vesta/compare/v2.10.0...v3.0.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* a server started with any KENNY_* variable set exits with an error listing the variables to rename. Servers from before the rename can no longer fetch new agents, because releases no longer carry kenny-agent-* assets.
+* the Discord bot, Discord account linking and the Discord alert webhook are gone. VESTA_DISCORD_* settings are ignored, except VESTA_DISCORD_MAX_TURNS_PER_TICKET, which is read as its new name VESTA_TICKET_MAX_TURNS (a stored override moves on startup).
+
+### Features
+
+* give the tray and /favicon.ico the vesta pulsar icon ([e2e12ad](https://github.com/t11z/vesta/commit/e2e12ad8bc4727954c618085a4273e7148dc493f))
+* remove the Discord surface ([#428](https://github.com/t11z/vesta/issues/428)) ([7f480b6](https://github.com/t11z/vesta/commit/7f480b68e5407939478b37c2e863b51a573af0b1))
+* retire the KENNY_* fallback and the kenny-agent asset names ([#436](https://github.com/t11z/vesta/issues/436)) ([50fea36](https://github.com/t11z/vesta/commit/50fea36e65cb0a6bdcff3bba634203765c0cf44b))
+* **tickets:** chat with vesta inside the ticket, decide gates inline ([82964be](https://github.com/t11z/vesta/commit/82964be355149699fd4573d9d8439fc29d0e859f))
+* **tickets:** chat with vesta inside the ticket, decide gates inline ([2d58ea0](https://github.com/t11z/vesta/commit/2d58ea09827f883e019b6ed87daa81004c484f22))
+* use the account's Gravatar instead of a picked avatar ([024bc0b](https://github.com/t11z/vesta/commit/024bc0bb978f2909710d474904f6dc973f3d9821))
+* **web:** finish the move to Deep Field and give the console its motion ([92c8c67](https://github.com/t11z/vesta/commit/92c8c675975db18c3603e06a9b923f96251babed))
+* **web:** give Modal an exit, a standard head and foot, and its own layer ([1224f5a](https://github.com/t11z/vesta/commit/1224f5ac9683d0a23e8497251a15aa8a48a3f100))
+* **web:** give stewards their own page with send dialog and waiting recommendations ([#429](https://github.com/t11z/vesta/issues/429)) ([d82d602](https://github.com/t11z/vesta/commit/d82d602e74d7d70c22cff9080f27fae4eef3fc44))
+* **web:** open a machine straight from its fleet card or row ([0c187a8](https://github.com/t11z/vesta/commit/0c187a8d6832f088e5f866c22bb845b982905824))
+* **web:** slide Ask vesta in from the right and switch the theme in one step ([a31198b](https://github.com/t11z/vesta/commit/a31198bfdf62c85a4833309ac13d2f84ef714612))
+
+
+### Bug Fixes
+
+* **agent:** bound fs_read and saturate file-size sums ([8a41612](https://github.com/t11z/vesta/commit/8a416126af12f74cee5083d99f100b7e3be175b9))
+* **build:** build the dashboard stage on the build host's platform ([#433](https://github.com/t11z/vesta/issues/433)) ([ee575c6](https://github.com/t11z/vesta/commit/ee575c61d722cda258d4341134b76f27cc0c0d1f))
+* **fleet:** survive a non-list reliability.events in the fleet overview ([8a41612](https://github.com/t11z/vesta/commit/8a416126af12f74cee5083d99f100b7e3be175b9))
+* **protocol:** reject non-finite numbers in telemetry and log frames ([8a41612](https://github.com/t11z/vesta/commit/8a416126af12f74cee5083d99f100b7e3be175b9))
+* reject non-finite float days in availability.parse_days ([8a41612](https://github.com/t11z/vesta/commit/8a416126af12f74cee5083d99f100b7e3be175b9))
+* **server:** refuse telemetry whose collected_at is not an RFC 3339 instant ([8a41612](https://github.com/t11z/vesta/commit/8a416126af12f74cee5083d99f100b7e3be175b9))
+* **server:** stop the event classifier inventing impacts it has no evidence for ([#432](https://github.com/t11z/vesta/issues/432)) ([ed9c2f6](https://github.com/t11z/vesta/commit/ed9c2f6e209f106ddc8f972271df0b7d06298a52))
+* **server:** survive malformed agent answers on the dashboard paths ([8a41612](https://github.com/t11z/vesta/commit/8a416126af12f74cee5083d99f100b7e3be175b9))
+* survive non-finite event ids and overflowing fan samples ([8a41612](https://github.com/t11z/vesta/commit/8a416126af12f74cee5083d99f100b7e3be175b9))
+* **tickets:** clamp out-of-range ticket limits instead of returning 500 ([8a41612](https://github.com/t11z/vesta/commit/8a416126af12f74cee5083d99f100b7e3be175b9))
+* **tunnel:** drop binary WebSocket frames instead of raising KeyError ([8a41612](https://github.com/t11z/vesta/commit/8a416126af12f74cee5083d99f100b7e3be175b9))
+* **updates:** reject malformed campaign fields instead of 500 or arming auto-apply ([8a41612](https://github.com/t11z/vesta/commit/8a416126af12f74cee5083d99f100b7e3be175b9))
+* **webfilter:** reject a non-string timezone when building a window ([8a41612](https://github.com/t11z/vesta/commit/8a416126af12f74cee5083d99f100b7e3be175b9))
+* **webui:** reject wrongly typed user and ticket fields instead of returning 500 ([8a41612](https://github.com/t11z/vesta/commit/8a416126af12f74cee5083d99f100b7e3be175b9))
+* **webui:** return 400 for out-of-range ticket filters and non-list webfilter categories ([8a41612](https://github.com/t11z/vesta/commit/8a416126af12f74cee5083d99f100b7e3be175b9))
+* **webui:** return 404/400 instead of 500 for non-string chat session_id and theme ([8a41612](https://github.com/t11z/vesta/commit/8a416126af12f74cee5083d99f100b7e3be175b9))
+
 ## [2.10.0](https://github.com/t11z/vesta/compare/v2.9.0...v2.10.0) (2026-12-08)
 
 
