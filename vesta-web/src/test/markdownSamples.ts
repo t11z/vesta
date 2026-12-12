@@ -19,7 +19,7 @@
 
 /** A reply in the shape vesta actually writes: lead-in, bold, bullets, a numbered list. */
 export const VESTA_REPLY = [
-  'Schau, das Ticket besagt: auf pc-02 treten DCOM-Fehler auf.',
+  'Schau, das Ticket besagt: auf PC-02 treten DCOM-Fehler auf.',
   '',
   '**Was ich tun kann:**',
   '',

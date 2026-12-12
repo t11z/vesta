@@ -12,7 +12,7 @@ vi.mock('../../api/client', () => ({
 
 const { default: UpdateBanner } = await import('./UpdateBanner')
 
-const USER02 = {
+const HOST_A = {
   agent_id: 'pc-02',
   online: true,
   os: 'windows',
@@ -21,8 +21,8 @@ const USER02 = {
   current_version: '2.5.1',
   staged_version: '2.7.0',
 }
-const THOMAS = { ...USER02, agent_id: 'pc-01', current_version: '2.6.0' }
-const USER03 = { ...USER02, agent_id: 'pc-04', online: false }
+const HOST_B = { ...HOST_A, agent_id: 'pc-01', current_version: '2.6.0' }
+const HOST_C = { ...HOST_A, agent_id: 'pc-04', online: false }
 
 function mockApi(agents: unknown[], role = 'operator') {
   const routes: Record<string, unknown> = {
@@ -56,7 +56,7 @@ describe('UpdateBanner', () => {
   })
 
   it('shows nothing to a scoped user, who cannot act on it and is not even asked', async () => {
-    mockApi([USER02], 'user')
+    mockApi([HOST_A], 'user')
     renderBanner()
     await waitFor(() => expect(apiGetMock).toHaveBeenCalledWith('/api/me'))
     expect(apiGetMock).not.toHaveBeenCalledWith('/api/agents/outdated')
@@ -64,7 +64,7 @@ describe('UpdateBanner', () => {
   })
 
   it('lists who is behind and updates one agent by name', async () => {
-    mockApi([USER02, THOMAS])
+    mockApi([HOST_A, HOST_B])
     apiPostMock.mockResolvedValue({ ok: true, sent: 1, results: [{ agent_id: 'pc-02', status: 'sent' }] })
     renderBanner()
 
@@ -81,7 +81,7 @@ describe('UpdateBanner', () => {
   })
 
   it('updates all online agents in one request, after a confirmation naming them', async () => {
-    mockApi([USER02, THOMAS, USER03])
+    mockApi([HOST_A, HOST_B, HOST_C])
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
     apiPostMock.mockResolvedValue({ ok: true, sent: 2, results: [] })
     renderBanner()
@@ -94,7 +94,7 @@ describe('UpdateBanner', () => {
   })
 
   it('sends nothing when the confirmation is declined', async () => {
-    mockApi([USER02, THOMAS])
+    mockApi([HOST_A, HOST_B])
     vi.spyOn(window, 'confirm').mockReturnValue(false)
     renderBanner()
     fireEvent.click(await screen.findByRole('button', { name: /Update all online/ }))
@@ -102,14 +102,14 @@ describe('UpdateBanner', () => {
   })
 
   it('offers no button for an offline agent', async () => {
-    mockApi([USER03])
+    mockApi([HOST_C])
     renderBanner()
     expect(await screen.findByText(/offline — offered again on reconnect/)).toBeInTheDocument()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('reports a failed agent without hiding the ones that went through', async () => {
-    mockApi([USER02, THOMAS])
+    mockApi([HOST_A, HOST_B])
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     apiPostMock.mockResolvedValue({
       ok: true,
