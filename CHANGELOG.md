@@ -1,5 +1,25 @@
 # Changelog
 
+## [3.0.0](https://github.com/t11z/vesta/compare/v2.10.0...v3.0.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* the Discord bot, Discord account linking and the Discord alert webhook are gone. VESTA_DISCORD_* settings are ignored, except VESTA_DISCORD_MAX_TURNS_PER_TICKET, which is read as its new name VESTA_TICKET_MAX_TURNS (a stored override moves on startup).
+
+### Features
+
+* give the tray and /favicon.ico the vesta pulsar icon ([c381938](https://github.com/t11z/vesta/commit/c381938de9818d7d5647d5365f4b7a4311e1b7ab))
+* remove the Discord surface ([#428](https://github.com/t11z/vesta/issues/428)) ([75a945e](https://github.com/t11z/vesta/commit/75a945e4c2b0d79ebe04399153f61e548a52b5a0))
+* **tickets:** chat with vesta inside the ticket, decide gates inline ([ba846f4](https://github.com/t11z/vesta/commit/ba846f41cea963c45151527b775fb02803f57dd0))
+* **tickets:** chat with vesta inside the ticket, decide gates inline ([2b89d86](https://github.com/t11z/vesta/commit/2b89d869d7042546857aebab810b65a9623023d5))
+* use the account's Gravatar instead of a picked avatar ([9d96d15](https://github.com/t11z/vesta/commit/9d96d15c68883eba75cadcfdd58380f5c8096dc8))
+* **web:** finish the move to Deep Field and give the console its motion ([7e0fbc3](https://github.com/t11z/vesta/commit/7e0fbc3baeb84e60290d6e5976b0c55e5eaee7b3))
+* **web:** give Modal an exit, a standard head and foot, and its own layer ([e06040b](https://github.com/t11z/vesta/commit/e06040b70b2460d7b0565d2b73b6ac5a3eff771c))
+* **web:** give stewards their own page with send dialog and waiting recommendations ([#429](https://github.com/t11z/vesta/issues/429)) ([c0fa4b2](https://github.com/t11z/vesta/commit/c0fa4b2a6c207d0e1c21a8147b318282a0721bfd))
+* **web:** open a machine straight from its fleet card or row ([9325157](https://github.com/t11z/vesta/commit/932515772fa278a4a7375c9bef00a1dbb888ea66))
+* **web:** slide Ask vesta in from the right and switch the theme in one step ([001202d](https://github.com/t11z/vesta/commit/001202d0b381a3e5775ce29f560d238ecc4027ef))
+
 ## [2.10.0](https://github.com/t11z/vesta/compare/v2.9.0...v2.10.0) (2026-12-08)
 
 
