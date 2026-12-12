@@ -64,6 +64,10 @@ reasoning behind a change goes in the commit message and PR description.
 - Update docs and add tests for new behavior.
 - Use the PR checklist in the template (tests pass, `/contract-check` if the contract
   changed, `ARCHITECTURE.md` updated if the change moves what it describes).
+- PR titles are **Conventional Commits** (`feat(web): …`, `fix(agent): …`, `feat!: …` for a
+  breaking change); a check enforces it. PRs are squash-merged with the title as the commit
+  subject, and release-please builds the version and `CHANGELOG.md` from it, so never edit
+  `CHANGELOG.md` by hand.
 - Everything committed to the repo is **English** — code, comments, docs, commit messages,
   PR titles and bodies, identifiers.
 
