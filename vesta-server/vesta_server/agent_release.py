@@ -37,12 +37,9 @@ DEFAULT_REPO = "t11z/vesta"
 # Release asset naming (shared contract with the agent's release workflow):
 #   windows: <prefix>-<tag>-x86_64-pc-windows-msvc.exe
 #   linux:   <prefix>-<tag>-<arch>-unknown-linux-musl  (arch: x86_64 | aarch64)
-# The release workflow publishes every binary under both prefixes until the
-# legacy one is retired. The server accepts either and prefers the
-# current one, so it reads releases from before and during the transition.
+# A release whose agent binaries carry another prefix offers no agent.
 ASSET_PREFIX = "vesta-agent"
-LEGACY_ASSET_PREFIX = "kenny-agent"
-_PREFIX_RE = rf"(?:{ASSET_PREFIX}|{LEGACY_ASSET_PREFIX})"
+_PREFIX_RE = re.escape(ASSET_PREFIX)
 ASSET_RE = re.compile(rf"^{_PREFIX_RE}-.*-x86_64-pc-windows-msvc\.exe$")
 # POSSIBLY DEAD: `_asset_re()` below builds its own linux pattern inline rather
 # than reusing this constant, so nothing in this module reads it — only tests
@@ -287,14 +284,9 @@ def _match_asset(
     """Return ``(asset, sha256_asset|None)`` for ``asset_re``, or None if absent."""
 
     assets = release.get("assets") or []
-    # The current prefix wins over the legacy one when a release carries both;
-    # within a prefix the order is by name, as before.
     matched = sorted(
         (a for a in assets if asset_re.match(str(a.get("name", "")))),
-        key=lambda a: (
-            not str(a.get("name", "")).startswith(ASSET_PREFIX + "-"),
-            str(a.get("name", "")),
-        ),
+        key=lambda a: str(a.get("name", "")),
     )
     if not matched:
         return None

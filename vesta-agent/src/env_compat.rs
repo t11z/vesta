@@ -3,8 +3,8 @@
 //! Runs first thing in `main`, before clap or any module reads the environment:
 //! every `KENNY_<NAME>` whose `VESTA_<NAME>` is unset is copied across, so the
 //! rest of the agent reads only `VESTA_*`. When both are set, `VESTA_*` wins.
-//! The returned notices are logged once tracing is up. The fallback ends with
-//! release 3.0.0.
+//! The returned notices are logged once tracing is up. The fallback stays: an
+//! agent that loses its server cannot be reached to repair it (ARCHITECTURE §15).
 
 const LEGACY_PREFIX: &str = "KENNY_";
 const PREFIX: &str = "VESTA_";

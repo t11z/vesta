@@ -5,10 +5,10 @@ See ../docs/protocol.md for the wire contract and ../ARCHITECTURE.md for the arc
 
 import os
 
-from .env_compat import adopt_legacy_env
+from .env_compat import adopt_renamed_env
 
-# Before anything reads the environment: pre-rename KENNY_* names are read as VESTA_*.
-adopt_legacy_env(os.environ)
+# Before anything reads the environment: renamed settings are read under their new name.
+adopt_renamed_env(os.environ)
 
 PROTOCOL_VERSION = "0.25"
 

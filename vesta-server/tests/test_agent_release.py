@@ -13,7 +13,7 @@ import pytest
 from vesta_server import agent_release
 
 EXE_BYTES = b"MZ fake kenny-agent.exe \x00\x01\x02payload"
-ASSET_NAME = "kenny-agent-v0.2.4-x86_64-pc-windows-msvc.exe"
+ASSET_NAME = "vesta-agent-v0.2.4-x86_64-pc-windows-msvc.exe"
 EXE_URL = "https://cdn.example.com/exe"
 SHA_URL = "https://cdn.example.com/sha"
 
@@ -190,8 +190,8 @@ def test_binary_status_manual(tmp_path, monkeypatch):
 
 # -- Linux per-(os, arch) support ----------------------------------------------
 
-LINUX_X64_NAME = "kenny-agent-v0.2.4-x86_64-unknown-linux-musl"
-LINUX_ARM_NAME = "kenny-agent-v0.2.4-aarch64-unknown-linux-musl"
+LINUX_X64_NAME = "vesta-agent-v0.2.4-x86_64-unknown-linux-musl"
+LINUX_ARM_NAME = "vesta-agent-v0.2.4-aarch64-unknown-linux-musl"
 LINUX_X64_URL = "https://cdn.example.com/linux-x64"
 LINUX_ARM_URL = "https://cdn.example.com/linux-arm"
 LINUX_X64_BYTES = b"\x7fELF fake linux x86_64 agent"
@@ -282,7 +282,7 @@ def test_fetch_caches_windows_and_all_linux_arches(tmp_path, token, monkeypatch)
 
 # -- dev channel ---------------------------------------------------
 
-DEV_ASSET_NAME = "kenny-agent-v2.0.5-dev.17-x86_64-pc-windows-msvc.exe"
+DEV_ASSET_NAME = "vesta-agent-v2.0.5-dev.17-x86_64-pc-windows-msvc.exe"
 DEV_EXE_URL = "https://cdn.example.com/dev-exe"
 DEV_EXE_BYTES = b"MZ fake kenny-agent.exe dev build \x00\x01\x02"
 
@@ -419,8 +419,8 @@ def test_select_release_dev_ignores_drafts_and_unparseable_tags():
 def test_fetch_dev_channel_serves_newer_stable_build(tmp_path, token, monkeypatch):
     monkeypatch.delenv("VESTA_AGENT_BINARY_CACHE", raising=False)
     monkeypatch.setenv("VESTA_DB_PATH", str(tmp_path / "vesta.sqlite"))
-    stable_name = "kenny-agent-v2.5.0-x86_64-pc-windows-msvc.exe"
-    old_dev_name = "kenny-agent-v2.4.1-dev.88-x86_64-pc-windows-msvc.exe"
+    stable_name = "vesta-agent-v2.5.0-x86_64-pc-windows-msvc.exe"
+    old_dev_name = "vesta-agent-v2.4.1-dev.88-x86_64-pc-windows-msvc.exe"
 
     def handle(request: httpx.Request) -> httpx.Response:
         url = str(request.url)
@@ -634,7 +634,7 @@ def test_a_non_json_error_body_does_not_break_the_description():
     assert "refused" in agent_release.describe_http_error(exc, "r/k").lower()
 
 
-# -- Rename transition: vesta-agent-* and legacy kenny-agent-* -----
+# -- Asset prefix ----------------------------------------------------
 
 VESTA_ASSET_NAME = "vesta-agent-v2.9.0-x86_64-pc-windows-msvc.exe"
 VESTA_LINUX_NAME = "vesta-agent-v2.9.0-aarch64-unknown-linux-musl"
@@ -649,27 +649,17 @@ def test_current_prefix_matches_every_target():
     assert not agent_release.ASSET_RE.match("other-agent-v2.9.0-x86_64-pc-windows-msvc.exe")
 
 
-def test_a_release_carrying_both_prefixes_serves_the_current_one():
-    legacy = "kenny-agent-v2.9.0-x86_64-pc-windows-msvc.exe"
-    release = {
-        "tag_name": "v2.9.0",
-        "assets": [
-            {"name": legacy, "browser_download_url": "https://cdn.example.com/legacy"},
-            {"name": legacy + ".sha256", "browser_download_url": "https://cdn.example.com/legacy.sha"},
-            {"name": VESTA_ASSET_NAME, "browser_download_url": "https://cdn.example.com/vesta"},
-            {"name": VESTA_ASSET_NAME + ".sha256", "browser_download_url": "https://cdn.example.com/vesta.sha"},
-        ],
-    }
-    asset, sha = agent_release._match_asset(release, agent_release.ASSET_RE)
-    assert asset["name"] == VESTA_ASSET_NAME
-    assert sha is not None and sha["name"] == VESTA_ASSET_NAME + ".sha256"
+def test_a_kenny_prefixed_asset_is_not_an_agent_binary():
+    assert not agent_release.ASSET_RE.match("kenny-agent-v2.9.0-x86_64-pc-windows-msvc.exe")
+    assert not agent_release._asset_re("linux", "x86_64").match(
+        "kenny-agent-v2.9.0-x86_64-unknown-linux-musl"
+    )
 
 
 def test_the_release_workflow_publishes_names_the_server_matches():
     """The joined seam: asset names the workflow stages against the server's regexes.
 
-    Both the current and the legacy name must match, because servers that predate
-    the rename only know the legacy prefix and new servers prefer the current one.
+    The workflow publishes exactly one name per binary, and the server matches it.
     """
 
     import re
@@ -680,12 +670,12 @@ def test_the_release_workflow_publishes_names_the_server_matches():
     ).read_text()
     version = "v2.9.0"
     win = re.findall(r"((?:vesta|kenny)-agent-)\$\{\{ inputs\.version \}\}(-x86_64-pc-windows-msvc\.exe)", workflow)
-    assert {p for p, _ in win} == {"vesta-agent-", "kenny-agent-"}, win
+    assert {p for p, _ in win} == {"vesta-agent-"}, win
     for prefix, suffix in win:
         assert agent_release.ASSET_RE.match(f"{prefix}{version}{suffix}")
 
     linux = re.findall(r"((?:vesta|kenny)-agent-)\$\{\{ inputs\.version \}\}-\$\{\{ matrix\.target \}\}", workflow)
-    assert set(linux) == {"vesta-agent-", "kenny-agent-"}, linux
+    assert set(linux) == {"vesta-agent-"}, linux
     targets = re.findall(r"- target: (\S+-unknown-linux-musl)", workflow)
     assert {t.split("-")[0] for t in targets} == set(agent_release.LINUX_ARCHES)
     for prefix in linux:
