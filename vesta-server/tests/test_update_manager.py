@@ -177,7 +177,7 @@ async def _campaign_with_agent(tmp_path, monkeypatch, *, agent_version="0.9.0"):
     return mgr, tunnel, campaign
 
 
-async def test_apply_now_success_marks_updated_and_completes_campaign(tmp_path, monkeypatch):
+async def test_apply_now_success_marks_sent_and_completes_once_reported(tmp_path, monkeypatch):
     mgr, tunnel, campaign = await _campaign_with_agent(tmp_path, monkeypatch)
     result = await mgr.apply_now(campaign["id"])
     assert result["attempted"] == ["pc-1"]
@@ -188,11 +188,130 @@ async def test_apply_now_success_marks_updated_and_completes_campaign(tmp_path, 
 
     state = await mgr.store.get_agent_state(campaign["id"], "pc-1")
     assert state["updated_version"] is True
-    # the only eligible agent succeeded -> the campaign auto-completes
+    # Accepted is not installed: the campaign waits for the agent to report it.
+    assert (await mgr.store.get_campaign(campaign["id"]))["status"] == "active"
+
+    await _reconnect(mgr, "pc-1", "1.0.0")
     done = await mgr.store.get_campaign(campaign["id"])
     assert done["status"] == "completed"
     campaign_dir = tmp_path / "update_campaigns" / campaign["id"]
     assert not campaign_dir.exists()
+    await mgr.store.close()
+
+
+async def _reconnect(mgr, agent_id, version, *, os_name="windows", arch="x86_64"):
+    """The agent comes back on a new connection reporting ``version``; the hook runs."""
+
+    monkey_delay = update_manager.ON_CONNECT_DELAY_S
+    update_manager.ON_CONNECT_DELAY_S = 0
+    try:
+        mgr.registry.mark_offline(agent_id)
+        mgr.registry.register_signed_async(
+            agent_id, {"os": os_name, "arch": arch, "version": version}, _noop
+        )
+        await mgr.on_agent_connect(agent_id)
+    finally:
+        update_manager.ON_CONNECT_DELAY_S = monkey_delay
+
+
+def _rollout_settings():
+    return _settings({"VESTA_AGENT_ROLLOUT_ON_CONNECT": "1"})
+
+
+async def test_campaign_waits_for_an_agent_offline_since_the_server_started(tmp_path, monkeypatch):
+    """An agent seen before a restart, offline since, keeps the campaign open and gets it on connect."""
+
+    _write_cached_binary(tmp_path, monkeypatch, "windows", "x86_64", "1.0.0")
+    # Before the restart: pc-02 connected once on 0.9.0.
+    before = _mgr(tmp_path, registry=AgentRegistry(), settings=_rollout_settings())
+    await before.store.connect()
+    before.registry.register_signed_async(
+        "pc-02", {"os": "windows", "arch": "x86_64", "version": "0.9.0"}, _noop
+    )
+    monkeypatch.setattr(update_manager, "ON_CONNECT_DELAY_S", 0)
+    await before.on_agent_connect("pc-02")
+    await before.store.close()
+
+    # After the restart only pc-01 is online.
+    tunnel = _FakeTunnel()
+    mgr = _mgr(tmp_path, tunnel=tunnel, registry=AgentRegistry(), settings=_rollout_settings())
+    await mgr.store.connect()
+    campaign = await mgr.approve_campaign(version="1.0.0", on_connect=True)
+    mgr.registry.register_signed_async(
+        "pc-01", {"os": "windows", "arch": "x86_64", "version": "0.9.0"}, _noop
+    )
+    await mgr.apply_now(campaign["id"])
+    await _reconnect(mgr, "pc-01", "1.0.0")
+    assert (await mgr.store.get_campaign(campaign["id"]))["status"] == "active"
+
+    rows = {r["agent_id"]: r for r in (await mgr.fleet_status())["agents"]}
+    assert rows["pc-02"]["online"] is False
+    assert rows["pc-02"]["eligible"] is True
+    assert rows["pc-01"]["updated"] is True and rows["pc-02"]["updated"] is False
+
+    await _reconnect(mgr, "pc-02", "0.9.0")
+    assert [c[0] for c in tunnel.calls] == ["pc-01", "pc-02"]
+    await _reconnect(mgr, "pc-02", "1.0.0")
+    assert (await mgr.store.get_campaign(campaign["id"]))["status"] == "completed"
+    await mgr.store.close()
+
+
+async def test_campaign_stays_open_for_a_known_agent_never_seen_connecting(tmp_path, monkeypatch):
+    """Telemetry names pc-02, but its platform was never recorded: the campaign does not complete."""
+
+    _write_cached_binary(tmp_path, monkeypatch, "windows", "x86_64", "1.0.0")
+    registry = AgentRegistry()
+    registry.register_signed_async(
+        "pc-01", {"os": "windows", "arch": "x86_64", "version": "1.0.0"}, _noop
+    )
+
+    async def known():
+        return ["pc-01", "pc-02"]
+
+    store = UpdateStore(str(tmp_path / "updates.sqlite"))
+    mgr = UpdateManager(
+        db_path=str(tmp_path / "vesta.sqlite"),
+        store=store,
+        registry=registry,
+        tunnel=_FakeTunnel(),
+        share_links=ShareLinks(),
+        settings=_settings(),
+        campaign_dir=str(tmp_path / "update_campaigns"),
+        known_agent_ids=known,
+    )
+    await store.connect()
+    campaign = await mgr.approve_campaign(version="1.0.0")
+    await mgr.apply_now(campaign["id"])
+    assert (await store.get_campaign(campaign["id"]))["status"] == "active"
+    await store.close()
+
+
+async def test_update_that_did_not_land_is_retried_and_counted(tmp_path, monkeypatch):
+    """The agent accepted the update but came back on the old version: a failed attempt, sent again."""
+
+    monkeypatch.setattr(update_manager, "ON_CONNECT_DELAY_S", 0)
+    _write_cached_binary(tmp_path, monkeypatch, "windows", "x86_64", "1.0.0")
+    registry = AgentRegistry()
+    registry.register_signed_async(
+        "pc-01", {"os": "windows", "arch": "x86_64", "version": "0.9.0"}, _noop
+    )
+    tunnel = _FakeTunnel()
+    mgr = _mgr(tmp_path, tunnel=tunnel, registry=registry, settings=_rollout_settings())
+    await mgr.store.connect()
+    campaign = await mgr.approve_campaign(version="1.0.0", on_connect=True)
+    await mgr.apply_now(campaign["id"])
+    # Same connection, not restarted yet: nothing is judged, nothing resent.
+    await mgr.apply_now(campaign["id"])
+    assert len(tunnel.calls) == 1
+
+    for n in range(1, ATTEMPT_BUDGET + 1):
+        await _reconnect(mgr, "pc-01", "0.9.0")
+        state = await mgr.store.get_agent_state(campaign["id"], "pc-01")
+        assert state["attempts"] == n
+    assert state["held"] is True
+    assert "reconnected on 0.9.0" in state["last_error"]
+    # Held: no further sends.
+    assert len(tunnel.calls) == ATTEMPT_BUDGET
     await mgr.store.close()
 
 
@@ -342,7 +461,8 @@ async def test_held_agents_attempt_count_survives_suspend_and_resume(tmp_path, m
 
 async def test_suspend_refused_on_completed_campaign(tmp_path, monkeypatch):
     mgr, _tunnel, campaign = await _campaign_with_agent(tmp_path, monkeypatch)
-    await mgr.apply_now(campaign["id"])  # the only eligible agent succeeds -> auto-completes
+    await mgr.apply_now(campaign["id"])
+    await _reconnect(mgr, "pc-1", "1.0.0")  # the only eligible agent reports it -> completes
     completed = await mgr.store.get_campaign(campaign["id"])
     assert completed["status"] == "completed"
 

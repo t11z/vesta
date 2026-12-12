@@ -535,6 +535,9 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         tunnel=tunnel,
         share_links=share_links,
         settings=settings,
+        # Every agent with telemetry, connected since the start or not: one the
+        # rollout has not seen connect keeps a campaign open.
+        known_agent_ids=store.known_agents,
     )
     tunnel.on_agent_online = update_mgr.on_agent_connect
     # Tickets: the ITSM record an assisted change hangs off. Store and

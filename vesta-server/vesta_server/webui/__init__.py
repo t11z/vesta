@@ -1227,6 +1227,7 @@ def build_api_routes(
             ticket_rules=ticket_rules,
             presence=presence,
             hw_history=hw_history,
+            update_store=update_mgr.store if update_mgr is not None else None,
         )
         await call_log.record(agent_id, "remove_host", {}, ok=True, actor=_actor_of(request))
         return JSONResponse({"ok": True, "agent_id": agent_id, "purged": result})

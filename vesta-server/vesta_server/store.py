@@ -2795,6 +2795,17 @@ CREATE TABLE IF NOT EXISTS update_campaign_agents (
 -- soll/ist split, separate from what the connected binary actually reports
 -- (``registry.Agent.channel``). Default 'stable'; a row only exists once an
 -- operator has explicitly set one (see `UpdateStore.set_desired_channel`).
+-- The last (os, arch, version, channel) each agent connected with, so a rollout
+-- can account for an agent that is offline: the registry only holds agents that
+-- connected since the server started.
+CREATE TABLE IF NOT EXISTS update_agents_seen (
+    agent_id TEXT PRIMARY KEY,
+    os       TEXT NOT NULL DEFAULT '',
+    arch     TEXT NOT NULL DEFAULT '',
+    version  TEXT NOT NULL DEFAULT '',
+    channel  TEXT NOT NULL DEFAULT '',
+    seen_at  TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS agent_channel_prefs (
     agent_id   TEXT PRIMARY KEY,
     channel    TEXT NOT NULL DEFAULT 'stable',
@@ -2848,6 +2859,8 @@ class UpdateStore:
       campaign: a bounded retry budget (:data:`ATTEMPT_BUDGET`) so a refusing
       or crash-looping agent gets marked ``held`` instead of being retried on
       every reconnect forever.
+    * ``update_agents_seen`` — what each agent last connected with, the
+      durable fleet a campaign is measured against while agents are offline.
     """
 
     def __init__(self, db_path: str = DEFAULT_DB_PATH) -> None:
@@ -3157,6 +3170,37 @@ class UpdateStore:
         )
         await self._conn.commit()
         return await self.get_agent_state(campaign_id, agent_id)  # type: ignore[return-value]
+
+    # -- agents seen (the fleet a campaign is measured against) ------------
+
+    @writes
+    async def note_agent_seen(
+        self, agent_id: str, *, os: str, arch: str, version: str, channel: str
+    ) -> None:
+        """Remember what ``agent_id`` connected with, replacing what it connected with before."""
+
+        await self._conn.execute(
+            "INSERT INTO update_agents_seen (agent_id, os, arch, version, channel, seen_at) "
+            "VALUES (?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(agent_id) DO UPDATE SET os=excluded.os, arch=excluded.arch, "
+            "version=excluded.version, channel=excluded.channel, seen_at=excluded.seen_at",
+            (agent_id, os, arch, version, channel, datetime.now(timezone.utc).isoformat()),
+        )
+        await self._conn.commit()
+
+    async def list_agents_seen(self) -> dict[str, dict[str, Any]]:
+        """Every agent seen, by id: ``{"os", "arch", "version", "channel", "seen_at"}``."""
+
+        async with self._conn.execute(
+            "SELECT agent_id, os, arch, version, channel, seen_at FROM update_agents_seen"
+        ) as cur:
+            rows = await cur.fetchall()
+        return {r["agent_id"]: {k: r[k] for k in ("os", "arch", "version", "channel", "seen_at")} for r in rows}
+
+    @writes
+    async def forget_agent_seen(self, agent_id: str) -> None:
+        await self._conn.execute("DELETE FROM update_agents_seen WHERE agent_id = ?", (agent_id,))
+        await self._conn.commit()
 
     # -- desired channel (per-agent, operator-editable) -----------
 

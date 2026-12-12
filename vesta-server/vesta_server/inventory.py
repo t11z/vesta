@@ -48,6 +48,7 @@ async def purge_agent(
     ticket_rules=None,
     presence=None,
     hw_history=None,
+    update_store=None,
 ) -> dict[str, str]:
     """Delete every trace of ``agent_id``; return a per-store outcome map."""
 
@@ -80,6 +81,9 @@ async def purge_agent(
         # Same asymmetry as suppression rules: only this host's own auto-ticket
         # rules go, fleet-wide policy survives its removal.
         await _try("ticket_rules", ticket_rules.delete_agent(agent_id))
+    if update_store is not None:
+        # A removed host is no longer part of the fleet a rollout waits for.
+        await _try("update_agents_seen", update_store.forget_agent_seen(agent_id))
     # In-memory teardown: dropping the agent also nulls its send_fn reference, so
     # a still-connected socket can't be forwarded to; its token/key are gone so it
     # cannot re-authenticate.

@@ -20,6 +20,15 @@ Two independent halves, orchestrated by :class:`UpdateManager`:
   A per-agent attempt budget (``store.ATTEMPT_BUDGET``) stops a kill-switch-off
   or crash-looping agent from being retried forever.
 
+**The fleet a campaign waits for is durable.** The registry holds only agents
+that connected since the server started, so a campaign is measured against
+every agent ever seen (``update_agents_seen``: what each last connected with)
+plus the live registry. A campaign completes only when every eligible agent has
+*reported* the target version; an agent the server knows of but whose platform
+it has not recorded keeps it open. An accepted ``agent_update`` is not an
+installed one: if the agent comes back on a new connection still reporting an
+older version, that attempt counts as failed and the update is sent again.
+
 Server-image rollout is **detect-only** in this iteration: a container cannot
 replace its own running image, and a docker-socket-holding auto-apply sidecar
 is a deferred, additive follow-up — not built here. The dashboard
@@ -34,14 +43,14 @@ import os
 import shutil
 import uuid
 from datetime import datetime, timedelta, timezone
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable, Iterable
 from typing import Any
 
 from . import __version__, agent_release, server_release
 from .agent_release import _sha256_file
 from .config import Settings
 from .distribution import ShareLinks, agent_binary_path, perform_agent_update
-from .registry import AgentRegistry
+from .registry import Agent, AgentRegistry
 from .store import UpdateStore, _availability_key
 from .tunnel import AgentTunnel, ToolError
 
@@ -110,8 +119,13 @@ class UpdateManager:
         share_links: ShareLinks,
         settings: Settings,
         campaign_dir: str | None = None,
+        known_agent_ids: Callable[[], Awaitable[Iterable[str]]] | None = None,
     ) -> None:
         self.store = store
+        #: Every agent id the server knows of (telemetry, enrolment), seen
+        #: connecting since this table existed or not. One without a recorded
+        #: platform keeps a campaign from completing.
+        self.known_agent_ids = known_agent_ids
         self.registry = registry
         self.tunnel = tunnel
         self.share_links = share_links
@@ -386,6 +400,15 @@ class UpdateManager:
         """
 
         try:
+            agent = self.registry.get(agent_id)
+            if agent is not None:
+                await self._note_seen(agent)
+                # An agent reporting a campaign's version may be the last one it
+                # waited for, whether this hook sent it or anything else did.
+                for channel in ("stable", "dev"):
+                    active = await self.store.get_active_campaign(channel=channel)
+                    if active is not None and (agent.meta or {}).get("version") == active["version"]:
+                        await self._maybe_complete(active)
             # Two gates, both must be open: the global setting (an operator-wide
             # kill switch for the whole on-connect behavior) and the specific
             # campaign's own on_connect flag (set at approval time) — a campaign
@@ -449,7 +472,7 @@ class UpdateManager:
         targets = await self.store.campaign_targets(campaign["id"])
         states = await self.store.list_agent_states(campaign["id"])
         out: list[dict[str, Any]] = []
-        for agent in self.registry.list():
+        for agent in await self._fleet():
             desired_channel = await self.store.get_desired_channel(agent.agent_id)
             eligible = (
                 any(t["os"] == agent.os and t["arch"] == agent.arch for t in targets)
@@ -468,7 +491,7 @@ class UpdateManager:
                     "eligible": eligible,
                     "attempts": state.get("attempts", 0),
                     "held": state.get("held", False),
-                    "updated": state.get("updated_version", False),
+                    "updated": (agent.meta or {}).get("version") == campaign["version"],
                 }
             )
         return out
@@ -485,7 +508,33 @@ class UpdateManager:
 
     # -- internals ---------------------------------------------------------
 
+    async def _note_seen(self, agent: Agent) -> None:
+        try:
+            await self.store.note_agent_seen(
+                agent.agent_id,
+                os=agent.os,
+                arch=agent.arch,
+                version=str((agent.meta or {}).get("version") or ""),
+                channel=agent.channel,
+            )
+        except Exception:  # noqa: BLE001 - bookkeeping must never stop a rollout
+            logger.exception("recording %s for the update fleet failed", agent.agent_id)
+
+    async def _fleet(self) -> list[Agent]:
+        """Every agent a campaign is measured against: the live ones, then the rest as last seen."""
+
+        live = {a.agent_id: a for a in self.registry.list()}
+        out = list(live.values())
+        for agent_id, row in sorted((await self.store.list_agents_seen()).items()):
+            if agent_id in live:
+                continue
+            meta = {k: row[k] for k in ("os", "arch", "version", "channel") if row.get(k)}
+            out.append(Agent(agent_id=agent_id, meta=meta, online=False))
+        return out
+
     async def _apply_to_agent(self, campaign: dict[str, Any], agent: Any) -> None:
+        if isinstance(agent, Agent):
+            await self._note_seen(agent)
         desired_channel = await self.store.get_desired_channel(agent.agent_id)
         if desired_channel != campaign.get("channel", "stable"):
             # Not eligible under this campaign's channel — same
@@ -506,8 +555,24 @@ class UpdateManager:
             return
 
         state = await self.store.get_agent_state(campaign["id"], agent.agent_id)
-        if state is not None and (state["held"] or state["updated_version"]):
+        if state is not None and state["held"]:
             return
+        if state is not None and state["updated_version"]:
+            # The agent accepted the update earlier. On the same connection it
+            # has not restarted yet; on a newer one it came back on an older
+            # version, so the update did not land: a failed attempt.
+            if not _reconnected_since(agent, state.get("last_attempt_at")):
+                return
+            state = await self.store.record_attempt(
+                campaign["id"],
+                agent.agent_id,
+                ok=False,
+                error=f"reconnected on {current_version or 'an unknown version'}, "
+                f"not {campaign['version']}",
+            )
+            if state["held"]:
+                await self._maybe_complete(campaign)
+                return
 
         try:
             await perform_agent_update(
@@ -543,8 +608,19 @@ class UpdateManager:
             return
         targets = await self.store.campaign_targets(campaign["id"])
         campaign_channel = campaign.get("channel", "stable")
+        fleet = await self._fleet()
+        if self.known_agent_ids is not None:
+            try:
+                known = set(await self.known_agent_ids())
+            except Exception:  # noqa: BLE001 - unsure who exists: do not complete
+                logger.exception("listing known agents failed; campaign stays active")
+                return
+            if known - {a.agent_id for a in fleet}:
+                # An agent whose platform was never recorded may be one this
+                # campaign is for; only its own connect can tell.
+                return
         eligible: list[Any] = []
-        for a in self.registry.list():
+        for a in fleet:
             if not any(t["os"] == a.os and t["arch"] == a.arch for t in targets):
                 continue
             if await self.store.get_desired_channel(a.agent_id) != campaign_channel:
@@ -558,12 +634,7 @@ class UpdateManager:
         # than being marked "completed" — a status that would misleadingly
         # read as full success. Expiry (VESTA_UPDATE_CAMPAIGN_MAX_AGE_SECS) is
         # what eventually closes out a campaign stuck on a held agent.
-        states = await self.store.list_agent_states(campaign["id"])
-        done = all(
-            (states.get(a.agent_id) or {}).get("updated_version")
-            or (a.meta or {}).get("version") == campaign["version"]
-            for a in eligible
-        )
+        done = all((a.meta or {}).get("version") == campaign["version"] for a in eligible)
         if done:
             await self.store.set_campaign_status(campaign["id"], "completed")
             self._cleanup_campaign_dir(campaign["id"])
@@ -589,6 +660,19 @@ class UpdateManager:
 
     def _cleanup_campaign_dir(self, campaign_id: str) -> None:
         shutil.rmtree(os.path.join(self.campaign_dir, campaign_id), ignore_errors=True)
+
+
+def _reconnected_since(agent: Any, attempt_at: str | None) -> bool:
+    """Whether ``agent`` is on a connection that opened after ``attempt_at``."""
+
+    connected = getattr(agent, "connected_at", None)
+    if connected is None or not attempt_at:
+        return False
+    try:
+        sent = datetime.fromisoformat(attempt_at)
+    except ValueError:
+        return False
+    return connected > sent
 
 
 async def update_check_loop(
