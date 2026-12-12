@@ -4,8 +4,10 @@
 
 # Stage 1: compile the dashboard SPA (vesta-web/) to static files. Nothing
 # from this stage ends up in the final image except its dist/ output -- the
-# runtime never needs Node.
-FROM node:26-slim AS web-build
+# runtime never needs Node. The output is architecture-independent, so the stage
+# runs on the build host's platform: a multi-arch build then never runs Node under
+# emulation, where it crashes with an illegal instruction.
+FROM --platform=$BUILDPLATFORM node:26-slim AS web-build
 WORKDIR /repo
 COPY vesta-web/package.json vesta-web/package-lock.json ./vesta-web/
 RUN npm --prefix vesta-web ci
