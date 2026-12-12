@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import EmptyState from '../../../../components/EmptyState/EmptyState'
-import Modal from '../../../../components/Modal/Modal'
-import type { BuilderCatalog, InvalidSteward, Steward } from '../../types'
+import EmptyState from '../../components/EmptyState/EmptyState'
+import Modal from '../../components/Modal/Modal'
+import type { BuilderCatalog, InvalidSteward, Steward } from '../admin/types'
 import BuilderPanel from './BuilderPanel'
 import { emptyData, normalizeData, takeDraft, type DraftResult } from './builderForm'
 import {
@@ -14,9 +14,9 @@ import {
   useCloneDraft,
   useDeleteBuilt,
 } from './queries'
-import shared from '../../shared.module.css'
+import shared from '../admin/shared.module.css'
 import styles from './stewards.module.css'
-import Loading from '../../../../components/Loading/Loading'
+import Loading from '../../components/Loading/Loading'
 
 /** Runs `children` once the builder catalog has been read; says so when it cannot be. */
 function WithCatalog({ children }: { children: (catalog: BuilderCatalog) => ReactNode }) {
@@ -33,7 +33,7 @@ function WithCatalog({ children }: { children: (catalog: BuilderCatalog) => Reac
   return <>{children(catalog.data)}</>
 }
 
-/** `#/admin/stewards/new` (and `?draft=1`, a draft Ask vesta left): the empty form. Superuser only. */
+/** `#/stewards/new` (and `?draft=1`, a draft Ask vesta left): the empty form. Superuser only. */
 export function NewStewardPage({ canManage }: { canManage: boolean }) {
   const [params] = useSearchParams()
   const navigate = useNavigate()
@@ -50,7 +50,7 @@ export function NewStewardPage({ canManage }: { canManage: boolean }) {
   }, [wantsDraft, canManage])
 
   const back = (
-    <Link to="/admin/stewards" className={styles.back}>
+    <Link to="/stewards" className={styles.back}>
       ← All stewards
     </Link>
   )
@@ -104,8 +104,8 @@ export function NewStewardPage({ canManage }: { canManage: boolean }) {
               initial={fromDraft ?? emptyData()}
               source={fromDraft ? 'copilot' : 'blank'}
               banner={banner}
-              onSaved={(saved) => navigate(`/admin/stewards/${encodeURIComponent(saved.steward_id)}`)}
-              onCancel={() => navigate('/admin/stewards')}
+              onSaved={(saved) => navigate(`/stewards/${encodeURIComponent(saved.steward_id)}`)}
+              onCancel={() => navigate('/stewards')}
             />
           )
         }}
@@ -149,7 +149,7 @@ export function CloneEditor({ steward, onCancel }: { steward: Steward; onCancel:
                     : 'A built steward may keep all of it.'}
                 </div>
               }
-              onSaved={(saved) => navigate(`/admin/stewards/${encodeURIComponent(saved.steward_id)}`)}
+              onSaved={(saved) => navigate(`/stewards/${encodeURIComponent(saved.steward_id)}`)}
               onCancel={onCancel}
             />
           )
@@ -249,7 +249,7 @@ export function DeleteBuiltModal({
             type="button"
             className={shared.btnDanger}
             disabled={del.isPending}
-            onClick={() => del.mutate(undefined, { onSuccess: () => navigate('/admin/stewards') })}
+            onClick={() => del.mutate(undefined, { onSuccess: () => navigate('/stewards') })}
           >
             {del.isPending ? 'Deleting…' : 'Delete steward'}
           </button>

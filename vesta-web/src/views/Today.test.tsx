@@ -137,7 +137,7 @@ describe('Today', () => {
 
   it('shows the stewards to an operator', async () => {
     renderToday()
-    expect(await screen.findByRole('link', { name: 'Package updates' })).toHaveAttribute('href', '/admin/stewards/patch')
+    expect(await screen.findByRole('link', { name: 'Package updates' })).toHaveAttribute('href', '/stewards/patch')
   })
 
   it('neither shows nor requests the stewards for a scoped user', async () => {

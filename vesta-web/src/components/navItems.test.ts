@@ -22,6 +22,8 @@ const DEFINED_ROUTES = [
   '/inbox/:group',
   '/inbox/ticket/:id',
   '/log',
+  '/stewards',
+  '/stewards/:steward',
   '/rules',
   '/rules/:kind',
   '/rules/web-filter/:host',

@@ -130,6 +130,7 @@ from .spec import (
     with_evidence,
 )
 from .store import INTERRUPTED_ERROR, BuiltSpecRow, SpecConflict, StewardRun, StewardStore
+from .windows import next_occurrence
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from ..triage import TriageService
@@ -1146,6 +1147,30 @@ class StewardRunner:
         except Exception:  # noqa: BLE001 - the change is made; losing its record must not undo it
             logger.warning("failed to record a change of steward %s", steward_id, exc_info=True)
 
+    # -- recommendations waiting -------------------------------------------
+
+    async def open_recommendations(self, *, limit: int = 100) -> list[StewardRun]:
+        """The runs whose recommendations still wait for a person (:meth:`StewardStore.open_recommendations`)."""
+
+        return await self.store.open_recommendations(limit=limit)
+
+    async def mark_reviewed(self, run_id: str, *, actor: str) -> bool:
+        """Mark one run's recommendations as looked at; ``False`` if it was not waiting.
+
+        Changes nothing on any host and nothing a steward may do: it only takes
+        the run off the list of what waits. Who did it goes on the event log.
+        """
+
+        run = await self.store.get_run(run_id)
+        if run is None or not await self.store.mark_reviewed(run_id, actor=actor):
+            return False
+        await self._record_event(
+            run.steward_id,
+            f"steward {run.steward_id}: recommendations of run {run_id} marked done by {actor}",
+            {"run": run_id, "actor": actor},
+        )
+        return True
+
     # -- parameters ----------------------------------------------------------
 
     async def get_params(self, steward_id: str) -> dict[str, Any]:
@@ -1387,14 +1412,17 @@ class StewardRunner:
                 bound: bool | None = None
             else:
                 bound = mode == "act" and await self.store.get_act_hash(spec.id) == live
+            params = await self.get_params(spec.id)
+            triggers = effective_triggers(spec, stored_triggers)
             out.append(
                 {
                     **spec.to_public(),
                     "mode": mode,
-                    "params": await self.get_params(spec.id),
+                    "params": params,
                     "effective_hash": live,
                     "act_bound": bound,
-                    "triggers": effective_triggers(spec, stored_triggers),
+                    "triggers": triggers,
+                    "next_window": self._next_window(spec, mode, params, triggers),
                     "triggers_baseline": baseline_config(spec),
                     "triggers_allowed": allowed_triggers(spec).to_public(),
                     # Where each tool acts: on the run's machine, or on the
@@ -1416,6 +1444,33 @@ class StewardRunner:
         for steward_id, entry in self.catalog.invalid().items():
             out.append(await self._invalid_entry(steward_id, entry))
         return out
+
+    def _next_window(
+        self,
+        spec: StewardSpec,
+        mode: str,
+        params: Mapping[str, Any],
+        triggers: Mapping[str, Any],
+    ) -> dict[str, Any] | None:
+        """When ``spec``'s schedule may next start a run: the open or next window.
+
+        ``None`` while nothing scheduled can start it: the schedule off, the
+        steward ``off``, or no readable window. Whether a run then starts is the
+        scheduler's call (hosts, minimum interval, readiness); this only says
+        when it will look.
+        """
+
+        if mode == "off" or triggers.get("schedule") is None:
+            return None
+        found = next_occurrence(params.get("window"), self._now(), label=spec.id)
+        if found is None:
+            return None
+        start, end, is_open = found
+        return {
+            "start": start.isoformat(),
+            "end": end.isoformat() if end is not None else None,
+            "open": is_open,
+        }
 
     # -- built stewards -----------------------------------------------
 

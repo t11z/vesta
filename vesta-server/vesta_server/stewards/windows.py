@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Mapping
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from ..tools import CAPABILITY_TOOLS, supports_tool
@@ -34,6 +34,7 @@ __all__ = [
     "host_supports",
     "idle_required",
     "machine_unready",
+    "next_occurrence",
     "not_idle",
     "occurrence_end",
     "unready",
@@ -55,6 +56,37 @@ StateOf = Callable[..., dict[str, Any]]
 # -- the window ----------------------------------------------------------------
 
 
+def _parse(window: Any, label: str) -> Any | None:
+    """The window as :func:`~vesta_server.webfilter.make_window` reads it, or ``None``."""
+
+    if not isinstance(window, Mapping):
+        return None
+    try:
+        return make_window(
+            label,
+            days=window.get("days"),
+            start=window.get("start"),
+            end=window.get("end"),
+            # Windows are shared with the web filter, which wants a category;
+            # none is used here, the window is only a time span.
+            categories=CATEGORY_KEYS[:1],
+            tz=window.get("tz") or window.get("timezone"),
+        )
+    except (ValueError, TypeError) as exc:
+        logger.warning("steward %s: its maintenance window is unreadable (%s)", label, exc)
+        return None
+
+
+def _instant(raw: Any) -> datetime | None:
+    if not raw:
+        return None
+    try:
+        at = datetime.fromisoformat(str(raw))
+    except ValueError:
+        return None
+    return at if at.tzinfo is not None else at.replace(tzinfo=timezone.utc)
+
+
 def occurrence_end(
     window: Any,
     now: datetime,
@@ -71,30 +103,38 @@ def occurrence_end(
     patches).
     """
 
-    if not isinstance(window, Mapping):
-        return None
-    try:
-        parsed = make_window(
-            label,
-            days=window.get("days"),
-            start=window.get("start"),
-            end=window.get("end"),
-            # Windows are shared with the web filter, which wants a category;
-            # none is used here, the window is only a time span.
-            categories=CATEGORY_KEYS[:1],
-            tz=window.get("tz") or window.get("timezone"),
-        )
-    except (ValueError, TypeError) as exc:
-        logger.warning("steward %s: its maintenance window is unreadable (%s)", label, exc)
+    parsed = _parse(window, label)
+    if parsed is None:
         return None
     state = (state_of or schedule_state)({}, [parsed], at=now)
-    if not state["active_windows"] or not state["next_change_at"]:
+    if not state["active_windows"]:
         return None
-    try:
-        end = datetime.fromisoformat(str(state["next_change_at"]))
-    except ValueError:
+    return _instant(state["next_change_at"])
+
+
+def next_occurrence(
+    window: Any, now: datetime, *, label: str = "steward"
+) -> tuple[datetime, datetime | None, bool] | None:
+    """The occurrence open at ``now``, else the next one: ``(start, end, open)``.
+
+    ``start`` is ``now`` for an open occurrence. ``end`` is ``None`` when it
+    cannot be told. ``None`` for no window, an unreadable one, or one that never
+    opens. Read by the dashboard to say when a scheduled steward may next run;
+    whether it then runs is still the scheduler's call (mode, hosts, interval).
+    """
+
+    parsed = _parse(window, label)
+    if parsed is None:
         return None
-    return end if end.tzinfo is not None else end.replace(tzinfo=timezone.utc)
+    state = schedule_state({}, [parsed], at=now)
+    change = _instant(state["next_change_at"])
+    if state["active_windows"]:
+        return now, change, True
+    if change is None:
+        return None
+    after = schedule_state({}, [parsed], at=change + timedelta(seconds=1))
+    end = _instant(after["next_change_at"]) if after["active_windows"] else None
+    return change, end, False
 
 
 # -- the host ------------------------------------------------------------------

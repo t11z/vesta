@@ -15,6 +15,7 @@ import { deriveCrumbs } from './crumb'
 import AskVestaDrawer from '../AskVestaDrawer/AskVestaDrawer'
 import { ticketFromHash } from '../../chat/scope'
 import AboutModal from '../AboutModal/AboutModal'
+import { useOpenRecommendations } from '../../views/stewards/queries'
 import FetchBar from '../FetchBar/FetchBar'
 import { useAbout } from '../AboutModal/api'
 import styles from './Shell.module.css'
@@ -108,8 +109,13 @@ export default function Shell() {
   // Nothing needing you is the ordinary state, and an unread "0" would read
   // as a thing to clear — so the badge is absent rather than zero.
   const needsYou = summary.data?.needs_you ?? 0
-  const navBadges: Partial<Record<NavKey, string>> =
-    needsYou > 0 ? { inbox: needsYou > 99 ? '99+' : String(needsYou) } : {}
+  // Stewards are an operator's destination; the same rule (no zero) for what waits there.
+  const recs = useOpenRecommendations(role !== null && role !== 'user')
+  const waiting = recs.data?.length ?? 0
+  const navBadges: Partial<Record<NavKey, string>> = {
+    ...(needsYou > 0 ? { inbox: needsYou > 99 ? '99+' : String(needsYou) } : {}),
+    ...(waiting > 0 ? { stewards: waiting > 99 ? '99+' : String(waiting) } : {}),
+  }
 
   const { crumbs, mobileTitle } = deriveCrumbs(location.pathname)
   const active = activeNavKey(location.pathname)
