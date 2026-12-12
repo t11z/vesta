@@ -229,7 +229,7 @@ def test_telemetry_frame_accepts_rfc3339_collected_at(collected_at) -> None:
 def fleet(tmp_path, monkeypatch):
     """A client plus the app, with ``pc1`` known to the registry."""
 
-    monkeypatch.setenv("KENNY_AGENT_TOKENS", "pc1=tok")
+    monkeypatch.setenv("VESTA_AGENT_TOKENS", "pc1=tok")
     app = build_app(db_path=str(tmp_path / "stored.sqlite"))
     with TestClient(app) as c:
         c.headers["Authorization"] = f"Bearer {app.state.operator_token}"

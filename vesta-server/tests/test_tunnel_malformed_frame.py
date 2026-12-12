@@ -130,7 +130,7 @@ async def test_serve_drops_malformed_frame_and_keeps_the_tunnel_open(
 
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
-    monkeypatch.setenv("KENNY_AGENT_TOKENS", "pc1=tok")
+    monkeypatch.setenv("VESTA_AGENT_TOKENS", "pc1=tok")
     app = build_app(db_path=str(tmp_path / "binary.sqlite"))
     with TestClient(app) as c:
         yield c
