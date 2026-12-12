@@ -273,6 +273,27 @@ def _battery(charge: int, health: float) -> dict[str, Any]:
     }
 
 
+def _laptop_power() -> dict[str, Any]:
+    """A Modern Standby laptop: timers per power source, no hibernate timer."""
+
+    schemes = [
+        {"guid": "381b4222-f694-41f0-9685-ff5bb260df2e", "name": "Balanced"},
+        {"guid": "a1841308-3541-4fab-bc81-f71556f20b4a", "name": "Power saver"},
+    ]
+    return {
+        "status": "ok",
+        "summary": "Balanced · plugged in: sleep after 30 min · on battery: sleep after 10 min",
+        "scheme": schemes[0],
+        "schemes": schemes,
+        "ac": {"display_off_s": 600, "sleep_s": 1800, "hibernate_after_sleep_s": 0},
+        "dc": {"display_off_s": 300, "sleep_s": 600, "hibernate_after_sleep_s": 0},
+        "capabilities": {"s3": False, "modern_standby": True, "hibernate": True, "battery": True},
+        "hibernate_enabled": True,
+        "fast_startup": True,
+        "unsupported": {"hibernate_after_sleep": "modern_standby"},
+    }
+
+
 def _app_updates(available: int) -> dict[str, Any]:
     # Informational only — there is no app_updates health rule, so the reported
     # status is authoritative; keep it "ok" (the Overview KPI / Top-hosts chart
@@ -673,6 +694,7 @@ def build_fleet(base: datetime | None = None) -> list[DemoHost]:
     mama["uptime"] = _uptime(1.4)
     mama["app_updates"] = _app_updates(2)
     mama["battery"] = _battery(72, 84)
+    mama["power"] = _laptop_power()
     hosts.append(
         DemoHost(
             agent_id="mama-laptop",

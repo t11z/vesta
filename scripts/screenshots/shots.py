@@ -156,6 +156,17 @@ MANIFEST: list[Shot] = [
         note="the areas tab: sections grouped by area, the worst area open.",
     ),
     Shot(
+        name="host-power",
+        hash="#/fleet/mama-laptop?section=power",
+        mode="viewport",
+        actions=[
+            {"wait_for": ".kc-hostactions"},
+            {"wait_for": "details[open]"},
+            {"sleep": SETTLE_MS},
+        ],
+        note="mama-laptop: the power block, idle timeline and per-source timers on Modern Standby.",
+    ),
+    Shot(
         name="host-activity",
         hash="#/fleet/study-pc?tab=activity",
         mode="full_page",
@@ -286,25 +297,35 @@ MANIFEST: list[Shot] = [
         mode="full_page",
         actions=[{"wait_for": ".kc-adminnav a"}, {"sleep": 700}],
     ),
+    # -- Stewards -----------------------------------------------------------
     Shot(
-        name="admin-stewards",
-        hash="#/admin/stewards",
+        name="stewards",
+        hash="#/stewards",
         mode="full_page",
-        note="the stewards: mode badge, effective hash and latest run per steward.",
+        note="the stewards: running now, waiting for you, next up, and one card per steward.",
         actions=[{"wait_for": "text=Package updates"}, {"sleep": SETTLE_MS}],
     ),
     Shot(
-        name="admin-steward-detail",
-        hash="#/admin/stewards/patch",
-        mode="full_page",
-        note="one steward: its tools, the parameters editor and a run record opened from the runs list.",
+        name="steward-send",
+        hash="#/stewards",
+        mode="viewport",
+        note="Send: the steward's PCs with the server's answer for each, preview or run now.",
         actions=[
-            {"wait_for": "text=Save parameters"},
-            {"wait_for": "text=Details"},
-            _click_button("Details"),
-            {"wait_for": "text=Finding"},
+            {"wait_for": "text=Package updates"},
+            {
+                "eval": "[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Send…' && !b.disabled).click()"
+            },
+            {"wait_for": "[role=dialog]"},
+            {"wait_for": "text=ready"},
             {"sleep": SETTLE_MS},
         ],
+    ),
+    Shot(
+        name="steward-detail",
+        hash="#/stewards/patch?area=setup",
+        mode="full_page",
+        note="one steward: the head with Send, and its Setup beside the sub-navigation.",
+        actions=[{"wait_for": "text=Save parameters"}, {"sleep": SETTLE_MS}],
     ),
     # -- Profile ------------------------------------------------------------
     Shot(

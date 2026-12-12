@@ -322,6 +322,21 @@
     "win_update": {
       "status": "ok",
       "summary": "n/a on this platform"
+    },
+    "power": {
+      "status": "ok",
+      "summary": "n/a on this platform",
+      "schemes": [],
+      "capabilities": { "s3": false, "modern_standby": false, "hibernate": false, "battery": false },
+      "hibernate_enabled": false,
+      "fast_startup": false,
+      "unsupported": {
+        "scheme": "platform",
+        "timers": "platform",
+        "hibernate_after_sleep": "platform",
+        "hibernate": "platform",
+        "fast_startup": "platform"
+      }
     }
   }
 }

@@ -99,6 +99,29 @@ describe('Shell', () => {
  * appeared. The seam is Shell fetching `/api/tickets/summary` and feeding it to
  * both nav surfaces.
  */
+/**
+ * The Stewards badge counts the runs whose recommendations wait for a person: the
+ * seam is Shell reading `/api/stewards/recommendations` for an operator and up.
+ */
+describe('Shell — the Stewards badge', () => {
+  it('counts what waits under Stewards', async () => {
+    mockApi({ '/api/stewards/recommendations': { runs: [{ id: 'r1' }, { id: 'r2' }] } })
+    renderShell()
+
+    const stewards = await sidebarNav().findByRole('link', { name: /Stewards/ })
+    await waitFor(() => expect(stewards).toHaveTextContent('2'))
+  })
+
+  it('never asks a scoped user, who has no Stewards', async () => {
+    mockApi({ '/api/me': { ...ME, role: 'user' } })
+    renderShell()
+
+    await waitFor(() => expect(screen.getByText(/2 agents/)).toBeInTheDocument())
+    expect(sidebarNav().queryByRole('link', { name: /Stewards/ })).not.toBeInTheDocument()
+    expect(apiGetMock).not.toHaveBeenCalledWith('/api/stewards/recommendations')
+  })
+})
+
 describe('Shell — the Inbox badge', () => {
   it('shows the NEEDS YOU count on the Inbox nav item', async () => {
     mockApi({ '/api/tickets/summary': { ...NO_TICKETS, needs_you: 3 } })

@@ -3,8 +3,8 @@ import { api } from '../../api/client'
 import type { FleetResponse } from '../../api/types'
 import type { WebfilterOverview, WebfilterRequestsResponse } from '../host/types'
 import type { StewardAuthorizationsResponse, TicketRuleVocabulary } from '../admin/types'
-import { STEWARDS_KEY } from '../admin/sections/stewards/queries'
-export { useStewards } from '../admin/sections/stewards/queries'
+import { STEWARDS_KEY } from '../stewards/queries'
+export { useStewards } from '../stewards/queries'
 import type { TrackedSuppression, TrackedTicketRule } from './model'
 
 /*

@@ -1079,6 +1079,28 @@ async def test_overview_lists_every_catalog_steward_with_mode_and_latest_run(wor
     assert overview["patcher"]["latest_run"] is None
 
 
+async def test_overview_says_when_the_schedule_may_next_start_a_run(world: World) -> None:
+    noon = datetime(2026, 10, 8, 12, 0, tzinfo=timezone.utc)
+    runner = world.runner()
+    runner._now = lambda: noon  # type: ignore[method-assign]
+    await runner.set_params(
+        "patch",
+        {"window": {"days": "daily", "start": "02:00", "end": "05:00", "tz": "UTC"}},
+        actor="thomas",
+    )
+    overview = {a["id"]: a for a in await runner.overview()}
+    assert overview["patch"]["next_window"] == {
+        "start": "2026-10-09T02:00:00+00:00",
+        "end": "2026-10-09T05:00:00+00:00",
+        "open": False,
+    }
+    # Nothing scheduled can start triage (it starts from a ticket).
+    assert overview["triage"]["next_window"] is None
+    await runner.set_mode("patch", "off", actor="thomas")
+    overview = {a["id"]: a for a in await runner.overview()}
+    assert overview["patch"]["next_window"] is None
+
+
 # -- run_generic: preview ------------------------------------------------------
 
 

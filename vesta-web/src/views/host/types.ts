@@ -139,6 +139,40 @@ export type AccountActionResult =
   | { ok: true; result: unknown }
   | { ok: false; error: 'disabled' | 'blocked' | 'unsupported' | string; message?: string }
 
+/* ── Power (snapshot.power) ── */
+
+/** One side's timers, in seconds; `0` means never (docs/protocol.md, "Power section"). */
+export interface PowerTimers {
+  display_off_s: number
+  sleep_s: number
+  /** Time spent asleep before hibernating, counted from entering sleep. */
+  hibernate_after_sleep_s: number
+}
+
+export interface PowerScheme {
+  guid: string
+  name: string
+}
+
+/** A power verb the host cannot perform, mapped to the reason token. */
+export type PowerVerb = 'scheme' | 'timers' | 'hibernate_after_sleep' | 'hibernate' | 'fast_startup'
+
+export interface PowerSection extends RawSection {
+  scheme?: PowerScheme
+  schemes?: PowerScheme[]
+  ac?: PowerTimers
+  /** Absent on a host without a battery. */
+  dc?: PowerTimers | null
+  capabilities?: { s3: boolean; modern_standby: boolean; hibernate: boolean; battery: boolean }
+  hibernate_enabled?: boolean
+  fast_startup?: boolean
+  unsupported?: Partial<Record<PowerVerb, string>>
+}
+
+export type PowerActionResult =
+  | { ok: true; result: { ok: boolean; power: PowerSection } }
+  | { ok: false; error: 'disabled' | 'blocked' | 'unsupported' | 'bad_args' | string; message?: string }
+
 /* ── Disk (snapshot.disk / snapshot.disk_smart) ── */
 
 export interface DiskVolume {

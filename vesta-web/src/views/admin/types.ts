@@ -348,6 +348,14 @@ export interface StewardRun {
   effective_hash: string | null
 }
 
+/** When a scheduled steward may next start a run: the window open now, else the next one. */
+export interface StewardNextWindow {
+  start: string
+  /** `null` when the window's end cannot be told. */
+  end: string | null
+  open: boolean
+}
+
 /** One entry of `GET /api/stewards` (`stewards/runner.py::overview`). */
 export interface Steward {
   id: string
@@ -378,6 +386,12 @@ export interface Steward {
   /** `null` for triage, whose `act` is its settings rather than a binding to a hash. */
   act_bound: boolean | null
   latest_run: StewardRun | null
+  /** The trigger configuration in force. */
+  triggers?: StewardTriggerConfig
+  /** Whether a run takes one PC (`true`) or runs on the server alone. */
+  host_bound?: boolean
+  /** `null` while nothing scheduled can start it; absent on a server that predates it. */
+  next_window?: StewardNextWindow | null
   /** `true` for a steward defined in the dashboard; absent on a server that predates them. */
   builtin?: boolean
   invalid?: false

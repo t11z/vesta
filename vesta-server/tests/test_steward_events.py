@@ -896,3 +896,23 @@ def test_the_composition_root_wires_the_alert_engine_to_the_event_trigger(tmp_pa
     hook = app.state.alert_engine._alert_hook
     assert getattr(hook, "__self__", None).__class__ is EventTrigger
     assert hook.__self__.runner is app.state.stewards
+
+
+def test_next_occurrence_is_the_open_one_else_the_next() -> None:
+    from vesta_server.stewards.windows import next_occurrence
+
+    night = {"days": "daily", "start": "02:00", "end": "05:00", "tz": "UTC"}
+    inside = datetime(2026, 10, 8, 3, 0, tzinfo=timezone.utc)
+    assert next_occurrence(night, inside) == (
+        inside,
+        datetime(2026, 10, 8, 5, 0, tzinfo=timezone.utc),
+        True,
+    )
+    noon = inside.replace(hour=12)
+    assert next_occurrence(night, noon) == (
+        datetime(2026, 10, 9, 2, 0, tzinfo=timezone.utc),
+        datetime(2026, 10, 9, 5, 0, tzinfo=timezone.utc),
+        False,
+    )
+    for unreadable in (None, "x", {}, {"days": "daily", "start": "xx", "end": "05:00"}):
+        assert next_occurrence(unreadable, inside) is None

@@ -15,6 +15,7 @@ import re
 import signal
 import time
 from pathlib import Path
+from collections.abc import Awaitable, Callable
 from typing import Any
 from urllib.parse import quote, urlsplit
 
@@ -1598,6 +1599,47 @@ def build_api_routes(
         runs = await stewards.store.list_runs(steward_id=steward_id, limit=min(limit, _MAX_RUNS_LIMIT))
         return JSONResponse({"runs": [run.to_public() for run in runs]})
 
+    async def api_steward_recommendations(request: Request) -> JSONResponse:
+        """The runs whose recommendations still wait for a person, newest first.
+
+        A run stops waiting when someone marks it done
+        (``POST /api/stewards/runs/{run_id}/review``) or when a newer completed
+        run of the same steward on the same host supersedes it.
+        """
+
+        if stewards is None:
+            return JSONResponse(_STEWARDS_UNAVAILABLE, status_code=503)
+        runs = await stewards.open_recommendations(limit=_MAX_RUNS_LIMIT)
+        return JSONResponse({"runs": [run.to_public() for run in runs]})
+
+    async def api_steward_run_review(request: Request) -> JSONResponse:
+        """Mark one run's recommendations as looked at (``{"state": "done"}``).
+
+        Operator+, any credential: it changes nothing on any host and nothing a
+        steward may do, only what the dashboard lists as waiting. 404 for an
+        unknown run, 409 for one that is not waiting (it recommended nothing, is
+        already marked, or a newer run superseded it).
+        """
+
+        if stewards is None:
+            return JSONResponse(_STEWARDS_UNAVAILABLE, status_code=503)
+        run_id = request.path_params["run_id"]
+        try:
+            body = json.loads(await request.body() or b"{}")
+        except ValueError:
+            return JSONResponse({"error": "invalid JSON body"}, status_code=400)
+        if not isinstance(body, dict) or body.get("state") != "done":
+            return JSONResponse({"error": 'state must be "done"'}, status_code=400)
+        if await stewards.store.get_run(run_id) is None:
+            return JSONResponse({"error": "run not found"}, status_code=404)
+        if not await stewards.mark_reviewed(run_id, actor=_actor_of(request) or "unknown"):
+            reason = (
+                "this run has nothing waiting: it recommended nothing, is already "
+                "marked done, or a newer run replaced it"
+            )
+            return JSONResponse({"error": reason}, status_code=409)
+        return JSONResponse({"run_id": run_id, "state": "done"})
+
     async def api_steward_run(request: Request) -> JSONResponse:
         """One run, with what it did and proposed."""
 
@@ -2965,6 +3007,57 @@ def build_api_routes(
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=502)
         return JSONResponse({"ok": True, "result": result})
 
+    # Power settings. One route per tool, like account governance, and each
+    # registered with its own role: the timers are a routine change any
+    # assigned user may make, while hibernation and fast startup change how
+    # the machine boots and stay with operators (the tools' `_TOOL_MIN_ROLE`).
+    def _power_action(tool: str) -> Callable[[Request], Awaitable[JSONResponse]]:
+        async def handler(request: Request) -> JSONResponse:
+            agent_id = request.path_params["id"]
+            try:
+                args = await request.json()
+            except Exception:  # noqa: BLE001 - malformed JSON
+                return JSONResponse({"error": "invalid JSON body"}, status_code=400)
+            if not isinstance(args, dict):
+                return JSONResponse({"error": "body must be a JSON object"}, status_code=400)
+            args.pop("agent_id", None)
+            agent = registry.get(agent_id)
+            if agent is not None and not supports_tool(tool, agent.os):
+                message = f"agent {agent_id!r} is {agent.os}; {tool} is not available there"
+                await call_log.record(
+                    agent_id, tool, args, ok=False, error=message, actor=_actor_of(request)
+                )
+                return JSONResponse(
+                    {"ok": False, "error": "unsupported", "message": message}, status_code=200
+                )
+            try:
+                result = await tunnel.send_request(agent_id, tool, args, 60)
+                await call_log.record(agent_id, tool, args, ok=True, actor=_actor_of(request))
+            except ToolError as exc:
+                await call_log.record(
+                    agent_id, tool, args, ok=False, error=exc.message, actor=_actor_of(request)
+                )
+                # Expected refusals the UI explains in place: the kill switch
+                # (`disabled`), the sleep floor (`blocked`), a setting the host
+                # lacks or policy owns (`unsupported`), a rejected value (`bad_args`).
+                if exc.code in ("disabled", "blocked", "unsupported", "bad_args"):
+                    return JSONResponse(
+                        {"ok": False, "error": exc.code, "message": exc.message},
+                        status_code=200,
+                    )
+                return JSONResponse({"ok": False, "error": exc.message}, status_code=502)
+            except Exception as exc:  # noqa: BLE001 - surface to the UI
+                await call_log.record(
+                    agent_id, tool, args, ok=False, error=str(exc), actor=_actor_of(request)
+                )
+                return JSONResponse({"ok": False, "error": str(exc)}, status_code=502)
+            power = result.get("power") if isinstance(result, dict) else None
+            if isinstance(power, dict):
+                await store.patch_latest_section(agent_id, "power", power)
+            return JSONResponse({"ok": True, "result": result})
+
+        return handler
+
     async def api_webfilter_activity(request: Request) -> JSONResponse:
         if webfilter is None:
             return JSONResponse({"error": "webfilter not configured"}, status_code=503)
@@ -3062,6 +3155,12 @@ def build_api_routes(
         ),
         Route("/api/stewards", guard(api_stewards_list, **op)),
         Route("/api/stewards/runs", guard(api_steward_runs, **op)),
+        Route("/api/stewards/recommendations", guard(api_steward_recommendations, **op)),
+        Route(
+            "/api/stewards/runs/{run_id}/review",
+            guard(api_steward_run_review, **op),
+            methods=["POST"],
+        ),
         # Static, so before every ``/api/stewards/{steward_id}`` route.
         Route("/api/stewards/commands", guard(api_steward_commands, **op)),
         Route("/api/stewards/builder/catalog", guard(api_steward_builder_catalog, **op)),
@@ -3251,6 +3350,16 @@ def build_api_routes(
         Route(
             "/api/agent/{id}/accounts/{tool}",
             guard(api_account_action, **op_scoped),
+            methods=["POST"],
+        ),
+        Route(
+            "/api/agent/{id}/power/power_set",
+            guard(_power_action("power_set"), **scoped),
+            methods=["POST"],
+        ),
+        Route(
+            "/api/agent/{id}/power/power_features_set",
+            guard(_power_action("power_features_set"), **op_scoped),
             methods=["POST"],
         ),
         Route("/api/agents/{id}/token", guard(api_rotate_token, **op), methods=["POST"]),

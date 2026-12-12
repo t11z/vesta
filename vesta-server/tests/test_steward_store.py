@@ -563,3 +563,82 @@ async def test_a_run_records_its_frozen_params_and_effective_hash(store: Steward
     run = await start(store, params={"packages": ["a"]}, effective_hash="e1")
     assert (run.params, run.effective_hash) == ({"packages": ["a"]}, "e1")
     assert run.to_public()["params"] == {"packages": ["a"]}
+
+
+# -- recommendations waiting ----------------------------------------------------
+
+_REC = [
+    {"tool": "winget_update", "args": {"id": "Mozilla.Firefox"}, "tool_class": "standard_change"}
+]
+
+
+async def _finished(
+    store: StewardStore,
+    when: datetime,
+    *,
+    host: str | None = "study-pc",
+    recs=_REC,
+    status="completed",
+    steward="patch",
+) -> StewardRun:
+    run = await start(store, steward_id=steward, host_id=host, trigger="schedule")
+    await backdate(store, run.id, when)
+    return await store.finish_run(run.id, status=status, recommendations=recs)
+
+
+async def test_a_completed_run_with_recommendations_waits(store: StewardStore) -> None:
+    t0 = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    waiting = await _finished(store, t0)
+    await _finished(store, t0, host="papa-pc", recs=[])  # recommended nothing
+    await _finished(store, t0, host="kid-pc", status="failed")  # did not complete
+    assert [r.id for r in await store.open_recommendations()] == [waiting.id]
+
+
+async def test_a_newer_completed_run_on_the_same_host_supersedes_an_older_one(
+    store: StewardStore,
+) -> None:
+    t0 = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    old = await _finished(store, t0)
+    other_host = await _finished(store, t0, host="papa-pc")
+    other_steward = await _finished(store, t0, steward="disk_hygiene")
+    # A failed newer run says nothing about the machine: the old one still waits.
+    await _finished(store, t0 + timedelta(hours=1), status="failed")
+    assert old.id in {r.id for r in await store.open_recommendations()}
+    # A completed one does, even with nothing to recommend.
+    await _finished(store, t0 + timedelta(hours=2), recs=[])
+    ids = {r.id for r in await store.open_recommendations()}
+    assert old.id not in ids
+    assert {other_host.id, other_steward.id} <= ids
+    # The run itself is untouched: a finished run stays a record.
+    assert (await store.get_run(old.id)) == old
+
+
+async def test_server_runs_supersede_each_other(store: StewardStore) -> None:
+    t0 = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    old = await _finished(store, t0, host=None, steward="config_hygiene")
+    new = await _finished(store, t0 + timedelta(days=1), host=None, steward="config_hygiene")
+    assert [r.id for r in await store.open_recommendations()] == [new.id]
+    assert old.id != new.id
+
+
+async def test_marking_done_takes_a_run_off_the_list_once(store: StewardStore) -> None:
+    t0 = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    run = await _finished(store, t0)
+    assert await store.mark_reviewed(run.id, actor="thomas") is True
+    assert await store.open_recommendations() == []
+    # Already done, unknown, or never waiting: nothing is written.
+    assert await store.mark_reviewed(run.id, actor="other") is False
+    assert await store.mark_reviewed("nope", actor="thomas") is False
+    quiet = await _finished(store, t0, host="papa-pc", recs=[])
+    assert await store.mark_reviewed(quiet.id, actor="thomas") is False
+    async with store._conn.execute("SELECT run_id, state, reviewed_by FROM steward_reviews") as cur:
+        assert [tuple(r) for r in await cur.fetchall()] == [(run.id, "done", "thomas")]
+
+
+async def test_pruning_a_run_drops_its_review(store: StewardStore) -> None:
+    t0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    run = await _finished(store, t0)
+    await store.mark_reviewed(run.id, actor="thomas")
+    await store.prune((t0 + timedelta(days=1)).isoformat())
+    async with store._conn.execute("SELECT COUNT(*) FROM steward_reviews") as cur:
+        assert (await cur.fetchone())[0] == 0

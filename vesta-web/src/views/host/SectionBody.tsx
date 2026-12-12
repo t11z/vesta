@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { isWebFilterSection, isAccountsSection, isReliabilitySection, isDiskSection, isHardwareErrorsSection, isGpuSection, isFansSection } from './sections'
+import { isWebFilterSection, isAccountsSection, isReliabilitySection, isDiskSection, isHardwareErrorsSection, isGpuSection, isFansSection, isPowerSection } from './sections'
 import { useHardwareTrends, useWebfilter } from './api'
 import WebFilterBody from './sections/WebFilterBody'
 import AccountsBody from './sections/AccountsBody'
@@ -8,6 +8,7 @@ import DiskBody from './sections/DiskBody'
 import HardwareErrorsBody from './sections/HardwareErrorsBody'
 import GpuBody from './sections/GpuBody'
 import FansBody from './sections/FansBody'
+import PowerBody from './sections/PowerBody'
 import GenericBody from './sections/GenericBody'
 import type {
   DiskSection,
@@ -16,6 +17,7 @@ import type {
   GpuSection,
   HardwareErrorsSection,
   LocalAccountsSection,
+  PowerSection,
   RawSection,
   ReliabilitySection,
 } from './types'
@@ -97,6 +99,13 @@ export default function SectionBody({ agentId, name, details, snapshot }: Sectio
   } else if (isFansSection(name)) {
     const fans = raw as FansSection | undefined
     body = fans ? <FansBody fans={fans} history={history} /> : <p className={styles.fallback}>No fan data recorded for this host yet.</p>
+  } else if (isPowerSection(name)) {
+    const power = raw as PowerSection | undefined
+    body = power ? (
+      <PowerBody agentId={agentId} power={power} />
+    ) : (
+      <p className={styles.fallback}>No power settings recorded for this host yet.</p>
+    )
   } else {
     body = raw ? <GenericBody data={raw} /> : <p className={styles.fallback}>No further telemetry recorded for this section yet.</p>
   }

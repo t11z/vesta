@@ -10,7 +10,7 @@ import type {
   InvalidSteward,
   Steward,
   StewardsResponse,
-} from '../types'
+} from '../admin/types'
 
 const { apiGetMock, apiPostMock, apiPutMock, apiDeleteMock } = vi.hoisted(() => ({
   apiGetMock: vi.fn(),
@@ -18,7 +18,7 @@ const { apiGetMock, apiPostMock, apiPutMock, apiDeleteMock } = vi.hoisted(() => 
   apiPutMock: vi.fn(),
   apiDeleteMock: vi.fn(),
 }))
-vi.mock('../../../api/client', () => ({
+vi.mock('../../api/client', () => ({
   api: { get: apiGetMock, post: apiPostMock, put: apiPutMock, patch: vi.fn(), delete: apiDeleteMock },
   ApiError: class ApiError extends Error {
     status: number
@@ -31,8 +31,8 @@ vi.mock('../../../api/client', () => ({
   },
 }))
 
-const { ApiError } = await import('../../../api/client')
-const { default: StewardsSection } = await import('./StewardsSection')
+const { ApiError } = await import('../../api/client')
+const { default: StewardsSection } = await import('./StewardsView')
 
 const HASH = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90'
 
@@ -221,13 +221,22 @@ function mockApi({ stewards = [steward()], routes = {} }: Setup = {}) {
 }
 
 function renderSection(path: string, canManage: boolean) {
+  // The role decides which controls are drawn; the view reads it from /api/me.
+  const inner = apiGetMock.getMockImplementation()
+  apiGetMock.mockImplementation((p: string) =>
+    p === '/api/me'
+      ? Promise.resolve({ username: 'thomas', role: canManage ? 'superuser' : 'operator' })
+      : inner
+        ? inner(p)
+        : Promise.reject(new ApiError(`${p} -> 404`, 404)),
+  )
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path="/admin/:section" element={<StewardsSection canManage={canManage} />} />
-          <Route path="/admin/:section/:detail" element={<StewardsSection canManage={canManage} />} />
+          <Route path="/stewards" element={<StewardsSection />} />
+          <Route path="/stewards/:steward" element={<StewardsSection />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -255,7 +264,7 @@ describe('the builder — a new steward', () => {
   it('posts the data form with source blank, and warns that it starts in shadow', async () => {
     mockApi()
     apiPostMock.mockResolvedValue({ steward_id: 'custom_weekly', version: 1, mode: 'shadow', voided: 0 })
-    renderSection('/admin/stewards/new', true)
+    renderSection('/stewards/new', true)
 
     await screen.findByRole('form', { name: 'New steward' })
     expect(screen.getByRole('note')).toHaveTextContent(/starts in\s*shadow/)
@@ -298,7 +307,7 @@ describe('the builder — a new steward', () => {
   it('binds an argument to a parameter of the steward, picked from the catalog kinds', async () => {
     mockApi()
     apiPostMock.mockResolvedValue({ steward_id: 'custom_pk', version: 1, mode: 'shadow', voided: 0 })
-    renderSection('/admin/stewards/new', true)
+    renderSection('/stewards/new', true)
     await screen.findByRole('form', { name: 'New steward' })
 
     fireEvent.change(screen.getByLabelText('Add a parameter'), { target: { value: '__own__' } })
@@ -326,7 +335,7 @@ describe('the builder — a new steward', () => {
 
   it('marks tools with their tier, OS scope and sensitivity', async () => {
     mockApi()
-    renderSection('/admin/stewards/new', true)
+    renderSection('/stewards/new', true)
     await screen.findByRole('form', { name: 'New steward' })
 
     const list = screen.getByRole('checkbox', { name: 'winget_list' }).closest('li') as HTMLElement
@@ -341,7 +350,7 @@ describe('the builder — a new steward', () => {
   it('will not save a sensitive tool until sensitive_ok is ticked, then sends the flag', async () => {
     mockApi()
     apiPostMock.mockResolvedValue({ steward_id: 'custom_eyes', version: 1, mode: 'shadow', voided: 0 })
-    renderSection('/admin/stewards/new', true)
+    renderSection('/stewards/new', true)
     await screen.findByRole('form', { name: 'New steward' })
     type('ID', 'custom_eyes')
     type('Title', 'Eyes')
@@ -376,7 +385,7 @@ describe('the builder — a new steward', () => {
         { field: 'spec', error: 'something only the shipped checks catch' },
       ]),
     )
-    renderSection('/admin/stewards/new', true)
+    renderSection('/stewards/new', true)
     await screen.findByRole('form', { name: 'New steward' })
     pick('winget_list')
     pick('winget_update')
@@ -405,7 +414,7 @@ describe('the builder — a new steward', () => {
   it('shows a taken id at the id field (409 on create)', async () => {
     mockApi()
     apiPostMock.mockRejectedValue(new ApiError('a steward custom_weekly already exists', 409))
-    renderSection('/admin/stewards/new', true)
+    renderSection('/stewards/new', true)
     await screen.findByRole('form', { name: 'New steward' })
     type('ID', 'custom_weekly')
     type('Title', 'x')
@@ -429,7 +438,7 @@ describe('the builder — a new steward', () => {
         mystery: { ignored: true },
       }),
     )
-    renderSection('/admin/stewards/new?draft=1', true)
+    renderSection('/stewards/new?draft=1', true)
 
     expect(await screen.findByText(/Draft from Ask vesta — review before saving/)).toBeInTheDocument()
     expect(screen.getByLabelText('Title')).toHaveValue('Drafted by Ask vesta')
@@ -465,7 +474,7 @@ describe('the builder — a new steward', () => {
         triggers_allowed: { schedule: true, events: ['alert:offline'], command: true },
       }),
     )
-    renderSection('/admin/stewards/new?draft=1', true)
+    renderSection('/stewards/new?draft=1', true)
 
     await screen.findByText(/Draft from Ask vesta — review before saving/)
     expect(screen.getByRole('checkbox', { name: 'screen_capture' })).toBeChecked()
@@ -484,7 +493,7 @@ describe('the builder — a new steward', () => {
   it('falls back to an empty form when the draft cannot be read', async () => {
     mockApi()
     sessionStorage.setItem('vesta.stewardDraft', '{not json')
-    renderSection('/admin/stewards/new?draft=1', true)
+    renderSection('/stewards/new?draft=1', true)
 
     expect(await screen.findByText(/could not be read/)).toBeInTheDocument()
     expect(screen.queryByText(/Draft from Ask vesta — review/)).not.toBeInTheDocument()
@@ -495,7 +504,7 @@ describe('the builder — a new steward', () => {
   it('says so when ?draft=1 finds no draft, and ignores a draft without the flag', async () => {
     mockApi()
     sessionStorage.setItem('vesta.stewardDraft', JSON.stringify({ ...BUILT_DATA, title: 'Left behind' }))
-    renderSection('/admin/stewards/new', true)
+    renderSection('/stewards/new', true)
     await screen.findByRole('form', { name: 'New steward' })
     expect(screen.getByLabelText('Title')).toHaveValue('')
     expect(sessionStorage.getItem('vesta.stewardDraft')).not.toBeNull()
@@ -504,7 +513,7 @@ describe('the builder — a new steward', () => {
   it('keeps the editor away from an operator, and the draft untouched', async () => {
     mockApi()
     sessionStorage.setItem('vesta.stewardDraft', JSON.stringify(BUILT_DATA))
-    renderSection('/admin/stewards/new?draft=1', false)
+    renderSection('/stewards/new?draft=1', false)
 
     expect(await screen.findByText('Creating a steward needs a superuser')).toBeInTheDocument()
     expect(screen.queryByRole('form', { name: 'New steward' })).not.toBeInTheDocument()
@@ -515,11 +524,11 @@ describe('the builder — a new steward', () => {
 describe('the builder — entry points', () => {
   it('offers New steward to a superuser only', async () => {
     mockApi()
-    const { unmount } = renderSection('/admin/stewards', true)
-    expect(await screen.findByRole('link', { name: 'New steward' })).toHaveAttribute('href', '/admin/stewards/new')
+    const { unmount } = renderSection('/stewards', true)
+    expect(await screen.findByRole('link', { name: 'New steward' })).toHaveAttribute('href', '/stewards/new')
     unmount()
 
-    renderSection('/admin/stewards', false)
+    renderSection('/stewards', false)
     await screen.findByRole('link', { name: 'Package updates' })
     expect(screen.queryByRole('link', { name: 'New steward' })).not.toBeInTheDocument()
   })
@@ -542,7 +551,7 @@ describe('the builder — entry points', () => {
     }
     mockApi({ routes: { '/api/stewards/builder/clone/patch': preview } })
     apiPostMock.mockRejectedValueOnce(field400([{ field: 'tools[0]', error: 'still wrong' }]))
-    renderSection('/admin/stewards/patch', true)
+    renderSection('/stewards/patch', true)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Clone as a new steward' }))
     await screen.findByRole('form', { name: 'New steward' })
@@ -574,12 +583,12 @@ describe('the builder — entry points', () => {
 
   it('offers an operator no write button on a shipped or a built steward', async () => {
     mockApi({ stewards: [steward(), BUILT] })
-    const { unmount } = renderSection('/admin/stewards/patch', false)
+    const { unmount } = renderSection('/stewards/patch', false)
     await screen.findByText('Package updates')
     expect(screen.queryByRole('button', { name: /CLONE/ })).not.toBeInTheDocument()
     unmount()
 
-    renderSection('/admin/stewards/custom_weekly', false)
+    renderSection('/stewards/custom_weekly?area=permissions', false)
     await screen.findByText('Weekly check')
     expect(screen.getByText(/Built in the dashboard \(blank\), version 2/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
@@ -591,7 +600,7 @@ describe('the builder — editing and deleting', () => {
   it('saves with the effective hash it was shown', async () => {
     mockApi({ stewards: [BUILT] })
     apiPutMock.mockResolvedValue({ steward_id: 'custom_weekly', version: 3, mode: 'shadow', voided: 2, effective_hash: 'x' })
-    renderSection('/admin/stewards/custom_weekly', true)
+    renderSection('/stewards/custom_weekly', true)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
     await screen.findByRole('form', { name: 'Edit custom_weekly' })
@@ -617,7 +626,7 @@ describe('the builder — editing and deleting', () => {
   it('explains a 409 and reloads the stored definition on request', async () => {
     mockApi({ stewards: [BUILT] })
     apiPutMock.mockRejectedValue(new ApiError('steward custom_weekly changed since it was shown', 409))
-    renderSection('/admin/stewards/custom_weekly', true)
+    renderSection('/stewards/custom_weekly', true)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
     await screen.findByRole('form', { name: 'Edit custom_weekly' })
@@ -644,7 +653,7 @@ describe('the builder — editing and deleting', () => {
   it('asks before deleting, saying the authorizations are voided for good', async () => {
     mockApi({ stewards: [BUILT] })
     apiDeleteMock.mockResolvedValue({ steward_id: 'custom_weekly', deleted: true, voided: 1 })
-    renderSection('/admin/stewards/custom_weekly', true)
+    renderSection('/stewards/custom_weekly', true)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
     await screen.findByText(/voided for good/)
@@ -657,7 +666,7 @@ describe('the builder — editing and deleting', () => {
 
   it('does not delete when the person cancels', async () => {
     mockApi({ stewards: [BUILT] })
-    renderSection('/admin/stewards/custom_weekly', true)
+    renderSection('/stewards/custom_weekly', true)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
@@ -669,7 +678,7 @@ describe('the builder — editing and deleting', () => {
 describe('the builder — an invalid built steward', () => {
   it('is listed with its first error and a plain statement that it does not run', async () => {
     mockApi({ stewards: [steward(), INVALID] })
-    renderSection('/admin/stewards', false)
+    renderSection('/stewards', false)
 
     const link = await screen.findByRole('link', { name: 'Broken one' })
     const row = link.closest('li') as HTMLElement
@@ -692,7 +701,7 @@ describe('the builder — an invalid built steward', () => {
       },
     })
     apiPutMock.mockResolvedValue({ steward_id: 'custom_broken', version: 4, mode: 'shadow', voided: 0 })
-    renderSection('/admin/stewards/custom_broken', true)
+    renderSection('/stewards/custom_broken', true)
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('This steward does not run.')
@@ -716,7 +725,7 @@ describe('the builder — an invalid built steward', () => {
 
   it('gives an operator the errors and no button', async () => {
     mockApi({ stewards: [INVALID] })
-    renderSection('/admin/stewards/custom_broken', false)
+    renderSection('/stewards/custom_broken', false)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('old_tool: vesta has no such tool')
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
@@ -736,7 +745,7 @@ describe('authorization limits come from the builder catalog', () => {
       stewards: [normal],
       routes: { '/api/stewards/patch/authorizations': { steward_id: 'patch', effective_hash: HASH, authorizations: [] } },
     })
-    renderSection('/admin/stewards/patch', true)
+    renderSection('/stewards/patch?area=permissions', true)
 
     expect(await screen.findByText('Expires in (days, at most 90)')).toBeInTheDocument()
     expect(screen.getByText(/shell_exec, powershell_exec, agent_update, screen_capture can never be authorized/)).toBeInTheDocument()
@@ -756,7 +765,7 @@ describe('authorization limits come from the builder catalog', () => {
         '/api/stewards/patch/authorizations': { steward_id: 'patch', effective_hash: HASH, authorizations: [] },
       },
     })
-    renderSection('/admin/stewards/patch', true)
+    renderSection('/stewards/patch?area=permissions', true)
 
     expect(await screen.findByText(/Could not read the limits from the server/)).toBeInTheDocument()
     expect(screen.getByText('Expires in (days, at most 180)')).toBeInTheDocument()

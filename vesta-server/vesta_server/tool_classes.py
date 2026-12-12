@@ -128,6 +128,14 @@ TOOL_CLASSES: dict[str, str] = {
     "account_delete": NORMAL_CHANGE,
     "account_session_action": NORMAL_CHANGE,
     "password_policy_set": NORMAL_CHANGE,
+    # -- power settings ---------------------------------------------------
+    # Display, sleep and hibernate timers and the active scheme: routine and
+    # reversible, and the agent refuses a sleep timer under ten minutes, the one
+    # value that would take the host out of reach.
+    "power_set": STANDARD_CHANGE,
+    # Hibernation on/off deletes or recreates the hibernation file and takes fast
+    # startup with it; not routine.
+    "power_features_set": NORMAL_CHANGE,
     # -- unprompted triage (vesta_server/triage.py) -------------------------
     # Records the verdict of an unprompted investigation and, when the server's
     # own preconditions hold, resolves the ticket. STANDARD_CHANGE, not
