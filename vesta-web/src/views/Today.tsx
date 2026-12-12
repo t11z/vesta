@@ -168,7 +168,7 @@ export default function Today() {
           title="Stewards"
           flush
           foot={
-            <Link to="/admin/stewards" className="ts-link ts-link--quiet">
+            <Link to="/stewards" className="ts-link ts-link--quiet">
               Open stewards
             </Link>
           }
@@ -181,7 +181,7 @@ export default function Today() {
               const run = s.latest_run
               return (
                 <li key={s.id} className={styles.steward}>
-                  <Link to={`/admin/stewards/${encodeURIComponent(s.id)}`} className={styles.rowTitle}>
+                  <Link to={`/stewards/${encodeURIComponent(s.id)}`} className={styles.rowTitle}>
                     {s.title}
                   </Link>
                   <Status tone={s.mode === 'act' ? 'ok' : 'neutral'} className={styles.mode}>

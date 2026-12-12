@@ -12,7 +12,6 @@ import AdminNav, { type AdminNavItem } from './AdminNav'
 import GenericSettingsSection from './sections/GenericSettingsSection'
 import AlertsSection from './sections/AlertsSection'
 import AiSection from './sections/AiSection'
-import StewardsSection from './sections/StewardsSection'
 import BackupSection from './sections/BackupSection'
 import UpdatesSection from './sections/UpdatesSection'
 import DiscordSection from './sections/DiscordSection'
@@ -23,7 +22,6 @@ import Loading from '../../components/Loading/Loading'
 /** Sections with no settings group of their own behind them. */
 const SYNTHETIC_LABELS: Record<string, string> = {
   updates: 'Updates',
-  stewards: 'Stewards',
   users: 'Users',
 }
 
@@ -68,14 +66,12 @@ const SLUG_ALIASES: Record<string, string> = {
  * What the nav holds depends on the role, because `GET /api/settings` is
  * superuser-only (`webui/__init__.py`). A superuser gets every catalog group
  * (`groups[].slug`, in the server's order) except the shell policy, which lives
- * in Rules, plus **Stewards** and **Users**.
+ * in Rules, plus **Users**. Stewards have a destination of their own
+ * (`#/stewards`); the global switch for them stays here, under **AI**.
  *
- * An operator gets **Updates** and **Stewards** — the sections whose own
- * routes floor at `operator` (`/api/updates`, `/api/stewards`).
- * They render without `/api/settings` ever being requested: asking for it would
- * 403 and take the whole page down with it. **Stewards** is the one
- * section a superuser and an operator see differently: the write controls (mode,
- * parameters, authorizations) are drawn only for a superuser.
+ * An operator gets **Updates**, the section whose own route floors at
+ * `operator` (`/api/updates`). It renders without `/api/settings` ever being
+ * requested: asking for it would 403 and take the whole page down with it.
  */
 export default function AdminView() {
   const { section: rawSection } = useParams<{ section?: string }>()
@@ -95,18 +91,14 @@ export default function AdminView() {
 
   const navItems: AdminNavItem[] = useMemo(() => {
     if (!isOperator) return []
-    const stewards = { key: 'stewards', label: SYNTHETIC_LABELS.stewards }
     if (!isSuperuser) {
-      return [{ key: 'updates', label: SYNTHETIC_LABELS.updates }, stewards]
+      return [{ key: 'updates', label: SYNTHETIC_LABELS.updates }]
     }
     const items: AdminNavItem[] = []
     for (const g of groups) {
       if (g.key in MOVED_TO_RULES) continue
       items.push({ key: g.key, label: g.label })
-      // Right after the AI group, which holds the global switch for every steward.
-      if (g.key === 'ai') items.push(stewards)
     }
-    if (!items.includes(stewards)) items.push(stewards)
     items.push({ key: 'users', label: SYNTHETIC_LABELS.users })
     return items
   }, [groups, isOperator, isSuperuser])
@@ -194,8 +186,6 @@ export default function AdminView() {
             <AlertsSection rows={rows} />
           ) : section === 'ai' ? (
             <AiSection rows={rows} />
-          ) : section === 'stewards' ? (
-            <StewardsSection canManage={isSuperuser} />
           ) : section === 'backup' ? (
             <BackupSection rows={rows} />
           ) : section === 'updates' ? (

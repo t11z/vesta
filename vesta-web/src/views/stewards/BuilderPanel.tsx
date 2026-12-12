@@ -1,7 +1,7 @@
-import { stateWord } from '../../../../components/format'
+import { stateWord } from '../../components/format'
 import { useId, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
-import { ApiError } from '../../../../api/client'
-import type { BuilderCatalog, BuilderData, BuilderFieldError, BuilderSaved, BuilderTool } from '../../types'
+import { ApiError } from '../../api/client'
+import type { BuilderCatalog, BuilderData, BuilderFieldError, BuilderSaved, BuilderTool } from '../admin/types'
 import { TierBadge } from './badges'
 import {
   TIER_ORDER,
@@ -23,7 +23,7 @@ import {
 } from './builderForm'
 import { builderFieldErrors, consentErrorMessage, useSaveBuilt } from './queries'
 import { eventLabel } from './TriggersPanel'
-import shared from '../../shared.module.css'
+import shared from '../admin/shared.module.css'
 import styles from './stewards.module.css'
 import b from './BuilderPanel.module.css'
 

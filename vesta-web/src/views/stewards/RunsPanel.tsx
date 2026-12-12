@@ -1,12 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
-import EmptyState from '../../../../components/EmptyState/EmptyState'
-import { formatRelativeTime } from '../../../host/format'
-import type { StewardCall, StewardRun, Steward } from '../../types'
+import EmptyState from '../../components/EmptyState/EmptyState'
+import { formatRelativeTime } from '../host/format'
+import type { StewardCall, StewardRun, Steward } from '../admin/types'
 import { RunStatusTag, shortHash, TierBadge } from './badges'
 import { STEWARDS_KEY, useStewardRun, useStewardRuns } from './queries'
-import shared from '../../shared.module.css'
+import shared from '../admin/shared.module.css'
 import styles from './stewards.module.css'
-import Loading from '../../../../components/Loading/Loading'
+import Loading from '../../components/Loading/Loading'
 
 function totalTokens(run: StewardRun): number {
   return run.input_tokens + run.output_tokens + run.cache_read_tokens + run.cache_creation_tokens
@@ -134,10 +134,12 @@ export interface RunsPanelProps {
   steward: Steward
   selected: string | null
   onSelect: (runId: string | null) => void
+  /** The page already titles the list (the steward's Runs area): keep the heading for screen readers only. */
+  hideHeading?: boolean
 }
 
 /** The steward's runs, newest first; a row opens its record below the list. */
-export default function RunsPanel({ steward, selected, onSelect }: RunsPanelProps) {
+export default function RunsPanel({ steward, selected, onSelect, hideHeading }: RunsPanelProps) {
   const query = useStewardRuns(steward.id)
   const headingId = `runs-${steward.id}`
 
@@ -198,7 +200,7 @@ export default function RunsPanel({ steward, selected, onSelect }: RunsPanelProp
 
   return (
     <section className={shared.card} aria-labelledby={headingId}>
-      <h3 className={styles.heading} id={headingId}>
+      <h3 className={hideHeading ? 'ts-sr' : styles.heading} id={headingId}>
         Runs
       </h3>
       {body}

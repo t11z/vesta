@@ -1,5 +1,5 @@
-import { stateWord } from '../../../../components/format'
-import type { StewardMode, StewardRunStatus, AuthorizationStatus, Steward, ToolTier } from '../../types'
+import { stateWord } from '../../components/format'
+import type { StewardMode, StewardRunStatus, AuthorizationStatus, Steward, ToolTier } from '../admin/types'
 import styles from './stewards.module.css'
 
 /** The first characters of a hash: enough to compare two by eye, never the whole fingerprint. */

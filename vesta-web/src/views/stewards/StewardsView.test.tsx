@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
@@ -9,7 +9,7 @@ import type {
   StewardTriggersResponse,
   Steward,
   StewardsResponse,
-} from '../types'
+} from '../admin/types'
 
 const { apiGetMock, apiPostMock, apiPutMock, apiDeleteMock } = vi.hoisted(() => ({
   apiGetMock: vi.fn(),
@@ -17,7 +17,7 @@ const { apiGetMock, apiPostMock, apiPutMock, apiDeleteMock } = vi.hoisted(() => 
   apiPutMock: vi.fn(),
   apiDeleteMock: vi.fn(),
 }))
-vi.mock('../../../api/client', () => ({
+vi.mock('../../api/client', () => ({
   api: { get: apiGetMock, post: apiPostMock, put: apiPutMock, patch: vi.fn(), delete: apiDeleteMock },
   ApiError: class ApiError extends Error {
     status: number
@@ -28,8 +28,8 @@ vi.mock('../../../api/client', () => ({
   },
 }))
 
-const { ApiError } = await import('../../../api/client')
-const { default: StewardsSection } = await import('./StewardsSection')
+const { ApiError } = await import('../../api/client')
+const { default: StewardsSection } = await import('./StewardsView')
 
 const HASH = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90'
 
@@ -104,7 +104,14 @@ function steward(over: Partial<Steward> = {}): Steward {
     spec_hash: 'f'.repeat(64),
     param_kinds: { hosts: 'list', packages: 'list', require_idle: 'bool', window: 'window' },
     mode: 'shadow',
-    params: { hosts: ['study-pc'], packages: ['7zip.7zip'], require_idle: true },
+    params: {
+      hosts: ['study-pc'],
+      packages: ['7zip.7zip'],
+      require_idle: true,
+      window: { days: ['sat', 'sun'], start: '02:00', end: '05:00', tz: 'Europe/Berlin' },
+    },
+    triggers: { schedule: { min_interval_days: null }, events: [], command: true },
+    host_bound: true,
     effective_hash: HASH,
     act_bound: false,
     latest_run: run(),
@@ -220,20 +227,30 @@ function mockApi({ stewards = [steward(), TRIAGE], enabled = true, authorization
     ...routes,
   }
   apiGetMock.mockImplementation((path: string) => {
-    const hit = table[path.split('?')[0]]
+    const entry = table[path.split('?')[0]]
+    const hit = typeof entry === 'function' ? (entry as (p: string) => unknown)(path) : entry
     if (hit === undefined) return Promise.reject(new ApiError(`${path} -> 404`, 404))
     return hit instanceof Error ? Promise.reject(hit) : Promise.resolve(hit)
   })
 }
 
 function renderSection(path: string, canManage: boolean) {
+  // The role decides which controls are drawn; the view reads it from /api/me.
+  const inner = apiGetMock.getMockImplementation()
+  apiGetMock.mockImplementation((p: string) =>
+    p === '/api/me'
+      ? Promise.resolve({ username: 'thomas', role: canManage ? 'superuser' : 'operator' })
+      : inner
+        ? inner(p)
+        : Promise.reject(new ApiError(`${p} -> 404`, 404)),
+  )
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path="/admin/:section" element={<StewardsSection canManage={canManage} />} />
-          <Route path="/admin/:section/:detail" element={<StewardsSection canManage={canManage} />} />
+          <Route path="/stewards" element={<StewardsSection />} />
+          <Route path="/stewards/:steward" element={<StewardsSection />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -246,34 +263,68 @@ beforeEach(() => {
 })
 
 describe('StewardsSection — the list', () => {
-  it('shows each steward with its trigger, mode, short hash and latest run', async () => {
+  it('shows each steward as a card: when, where, how its last run went', async () => {
     mockApi()
-    renderSection('/admin/stewards', false)
+    renderSection('/stewards', false)
 
-    expect(await screen.findByRole('link', { name: 'Package updates' })).toHaveAttribute('href', '/admin/stewards/patch')
+    expect(await screen.findByRole('link', { name: 'Package updates' })).toHaveAttribute('href', '/stewards/patch')
     expect(screen.getByText('Updates allowlisted packages in a maintenance window.')).toBeInTheDocument()
-    expect(screen.getByText('trigger: on a schedule')).toBeInTheDocument()
-    expect(screen.getByText('trigger: a new ticket')).toBeInTheDocument()
-    // The short form only: the whole fingerprint is never printed.
-    expect(screen.getAllByText('a1b2c3d4').length).toBeGreaterThan(0)
+    const card = screen.getByRole('link', { name: 'Package updates' }).closest('li') as HTMLElement
+    expect(within(card).getByText('Sat–Sun 02:00–05:00 · on command')).toBeInTheDocument()
+    expect(within(card).getByText('study-pc')).toBeInTheDocument()
+    expect(within(card).getByText(/2h ago on study-pc · acted · 1 recommendation/)).toBeInTheDocument()
+    expect(within(card).getByText('Shadow')).toBeInTheDocument()
+    const triage = screen.getByRole('link', { name: 'Ticket triage' }).closest('li') as HTMLElement
+    expect(within(triage).getByText('every new ticket')).toBeInTheDocument()
+    expect(within(triage).getByText('no runs yet')).toBeInTheDocument()
+    // Triage starts from a ticket: there is nothing to send by hand.
+    expect(within(triage).getByRole('button', { name: 'Send…' })).toBeDisabled()
+    expect(within(card).getByRole('button', { name: 'Send…' })).toBeEnabled()
+    // The whole fingerprint is never printed.
     expect(screen.queryByText(HASH)).not.toBeInTheDocument()
-    expect(screen.getByText('Shadow')).toBeInTheDocument()
-    expect(screen.getByText('Act')).toBeInTheDocument()
-    expect(screen.getByText('Completed')).toBeInTheDocument()
-    expect(screen.getByText(/last run 2h ago · acted/)).toBeInTheDocument()
-    expect(screen.getByText('no runs yet')).toBeInTheDocument()
+  })
+
+  it('says what runs now, what waits for you and what is next', async () => {
+    const waiting = run({ id: 'run-9', host_id: 'study-pc' })
+    mockApi({
+      stewards: [
+        steward({ next_window: { start: '2026-12-12T01:00:00+00:00', end: '2026-12-12T04:00:00+00:00', open: false } }),
+        TRIAGE,
+      ],
+      runs: [run({ id: 'run-8', status: 'running', finished_at: null })],
+      routes: { '/api/stewards/recommendations': { runs: [waiting] } },
+    })
+    renderSection('/stewards', false)
+
+    const strip = await screen.findByRole('region', { name: 'Now and next' })
+    expect(await within(strip).findByText('1 recommendation')).toBeInTheDocument()
+    expect(within(strip).getByText('Package updates on study-pc')).toBeInTheDocument()
+    expect(await within(strip).findAllByRole('link', { name: 'Package updates' })).toHaveLength(2)
+    expect(screen.getByText(/1 recommendation waits for you\. Next scheduled: Package updates/)).toBeInTheDocument()
+  })
+
+  it('filters the cards by mode', async () => {
+    mockApi()
+    renderSection('/stewards', false)
+
+    await screen.findByRole('link', { name: 'Package updates' })
+    fireEvent.click(screen.getByRole('button', { name: 'Off 0' }))
+    expect(screen.getByText('None in this mode')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Act 1' }))
+    expect(screen.getByRole('link', { name: 'Ticket triage' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Package updates' })).not.toBeInTheDocument()
   })
 
   it('says "act unbound" for an act that no longer matches the effective hash', async () => {
     mockApi({ stewards: [steward({ mode: 'act', act_bound: false })] })
-    renderSection('/admin/stewards', false)
+    renderSection('/stewards', false)
 
     expect(await screen.findByText('Act unbound')).toBeInTheDocument()
   })
 
   it('does not call an act-bound steward, or triage (no binding), unbound', async () => {
     mockApi({ stewards: [steward({ mode: 'act', act_bound: true }), TRIAGE] })
-    renderSection('/admin/stewards', false)
+    renderSection('/stewards', false)
 
     await screen.findByRole('link', { name: 'Package updates' })
     expect(screen.queryByText('Act unbound')).not.toBeInTheDocument()
@@ -281,21 +332,21 @@ describe('StewardsSection — the list', () => {
 
   it('warns when the global switch is off', async () => {
     mockApi({ enabled: false })
-    renderSection('/admin/stewards', false)
+    renderSection('/stewards', false)
 
     expect(await screen.findByText(/switched off for the whole install/)).toBeInTheDocument()
   })
 
   it('reports an unconfigured server instead of an empty list', async () => {
     apiGetMock.mockRejectedValue(new ApiError('stewards not configured', 503))
-    renderSection('/admin/stewards', false)
+    renderSection('/stewards', false)
 
     expect(await screen.findByText('Stewards are not configured')).toBeInTheDocument()
   })
 
   it('says so for a steward id that is not in the catalog', async () => {
     mockApi()
-    renderSection('/admin/stewards/nope', false)
+    renderSection('/stewards/nope', false)
 
     expect(await screen.findByText('Unknown steward')).toBeInTheDocument()
   })
@@ -304,7 +355,7 @@ describe('StewardsSection — the list', () => {
 describe('StewardsSection — the detail', () => {
   it('shows tools with their tiers, the constraints by kind, and the timeouts', async () => {
     mockApi()
-    renderSection('/admin/stewards/patch', false)
+    renderSection('/stewards/patch?area=permissions', false)
 
     const tools = await screen.findByRole('list', { name: 'Tools of Package updates' })
     const updateRow = within(tools).getByText('winget_update').closest('li') as HTMLElement
@@ -324,21 +375,50 @@ describe('StewardsSection — the detail', () => {
 
   it('keeps every write control away from an operator, and still lets them read', async () => {
     mockApi()
-    renderSection('/admin/stewards/patch', false)
+    const { unmount } = renderSection('/stewards/patch?area=setup', false)
 
-    await screen.findByRole('list', { name: 'Tools of Package updates' })
     // Read-only parameters.
     expect(await screen.findByText(/Editing parameters needs a superuser/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save parameters' })).not.toBeInTheDocument()
     // Mode buttons are drawn but cannot be used.
     expect(screen.getByRole('button', { name: 'Act' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Off' })).toBeDisabled()
+    // No builder actions either.
+    expect(screen.queryByRole('button', { name: 'Clone as a new steward' })).not.toBeInTheDocument()
+    unmount()
+
+    renderSection('/stewards/patch?area=permissions', false)
     // The authorizations are readable, without grant or revoke.
     expect(await screen.findByRole('region', { name: 'Standing authorizations list' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Revoke/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Grant authorization' })).not.toBeInTheDocument()
-    // But an operator may start a preview.
-    expect(screen.getByRole('button', { name: 'Run preview' })).toBeInTheDocument()
+    // But an operator may send it (as a preview).
+    expect(screen.getByRole('button', { name: 'Send…' })).toBeEnabled()
+  })
+
+  it('opens the overview by default and switches areas from the sub-navigation', async () => {
+    mockApi()
+    renderSection('/stewards/patch', false)
+
+    expect(await screen.findByRole('heading', { name: 'Waiting for you' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
+    fireEvent.click(screen.getByRole('button', { name: 'Permissions' }))
+    expect(await screen.findByRole('list', { name: 'Tools of Package updates' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Permissions' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('lists what waits for you and marks it done without touching a PC', async () => {
+    const waiting = run({ id: 'run-9' })
+    mockApi({ routes: { '/api/stewards/recommendations': { runs: [waiting] } } })
+    apiPostMock.mockResolvedValue({ ...waiting, review_state: 'done' })
+    renderSection('/stewards/patch', false)
+
+    const list = await screen.findByRole('list', { name: 'Recommendations waiting' })
+    expect(within(list).getByText('winget_install id=Mozilla.Firefox')).toBeInTheDocument()
+    fireEvent.click(within(list).getByRole('button', { name: 'Mark done' }))
+    await waitFor(() =>
+      expect(apiPostMock).toHaveBeenCalledWith('/api/stewards/runs/run-9/review', { state: 'done' }),
+    )
   })
 })
 
@@ -346,7 +426,7 @@ describe('StewardsSection — the mode switch', () => {
   it('sends the effective hash that is displayed when the superuser confirms act', async () => {
     mockApi()
     apiPutMock.mockResolvedValue({ steward_id: 'patch', mode: 'act', requested: 'act' })
-    renderSection('/admin/stewards/patch', true)
+    renderSection('/stewards/patch?area=setup', true)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Act' }))
     // The confirmation names the version about to be bound.
@@ -364,7 +444,7 @@ describe('StewardsSection — the mode switch', () => {
   it('needs no hash to go to off or shadow', async () => {
     mockApi({ stewards: [steward({ mode: 'act', act_bound: true })] })
     apiPutMock.mockResolvedValue({ steward_id: 'patch', mode: 'off', requested: 'off' })
-    renderSection('/admin/stewards/patch', true)
+    renderSection('/stewards/patch?area=setup', true)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Off' }))
 
@@ -373,7 +453,7 @@ describe('StewardsSection — the mode switch', () => {
 
   it('offers act again when the stored act is unbound', async () => {
     mockApi({ stewards: [steward({ mode: 'act', act_bound: false })] })
-    renderSection('/admin/stewards/patch', true)
+    renderSection('/stewards/patch?area=setup', true)
 
     expect(await screen.findByRole('button', { name: 'Act' })).toBeEnabled()
   })
@@ -381,7 +461,7 @@ describe('StewardsSection — the mode switch', () => {
   it('explains a 409 as "the steward changed since you loaded it" and offers a reload', async () => {
     mockApi()
     apiPutMock.mockRejectedValue(new ApiError('steward patch has changed since it was shown', 409))
-    renderSection('/admin/stewards/patch', true)
+    renderSection('/stewards/patch?area=setup', true)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Act' }))
     fireEvent.click(screen.getByRole('button', { name: 'Confirm act' }))
@@ -396,7 +476,7 @@ describe('StewardsSection — the mode switch', () => {
   it('explains a 403 as "sign in to the dashboard as a superuser"', async () => {
     mockApi()
     apiPutMock.mockRejectedValue(new ApiError('this needs a person at a browser', 403))
-    renderSection('/admin/stewards/patch', true)
+    renderSection('/stewards/patch?area=setup', true)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Off' }))
 
@@ -406,7 +486,7 @@ describe('StewardsSection — the mode switch', () => {
   it('says so when the mode in force is not the one chosen (triage with no AI configured)', async () => {
     mockApi()
     apiPutMock.mockResolvedValue({ steward_id: 'triage', mode: 'off', requested: 'shadow' })
-    renderSection('/admin/stewards/triage', true)
+    renderSection('/stewards/triage?area=setup', true)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Shadow' }))
 
@@ -417,7 +497,7 @@ describe('StewardsSection — the mode switch', () => {
 describe('StewardsSection — the parameters editor', () => {
   it('loads the stored values and warns that saving drops act back to shadow', async () => {
     mockApi()
-    renderSection('/admin/stewards/patch', true)
+    renderSection('/stewards/patch?area=setup', true)
 
     const form = await screen.findByRole('form', { name: 'Parameters of Package updates' })
     expect(within(form).getByRole('checkbox', { name: 'Sat' })).toBeChecked()
@@ -440,7 +520,7 @@ describe('StewardsSection — the parameters editor', () => {
       mode: 'shadow',
       voided: 2,
     })
-    renderSection('/admin/stewards/patch', true)
+    renderSection('/stewards/patch?area=setup', true)
 
     const form = await screen.findByRole('form', { name: 'Parameters of Package updates' })
     fireEvent.click(within(form).getByRole('checkbox', { name: 'Mon' }))
@@ -470,7 +550,7 @@ describe('StewardsSection — the parameters editor', () => {
     const open = async (params: StewardParamsResponse = DISK_PARAMS) => {
       mockApi({ stewards: [disk()], routes: { '/api/stewards/disk_hygiene/params': params } })
       apiPutMock.mockResolvedValue({ steward_id: 'disk_hygiene', params: {}, effective_hash: HASH, mode: 'shadow', voided: 0 })
-      renderSection('/admin/stewards/disk_hygiene', true)
+      renderSection('/stewards/disk_hygiene?area=setup', true)
       return screen.findByRole('form', { name: 'Parameters of Disk hygiene' })
     }
     const sent = () => (apiPutMock.mock.calls[0][1] as { params: Record<string, unknown> }).params
@@ -512,7 +592,7 @@ describe('StewardsSection — the parameters editor', () => {
 
     it('is read as a number by someone who may not edit', async () => {
       mockApi({ stewards: [disk()] })
-      renderSection('/admin/stewards/disk_hygiene', false)
+      renderSection('/stewards/disk_hygiene?area=setup', false)
       expect(await screen.findByText('85 %')).toBeInTheDocument()
     })
   })
@@ -520,7 +600,7 @@ describe('StewardsSection — the parameters editor', () => {
   it('shows a 403 on save as a request to sign in as a superuser', async () => {
     mockApi()
     apiPutMock.mockRejectedValue(new ApiError('forbidden', 403))
-    renderSection('/admin/stewards/patch', true)
+    renderSection('/stewards/patch?area=setup', true)
 
     const form = await screen.findByRole('form', { name: 'Parameters of Package updates' })
     fireEvent.click(within(form).getByRole('button', { name: 'Save parameters' }))
@@ -530,7 +610,7 @@ describe('StewardsSection — the parameters editor', () => {
 
   it('has no editor for a steward that takes no parameters', async () => {
     mockApi()
-    renderSection('/admin/stewards/triage', true)
+    renderSection('/stewards/triage?area=setup', true)
 
     expect(await screen.findByText('This steward takes no parameters.')).toBeInTheDocument()
   })
@@ -538,7 +618,7 @@ describe('StewardsSection — the parameters editor', () => {
 
 describe('StewardsSection — the trigger editor', () => {
   async function form() {
-    renderSection('/admin/stewards/patch', true)
+    renderSection('/stewards/patch?area=setup', true)
     return screen.findByRole('form', { name: 'Triggers of Package updates' })
   }
 
@@ -579,7 +659,7 @@ describe('StewardsSection — the trigger editor', () => {
 
   it('shows a steward whose spec fixes its triggers read-only, with the reason', async () => {
     mockApi()
-    renderSection('/admin/stewards/triage', true)
+    renderSection('/stewards/triage?area=setup', true)
 
     const list = await screen.findByRole('list', { name: 'What starts this steward' })
     expect(within(list).getByText(/New ticket/)).toBeInTheDocument()
@@ -590,7 +670,7 @@ describe('StewardsSection — the trigger editor', () => {
 
   it('keeps the editor away from an operator, and still lets them read', async () => {
     mockApi()
-    renderSection('/admin/stewards/patch', false)
+    renderSection('/stewards/patch?area=setup', false)
 
     const list = await screen.findByRole('list', { name: 'What starts this steward' })
     expect(within(list).getByText('On a schedule, at most every 7 days')).toBeInTheDocument()
@@ -714,7 +794,7 @@ describe('StewardsSection — standing authorizations', () => {
         auth({ id: 'a4', status: 'expired', attempts_last_24h: {} }),
       ],
     })
-    renderSection('/admin/stewards/patch', false)
+    renderSection('/stewards/patch?area=permissions', false)
 
     const region = await screen.findByRole('region', { name: 'Standing authorizations list' })
     expect(within(region).getByText('Live')).toBeInTheDocument()
@@ -736,7 +816,7 @@ describe('StewardsSection — standing authorizations', () => {
 
   it('offers only the normal_change tools of this steward in the grant form', async () => {
     mockApi()
-    renderSection('/admin/stewards/patch', true)
+    renderSection('/stewards/patch?area=permissions', true)
 
     const form = await screen.findByRole('form', { name: 'Grant a standing authorization' })
     const options = within(within(form).getByLabelText('Tool')).getAllByRole('option').map((o) => o.textContent)
@@ -746,7 +826,7 @@ describe('StewardsSection — standing authorizations', () => {
 
   it('has no form for a steward without an authorizable normal_change', async () => {
     mockApi()
-    renderSection('/admin/stewards/triage', true)
+    renderSection('/stewards/triage?area=permissions', true)
 
     expect(await screen.findByText(/names no normal-change tool that can be authorized/)).toBeInTheDocument()
     expect(screen.queryByRole('form', { name: 'Grant a standing authorization' })).not.toBeInTheDocument()
@@ -754,7 +834,7 @@ describe('StewardsSection — standing authorizations', () => {
 
   it('refuses an expiry beyond 180 days before anything is sent', async () => {
     mockApi()
-    renderSection('/admin/stewards/patch', true)
+    renderSection('/stewards/patch?area=permissions', true)
 
     const form = await screen.findByRole('form', { name: 'Grant a standing authorization' })
     fireEvent.click(await within(form).findByRole('checkbox', { name: 'study-pc' }))
@@ -783,7 +863,7 @@ describe('StewardsSection — standing authorizations', () => {
   it('grants against the displayed hash, with an explicit host scope', async () => {
     mockApi()
     apiPostMock.mockResolvedValue(auth({ id: 'new' }))
-    renderSection('/admin/stewards/patch', true)
+    renderSection('/stewards/patch?area=permissions', true)
 
     const form = await screen.findByRole('form', { name: 'Grant a standing authorization' })
     const grant = within(form).getByRole('button', { name: 'Grant authorization' })
@@ -812,7 +892,7 @@ describe('StewardsSection — standing authorizations', () => {
   it('sends the server sentinel for a server-side change', async () => {
     mockApi()
     apiPostMock.mockResolvedValue(auth({ id: 'new', scope: 'server' }))
-    renderSection('/admin/stewards/patch', true)
+    renderSection('/stewards/patch?area=permissions', true)
 
     const form = await screen.findByRole('form', { name: 'Grant a standing authorization' })
     fireEvent.click(within(form).getByRole('radio', { name: /The server/ }))
@@ -833,7 +913,7 @@ describe('StewardsSection — standing authorizations', () => {
 
     it('offers only PCs for a host tool and only the server for a server tool', async () => {
       mockApi({ stewards: [TWO_TOOLS] })
-      renderSection('/admin/stewards/patch', true)
+      renderSection('/stewards/patch?area=permissions', true)
 
       const form = await screen.findByRole('form', { name: 'Grant a standing authorization' })
       // winget_install runs on a PC: the PC picker, no server scope.
@@ -850,7 +930,7 @@ describe('StewardsSection — standing authorizations', () => {
     it('grants a server tool on the server without any PC picked', async () => {
       mockApi({ stewards: [TWO_TOOLS] })
       apiPostMock.mockResolvedValue(auth({ id: 'new', scope: 'server' }))
-      renderSection('/admin/stewards/patch', true)
+      renderSection('/stewards/patch?area=permissions', true)
 
       const form = await screen.findByRole('form', { name: 'Grant a standing authorization' })
       fireEvent.change(within(form).getByLabelText('Tool'), { target: { value: 'maintenance_run' } })
@@ -862,7 +942,7 @@ describe('StewardsSection — standing authorizations', () => {
 
     it('offers both scopes when the server does not say where a tool runs', async () => {
       mockApi()
-      renderSection('/admin/stewards/patch', true)
+      renderSection('/stewards/patch?area=permissions', true)
 
       const form = await screen.findByRole('form', { name: 'Grant a standing authorization' })
       expect(within(form).getByRole('radio', { name: /These PCs/ })).toBeInTheDocument()
@@ -873,7 +953,7 @@ describe('StewardsSection — standing authorizations', () => {
   it('shows a 409 on grant as a changed steward', async () => {
     mockApi()
     apiPostMock.mockRejectedValue(new ApiError('changed', 409))
-    renderSection('/admin/stewards/patch', true)
+    renderSection('/stewards/patch?area=permissions', true)
 
     const form = await screen.findByRole('form', { name: 'Grant a standing authorization' })
     fireEvent.click(await within(form).findByRole('checkbox', { name: 'study-pc' }))
@@ -886,7 +966,7 @@ describe('StewardsSection — standing authorizations', () => {
     mockApi({ authorizations: [auth(), auth({ id: 'a2', status: 'revoked' })] })
     apiDeleteMock.mockResolvedValue(auth({ status: 'revoked' }))
     vi.spyOn(window, 'confirm').mockReturnValue(true)
-    renderSection('/admin/stewards/patch', true)
+    renderSection('/stewards/patch?area=permissions', true)
 
     const buttons = await screen.findAllByRole('button', { name: /^Revoke winget_install/ })
     expect(buttons).toHaveLength(1)
@@ -900,7 +980,7 @@ describe('StewardsSection — standing authorizations', () => {
   it('does not revoke when the confirmation is declined', async () => {
     mockApi()
     vi.spyOn(window, 'confirm').mockReturnValue(false)
-    renderSection('/admin/stewards/patch', true)
+    renderSection('/stewards/patch?area=permissions', true)
 
     fireEvent.click(await screen.findByRole('button', { name: /^Revoke winget_install/ }))
 
@@ -908,77 +988,117 @@ describe('StewardsSection — standing authorizations', () => {
   })
 })
 
-describe('StewardsSection — preview runs', () => {
+function readiness(over: { preview?: string | null; run?: string | null } = {}) {
+  return (path: string) => ({
+    steward_id: 'patch',
+    host_id: new URL(path, 'http://x').searchParams.get('host_id'),
+    effective_hash: HASH,
+    mode: 'shadow',
+    preview: { allowed: !over.preview, reason: over.preview ?? null },
+    run: { allowed: !over.run, reason: over.run ?? null, code: over.run ? 'refused' : null },
+    tools: [],
+  })
+}
+
+async function openSend(path = '/stewards/patch', canManage = false) {
+  renderSection(path, canManage)
+  fireEvent.click(await screen.findByRole('button', { name: 'Send…' }))
+  return screen.findByRole('dialog')
+}
+
+describe('StewardsSection — sending', () => {
   it('explains that a preview never changes anything', async () => {
-    mockApi()
-    renderSection('/admin/stewards/patch', false)
+    mockApi({ routes: { '/api/stewards/patch/command': readiness() } })
+    const dialog = await openSend()
 
-    expect(await screen.findByText('A preview never changes anything')).toBeInTheDocument()
+    expect(within(dialog).getByText(/Changes nothing on any PC/)).toBeInTheDocument()
   })
 
-  it('needs a PC for a host-bound steward and posts it', async () => {
-    mockApi()
-    apiPostMock.mockResolvedValue({ run_id: 'run-1' })
-    renderSection('/admin/stewards/patch', false)
+  it('offers the steward’s own PCs and starts one preview per PC', async () => {
+    mockApi({
+      stewards: [steward({ params: { hosts: ['papa-pc', 'study-pc'], packages: ['7zip.7zip'], require_idle: true } })],
+      routes: { '/api/stewards/patch/command': readiness() },
+    })
+    apiPostMock.mockResolvedValueOnce({ run_id: 'run-a' }).mockResolvedValueOnce({ run_id: 'run-b' })
+    const dialog = await openSend()
 
-    const form = await screen.findByRole('form', { name: 'Preview Package updates' })
-    const button = within(form).getByRole('button', { name: 'Run preview' })
-    await waitFor(() => expect(button).toBeDisabled())
-    // The steward's configured hosts, not the whole fleet.
-    const picker = await within(form).findByLabelText('PC')
-    expect(within(picker).getAllByRole('option').map((o) => o.textContent)).toEqual(['choose a PC…', 'study-pc'])
-    fireEvent.change(picker, { target: { value: 'study-pc' } })
-    expect(button).toBeEnabled()
-    fireEvent.click(button)
+    const start = within(dialog).getByRole('button', { name: 'Start preview' })
+    expect(start).toBeDisabled()
+    fireEvent.click(await within(dialog).findByRole('checkbox', { name: /papa-pc/ }))
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: /study-pc/ }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Start 2 previews' }))
 
-    await waitFor(() =>
-      expect(apiPostMock).toHaveBeenCalledWith('/api/stewards/patch/runs', { host_id: 'study-pc' }),
-    )
-    expect(await screen.findByText(/Preview started on study-pc/)).toBeInTheDocument()
-    // The new run is opened in the runs list.
-    expect(await screen.findByRole('region', { name: 'Run run-1' })).toBeInTheDocument()
+    await waitFor(() => expect(apiPostMock).toHaveBeenCalledTimes(2))
+    expect(apiPostMock).toHaveBeenNthCalledWith(1, '/api/stewards/patch/runs', { host_id: 'papa-pc' })
+    expect(apiPostMock).toHaveBeenNthCalledWith(2, '/api/stewards/patch/runs', { host_id: 'study-pc' })
+    expect(await screen.findByText(/All 2 are running/)).toBeInTheDocument()
   })
 
-  it('degrades gracefully when the server has no preview route yet', async () => {
-    mockApi()
-    apiPostMock.mockRejectedValue(new ApiError('/api/stewards/patch/runs -> 404', 404))
-    renderSection('/admin/stewards/patch', false)
+  it('shows a PC the server would refuse, unticked, with the server’s reason', async () => {
+    mockApi({ routes: { '/api/stewards/patch/command': readiness({ preview: 'study-pc is offline' }) } })
+    const dialog = await openSend()
 
-    const form = await screen.findByRole('form', { name: 'Preview Package updates' })
-    const picker = await within(form).findByLabelText('PC')
-    fireEvent.change(picker, { target: { value: 'study-pc' } })
-    fireEvent.click(within(form).getByRole('button', { name: 'Run preview' }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(/does not offer preview runs yet/)
-    // Nothing else broke.
-    expect(screen.getByRole('button', { name: 'Run preview' })).toBeEnabled()
+    expect(await within(dialog).findByText('study-pc is offline')).toBeInTheDocument()
+    expect(within(dialog).getByRole('checkbox', { name: /study-pc/ })).toBeDisabled()
   })
 
-  it('shows the server reason for any other refusal', async () => {
-    mockApi()
+  it('shows the server reason for a refused start', async () => {
+    mockApi({ routes: { '/api/stewards/patch/command': readiness() } })
     apiPostMock.mockRejectedValue(new ApiError('steward runs spent 1000 tokens in the last 24 hours; the cap is 1000', 429))
-    renderSection('/admin/stewards/patch', false)
+    const dialog = await openSend()
 
-    const form = await screen.findByRole('form', { name: 'Preview Package updates' })
-    fireEvent.change(await within(form).findByLabelText('PC'), { target: { value: 'study-pc' } })
-    fireEvent.click(within(form).getByRole('button', { name: 'Run preview' }))
+    fireEvent.click(await within(dialog).findByRole('checkbox', { name: /study-pc/ }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Start preview' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/the cap is 1000/)
   })
 
-  it('offers no button for a steward that starts from a ticket', async () => {
-    mockApi()
-    renderSection('/admin/stewards/triage', false)
+  it('offers Run now only to a superuser, only for a steward in act', async () => {
+    mockApi({ routes: { '/api/stewards/patch/command': readiness() } })
+    let dialog = await openSend('/stewards/patch', false)
+    expect(within(dialog).getByRole('radio', { name: /Run now/ })).toBeDisabled()
+    expect(within(dialog).getByText(/Only a superuser signed in to the dashboard/)).toBeInTheDocument()
+    cleanup()
 
-    expect(await screen.findByText(/starts from a new ticket, so there is nothing to preview by hand/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Run preview' })).not.toBeInTheDocument()
+    mockApi({ routes: { '/api/stewards/patch/command': readiness() } })
+    dialog = await openSend('/stewards/patch', true)
+    expect(within(dialog).getByRole('radio', { name: /Run now/ })).toBeDisabled()
+    expect(within(dialog).getByText(/It is in shadow\. Choose act under Setup first/)).toBeInTheDocument()
+  })
+
+  it('starts a run that may act with the effective hash the server showed', async () => {
+    mockApi({
+      stewards: [steward({ mode: 'act', act_bound: true })],
+      routes: { '/api/stewards/patch/command': readiness() },
+    })
+    apiPostMock.mockResolvedValue({ run_id: 'run-a' })
+    const dialog = await openSend('/stewards/patch', true)
+
+    fireEvent.click(within(dialog).getByRole('radio', { name: /Run now/ }))
+    fireEvent.click(await within(dialog).findByRole('checkbox', { name: /study-pc/ }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Start run' }))
+
+    await waitFor(() =>
+      expect(apiPostMock).toHaveBeenCalledWith('/api/stewards/patch/runs', {
+        host_id: 'study-pc',
+        mode: 'act',
+        effective_hash: HASH,
+      }),
+    )
+  })
+
+  it('offers no Send for a steward that starts from a ticket', async () => {
+    mockApi()
+    renderSection('/stewards/triage', false)
+
+    expect(await screen.findByRole('button', { name: 'Send…' })).toBeDisabled()
   })
 })
 
 describe('StewardsSection — runs', () => {
   it('lists the runs and drills into one: actions, recommendations, verdict, finding, tokens', async () => {
     mockApi({ runs: [run(), run({ id: 'run-2', status: 'failed', verdict: null, host_id: 'papa-pc', subject: 'papa-pc' })] })
-    renderSection('/admin/stewards/patch', false)
+    renderSection('/stewards/patch?area=runs', false)
 
     const runs = await screen.findByRole('region', { name: 'Runs list' })
     expect(within(runs).getAllByRole('row')).toHaveLength(3)
@@ -1004,7 +1124,7 @@ describe('StewardsSection — runs', () => {
 
   it('says a run has not happened yet when there are none', async () => {
     mockApi({ runs: [] })
-    renderSection('/admin/stewards/patch', false)
+    renderSection('/stewards/patch?area=runs', false)
 
     expect(await screen.findByText('This steward has not run yet.')).toBeInTheDocument()
   })

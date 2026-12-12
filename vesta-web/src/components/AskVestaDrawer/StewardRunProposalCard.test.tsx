@@ -285,7 +285,7 @@ describe('StewardRunProposalCard — following a started run', () => {
     expect(screen.queryByRole('button', { name: 'Run now' })).toBeNull()
     expect(screen.getByText(/Run started/)).toBeInTheDocument()
     expect(screen.getByText('run-77')).toBeInTheDocument()
-    expect(await screen.findByRole('link', { name: 'Package updates' })).toHaveAttribute('href', '#/admin/stewards/patch')
+    expect(await screen.findByRole('link', { name: 'Package updates' })).toHaveAttribute('href', '#/stewards/patch')
     // A started card does not look up readiness again.
     expect(apiGetMock).not.toHaveBeenCalledWith(expect.stringContaining('/command'))
   })

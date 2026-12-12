@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import EmptyState from '../../../../components/EmptyState/EmptyState'
-import type { Steward, StewardTriggerConfig, StewardTriggersAllowed, StewardTriggersResponse } from '../../types'
+import EmptyState from '../../components/EmptyState/EmptyState'
+import type { Steward, StewardTriggerConfig, StewardTriggersAllowed, StewardTriggersResponse } from '../admin/types'
 import { STEWARDS_KEY, consentErrorMessage, isHashChanged, useSaveStewardTriggers, useStewardTriggers } from './queries'
-import shared from '../../shared.module.css'
+import shared from '../admin/shared.module.css'
 import styles from './stewards.module.css'
-import Loading from '../../../../components/Loading/Loading'
+import Loading from '../../components/Loading/Loading'
 
 const DEFAULT_COOLDOWN_HOURS = 24
 

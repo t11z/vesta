@@ -493,6 +493,11 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   window only recommend; a command run is started by a person (superuser for runs that may
   act; operator for previews). The model never starts a run; it may only propose one as a
   card, and what a finished run reports back is built from recorded numbers.
+- **Recommendations wait for a person** until someone marks the run done or a newer
+  completed run of the same steward on the same host (or the server) supersedes it. Both are
+  derived at read time from `steward_reviews` and the run history; a finished run is a
+  record and is never rewritten. Marking done changes nothing on any host and nothing a
+  steward may do, so any operator may do it.
 - **Built stewards** (dashboard-defined data) are validated like catalog specs and are
   strictly narrower: no shell, `agent_update`, copilot, ticket, fleet-wide or steward-only
   tools; literal or parameter constraints only; must end with `steward_verdict`; never
