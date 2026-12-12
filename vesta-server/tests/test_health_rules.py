@@ -348,21 +348,21 @@ def test_reliability_data_at_risk_still_needs_to_recur_to_crit() -> None:
 
 
 def test_reliability_degraded_warns_however_long_it_persists() -> None:
-    # pc-05: BitLocker asks for the recovery key on every restart, 24
-    # times over 6 days. Genuinely worth fixing, genuinely not worth paging
-    # about -- the machine works. A standing annoyance that goes red every day
-    # is how this section became ignorable.
+    # Restore points stop being created, every day for 6 days. Genuinely
+    # worth fixing, genuinely not worth paging about -- the machine works. A
+    # standing annoyance that goes red every day is how this section became
+    # ignorable.
     events = [
-        _pattern("Microsoft-Windows-BitLocker-Driver", 24641,
-                 days={5: 4, 4: 4, 3: 4, 2: 4, 1: 4, 0: 4}, severity="serious",
+        _pattern("Volsnap", 36,
+                 days={5: 4, 4: 4, 3: 4, 2: 4, 1: 4, 0: 4}, severity="notable",
                  impact="degraded",
-                 symptom="The PC asks for the BitLocker recovery key on every restart",
+                 symptom="Automatic restore points are no longer being created",
                  last_seen_hours_ago=14.7),
     ]
     result = _eval_reliability(events)
     assert result["status"] == "warn"
-    assert "BitLocker recovery key" in result["reason"]
-    assert "24641" not in result["reason"]
+    assert "restore points" in result["reason"]
+    assert "Volsnap" not in result["reason"]
 
 
 def test_reliability_crash_markers_score_without_any_classifier() -> None:

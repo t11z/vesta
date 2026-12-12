@@ -97,7 +97,7 @@ logger = logging.getLogger("vesta.event_categories")
 # that :meth:`EventClassificationStore.delete_model_except` invalidates on:
 # re-asking a changed question is exactly as necessary as re-asking a new
 # model, and a prompt edit used to invalidate nothing at all.
-_VERDICT_REVISION = "impact-1"
+_VERDICT_REVISION = "impact-2"
 
 
 def verdict_model_tag() -> str:
@@ -214,10 +214,18 @@ _SYSTEM_TEXT = (
     "   - \"data_at_risk\": their files or backups are in danger — failing "
     "storage, corrupted volumes, backups that are silently not happening.\n"
     "   - \"unknown\": you genuinely cannot tell. Prefer this over guessing an "
-    "impact; do NOT use it as a soft \"none\".\n\n"
+    "impact; do NOT use it as a soft \"none\".\n"
+    "   Judge the effect the entry RECORDS, not one it could conceivably lead "
+    "to. An internal failure that the component logs and then works around "
+    "(an optional cache, fast path or saved key it could not use, so it fell "
+    "back to the normal path) is \"none\" -- the person saw the normal path. "
+    "\"degraded\", \"crashed\" and \"data_at_risk\" need an entry that says "
+    "the effect happened; one that would only make it possible is \"unknown\" "
+    "at most. If your symptom would have to say \"may\" or \"might\", the "
+    "impact is not established.\n\n"
     "5. \"symptom\" — how you would describe this to a non-technical person, in "
     "one short sentence (<=15 words), phrased as what they experience. e.g. "
-    "\"The PC asks for the BitLocker recovery key on every restart.\" Never name "
+    "\"Restore points are no longer being created automatically.\" Never name "
     "the event id, the provider, or an error code. Empty string when "
     "\"user_impact\" is \"none\" or \"unknown\".\n\n"
     "Reply with ONLY a JSON array, one object per input in the same order, each "

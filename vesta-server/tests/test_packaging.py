@@ -85,3 +85,13 @@ def test_the_image_ships_the_policy_files_the_server_loads() -> None:
     )
     for name in ("deny_rules.json", SHELL_ALLOW_DEFAULTS_FILE):
         assert (_ROOT.parent / "docs" / "policy" / name).is_file(), name
+
+
+def test_the_dashboard_stage_never_runs_under_emulation() -> None:
+    """The arm64 image is cross-built under QEMU, where Node dies with an illegal
+    instruction. The dashboard output is architecture-independent, so its stage must
+    run on the build host's platform."""
+
+    assert re.search(
+        r"^FROM --platform=\$BUILDPLATFORM node:\S+ AS web-build$", _DOCKERFILE.read_text(), re.M
+    ), "the web-build stage must be pinned to $BUILDPLATFORM"
