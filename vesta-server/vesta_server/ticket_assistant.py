@@ -1216,6 +1216,9 @@ class TicketAssistant:
             body = f"{body}\n\n{note}" if body else note
         return body
 
+    # POSSIBLY DEAD: nothing in production registers a surface, so
+    # `_default_surfaces` stays empty and the transition/stall/expiry fan-out
+    # reaches no one. Kept as the documented seam a future transport plugs into.
     def register_surface(self, surface: TicketSurface) -> None:
         """Add a surface to the default set (see ``_default_surfaces`` above)."""
 
