@@ -55,9 +55,8 @@ _TRANSCRIPT_LABEL = b"kenny-mutual-auth-v1"
 # Label of the v2 transcripts signed in the hybrid form.
 _TRANSCRIPT_LABEL_V2 = b"kenny-mutual-auth-v2"
 
-#: ``sig_alg`` of the legacy form (never put on the wire: the field is omitted).
-SIG_ALG_ED25519 = "ed25519"
-#: ``sig_alg`` of the hybrid form: both halves must verify.
+#: ``sig_alg`` of the hybrid form: both halves must verify. The legacy
+#: Ed25519-only form has no value: it omits the field on the wire.
 SIG_ALG_HYBRID = "ed25519+ml-dsa-65"
 
 #: Raw FIPS 204 sizes for ML-DSA-65.
