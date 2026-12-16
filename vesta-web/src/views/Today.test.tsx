@@ -63,11 +63,11 @@ const STEWARDS = {
   stewards: [{ id: 'patch', title: 'Package updates', mode: 'shadow', latest_run: null }],
 }
 
-function respond(role: 'user' | 'operator') {
+function respond() {
   apiGetMock.mockImplementation((path: string) => {
     if (path === '/api/today') return Promise.resolve(TODAY)
     if (path === '/api/fleet') return Promise.resolve(FLEET)
-    if (path === '/api/me') return Promise.resolve({ user_id: '1', username: 'thomas', role, hosts: [], theme: null, is_shared_token: false })
+    if (path === '/api/me') return Promise.resolve({ user_id: '1', username: 'thomas', role: 'operator', hosts: [], theme: null, is_shared_token: false })
     if (path === '/api/tickets/summary') return Promise.resolve({ needs_you: 2, waiting: 0, working: 1, new: 0, done: 4 })
     if (path === '/api/stewards') return Promise.resolve(STEWARDS)
     if (path === '/api/log') return Promise.resolve({ rows: [], next_cursor: null })
@@ -90,7 +90,7 @@ function renderToday() {
 
 beforeEach(() => {
   apiGetMock.mockReset()
-  respond('operator')
+  respond()
 })
 
 describe('Today', () => {
@@ -126,27 +126,18 @@ describe('Today', () => {
     expect(online).not.toHaveTextContent('papa-pc')
   })
 
-  it('shows the machines worst first, each a link to its page', async () => {
-    renderToday()
-
-    const board = await screen.findByLabelText('Machines, worst first')
-    const cards = within(board).getAllByRole('link')
-    expect(cards.map((c) => c.getAttribute('href'))).toEqual(['/fleet/study-pc', '/fleet/papa-pc'])
-    expect(cards[0]).toHaveTextContent('Critical')
-  })
-
-  it('shows the stewards to an operator', async () => {
-    renderToday()
-    expect(await screen.findByRole('link', { name: 'Package updates' })).toHaveAttribute('href', '/stewards/patch')
-  })
-
-  it('neither shows nor requests the stewards for a scoped user', async () => {
-    respond('user')
+  it('leaves machines, stewards, the queue and the log to their own pages', async () => {
     renderToday()
 
     await screen.findByRole('table', { name: 'Findings ranked by consequence' })
+    expect(screen.queryByLabelText('Machines, worst first')).not.toBeInTheDocument()
+    for (const title of ['Fleet health', 'Stewards', 'Inbox', 'Activity']) {
+      expect(screen.queryByRole('heading', { name: title })).not.toBeInTheDocument()
+    }
     expect(screen.queryByText('Package updates')).not.toBeInTheDocument()
-    expect(apiGetMock).not.toHaveBeenCalledWith('/api/stewards')
+    for (const path of ['/api/fleet', '/api/stewards', '/api/log', '/api/me']) {
+      expect(apiGetMock).not.toHaveBeenCalledWith(path)
+    }
   })
 
   it('says so when nothing needs a decision, and offers no primary action', async () => {

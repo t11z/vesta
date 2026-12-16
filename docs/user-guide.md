@@ -6,8 +6,8 @@ commands on them through vesta. For installing and hosting the server, see
 
 ## What vesta gives you
 
-- A **Today page** — the fleet in one sentence with the one next step, every machine
-  worst first, the fleet KPIs, and the findings that need a decision ranked by
+- A **Today page** — the fleet in one sentence with the one next step, the fleet
+  KPIs, and the findings that need a decision ranked by
   consequence.
 - A **Fleet page** — a card per machine, worst-first, and a full **host page** per PC:
   the open findings with their evidence, what changed since yesterday, every telemetry
@@ -65,12 +65,11 @@ own per-agent token; you authenticate to the server with the **operator token**.
 ## The Today page
 
 The landing view: a plain-English **verdict sentence** with one button for the next step,
-a card per machine worst first, **KPI numbers** (hosts online, reboots pending,
+**KPI numbers** (hosts online, reboots pending,
 open/failed updates, quarantine, EOL, disks filling, hardware at risk), and under **Needs
 a decision** at most **three** findings ranked by consequence (a critical section beats a
 warning section, which beats a held approval, which beats a stale ticket) with a link
-straight to the host or ticket behind each one. The right column holds the fleet's
-**health mix** with a **30-day strip**, the stewards and the Inbox counts. When nothing
+straight to the host or ticket behind each one. When nothing
 needs attention, the page says so plainly instead of showing an empty chart — "all quiet"
 is a normal, expected state, not an error. Full details in the [dashboard reference](dashboard.md#today).
 

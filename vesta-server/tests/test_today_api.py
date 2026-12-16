@@ -90,8 +90,9 @@ def test_today_ranks_and_caps_at_three(tmp_path) -> None:
 
         # The envelope's other pieces are present and shaped as documented.
         assert isinstance(body["verdict_sentence"], str) and body["verdict_sentence"]
-        assert "segments" in body["donut"]
-        assert "days" in body["trend_30d"]
+        # Today carries no per-machine roster: the health mix and the 30-day
+        # trend are Fleet's.
+        assert "donut" not in body and "trend_30d" not in body
         assert isinstance(body["kpis"], list) and body["kpis"]
 
 
@@ -176,7 +177,7 @@ def test_today_empty_is_first_class(tmp_path) -> None:
 
 def test_today_scopes_a_user_to_their_own_hosts(tmp_path) -> None:
     """A host-scoped `user` must not see another user's host through this
-    aggregate -- not in `items`, not in the donut/kpi/trend member drill-downs."""
+    aggregate -- not in `items`, not in the KPI member drill-downs."""
 
     app = build_app(db_path=str(tmp_path / "today-scope.sqlite"))
     with TestClient(app) as c:
@@ -199,11 +200,6 @@ def test_today_scopes_a_user_to_their_own_hosts(tmp_path) -> None:
 
         assert all(i["host"] != "bob-pc" for i in body["items"])
         assert any(i["host"] == "alice-pc" for i in body["items"])
-
-        donut_hosts = {
-            m["agent_id"] for seg in body["donut"]["segments"] for m in seg["members"]
-        }
-        assert "bob-pc" not in donut_hosts
 
         kpi_hosts = {m["agent_id"] for k in body["kpis"] for m in k["members"]}
         assert "bob-pc" not in kpi_hosts
@@ -239,9 +235,8 @@ def test_today_ranks_newest_incident_first_and_counts_posture(tmp_path) -> None:
         assert body["items"][0]["since"] is not None
         assert body["posture_count"] == 1
         assert body["posture_line"] == "1 posture finding unchanged"
-        # A posture-only host is a quiet host in the verdict and the donut.
-        assert "One machine needs attention" not in body["verdict_sentence"]
-        assert {s["key"]: s["value"] for s in body["donut"]["segments"]} == {"crit": 2, "ok": 1}
+        # A posture-only host is a quiet host in the verdict.
+        assert body["verdict_sentence"] == "Two machines need attention. The other one is quiet."
 
 
 _TARGET_SECTION_RE = re.compile(r"^#/fleet/(?P<host>[^?]+)\?section=(?P<section>[^&]+)$")

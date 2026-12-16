@@ -295,23 +295,6 @@ export interface TodayItem {
   age_seconds?: number | null
 }
 
-export interface DonutSegment {
-  key: Severity
-  label: string
-  value: number
-  members: Member[]
-}
-
-/** One day of fleet health. Shape is `fleet_stats.aggregate_trend`'s existing bucket. */
-export interface TrendDay {
-  day: string
-  ok: number
-  warn: number
-  crit: number
-  unknown: number
-  members: Member[]
-}
-
 /** A single actionable total. Shape is `fleet_stats._kpis`'s existing row. */
 export interface Kpi {
   key: string
@@ -324,7 +307,7 @@ export interface Kpi {
 /**
  * `GET /api/today` — the landing aggregate. NEW.
  *
- * Composed from `fleet_stats.aggregate_overview` + `aggregate_trend` + the ticket
+ * Composed from `fleet_stats.aggregate_overview` + the ticket
  * and approval stores; it is a re-packaging of data the server already computes,
  * not a new computation.
  *
@@ -344,8 +327,6 @@ export interface TodayResponse {
   /** Standing facts across the fleet — counted, never ranked into `items`. */
   posture_count?: number
   posture_line?: string | null
-  donut: { segments: DonutSegment[] }
-  trend_30d: { days: TrendDay[] }
   kpis: Kpi[]
 }
 
