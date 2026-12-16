@@ -679,6 +679,8 @@ class TicketStore:
             row = await cur.fetchone()
         return Ticket.from_row(row) if row else None
 
+    # POSSIBLY DEAD: no HTTP route or MCP tool looks a ticket up by display
+    # number (routes use `get`); only tests/test_ticketstore.py calls this.
     async def get_by_number(self, number: int) -> Ticket | None:
         """Return one ticket by its display number, or None."""
 

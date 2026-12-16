@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../../api/client'
 import type { FleetResponse } from '../../api/types'
-import type { CommandReadiness } from '../../components/AskVestaDrawer/StewardRunProposalCard'
 import { FALLBACK_MAX_EXPIRY_DAYS, FALLBACK_NEVER_AUTHORIZED } from './badges'
 import type {
   BuilderCatalog,
@@ -270,20 +269,5 @@ export function useMarkReviewed() {
         state: 'done',
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: STEWARDS_KEY }),
-  })
-}
-
-/** `GET /api/stewards/{id}/command?host_id=` (`stewards/commands.py::readiness`): what this caller may start. */
-export function useCommandReadiness(stewardId: string, hostId: string | null, enabled: boolean) {
-  return useQuery({
-    queryKey: [...STEWARDS_KEY, 'readiness', stewardId, hostId ?? ''] as const,
-    queryFn: () =>
-      api.get<CommandReadiness>(
-        `${base(stewardId)}/command${hostId ? `?host_id=${encodeURIComponent(hostId)}` : ''}`,
-      ),
-    enabled,
-    // Readiness moves with the PC (online, signed in) and the day's count: never reuse an old answer.
-    staleTime: 0,
-    gcTime: 0,
   })
 }

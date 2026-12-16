@@ -302,6 +302,8 @@ BUGCHECK_COMPONENTS: dict[str, tuple[str, str]] = {
 
 # 0x117 (VIDEO_TDR_TIMEOUT_DETECTED) is a *live* dump of a TDR the driver
 # recovered from; the machine did not go down. It carries no attribution.
+# POSSIBLY DEAD: no lookup reads this set — 0x117 is ignored simply by being
+# absent from BUGCHECK_COMPONENTS; only tests/test_hardware_catalog.py reads it.
 BUGCHECK_IGNORED: frozenset[str] = frozenset({"0x117"})
 
 
