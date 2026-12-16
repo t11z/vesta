@@ -3,6 +3,7 @@ import { api, ApiError } from '../../api/client'
 import type { FleetResponse } from '../../api/types'
 import { FALLBACK_MAX_EXPIRY_DAYS, FALLBACK_NEVER_AUTHORIZED } from './badges'
 import type {
+  AiModelsResponse,
   BuilderCatalog,
   BuilderClonePreview,
   BuilderData,
@@ -169,6 +170,16 @@ export function useBuiltSteward(stewardId: string, enabled = true) {
   })
 }
 
+/** The models a steward may run on, as the provider or gateway lists them. */
+export function useAiModels(enabled = true) {
+  return useQuery({
+    queryKey: [...STEWARDS_KEY, 'models'] as const,
+    queryFn: () => api.get<AiModelsResponse>('/api/ai/models'),
+    enabled,
+    staleTime: 5 * 60_000,
+  })
+}
+
 /** What an operator may adjust of shipped steward `stewardId`, and what vesta changed since. */
 export function useAdjustment(stewardId: string, enabled = true) {
   return useQuery({
@@ -190,6 +201,7 @@ export const ADJUSTABLE_FIELDS = [
   'sensitive_ok',
   'skills',
   'safeguards',
+  'model',
 ] as const
 
 /** Only the adjustable fields of `data`: the rest stays as vesta ships it. */

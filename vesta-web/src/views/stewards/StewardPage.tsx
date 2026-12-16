@@ -251,6 +251,12 @@ export default function StewardPage({ steward, canManage, banner }: StewardPageP
           )}
         </div>
       )}
+      {steward.model_missing && (
+        <div className={shared.warnBox} role="status">
+          The model this steward was set to ({steward.model}) is no longer offered, so its runs use the standard model.
+          Pick another model in its editor to change that.
+        </div>
+      )}
       {deleting && <DeleteBuiltModal steward={steward} onClose={() => setDeleting(false)} />}
       {resetting && (
         <ResetAdjustmentModal
@@ -297,6 +303,11 @@ export default function StewardPage({ steward, canManage, banner }: StewardPageP
                   <dd>{steward.next_window ? nextWindowLabel(steward.next_window) : 'none scheduled'}</dd>
                   <dt>Where</dt>
                   <dd>{whereLabel(steward, null)}</dd>
+                  <dt>Model</dt>
+                  <dd>
+                    {steward.model ?? 'Standard'}
+                    {steward.model_missing ? ' (no longer offered; runs use the standard model)' : ''}
+                  </dd>
                   <dt>Last run</dt>
                   <dd>
                     {steward.latest_run ? (

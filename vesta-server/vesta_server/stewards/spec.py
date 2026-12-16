@@ -45,6 +45,7 @@ __all__ = [
     "DEFAULT_COOLDOWN_HOURS",
     "EVENTS",
     "EVENT_RE",
+    "MODEL_RE",
     "MAX_TIMEOUT_S",
     "MODES",
     "PARAM_KINDS",
@@ -393,6 +394,10 @@ class StewardSpec:
     #: The safeguards this steward keeps (:data:`SAFEGUARDS`); all on unless
     #: switched off. In the spec hash when any is off.
     safeguards: Safeguards = field(default_factory=Safeguards)
+    #: The model id a run asks for, as the provider or gateway names it;
+    #: ``None`` runs on the instance's chat model (``VESTA_CHAT_MODEL``). In the
+    #: spec hash when set: another model is another steward.
+    model: str | None = None
 
     def guarded(self, name: str) -> bool:
         """Whether safeguard ``name`` holds for this steward."""
@@ -432,6 +437,8 @@ class StewardSpec:
             fields["skills"] = sorted(self.skills)
         if not self.safeguards.all_on:
             fields["safeguards_off"] = sorted(self.safeguards.off)
+        if self.model is not None:
+            fields["model"] = self.model
         canonical = json.dumps(fields, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -481,8 +488,14 @@ class StewardSpec:
             "version": self.version,
             "skills": sorted(self.skills),
             "safeguards": self.safeguards.to_dict(),
+            "model": self.model,
             "spec_hash": self.spec_hash,
         }
+
+
+#: A model id as a provider or gateway names it (``claude-sonnet-5-5``,
+#: ``us.anthropic.claude-...:0``, ``vendor/model@version``).
+MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,127}$")
 
 
 def validate(spec: StewardSpec) -> StewardSpec:
@@ -492,6 +505,8 @@ def validate(spec: StewardSpec) -> StewardSpec:
         raise SpecError(f"steward id {spec.id!r} must match {_ID_RE.pattern}")
     if not spec.prompt.strip():
         raise SpecError(f"steward {spec.id}: prompt is empty")
+    if spec.model is not None and not MODEL_RE.fullmatch(spec.model):
+        raise SpecError(f"steward {spec.id}: model {spec.model!r} must match {MODEL_RE.pattern}")
     if not spec.tools:
         raise SpecError(f"steward {spec.id}: tool set is empty")
     unknown = sorted(t for t in spec.tools if t not in TOOL_CLASSES)

@@ -23,7 +23,7 @@ import {
   type Region,
   type Snapshot,
 } from './builderForm'
-import { builderFieldErrors, consentErrorMessage, useSaveBuilt, useSkills } from './queries'
+import { builderFieldErrors, consentErrorMessage, useAiModels, useSaveBuilt, useSkills } from './queries'
 import { eventLabel } from './TriggersPanel'
 import shared from '../admin/shared.module.css'
 import styles from './stewards.module.css'
@@ -169,6 +169,7 @@ export default function BuilderPanel({
   const [ownParam, setOwnParam] = useState<string | null>(null)
 
   const skillList = useSkills()
+  const models = useAiModels()
   const save = useSaveBuilt(mode === 'create' ? { mode, source } : { mode, stewardId: initial.id, effectiveHash })
 
   const limits = catalog.limits
@@ -531,6 +532,40 @@ export default function BuilderPanel({
               aria-invalid={at(region.prompt) ? true : undefined}
               aria-describedby={`${uid}-prompt-errors`}
             />
+          </Field>
+          <Field
+            id={`${uid}-model`}
+            label="Model"
+            help={
+              models.data?.error
+                ? `The list of models could not be read (${models.data.error}). It stays on the model shown.`
+                : 'Which AI model runs this steward. A more capable one costs more per run.'
+            }
+            errors={at(region.model)}
+          >
+            <select
+              id={`${uid}-model`}
+              className={shared.input}
+              value={form.model}
+              onChange={(e) => patch({ model: e.target.value })}
+              aria-invalid={at(region.model) ? true : undefined}
+              aria-describedby={`${uid}-model-errors`}
+            >
+              <option value="">
+                Standard{models.data?.default ? ` (${models.data.default})` : ''}
+              </option>
+              {(models.data?.models ?? []).map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name && m.name !== m.id ? `${m.name} (${m.id})` : m.id}
+                </option>
+              ))}
+              {form.model && !(models.data?.models ?? []).some((m) => m.id === form.model) && (
+                <option value={form.model}>
+                  {form.model}
+                  {models.data && !models.data.error ? ' (no longer offered)' : ''}
+                </option>
+              )}
+            </select>
           </Field>
         </div>
       </section>

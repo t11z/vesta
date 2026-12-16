@@ -521,8 +521,13 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   parameter constraints only; must end with `steward_verdict`; never triggered by
   `ticket_created`. An operator at the dashboard saves one; a model may draft. A built steward that stops validating after a release is kept and shown, does not
   run, and never blocks start-up.
+- **A steward's model** (`StewardSpec.model`): `None` runs on the instance's chat model
+  (`VESTA_CHAT_MODEL`); a model id is part of the spec hash. The dashboard offers only ids the
+  provider or gateway lists (`AiAccess.models`, the Models API, read at most every ten
+  minutes). At run start a model missing from that list falls back to the chat model and the
+  steward's record says so; when no list can be read the chosen id is tried as it is.
 - **Adjusted shipped stewards** (`steward_overrides`): an operator at the dashboard may change
-  what a shipped steward is told, what it may use and its safeguards
+  what a shipped steward is told, what it may use, its safeguards and its model
   (`builder.OVERRIDE_FIELDS`); its id, verdict, trigger set, parameters and preconditions stay
   the release's, because server code reads them. What the release gave it (its own tools,
   evidence constraints) may stay; anything added is held to the built-steward rules. The

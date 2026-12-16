@@ -57,6 +57,7 @@ from .spec import (
     AGENT_UPDATE_TOOL,
     ALERT_EVENT_TYPES,
     MAX_SKILLS,
+    MODEL_RE,
     MAX_TIMEOUT_S,
     PARAM_KINDS,
     SAFEGUARDS,
@@ -153,6 +154,7 @@ _FIELDS = frozenset(
         "budget",
         "sensitive_ok",
         "skills",
+        "model",
     }
 )
 _SERVER_FIELDS = frozenset({"verdict_tool", "default_mode", "version"})
@@ -658,6 +660,17 @@ def _safeguards(errors: list[FieldError], raw: Any) -> set[str]:
     return off
 
 
+def _model(errors: list[FieldError], raw: Any) -> str | None:
+    """The model id ``raw`` names; ``None`` (absent or ``null``) runs on the instance's chat model."""
+
+    if raw is None:
+        return None
+    if not isinstance(raw, str) or not MODEL_RE.fullmatch(raw):
+        errors.append(_err("model", "must be a model id from the list, or left on the standard model"))
+        return None
+    return raw
+
+
 def spec_from_data(
     data: Any, *, version: int = 1, steward_id: str | None = None
 ) -> StewardSpec:
@@ -744,6 +757,7 @@ def spec_from_data(
         errors.append(_err("sensitive_ok", "must be true or false"))
 
     safeguards_off = _safeguards(errors, data.get("safeguards", {}))
+    model = _model(errors, data.get("model"))
 
     if errors or trigger is None:
         raise BuilderError(errors or [_err("trigger", "is required")])
@@ -768,6 +782,7 @@ def spec_from_data(
         preconditions=tuple(preconditions),
         skills=tuple(sorted(set(skills))),
         safeguards=Safeguards.from_off(safeguards_off),
+        model=model,
     )
 
 
@@ -789,6 +804,7 @@ OVERRIDE_FIELDS: tuple[str, ...] = (
     "sensitive_ok",
     "skills",
     "safeguards",
+    "model",
 )
 
 
@@ -853,6 +869,7 @@ def override_from_data(shipped: StewardSpec, data: Any) -> StewardSpec:
     if not isinstance(sensitive_ok, bool):
         errors.append(_err("sensitive_ok", "must be true or false"))
     safeguards_off = _safeguards(errors, merged.get("safeguards", {}))
+    model = _model(errors, merged.get("model"))
     if errors:
         raise BuilderError(errors)
     return dataclasses.replace(
@@ -867,6 +884,7 @@ def override_from_data(shipped: StewardSpec, data: Any) -> StewardSpec:
         sensitive_ok=sensitive_ok is True,
         skills=tuple(sorted(set(skills))),
         safeguards=Safeguards.from_off(safeguards_off),
+        model=model,
     )
 
 
@@ -1169,6 +1187,7 @@ def spec_to_data(spec: StewardSpec) -> dict[str, Any]:
         "sensitive_ok": spec.sensitive_ok,
         "skills": sorted(spec.skills),
         "safeguards": spec.safeguards.to_dict(),
+        "model": spec.model,
     }
 
 
