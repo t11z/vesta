@@ -22,8 +22,8 @@ type Filter = 'all' | StewardMode
 
 const FILTERS: { key: Filter; label: string }[] = [
   { key: 'all', label: 'All' },
-  { key: 'act', label: 'Act' },
-  { key: 'shadow', label: 'Shadow' },
+  { key: 'act', label: 'Makes changes' },
+  { key: 'shadow', label: 'Reports only' },
   { key: 'off', label: 'Off' },
 ]
 
@@ -74,7 +74,7 @@ function Strip({
                   {r.host_id ? <span className="ts-table__mono">{r.host_id}</span> : null}
                 </span>
                 <p className={styles.stripSub}>
-                  {r.mode === 'shadow' ? 'shadow' : r.mode} · started {formatRelativeTime(r.started_at)}
+                  {r.mode === 'act' ? 'may make changes' : 'reports only'} · started {formatRelativeTime(r.started_at)}
                 </p>
               </li>
             ))}
@@ -162,7 +162,7 @@ function StewardCard({
             !sendable(steward)
               ? 'It starts from a new ticket; there is nothing to send by hand.'
               : steward.mode === 'off'
-                ? 'It is off. Choose shadow or act under Setup first.'
+                ? 'It is switched off. Switch “Enabled” on under Setup first.'
                 : undefined
           }
         >
@@ -241,7 +241,7 @@ export default function StewardCatalog({ stewards, canManage, banner }: StewardC
       </div>
       <h1 className={`${styles.name} kc-h1`}>Stewards</h1>
       <p className={styles.verdict}>
-        {lead || 'Tasks vesta runs on its own, each with a closed set of tools. In shadow every change is only recommended.'}
+        {lead || 'Tasks vesta runs on its own, each with the tools you chose. One that may not make changes only reports what it would do.'}
       </p>
     </>
   )

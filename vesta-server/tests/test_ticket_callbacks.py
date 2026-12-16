@@ -408,7 +408,7 @@ def test_a_second_callback_on_one_ticket_is_refused(world) -> None:
     assert r.status_code == 409 and r.json()["code"] == "already_armed"
 
 
-def test_only_a_superuser_at_a_browser_arms_one(world) -> None:
+def test_only_a_person_at_a_browser_arms_one(world) -> None:
     w = world()
     ticket = w.alert_ticket()
     users = {u["username"]: u for u in w.c.get("/api/users").json()["users"]}
@@ -419,7 +419,7 @@ def test_only_a_superuser_at_a_browser_arms_one(world) -> None:
                  json={"steward_id": "fixer", "effective_hash": shown},
                  headers={"Authorization": f"Bearer {pat}"})
     assert r.status_code == 403, r.text
-    assert "superuser signed in to the dashboard" in r.json()["error"]
+    assert "operator signed in to the dashboard" in r.json()["error"]
 
 
 def test_a_stale_hash_is_refused_at_arming(world) -> None:

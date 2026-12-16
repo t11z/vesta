@@ -114,16 +114,15 @@ class Hosts:
 
 
 def caller_refusal(*, person: bool, role: str | None) -> CommandRefused | None:
-    """Check 1: only a superuser signed in to the dashboard starts a run that may act."""
+    """Check 1: only an operator or superuser signed in to the dashboard starts a run that may act."""
 
-    if person and role == "superuser":
+    if person and role in ("operator", "superuser"):
         return None
     return CommandRefused(
-        "starting a run that may act takes a superuser signed in to the dashboard; "
-        "API tokens, OAuth tokens, the shared operator token and operators cannot "
-        "(an operator may start a preview)",
+        "starting a run that may act takes an operator signed in to the dashboard; "
+        "API tokens, OAuth tokens and the shared operator token cannot",
         status=403,
-        code="not_a_superuser_at_a_browser",
+        code="not_an_operator_at_a_browser",
     )
 
 

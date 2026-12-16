@@ -299,8 +299,8 @@ function ParamsForm({ steward, declared, kinds, initial }: FormProps) {
         ))}
 
       <div className={shared.warnBox} role="note" style={{ marginBottom: 0 }}>
-        Saving a change drops this steward back to <strong>shadow</strong> and voids its standing authorizations for good.
-        A superuser has to choose act again afterwards, for what then stands on this page. Saving the values it already
+        Saving a change voids its standing permissions for good and, unless its safeguard “Report only after an edit” is
+        off, it only reports what it would do until someone switches “May make changes” on again. Saving the values it already
         has changes nothing.
       </div>
 
@@ -383,7 +383,7 @@ export default function ParamsPanel({ steward, canManage }: ParamsPanelProps) {
           ))}
         </dl>
         <p className={shared.help} style={{ marginTop: 10 }}>
-          Editing parameters needs a superuser signed in to the dashboard.
+          Editing parameters needs an operator signed in to the dashboard.
         </p>
       </>
     )

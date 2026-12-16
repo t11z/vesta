@@ -101,7 +101,8 @@ def check_dispatchable(spec: StewardSpec) -> StewardSpec:
     # The gate refuses a change-tier call carrying any argument no constraint
     # binds, so a required argument left unbound is a tool the steward names but
     # could never call within its own bounds — a spec that misleads its reader.
-    for tool in sorted(spec.tools):
+    # Without the bound_arguments safeguard the gate leaves unbound arguments free.
+    for tool in sorted(spec.tools) if spec.guarded("bound_arguments") else ():
         if classify(tool) == READ_ONLY or tool == spec.verdict_tool:
             continue
         if tool in CAPABILITY_TOOLS:

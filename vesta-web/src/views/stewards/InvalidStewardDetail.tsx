@@ -61,7 +61,7 @@ export default function InvalidStewardDetail({ steward, canManage }: { steward: 
       {canManage ? (
         <BuilderActions builtin onClone={() => undefined} onEdit={() => setEditing(true)} onDelete={() => setDeleting(true)} />
       ) : (
-        <p className={shared.help}>Fixing or deleting a built steward needs a superuser signed in to the dashboard.</p>
+        <p className={shared.help}>Fixing or deleting a built steward needs an operator signed in to the dashboard.</p>
       )}
       {deleting && <DeleteBuiltModal steward={steward} onClose={() => setDeleting(false)} />}
     </div>

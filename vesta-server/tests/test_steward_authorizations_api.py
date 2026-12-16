@@ -137,16 +137,18 @@ def test_an_operator_reads_but_never_grants_revokes_or_edits(tmp_path) -> None:
             c.portal.call(store.close)
 
 
-def test_an_operator_at_a_browser_still_cannot_grant(tmp_path) -> None:
+def test_an_operator_at_a_browser_grants_too(tmp_path) -> None:
+    # Every operator may let a steward make changes, so an operator grants as well.
     app, _pats = _app_with_operator(tmp_path)
     with TestClient(app) as c:
         store = _wire(c, app, str(tmp_path / "stewards-api.sqlite"))
         try:
             _login(c, "op")
+            r = c.put(f"{BASE}/params", json={"params": {"packages": [SEVENZIP]}}, headers=BROWSER)
+            assert r.status_code == 200, r.text
             r = c.post(f"{BASE}/authorizations", json=_shown_body(c), headers=BROWSER)
-            assert r.status_code == 403
-            assert c.put(f"{BASE}/params", json={"params": {}}, headers=BROWSER).status_code == 403
-            assert c.portal.call(store.list, "installer") == []
+            assert r.status_code in (200, 201), r.text
+            assert len(c.portal.call(store.list, "installer")) == 1
         finally:
             c.portal.call(store.close)
 

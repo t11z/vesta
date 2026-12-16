@@ -233,8 +233,8 @@ def _oauth_token(w: World) -> str:
     return w.call(mint)
 
 
-@pytest.mark.parametrize("kind", ["pat", "oauth", "legacy_bearer", "legacy_cookie", "operator_browser"])
-def test_only_a_superuser_at_a_browser_starts_a_run_that_acts(world_factory, kind: str) -> None:
+@pytest.mark.parametrize("kind", ["pat", "oauth", "legacy_bearer", "legacy_cookie"])
+def test_only_a_person_at_a_browser_starts_a_run_that_acts(world_factory, kind: str) -> None:
     w = world_factory()
     shown = w.live_hash()
     w.c.cookies.clear()
@@ -247,13 +247,11 @@ def test_only_a_superuser_at_a_browser_starts_a_run_that_acts(world_factory, kin
         assert w.c.get("/api/stewards", headers=headers).status_code == 200
     elif kind == "legacy_bearer":
         headers = _h(LEGACY_TOKEN)
-    elif kind == "legacy_cookie":
-        w.c.cookies.set(COOKIE_NAME, LEGACY_TOKEN)
     else:
-        w.login("op")
+        w.c.cookies.set(COOKIE_NAME, LEGACY_TOKEN)
     r = w.command(headers=headers, effective_hash=shown)
     assert r.status_code == 403, (kind, r.text)
-    assert "superuser signed in to the dashboard" in r.json()["error"]
+    assert "operator signed in to the dashboard" in r.json()["error"]
     # The readiness view says the same, and nothing was started.
     assert w.readiness(headers=headers)["run"]["allowed"] is False
     assert w.runs() == [] and w.sent == []

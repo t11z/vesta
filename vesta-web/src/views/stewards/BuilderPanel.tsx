@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { ApiError } from '../../api/client'
 import type { BuilderCatalog, BuilderData, BuilderFieldError, BuilderSaved, BuilderTool } from '../admin/types'
 import { TierBadge } from './badges'
+import { ChangeWarning, SafeguardList, safeguardLabel, type SafeguardName } from './safeguards'
 import {
   TIER_ORDER,
   blankRow,
@@ -295,6 +296,15 @@ export default function BuilderPanel({
             {tool.name} reads private data: tick “allow private data” below to name it.
           </p>
         )}
+        {(() => {
+          const blocking = (tool.unlocked_by ?? []).filter((g) => form.safeguards[g as SafeguardName] !== false)
+          if (blocking.length === 0) return null
+          return (
+            <p className={checked ? b.fieldErrors : shared.help} style={checked ? undefined : { margin: '2px 0 0 24px' }}>
+              Needs the safeguard “{blocking.map(safeguardLabel).join('”, “')}” switched off.
+            </p>
+          )
+        })()}
         <FieldErrors errors={errs} />
       </li>
     )
@@ -616,6 +626,16 @@ export default function BuilderPanel({
         )}
       </section>
 
+      <section className={shared.card} aria-label="Safeguards" style={{ marginBottom: 0 }}>
+        <h3 className={styles.heading}>SAFEGUARDS</h3>
+        <FieldErrors errors={at(region.safeguards)} />
+        <SafeguardList
+          state={form.safeguards}
+          onChange={(name, on) => patch({ safeguards: { ...form.safeguards, [name]: on } })}
+        />
+        <ChangeWarning state={form.safeguards} acting={false} />
+      </section>
+
       <section className={shared.card} aria-label="Constraints" style={{ marginBottom: 0 }}>
         <h3 className={styles.heading}>Constraints</h3>
         <p className={shared.help} style={{ marginBottom: 12 }}>
@@ -902,22 +922,24 @@ export default function BuilderPanel({
       <div className={shared.warnBox} role="note" style={{ marginBottom: 0 }}>
         {mode === 'create' ? (
           <>
-            A new steward starts in <strong>shadow</strong>: it does the whole job but every change is only recorded as a
-            recommendation. Saving voids any standing authorization an earlier steward with this id had; nothing carries
-            over. A superuser has to choose act, and grant what it may do, afterwards.
+            A new steward starts by <strong>only reporting</strong> what it would change: it does the whole job, and every
+            change is kept as a recommendation. Saving voids any standing permission an earlier steward with this id had;
+            nothing carries over. Switch on “May make changes” on its page afterwards.
           </>
         ) : (
           <>
-            Saving gives this steward a new version: it moves to <strong>shadow</strong> and every standing authorization it
-            has is <strong>voided for good</strong>, even if you restore an earlier definition. A superuser has to choose act
-            and grant again for what then stands.
+            Saving gives this steward a new version: every standing permission it has is <strong>voided for good</strong>,
+            even if you restore an earlier definition.{' '}
+            {form.safeguards.report_after_edit
+              ? 'It then only reports what it would do until someone switches “May make changes” on again.'
+              : 'It keeps making changes, because its safeguard “Report only after an edit” is off.'}
           </>
         )}
       </div>
 
       <div className={shared.actions} style={{ marginTop: 0 }}>
         <button type="submit" className={shared.btnPrimary} disabled={save.isPending || sensitiveMissing}>
-          {save.isPending ? 'Saving…' : mode === 'create' ? 'Create steward in shadow' : 'Save new version'}
+          {save.isPending ? 'Saving…' : mode === 'create' ? 'Create steward' : 'Save new version'}
         </button>
         <button type="button" className={shared.btn} onClick={onCancel} disabled={save.isPending}>
           Cancel

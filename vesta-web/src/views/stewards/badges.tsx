@@ -22,29 +22,37 @@ const MODE_CLASS: Record<StewardMode, string> = {
 }
 
 const MODE_HELP: Record<StewardMode, string> = {
-  off: 'Never started.',
-  shadow: 'Runs fully; every change is refused and kept as a recommendation.',
-  act: 'Makes the changes its constraints and authorizations allow.',
+  off: 'Never runs.',
+  shadow: 'Runs fully; every change is only reported as a recommendation.',
+  act: 'Makes the changes its limits allow, without asking each time.',
+}
+
+/** The mode in the switches' words. */
+export const MODE_LABEL: Record<StewardMode, string> = {
+  off: 'Off',
+  shadow: 'Reports only',
+  act: 'Makes changes',
 }
 
 /**
- * The mode as text first, colour second ("status is never colour-only"). `act` whose
- * binding no longer matches the effective hash reads "Act unbound": the choice was
- * made for something the steward no longer is, so it is not acting.
+ * The mode as text first, colour second ("status is never colour-only"), in the
+ * switches' words. `act` whose binding no longer matches the effective hash reads
+ * "Reports only" plus a note: the choice was made for something the steward no
+ * longer is, so it is not acting.
  */
 export function ModeBadge({ steward }: { steward: Pick<Steward, 'mode' | 'act_bound'> }) {
   const unbound = steward.mode === 'act' && steward.act_bound === false
   return (
     <span className={styles.badgeRow}>
       <span className={`${styles.tag} ${MODE_CLASS[steward.mode]}`} title={MODE_HELP[steward.mode]}>
-        {stateWord(steward.mode)}
+        {unbound ? MODE_LABEL.shadow : MODE_LABEL[steward.mode]}
       </span>
       {unbound && (
         <span
           className={`${styles.tag} ${styles.toneNeutral}`}
-          title="act was chosen for a version of this steward that no longer exists. Choose act again to bind it to what you see now."
+          title="It was allowed to make changes for an earlier version of itself. Switch “May make changes” on again to allow what you see now."
         >
-          Act unbound
+          Allowed for an earlier version
         </span>
       )}
     </span>

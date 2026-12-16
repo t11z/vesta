@@ -226,7 +226,7 @@ function renderSection(path: string, canManage: boolean) {
   const inner = apiGetMock.getMockImplementation()
   apiGetMock.mockImplementation((p: string) =>
     p === '/api/me'
-      ? Promise.resolve({ username: 'thomas', role: canManage ? 'superuser' : 'operator' })
+      ? Promise.resolve({ username: 'thomas', role: canManage ? 'operator' : 'user' })
       : inner
         ? inner(p)
         : Promise.reject(new ApiError(`${p} -> 404`, 404)),
@@ -268,7 +268,7 @@ describe('the builder — a new steward', () => {
     renderSection('/stewards/new', true)
 
     await screen.findByRole('form', { name: 'New steward' })
-    expect(screen.getByRole('note')).toHaveTextContent(/starts in\s*shadow/)
+    expect(screen.getByRole('note')).toHaveTextContent(/starts by only reporting/)
 
     type('ID', 'custom_weekly')
     type('Title', 'Weekly check')
@@ -282,7 +282,7 @@ describe('the builder — a new steward', () => {
     fireEvent.change(screen.getByLabelText('Timeout for winget_update'), { target: { value: '300' } })
     fireEvent.click(screen.getByRole('checkbox', { name: 'host_online' }))
     type(/Model round-trips/, '5')
-    fireEvent.click(screen.getByRole('button', { name: 'Create steward in shadow' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create steward' }))
 
     await waitFor(() => expect(apiPostMock).toHaveBeenCalledTimes(1))
     expect(apiPostMock).toHaveBeenCalledWith('/api/stewards/custom', {
@@ -302,8 +302,35 @@ describe('the builder — a new steward', () => {
         budget: { max_iterations: 5 },
         sensitive_ok: false,
         skills: [],
+        safeguards: {
+          bound_arguments: true,
+          needs_permission: true,
+          report_after_edit: true,
+          own_pc_only: true,
+          no_shell: true,
+          no_agent_update: true,
+          window_only: true,
+        },
       },
     })
+  })
+
+  it('switches a safeguard off, warns in plain words, and sends it', async () => {
+    mockApi()
+    apiPostMock.mockResolvedValue({ steward_id: 'custom_sg', version: 1, mode: 'shadow', voided: 0 })
+    renderSection('/stewards/new', true)
+    await screen.findByRole('form', { name: 'New steward' })
+
+    type('ID', 'custom_sg')
+    type('Title', 'Night updates')
+    type('Prompt', 'Update packages.')
+    pick('winget_list')
+    fireEvent.click(screen.getByRole('switch', { name: 'Only in the maintenance window' }))
+    expect(screen.getByText(/changes PCs without asking anyone, also at night,/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Create steward' }))
+
+    await waitFor(() => expect(apiPostMock).toHaveBeenCalledTimes(1))
+    expect(apiPostMock.mock.calls[0][1].spec.safeguards).toMatchObject({ window_only: false, no_shell: true })
   })
 
   it('lists the skills it may read, sorted, and leaves skill_read out of the tools', async () => {
@@ -328,7 +355,7 @@ describe('the builder — a new steward', () => {
     type('Prompt', 'Fix printing.')
     pick('printer-spooler')
     pick('disk-cleanup')
-    fireEvent.click(screen.getByRole('button', { name: 'Create steward in shadow' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create steward' }))
 
     await waitFor(() => expect(apiPostMock).toHaveBeenCalledTimes(1))
     const spec = apiPostMock.mock.calls[0][1].spec
@@ -357,7 +384,7 @@ describe('the builder — a new steward', () => {
     type('ID', 'custom_pk')
     type('Title', 'Packages')
     type('Prompt', 'Go.')
-    fireEvent.click(screen.getByRole('button', { name: 'Create steward in shadow' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create steward' }))
 
     await waitFor(() => expect(apiPostMock).toHaveBeenCalled())
     const body = apiPostMock.mock.calls[0][1] as { spec: BuilderData }
@@ -389,7 +416,7 @@ describe('the builder — a new steward', () => {
     type('Prompt', 'Look.')
 
     pick('screen_capture')
-    const save = screen.getByRole('button', { name: 'Create steward in shadow' })
+    const save = screen.getByRole('button', { name: 'Create steward' })
     expect(save).toBeDisabled()
     expect(screen.getAllByText(/reads private data/).length).toBeGreaterThan(0)
     fireEvent.submit(screen.getByRole('form', { name: 'New steward' }))
@@ -423,7 +450,7 @@ describe('the builder — a new steward', () => {
     pick('winget_update')
     fireEvent.change(screen.getByLabelText('winget_update.id is bound by'), { target: { value: 'param' } })
     fireEvent.change(screen.getByLabelText('Timeout for winget_update'), { target: { value: 'x' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Create steward in shadow' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create steward' }))
 
     expect(await screen.findByText('is required')).toBeInTheDocument()
     // The title's error sits with the title, not in the summary.
@@ -451,7 +478,7 @@ describe('the builder — a new steward', () => {
     type('ID', 'custom_weekly')
     type('Title', 'x')
     type('Prompt', 'x')
-    fireEvent.click(screen.getByRole('button', { name: 'Create steward in shadow' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create steward' }))
 
     expect(await screen.findByText('a steward custom_weekly already exists')).toBeInTheDocument()
   })
@@ -481,7 +508,7 @@ describe('the builder — a new steward', () => {
     // Nothing is saved until the person presses save.
     expect(apiPostMock).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create steward in shadow' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create steward' }))
     await waitFor(() => expect(apiPostMock).toHaveBeenCalled())
     const body = apiPostMock.mock.calls[0][1] as { spec: BuilderData; source: string }
     expect(body.source).toBe('copilot')
@@ -512,10 +539,10 @@ describe('the builder — a new steward', () => {
     expect(screen.getByRole('checkbox', { name: 'screen_capture' })).toBeChecked()
     const consent = screen.getByRole('checkbox', { name: /I allow this steward to read private data/ })
     expect(consent).not.toBeChecked()
-    expect(screen.getByRole('button', { name: 'Create steward in shadow' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Create steward' })).toBeDisabled()
     expect(screen.getByLabelText('Every n days (optional)')).toHaveValue('7')
     fireEvent.click(consent)
-    fireEvent.click(screen.getByRole('button', { name: 'Create steward in shadow' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create steward' }))
     await waitFor(() => expect(apiPostMock).toHaveBeenCalled())
     const body = apiPostMock.mock.calls[0][1] as { spec: BuilderData }
     expect(body.spec.sensitive_ok).toBe(true)
@@ -542,19 +569,19 @@ describe('the builder — a new steward', () => {
     expect(sessionStorage.getItem('vesta.stewardDraft')).not.toBeNull()
   })
 
-  it('keeps the editor away from an operator, and the draft untouched', async () => {
+  it('keeps the editor away from a user, and the draft untouched', async () => {
     mockApi()
     sessionStorage.setItem('vesta.stewardDraft', JSON.stringify(BUILT_DATA))
     renderSection('/stewards/new?draft=1', false)
 
-    expect(await screen.findByText('Creating a steward needs a superuser')).toBeInTheDocument()
+    expect(await screen.findByText('Creating a steward needs an operator')).toBeInTheDocument()
     expect(screen.queryByRole('form', { name: 'New steward' })).not.toBeInTheDocument()
     expect(sessionStorage.getItem('vesta.stewardDraft')).not.toBeNull()
   })
 })
 
 describe('the builder — entry points', () => {
-  it('offers New steward to a superuser only', async () => {
+  it('offers New steward to an operator, not a user', async () => {
     mockApi()
     const { unmount } = renderSection('/stewards', true)
     expect(await screen.findByRole('link', { name: 'New steward' })).toHaveAttribute('href', '/stewards/new')
@@ -603,7 +630,7 @@ describe('the builder — entry points', () => {
     fireEvent.change(screen.getByLabelText('winget_update.id allowed values'), { target: { value: '7zip.7zip' } })
     apiPostMock.mockReset()
     apiPostMock.mockResolvedValue({ steward_id: 'custom_patch', version: 1, mode: 'shadow', voided: 0 })
-    fireEvent.click(screen.getByRole('button', { name: 'Create steward in shadow' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create steward' }))
 
     await waitFor(() => expect(apiPostMock).toHaveBeenCalled())
     const [path, body] = apiPostMock.mock.calls[0] as [string, { spec: BuilderData; source: string }]
@@ -613,7 +640,7 @@ describe('the builder — entry points', () => {
     expect(body.spec.constraints).toEqual([{ tool: 'winget_update', arg: 'id', allowed: ['7zip.7zip'] }])
   })
 
-  it('offers an operator no write button on a shipped or a built steward', async () => {
+  it('offers a user no write button on a shipped or a built steward', async () => {
     mockApi({ stewards: [steward(), BUILT] })
     const { unmount } = renderSection('/stewards/patch', false)
     await screen.findByText('Package updates')
@@ -755,7 +782,7 @@ describe('the builder — an invalid built steward', () => {
     expect(body.spec.tools).toEqual(['steward_verdict'])
   })
 
-  it('gives an operator the errors and no button', async () => {
+  it('gives a user the errors and no button', async () => {
     mockApi({ stewards: [INVALID] })
     renderSection('/stewards/custom_broken', false)
 

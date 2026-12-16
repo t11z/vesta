@@ -13,7 +13,7 @@ import styles from './StewardsView.module.css'
 
 export interface SendDialogProps {
   steward: Steward
-  /** Superuser: may start a run that acts. The server checks again, and asks for a person at a browser. */
+  /** Operator and up: may start a run that acts. The server checks again, and asks for a person at a browser. */
   canManage: boolean
   onClose: () => void
 }
@@ -63,9 +63,9 @@ export default function SendDialog({ steward, canManage, onClose }: SendDialogPr
 
   const commandOn = steward.triggers?.command !== false
   const actBlocked = !canManage
-    ? 'Only a superuser signed in to the dashboard starts a run that may act.'
+    ? 'Only an operator signed in to the dashboard starts a run that may make changes.'
     : steward.mode !== 'act'
-      ? `It is in ${steward.mode}. Choose act under Setup first.`
+      ? steward.mode === 'off' ? 'It is switched off. Switch “Enabled” on under Setup first.' : 'It may not make changes. Switch “May make changes” on under Setup first.'
       : !commandOn
         ? 'Run on command is off for it. Switch it on under Setup.'
         : null
@@ -224,7 +224,7 @@ export default function SendDialog({ steward, canManage, onClose }: SendDialogPr
         <label className={`${styles.choice}${how === 'preview' ? ` ${styles.choiceOn}` : ''}`}>
           <input type="radio" name="how" checked={how === 'preview'} onChange={() => setHow('preview')} />
           <span>
-            <span className={styles.choiceTitle}>Preview</span> · shadow
+            <span className={styles.choiceTitle}>Preview</span> · reports only
             <br />
             <span className={shared.help}>
               Reads, decides and reports; every change it would make is only recorded as a recommendation. Changes

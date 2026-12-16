@@ -399,6 +399,8 @@ export interface Steward {
   source?: string
   /** The skills it may read, by name. Absent on a server that predates skills or when it lists none. */
   skills?: string[]
+  /** Each safeguard by name: `true` while it holds. Absent on a server that predates them (all on). */
+  safeguards?: Record<string, boolean>
 }
 
 /**
@@ -450,6 +452,8 @@ export interface BuilderTool {
   sensitive: boolean
   target: 'host' | 'server'
   verdict: boolean
+  /** The safeguards a built steward must switch off before it may name this tool. */
+  unlocked_by?: string[]
 }
 
 /** `GET /api/stewards/builder/catalog`: what a built steward may be made of. */
@@ -467,6 +471,8 @@ export interface BuilderCatalog {
   limits: Record<string, number>
   id_pattern: string
   never_authorized: string[]
+  /** The server's safeguard names, in order. */
+  safeguards?: string[]
   max_expiry_days: number
 }
 
@@ -496,6 +502,8 @@ export interface BuilderData {
   sensitive_ok: boolean
   /** The skills the steward may read, by name. `skill_read` comes with them and is never listed in `tools`. */
   skills: string[]
+  /** Each safeguard by name, `false` where it is switched off. Missing names are on. */
+  safeguards?: Record<string, boolean>
 }
 
 /** `GET /api/skills`: one skill without its files' content. */

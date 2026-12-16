@@ -75,15 +75,17 @@ def test_a_user_reaches_none_of_it(tmp_path) -> None:
         assert c.put(BASE, json={"triggers": WITH_COMMAND, "effective_hash": "x"}, headers=h).status_code == 403
 
 
-def test_an_operator_never_changes_them(tmp_path) -> None:
+def test_an_operator_changes_them_at_a_browser_only(tmp_path) -> None:
     app, pats = _app_with_operator(tmp_path)
     with TestClient(app) as c:
         _login(c)
         body = _body(c)
         assert c.put(BASE, json=body, headers=_h(pats["op"])).status_code == 403
-        _login(c, "op")
-        assert c.put(BASE, json=body, headers=BROWSER).status_code == 403
         assert _stored(c, app) is None
+        _login(c, "op")
+        r = c.put(BASE, json=body, headers=BROWSER)
+        assert r.status_code == 200, r.text
+        assert _stored(c, app) is not None
 
 
 @pytest.mark.parametrize("kind", NOT_A_BROWSER)

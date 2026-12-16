@@ -11,6 +11,7 @@ import ParamsPanel from './ParamsPanel'
 import RunsPanel from './RunsPanel'
 import SendDialog from './SendDialog'
 import SpecPanel from './SpecPanel'
+import { SafeguardList } from './safeguards'
 import TriggersPanel from './TriggersPanel'
 import { ModeBadge } from './badges'
 import { useMarkReviewed, useOpenRecommendations, useStewardRuns } from './queries'
@@ -183,7 +184,7 @@ export default function StewardPage({ steward, canManage, banner }: StewardPageP
               !sendable(steward)
                 ? 'It starts from a new ticket; there is nothing to send by hand.'
                 : steward.mode === 'off'
-                  ? 'It is off. Choose shadow or act under Setup first.'
+                  ? 'It is switched off. Switch “Enabled” on under Setup first.'
                   : undefined
             }
           >
@@ -273,6 +274,15 @@ export default function StewardPage({ steward, canManage, banner }: StewardPageP
           )}
           {area === 'permissions' && (
             <Panel title="Permissions">
+              <section className={shared.card} aria-label="Safeguards">
+                <h3 className={tags.heading}>SAFEGUARDS</h3>
+                <SafeguardList state={steward.safeguards} />
+                <p className={shared.help}>
+                  {steward.builtin
+                    ? 'Switch them in the steward’s editor (Edit).'
+                    : 'A shipped steward keeps every safeguard for now.'}
+                </p>
+              </section>
               <SpecPanel steward={steward} />
               <AuthorizationsPanel steward={steward} canManage={canManage} />
             </Panel>

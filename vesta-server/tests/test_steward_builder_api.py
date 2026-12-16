@@ -170,8 +170,8 @@ def test_bad_create_requests_are_400s(tmp_path) -> None:
         assert r.status_code == 201 and r.json()["source"] == "copilot"
 
 
-@pytest.mark.parametrize("kind", ["pat", "oauth", "legacy_bearer", "legacy_cookie", "operator_browser"])
-def test_only_a_superuser_at_a_browser_builds(tmp_path, kind: str) -> None:
+@pytest.mark.parametrize("kind", ["pat", "oauth", "legacy_bearer", "legacy_cookie"])
+def test_only_a_person_at_a_browser_builds(tmp_path, kind: str) -> None:
     app, pats = _app_with_operator(tmp_path)
     with TestClient(app) as c:
         _login(c)
@@ -179,9 +179,6 @@ def test_only_a_superuser_at_a_browser_builds(tmp_path, kind: str) -> None:
         if kind == "oauth":
             headers = _oauth(c, app)
             c.cookies.clear()
-        elif kind == "operator_browser":
-            _login(c, "op")
-            headers = BROWSER
         else:
             headers = use_credential(c, kind, pats)
         # Reads stay open to every operator credential.
@@ -199,6 +196,21 @@ def test_only_a_superuser_at_a_browser_builds(tmp_path, kind: str) -> None:
         _login(c)
         listed = _listed(c)
         assert ID not in listed and listed["custom_kept"]["version"] == 1
+
+
+def test_an_operator_at_a_browser_builds_edits_and_deletes(tmp_path) -> None:
+    app, _pats = _app_with_operator(tmp_path)
+    with TestClient(app) as c:
+        _login(c, "op")
+        made = c.post(CUSTOM, json={"spec": _data(id="custom_ops")}, headers=BROWSER)
+        assert made.status_code == 201, made.text
+        r = c.put(
+            f"{CUSTOM}/custom_ops",
+            json={"spec": _data(id="custom_ops", prompt="x"), "effective_hash": made.json()["effective_hash"]},
+            headers=BROWSER,
+        )
+        assert r.status_code == 200, r.text
+        assert c.delete(f"{CUSTOM}/custom_ops", headers=BROWSER).status_code == 200
 
 
 def test_a_user_reaches_none_of_it(tmp_path) -> None:

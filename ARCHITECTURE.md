@@ -214,8 +214,8 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   cookie, or the legacy shared `VESTA_OPERATOR_TOKEN(S)` (a synthetic superuser, kept for
   back-compat). `/agent/ws` and the redemption routes bypass it by design. No surface may be
   opened without going through it.
-- **Roles:** `superuser` (everything, incl. users, settings, backups, shell policy, steward
-  consent) › `operator` (whole fleet) › `user` (assigned hosts only; may read and operate,
+- **Roles:** `superuser` (everything, incl. users, settings, backups, shell policy) ›
+  `operator` (whole fleet, incl. building stewards and letting them make changes) › `user` (assigned hosts only; may read and operate,
   not remove). Enforced by `webui/authz.py` guards on routes and `_require_scope`/role checks
   inside MCP tools; fleet/audit reads are filtered for `user`.
 - **An account's picture is its email's Gravatar.** The server derives the key
@@ -455,20 +455,38 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
 
 - A steward (`stewards/spec.py`, `StewardSpec`) has an id, prompt, trigger, an **explicit
   closed tool set** (every tool classified; sensitive tools opt-in), argument constraints, an
-  optional verdict tool, a budget and the skills it may read. Specs are validated at load; a
-  bad spec fails closed.
-- **Every argument of every change-tier call is bound in code on every call**; omitted or
-  empty arguments never match; unnamed arguments are refused; `timeout_s` is bounded per tool
-  and never above ten minutes. A limit stated only in a prompt does not count.
-- **One run, one host;** calls naming another host are refused, not retargeted. The principal
-  is `steward:<id>`, host-scoped, never an operator.
+  optional verdict tool, a budget, the skills it may read and its safeguards. Specs are
+  validated at load; a bad spec fails closed.
+- **Safeguards** (`spec.SAFEGUARDS`, `StewardSpec.safeguards`) are per-steward switches, each
+  on unless the spec turns it off; a steward with all of them on is held to every rule
+  below, and its hash is the one it had before safeguards existed. Turning one off widens
+  exactly what it names, the steward's own choice, recorded in its spec and hash:
+  `bound_arguments` (the next rule), `needs_permission` (a `normal_change` in `act` runs
+  without a standing authorization), `report_after_edit` (a new effective hash keeps `act`,
+  rebound to the new hash; authorizations are still voided), `own_pc_only` (a call may name
+  any host with `agent_id` or its host argument; fleet-wide reads allowed), `no_shell` and
+  `no_agent_update` (the spec may name those tools), `window_only` (scheduled and event runs
+  act outside the maintenance window). What never switches off: the audit trail, the closed
+  tool set, the gate itself, `VESTA_STEWARDS_ENABLED`, `NEVER_AUTHORIZED` (a shell or
+  `agent_update` is never covered by a standing authorization, so it runs only with
+  `needs_permission` off) and the server never executing skill content.
+- **With `bound_arguments` on, every argument of every change-tier call is bound in code on
+  every call**; omitted or empty arguments never match; unnamed arguments are refused. With
+  it off, a constraint the spec declares still binds its argument and the rest are free.
+  Arguments the tool does not declare are refused either way; `timeout_s` is bounded per
+  tool and never above ten minutes. A limit stated only in a prompt does not count.
+- **One run, one host** (`own_pc_only` on): calls naming another host are refused, not
+  retargeted. The principal is `steward:<id>`, never an operator.
 - **Modes:** `off` | `shadow` (run happens, changes become recommendations) | `act`. New
-  stewards start in `shadow`; moving to `act` is a superuser decision. `act` is checked at
+  stewards start in `shadow`; moving to `act` is a person's decision (operator+). `act` is checked at
   run start **and** at every call, together with the global switch (`VESTA_STEWARDS_ENABLED`).
+  The dashboard shows `off` as "Enabled" switched off, and `shadow`/`act` as "May make
+  changes" off/on.
 - **Gate order** (`StewardPolicy`, never holds): not in spec → deny; other host → deny;
   read-only → allow; constraint unmet → deny; verdict tool → allow; change not in `act` →
   deny + recommend; `standard_change` in `act` → allow; `normal_change` in `act` → allow only
-  with a matching standing authorization, else deny + recommend.
+  with a matching standing authorization (or with `needs_permission` off), else deny +
+  recommend. The safeguards change what a step admits, never the order.
 - **No cascades:** a steward's effect never starts another steward; events on a host a
   steward changed within the quiet period are skipped and recorded; per-steward/host cooldowns
   and global caps (concurrency, daily tokens, checked before the model is called) apply.
@@ -476,31 +494,32 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
 - **Effective hash** = spec hash (prompt, trigger, tools and their tiers, constraints, budget,
   version, listed skills) + install parameters + trigger configuration + the content of its
   listed skills. Any change drops the steward to
-  `shadow`, also for runs in flight, and voids its authorizations permanently.
+  `shadow` (unless `report_after_edit` is off), also for runs in flight, and voids its
+  authorizations permanently.
 - **Standing authorizations** name steward, effective hash, one tool, explicit scope (hosts
   or `server`; empty is never "all"), attempt budget per host per 24 h, expiry ≤ 180 days.
   Never authorizable: `shell_exec`, `powershell_exec`, `agent_update` (`NEVER_AUTHORIZED`).
-  Only a superuser **signed in to the dashboard** (not a token) grants, revokes, edits
-  parameters, promotes to `act`, or switches unattended action on via settings; any superuser
-  may switch it off. Operators may read authorizations, models never see them. Consulted only
+  Only an operator or superuser **signed in to the dashboard** (not a token) grants,
+  revokes, edits parameters or triggers, saves a built steward or promotes to `act`; turning
+  triage's unattended action on via settings stays a superuser's. Operators may read authorizations, models never see them. Consulted only
   by the steward gate; attempts are consumed before execution and failed calls count. Every
   autonomous change names its authorization id.
 - **Triggers** are declared in code (schedule, events from a closed set — `ticket_created`,
   `alert:<type>`, `alert:health:<section>` — and command) and configured within that ceiling.
-  Consent in time: schedules act only inside their maintenance window; event runs outside a
-  window only recommend; a command run is started by a person (superuser for runs that may
-  act; operator for previews). The model never starts a run; it may only propose one as a
+  Consent in time (`window_only` on): schedules act only inside their maintenance window;
+  event runs outside a window only recommend; a command run is started by a person (an
+  operator signed in to the dashboard, also for runs that may act). The model never starts a run; it may only propose one as a
   card, and what a finished run reports back is built from recorded numbers.
 - **Recommendations wait for a person** until someone marks the run done or a newer
   completed run of the same steward on the same host (or the server) supersedes it. Both are
   derived at read time from `steward_reviews` and the run history; a finished run is a
   record and is never rewritten. Marking done changes nothing on any host and nothing a
   steward may do, so any operator may do it.
-- **Built stewards** (dashboard-defined data) are validated like catalog specs and are
-  strictly narrower: no shell, `agent_update`, copilot, ticket, fleet-wide or steward-only
-  tools; literal or parameter constraints only; must end with `steward_verdict`; never
-  triggered by `ticket_created`. Only a superuser at the dashboard saves one; a model may
-  draft. A built steward that stops validating after a release is kept and shown, does not
+- **Built stewards** (dashboard-defined data) are validated like catalog specs: no copilot,
+  ticket, `select_agent` or steward-only tools; a shell, `agent_update`, a fleet-wide read or
+  a tool no constraint can bind only with the safeguard that bars it off; literal or
+  parameter constraints only; must end with `steward_verdict`; never triggered by
+  `ticket_created`. An operator at the dashboard saves one; a model may draft. A built steward that stops validating after a release is kept and shown, does not
   run, and never blocks start-up.
 - **Skills** (`stewards/skills.py`) are knowledge a steward loads when it needs it, in the
   Agent Skills shape: a folder whose `SKILL.md` front matter gives `name` and `description`,
@@ -523,7 +542,7 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   (off → `off`) and `VESTA_TRIAGE_RESOLVE` (off → `shadow`, default). Triage may propose a
   suppression but never add one.
 - **Ticket callbacks:** arming one is a command run given ahead (same preconditions as a
-  command run, armed by a superuser). Only for alert tickets whose subject is health sections
+  command run, armed by an operator at the dashboard). Only for alert tickets whose subject is health sections
   of their own host; one live callback per ticket, 14 days, at most 3 runs that reached the
   host. A run starts on a fresh telemetry push; success is decided by the server (the
   ticket's sections healthy on a snapshot received after the run, via the alert recovery

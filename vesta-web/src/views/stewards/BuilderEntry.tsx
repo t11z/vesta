@@ -33,7 +33,7 @@ function WithCatalog({ children }: { children: (catalog: BuilderCatalog) => Reac
   return <>{children(catalog.data)}</>
 }
 
-/** `#/stewards/new` (and `?draft=1`, a draft Ask vesta left): the empty form. Superuser only. */
+/** `#/stewards/new` (and `?draft=1`, a draft Ask vesta left): the empty form. Operator and up. */
 export function NewStewardPage({ canManage }: { canManage: boolean }) {
   const [params] = useSearchParams()
   const navigate = useNavigate()
@@ -60,8 +60,8 @@ export function NewStewardPage({ canManage }: { canManage: boolean }) {
       <div>
         {back}
         <EmptyState
-          title="Creating a steward needs a superuser"
-          message="Sign in to the dashboard as a superuser to define a steward. Operators can read the ones that exist."
+          title="Creating a steward needs an operator"
+          message="Sign in to the dashboard as an operator to define a steward."
         />
       </div>
     )
@@ -202,7 +202,7 @@ export function EditEditor({
                 record.invalid ? (
                   <div className={shared.warnBox} role="status">
                     This steward no longer validates on this server, so it does not run. Fix what is marked and save; it then
-                    runs again, in shadow.
+                    runs again, only reporting at first.
                   </div>
                 ) : undefined
               }
@@ -270,7 +270,7 @@ export function DeleteBuiltModal({
   )
 }
 
-/** The row of buttons a superuser gets on a steward: copy a shipped one, edit or delete a built one. */
+/** The row of buttons an operator gets on a steward: copy a shipped one, edit or delete a built one. */
 export function BuilderActions({
   builtin,
   onClone,

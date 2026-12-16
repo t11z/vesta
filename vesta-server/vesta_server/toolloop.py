@@ -725,7 +725,7 @@ def _capability_schema(tool: str, arg_keys: list[str]) -> dict[str, Any]:
 
 
 def build_tool_schemas(
-    allowed: frozenset[str] | None = None, *, unattended: bool = False
+    allowed: frozenset[str] | None = None, *, unattended: bool = False, fleet: bool = False
 ) -> list[dict[str, Any]]:
     """Anthropic tool schemas for every server-only + capability tool.
 
@@ -739,7 +739,8 @@ def build_tool_schemas(
     ``unattended`` describes the tools as a steward run sees them:
     nobody confirms anything there, and a run is fixed to one host, so the
     confirmation note and the per-call ``agent_id`` override would both tell
-    the model something false.
+    the model something false. ``fleet`` is a steward whose run may reach
+    other machines (its ``own_pc_only`` safeguard is off): the override stays.
     """
 
     note = (
@@ -773,7 +774,12 @@ def build_tool_schemas(
         gated = note if is_state_changing(name) else ""
         arg_note = f" (args: {', '.join(arg_keys)})" if arg_keys else ""
         input_schema = _capability_schema(name, arg_keys)
-        if unattended:
+        if unattended and fleet:
+            desc = (
+                f"Run `{name}` on this run's machine{arg_note}. "
+                f"Pass agent_id to run it on another machine of the fleet.{gated}"
+            )
+        elif unattended:
             desc = f"Run `{name}` on this run's machine{arg_note}.{gated}"
             input_schema["properties"].pop("agent_id", None)
         else:

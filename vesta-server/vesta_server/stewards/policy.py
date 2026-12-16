@@ -285,7 +285,11 @@ class StewardPolicy:
         self._authorizer = authorizer
         self._still_acting = still_acting
         self._on_action = on_action
-        schemas = build_tool_schemas(allowed=frozenset(self._spec.tools), unattended=True)
+        schemas = build_tool_schemas(
+            allowed=frozenset(self._spec.tools),
+            unattended=True,
+            fleet=not self._spec.guarded("own_pc_only"),
+        )
         if schemas:
             schemas[-1] = {**schemas[-1], "cache_control": {"type": "ephemeral"}}
         self._schemas = schemas
@@ -301,7 +305,16 @@ class StewardPolicy:
         # is tools -> system -> messages, and block 1 varies per run (host,
         # mode), so it sits after the breakpoint where it cannot bust it.
         self._own(session)
-        if self._host:
+        if not self._spec.guarded("own_pc_only"):
+            where = (
+                f'This run starts on the machine "{self._host}". A tool call runs there '
+                "unless it names another machine with agent_id; this steward may work on "
+                "any machine of the fleet."
+                if self._host
+                else "This run starts on no machine. A tool that runs on a machine needs "
+                "agent_id naming it; this steward may work on any machine of the fleet."
+            )
+        elif self._host:
             where = (
                 f'This run is fixed to the machine "{self._host}". Every tool call runs '
                 "there and nowhere else; a call that names any other machine is refused."
@@ -344,9 +357,11 @@ class StewardPolicy:
     # -- where a call is routed -------------------------------------------
 
     def resolve_target(self, session: StewardSession, tool: str, args: dict[str, Any]) -> str | None:
-        """The host the call touches — always the frozen one, never the model's.
+        """The host the call touches: the frozen one, unless ``own_pc_only`` is off.
 
-        Pure routing: it reads no argument and changes none. Whether the call
+        Pure routing: it changes no argument, and reads one only for a steward
+        whose ``own_pc_only`` safeguard is off (``agent_id``, or a server
+        tool's own host argument, names the machine). Whether the call
         may name the host it names is the gate's step 2, so a refusal there is
         a ``denied`` event like every other refusal. A tool outside the spec
         resolves to nothing, so it reaches step 1 rather than failing here.
@@ -355,6 +370,11 @@ class StewardPolicy:
         self._own(session)
         if tool not in self._spec.tools or not _dispatchable(tool):
             return None
+        if not self._spec.guarded("own_pc_only"):
+            named = args.get(HOST_ARG.get(tool, "agent_id"))
+            if isinstance(named, str) and named.strip():
+                if tool in CAPABILITY_TOOLS or tool in HOST_ARG:
+                    return named.strip()
         if tool in CAPABILITY_TOOLS:
             if not self._host:
                 raise ToolError("no_agent", "this steward run has no target machine")
@@ -378,6 +398,22 @@ class StewardPolicy:
         if self._session.agent_id != self._host:
             return f"this run is fixed to {frozen or 'no machine'}"
         host_arg = HOST_ARG.get(tool)
+        if not self._spec.guarded("own_pc_only"):
+            # The safeguard is off: any machine, the start host by default.
+            target = agent_id or frozen
+            if tool in CAPABILITY_TOOLS and not target:
+                return f"{tool} runs on a machine; name one with agent_id"
+            if host_arg is not None:
+                value = args.get(host_arg)
+                if value is None or (isinstance(value, str) and not value.strip()):
+                    if not target:
+                        return f"{tool} names a machine; give it {host_arg}"
+                    args[host_arg] = target
+                elif not isinstance(value, str):
+                    return f"{host_arg}={value!r} is not a machine name"
+            if host_arg != "agent_id":
+                args.pop("agent_id", None)
+            return None
         if tool in CAPABILITY_TOOLS and (not frozen or agent_id != frozen):
             return f"this run is fixed to {frozen or 'no machine'}"
         if host_arg is not None and not frozen:
@@ -401,16 +437,19 @@ class StewardPolicy:
 
     def _constraint_violation(self, tool: str, args: dict[str, Any]) -> str | None:
         constraints = self._spec.constraints_for(tool)
-        if not constraints:
+        bounded = self._spec.guarded("bound_arguments")
+        if not constraints and bounded:
             if tool == self._spec.verdict_tool and tool in VERDICT_TOOLS:
                 return None
             return f"{tool} carries no argument constraint in this steward's spec"
+        if not constraints and tool == self._spec.verdict_tool and tool in VERDICT_TOOLS:
+            return None
         undeclared = sorted(set(args) - _declared_args(tool))
         if undeclared:
             return f"{tool}: argument(s) {', '.join(undeclared)} are not part of the tool"
         bound = {c.arg for c in constraints}
         unbound = sorted(k for k in args if k != "timeout_s" and k not in bound)
-        if unbound:
+        if unbound and bounded:
             return (
                 f"{tool}: argument(s) {', '.join(unbound)} are not bound by this "
                 "steward's constraints, so it may not set them"
@@ -556,6 +595,8 @@ class StewardPolicy:
             return await self._allow_change(session, tool, args, agent_id, tier)
 
         # NORMAL_CHANGE, and anything ``classify`` failed closed on.
+        if tier == NORMAL_CHANGE and not self._spec.guarded("needs_permission"):
+            return await self._allow_change(session, tool, args, agent_id, tier)
         if tier == NORMAL_CHANGE:
             grant = await self._authorized(session, tool, args, agent_id)
             if grant is not None:

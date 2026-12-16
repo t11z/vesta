@@ -2,16 +2,17 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import type { StewardMode, StewardModeSet, Steward } from '../admin/types'
-import { shortHash } from './badges'
+import { ChangeWarning } from './safeguards'
 import { STEWARDS_KEY, consentErrorMessage, isHashChanged } from './queries'
 import shared from '../admin/shared.module.css'
 import styles from './stewards.module.css'
 
-const MODES: { mode: StewardMode; label: string; help: string }[] = [
-  { mode: 'off', label: 'Off', help: 'Never started.' },
-  { mode: 'shadow', label: 'Shadow', help: 'Runs the whole job; every change is refused and kept as a recommendation.' },
-  { mode: 'act', label: 'Act', help: 'Makes the changes its constraints and standing authorizations allow, with nobody asked.' },
-]
+/** What each stored mode means, in the switches' words. */
+export const RUN_WORD: Record<StewardMode, string> = {
+  off: 'Switched off',
+  shadow: 'Enabled, only reports what it would do',
+  act: 'Enabled, makes changes',
+}
 
 export interface ModePanelProps {
   steward: Steward
@@ -19,7 +20,7 @@ export interface ModePanelProps {
 }
 
 /**
- * The mode switch. Choosing `act` is a person's consent to exactly what is on this page,
+ * The two switches, "Enabled" (`off` or not) and "May make changes" (`act` or `shadow`). Choosing `act` is a person's consent to exactly what is on this page,
  * so the request carries the effective hash that is displayed here: if
  * the steward has changed since it was loaded the server answers 409 and nothing is bound.
  */
@@ -42,71 +43,104 @@ export default function ModePanel({ steward, canManage }: ModePanelProps) {
       if (res.mode !== res.requested) {
         setOutcome({
           tone: 'warn',
-          text: `You chose ${res.requested}, but the steward is running as ${res.mode}. Triage stays off while no AI key or gateway is configured.`,
+          text: `${RUN_WORD[res.mode]}: triage stays off while no AI key or gateway is configured.`,
         })
       } else {
-        setOutcome({ tone: 'ok', text: `Mode is now ${res.mode}.` })
+        setOutcome({ tone: 'ok', text: `${RUN_WORD[res.mode]}.` })
       }
       refresh()
     },
   })
 
   const headingId = `mode-${steward.id}`
+  const enabled = steward.mode !== 'off'
+  const unbound = steward.mode === 'act' && steward.act_bound === false
+  const acting = steward.mode === 'act' && !unbound
+  const busy = !canManage || change.isPending
 
   return (
     <section className={shared.card} aria-labelledby={headingId}>
       <h3 className={styles.heading} id={headingId}>
-        Mode
+        Run
       </h3>
-      <div role="group" aria-labelledby={headingId} className={`ts-seg ${styles.modeButtons}`}>
-        {MODES.map(({ mode, label, help }) => {
-          // The current mode stays drawn as chosen, never greyed out: choosing it
-          // again does nothing — except act while unbound, which re-binds it.
-          const current = steward.mode === mode && !(mode === 'act' && steward.act_bound === false)
-          return (
-          <button
-            key={mode}
-            type="button"
-            className="ts-seg__opt"
-            aria-pressed={steward.mode === mode}
-            title={help}
-            disabled={!canManage || change.isPending || (mode === 'act' && !steward.effective_hash && !current)}
-            onClick={() => {
-              if (current) return
-              if (mode === 'act') setConfirmingAct(true)
-              else {
+      <ul className={styles.safeguards}>
+        <li className={styles.safeguard}>
+          <label className={`ts-switch${busy ? ' ts-switch--disabled' : ''}`}>
+            <input
+              type="checkbox"
+              role="switch"
+              aria-checked={enabled}
+              aria-label="Enabled"
+              checked={enabled}
+              disabled={busy}
+              onChange={(e) => {
                 setConfirmingAct(false)
-                change.mutate(mode)
-              }
-            }}
-          >
-            {label}
-          </button>
-          )
-        })}
-      </div>
-      <p className={shared.help}>{MODES.find((m) => m.mode === steward.mode)?.help}</p>
+                change.mutate(e.target.checked ? 'shadow' : 'off')
+              }}
+            />
+            <span className="ts-switch__track" aria-hidden="true" />
+          </label>
+          <div>
+            <div className={styles.safeguardLabel}>Enabled</div>
+            <div className={shared.help} style={{ margin: 0 }}>
+              Off: never runs.
+            </div>
+          </div>
+        </li>
+        <li className={styles.safeguard}>
+          <label className={`ts-switch${busy || !enabled ? ' ts-switch--disabled' : ''}`}>
+            <input
+              type="checkbox"
+              role="switch"
+              aria-checked={acting}
+              aria-label="May make changes"
+              checked={acting || confirmingAct}
+              disabled={busy || !enabled || (!acting && !steward.effective_hash)}
+              onChange={(e) => {
+                if (e.target.checked) setConfirmingAct(true)
+                else {
+                  setConfirmingAct(false)
+                  change.mutate('shadow')
+                }
+              }}
+            />
+            <span className="ts-switch__track" aria-hidden="true" />
+          </label>
+          <div>
+            <div className={styles.safeguardLabel}>May make changes</div>
+            <div className={shared.help} style={{ margin: 0 }}>
+              Off: only reports what it would do.
+            </div>
+          </div>
+        </li>
+      </ul>
+      {unbound && (
+        <p className={shared.help}>
+          It was allowed to make changes for an earlier version of itself, so it only reports now. Switch “May make
+          changes” on again to allow what you see.
+        </p>
+      )}
+      {(acting || (enabled && !confirmingAct)) && <ChangeWarning state={steward.safeguards} acting={acting} />}
 
       {!canManage && (
         <p className={`${shared.help} ${shared.gapTop}`}>
-          Choosing a mode is a superuser&apos;s decision, made signed in to the dashboard.
+          Switching these is for an operator signed in to the dashboard.
         </p>
       )}
 
       {canManage && confirmingAct && (
-        <div className={`${shared.warnBox} ${styles.notice} kc-reveal`} role="group" aria-label="Confirm act">
-          <p className={styles.noticeText}>
-            In <strong>act</strong> this steward makes the changes its limits allow, without asking each time. It is bound to
-            the version you are looking at (hash <span className={styles.hash}>{shortHash(steward.effective_hash)}</span>):
-            any later change to its spec or parameters drops it back to shadow. A normal change still needs a standing
-            authorization below.
+        <div className="kc-reveal" role="group" aria-label="Confirm changes">
+          <ChangeWarning state={steward.safeguards} acting={false} />
+          <p className={shared.help}>
+            This allows exactly the version you are looking at. After any edit it{' '}
+            {steward.safeguards?.report_after_edit === false ? 'keeps making changes.' : 'only reports again.'}
           </p>
           <div className={`${shared.actions} ${shared.flushTop}`}>
             <button type="button" className={shared.btnGhost} onClick={() => setConfirmingAct(false)} disabled={change.isPending}>
               Cancel
             </button>
             <button type="button" className={shared.btnPrimary} onClick={() => change.mutate('act')} disabled={change.isPending}>
-              {change.isPending ? 'Setting…' : 'Confirm act'}
+              {change.isPending ? 'Saving…' : 'Allow changes'}
             </button>
           </div>
         </div>
@@ -120,7 +154,7 @@ export default function ModePanel({ steward, canManage }: ModePanelProps) {
         )}
         {change.isError && (
           <div className={`${shared.errorBox} ${styles.notice}`} role="alert">
-            {consentErrorMessage(change.error, 'Could not change the mode.')}
+            {consentErrorMessage(change.error, 'Could not save the switch.')}
             {isHashChanged(change.error) && (
               <>
                 {' '}

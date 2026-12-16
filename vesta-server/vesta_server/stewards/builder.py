@@ -53,16 +53,20 @@ from .catalog import BUILT_ID_PREFIX, CATALOG, TICKET_SURFACE_TOOLS, check_dispa
 from .policy import HOST_ARG, host_bound
 from .spec import (
     _PARAM_RE,
+    AGENT_UPDATE_TOOL,
     ALERT_EVENT_TYPES,
     MAX_SKILLS,
     MAX_TIMEOUT_S,
     PARAM_KINDS,
+    SAFEGUARDS,
+    SHELL_TOOLS,
     SKILL_NAME_RE,
     SKILL_READ_TOOL,
     TICKET_CREATED,
     TRIGGER_KINDS,
     ArgConstraint,
     Budget,
+    Safeguards,
     SpecError,
     StewardSpec,
     ToolTimeout,
@@ -133,6 +137,7 @@ _FIELDS = frozenset(
         "title",
         "description",
         "prompt",
+        "safeguards",
         "trigger",
         "triggers_allowed",
         "tools",
@@ -207,9 +212,36 @@ def _declared_args(tool: str) -> tuple[set[str], set[str]]:
 
 
 def tool_refusal(tool: str) -> str | None:
-    """Why a built steward may never name ``tool``, or ``None`` when it may."""
+    """Why a built steward may never name ``tool``, or ``None`` when it may (some only with a safeguard off)."""
 
-    return _structural_refusal(tool) or _binding_refusal(tool)
+    return _structural_refusal(tool)
+
+
+def unlocked_by(tool: str) -> list[str]:
+    """The safeguards a built steward must switch off before it may name ``tool``."""
+
+    needs: list[str] = []
+    if tool in SHELL_TOOLS:
+        needs.append("no_shell")
+    if tool == AGENT_UPDATE_TOOL:
+        needs.append("no_agent_update")
+    if tool in FLEET_WIDE_TOOLS:
+        needs.append("own_pc_only")
+    if _binding_refusal(tool) is not None:
+        needs.append("bound_arguments")
+    return needs
+
+
+def _guard_refusal(tool: str, spec: StewardSpec) -> str | None:
+    """Why ``spec`` may not name ``tool`` with the safeguards it keeps, or ``None``."""
+
+    on = [g for g in unlocked_by(tool) if spec.guarded(g)]
+    if not on:
+        return None
+    if on[0] == "bound_arguments":
+        why = _binding_refusal(tool)
+        return f"{why}; switch the bound_arguments safeguard off to name it"
+    return f"needs the {on[0]} safeguard off"
 
 
 def _structural_refusal(tool: str) -> str | None:
@@ -217,14 +249,12 @@ def _structural_refusal(tool: str) -> str | None:
 
     if tool not in TOOL_CLASSES:
         return "vesta has no such tool"
-    if tool in NEVER_AUTHORIZED:
-        return "a shell or the agent's own update; a built steward never names one"
     if tool in COPILOT_STEWARD_TOOLS or tool in COPILOT_UPDATE_TOOLS:
         return "a tool of Ask vesta, not of a run"
     if tool in TICKET_SURFACE_TOOLS:
         return "works on a ticket's own surface, which only triage runs on"
-    if tool in FLEET_WIDE_TOOLS or tool == "select_agent":
-        return "reads or picks across the fleet; a run is bound to one machine"
+    if tool == "select_agent":
+        return "picks a machine for a person's session; a run names its machine per call"
     if tool in STEWARD_ONLY_TOOLS:
         return "a server rule tool only a shipped steward uses"
     if tool == SKILL_READ_TOOL:
@@ -297,14 +327,12 @@ BUILDER_TOOLS: tuple[str, ...] = tuple(
 
 
 def unbindable_tools() -> list[dict[str, str]]:
-    """The tools left out of the builder only because no constraint can bind them, with why."""
+    """The builder's tools no constraint can bind, with why: each needs ``bound_arguments`` off."""
 
     out: list[dict[str, str]] = []
-    for name in sorted(set(TOOL_CLASSES) | set(SERVER_TOOLS) | set(CAPABILITY_TOOLS)):
-        if name in BUILDER_TOOLS:
-            continue
+    for name in BUILDER_TOOLS:
         why = _binding_refusal(name)
-        if why is not None and _structural_refusal(name) is None:
+        if why is not None:
             out.append({"name": name, "reason": why})
     return out
 
@@ -355,6 +383,7 @@ def builder_catalog(runner: _Runner) -> dict[str, Any]:
                 "sensitive": name in SENSITIVE_TOOLS,
                 "target": "host" if name in CAPABILITY_TOOLS or name in HOST_ARG else "server",
                 "verdict": name == STEWARD_VERDICT_TOOL,
+                "unlocked_by": unlocked_by(name),
             }
         )
     return {
@@ -370,6 +399,7 @@ def builder_catalog(runner: _Runner) -> dict[str, Any]:
         "limits": dict(LIMITS),
         "id_pattern": BUILT_ID_RE.pattern,
         "never_authorized": sorted(NEVER_AUTHORIZED),
+        "safeguards": list(SAFEGUARDS),
         "max_expiry_days": MAX_EXPIRY_DAYS,
     }
 
@@ -673,6 +703,19 @@ def spec_from_data(
     if not isinstance(sensitive_ok, bool):
         errors.append(_err("sensitive_ok", "must be true or false"))
 
+    safeguards_off: set[str] = set()
+    raw_guards = data.get("safeguards", {})
+    if not isinstance(raw_guards, Mapping):
+        errors.append(_err("safeguards", "must be an object of safeguard: true or false"))
+    else:
+        _unknown(errors, "safeguards", raw_guards, SAFEGUARDS)
+        for name in SAFEGUARDS:
+            value = raw_guards.get(name, True)
+            if not isinstance(value, bool):
+                errors.append(_err(f"safeguards.{name}", "must be true or false"))
+            elif not value:
+                safeguards_off.add(name)
+
     if errors or trigger is None:
         raise BuilderError(errors or [_err("trigger", "is required")])
     if isinstance(version, bool) or not isinstance(version, int) or version < 1:
@@ -695,6 +738,7 @@ def spec_from_data(
         triggers_allowed=triggers_allowed,
         preconditions=tuple(preconditions),
         skills=tuple(sorted(set(skills))),
+        safeguards=Safeguards.from_off(safeguards_off),
     )
 
 
@@ -769,14 +813,14 @@ def validate_builder(
     for name in order:
         if name == SKILL_READ_TOOL and spec.skills:
             continue
-        why = tool_refusal(name)
+        why = tool_refusal(name) or _guard_refusal(name, spec)
         if why is not None:
             errors.append(_err(tool_field(name), f"{name}: {why}"))
         elif name in SENSITIVE_TOOLS and not spec.sensitive_ok:
             errors.append(
                 _err(tool_field(name), f"{name} reads private data; set sensitive_ok to name it")
             )
-    usable = {t for t in spec.tools if tool_refusal(t) is None}
+    usable = {t for t in spec.tools if tool_refusal(t) is None and _guard_refusal(t, spec) is None}
     # -- constraints: literal values or a parameter, on an argument the tool takes
     seen: set[tuple[str, str]] = set()
     for i, c in enumerate(spec.constraints):
@@ -816,7 +860,7 @@ def validate_builder(
                 errors.append(
                     _err(f"{where}.param", f"{c.param} is a {param_kind(c.param)}, not a list of values")
                 )
-    for name in order:
+    for name in order if spec.guarded("bound_arguments") else ():
         if name not in usable or TOOL_CLASSES[name] == READ_ONLY or name == spec.verdict_tool:
             continue
         bound = {c.arg for c in spec.constraints_for(name)}
@@ -949,6 +993,7 @@ def spec_to_data(spec: StewardSpec) -> dict[str, Any]:
         "budget": {"max_iterations": spec.budget.max_iterations},
         "sensitive_ok": spec.sensitive_ok,
         "skills": sorted(spec.skills),
+        "safeguards": spec.safeguards.to_dict(),
     }
 
 

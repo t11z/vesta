@@ -239,7 +239,7 @@ function renderSection(path: string, canManage: boolean) {
   const inner = apiGetMock.getMockImplementation()
   apiGetMock.mockImplementation((p: string) =>
     p === '/api/me'
-      ? Promise.resolve({ username: 'thomas', role: canManage ? 'superuser' : 'operator' })
+      ? Promise.resolve({ username: 'thomas', role: canManage ? 'operator' : 'user' })
       : inner
         ? inner(p)
         : Promise.reject(new ApiError(`${p} -> 404`, 404)),
@@ -273,7 +273,7 @@ describe('StewardsSection — the list', () => {
     expect(within(card).getByText('Sat–Sun 02:00–05:00 · on command')).toBeInTheDocument()
     expect(within(card).getByText('study-pc')).toBeInTheDocument()
     expect(within(card).getByText(/2h ago on study-pc · acted · 1 recommendation/)).toBeInTheDocument()
-    expect(within(card).getByText('Shadow')).toBeInTheDocument()
+    expect(within(card).getByText('Reports only')).toBeInTheDocument()
     const triage = screen.getByRole('link', { name: 'Ticket triage' }).closest('li') as HTMLElement
     expect(within(triage).getByText('every new ticket')).toBeInTheDocument()
     expect(within(triage).getByText('no runs yet')).toBeInTheDocument()
@@ -310,7 +310,7 @@ describe('StewardsSection — the list', () => {
     await screen.findByRole('link', { name: 'Package updates' })
     fireEvent.click(screen.getByRole('button', { name: 'Off 0' }))
     expect(screen.getByText('None in this mode')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Act 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Makes changes 1' }))
     expect(screen.getByRole('link', { name: 'Ticket triage' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Package updates' })).not.toBeInTheDocument()
   })
@@ -319,7 +319,7 @@ describe('StewardsSection — the list', () => {
     mockApi({ stewards: [steward({ mode: 'act', act_bound: false })] })
     renderSection('/stewards', false)
 
-    expect(await screen.findByText('Act unbound')).toBeInTheDocument()
+    expect(await screen.findByText('Allowed for an earlier version')).toBeInTheDocument()
   })
 
   it('does not call an act-bound steward, or triage (no binding), unbound', async () => {
@@ -327,7 +327,7 @@ describe('StewardsSection — the list', () => {
     renderSection('/stewards', false)
 
     await screen.findByRole('link', { name: 'Package updates' })
-    expect(screen.queryByText('Act unbound')).not.toBeInTheDocument()
+    expect(screen.queryByText('Allowed for an earlier version')).not.toBeInTheDocument()
   })
 
   it('warns when the global switch is off', async () => {
@@ -373,16 +373,16 @@ describe('StewardsSection — the detail', () => {
     expect(screen.getByText(/at most 600 s/)).toBeInTheDocument()
   })
 
-  it('keeps every write control away from an operator, and still lets them read', async () => {
+  it('keeps every write control away from a user, and still lets them read', async () => {
     mockApi()
     const { unmount } = renderSection('/stewards/patch?area=setup', false)
 
     // Read-only parameters.
-    expect(await screen.findByText(/Editing parameters needs a superuser/)).toBeInTheDocument()
+    expect(await screen.findByText(/Editing parameters needs an operator/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save parameters' })).not.toBeInTheDocument()
     // Mode buttons are drawn but cannot be used.
-    expect(screen.getByRole('button', { name: 'Act' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Off' })).toBeDisabled()
+    expect(screen.getByRole('switch', { name: 'May make changes' })).toBeDisabled()
+    expect(screen.getByRole('switch', { name: 'Enabled' })).toBeDisabled()
     // No builder actions either.
     expect(screen.queryByRole('button', { name: 'Clone as a new steward' })).not.toBeInTheDocument()
     unmount()
@@ -422,40 +422,55 @@ describe('StewardsSection — the detail', () => {
   })
 })
 
-describe('StewardsSection — the mode switch', () => {
-  it('sends the effective hash that is displayed when the superuser confirms act', async () => {
+describe('StewardsSection — the two switches', () => {
+  const sw = (name: string) => screen.findByRole('switch', { name })
+
+  it('sends the effective hash that is displayed when "May make changes" is confirmed', async () => {
     mockApi()
     apiPutMock.mockResolvedValue({ steward_id: 'patch', mode: 'act', requested: 'act' })
     renderSection('/stewards/patch?area=setup', true)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Act' }))
-    // The confirmation names the version about to be bound.
-    const confirm = screen.getByRole('group', { name: 'Confirm act' })
-    expect(within(confirm).getByText('a1b2c3d4')).toBeInTheDocument()
+    expect(await sw('Enabled')).toBeChecked()
+    fireEvent.click(await sw('May make changes'))
+    // Nothing is sent before the person confirms what it means.
+    const confirm = screen.getByRole('group', { name: 'Confirm changes' })
+    expect(confirm).toHaveTextContent(/without asking each time/)
     expect(apiPutMock).not.toHaveBeenCalled()
-    fireEvent.click(within(confirm).getByRole('button', { name: 'Confirm act' }))
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Allow changes' }))
 
     await waitFor(() =>
       expect(apiPutMock).toHaveBeenCalledWith('/api/stewards/patch/mode', { mode: 'act', effective_hash: HASH }),
     )
-    expect(await screen.findByText('Mode is now act.')).toBeInTheDocument()
+    expect(await screen.findByText('Enabled, makes changes.')).toBeInTheDocument()
   })
 
-  it('needs no hash to go to off or shadow', async () => {
+  it('warns in plain words when a safeguard is off', async () => {
+    mockApi({ stewards: [steward({ mode: 'act', act_bound: true, safeguards: { window_only: false } })] })
+    renderSection('/stewards/patch?area=setup', true)
+    const note = await screen.findByRole('note')
+    expect(note).toHaveTextContent(/It changes PCs without asking anyone, also at night,/)
+    expect(note).toHaveTextContent(/Only in the maintenance window/)
+  })
+
+  it('needs no hash to switch off or to stop changes', async () => {
     mockApi({ stewards: [steward({ mode: 'act', act_bound: true })] })
-    apiPutMock.mockResolvedValue({ steward_id: 'patch', mode: 'off', requested: 'off' })
+    apiPutMock.mockResolvedValue({ steward_id: 'patch', mode: 'shadow', requested: 'shadow' })
     renderSection('/stewards/patch?area=setup', true)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Off' }))
-
+    fireEvent.click(await sw('May make changes'))
+    await waitFor(() => expect(apiPutMock).toHaveBeenCalledWith('/api/stewards/patch/mode', { mode: 'shadow' }))
+    fireEvent.click(await sw('Enabled'))
     await waitFor(() => expect(apiPutMock).toHaveBeenCalledWith('/api/stewards/patch/mode', { mode: 'off' }))
   })
 
-  it('offers act again when the stored act is unbound', async () => {
+  it('offers changes again when they were allowed for an earlier version', async () => {
     mockApi({ stewards: [steward({ mode: 'act', act_bound: false })] })
     renderSection('/stewards/patch?area=setup', true)
 
-    expect(await screen.findByRole('button', { name: 'Act' })).toBeEnabled()
+    const changes = await sw('May make changes')
+    expect(changes).not.toBeChecked()
+    expect(changes).toBeEnabled()
+    expect(screen.getByText(/allowed to make changes for an earlier version/)).toBeInTheDocument()
   })
 
   it('explains a 409 as "the steward changed since you loaded it" and offers a reload', async () => {
@@ -463,8 +478,8 @@ describe('StewardsSection — the mode switch', () => {
     apiPutMock.mockRejectedValue(new ApiError('steward patch has changed since it was shown', 409))
     renderSection('/stewards/patch?area=setup', true)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Act' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm act' }))
+    fireEvent.click(await sw('May make changes'))
+    fireEvent.click(screen.getByRole('button', { name: 'Allow changes' }))
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('The steward changed since you loaded it — reload and review it, then try again.')
@@ -473,24 +488,24 @@ describe('StewardsSection — the mode switch', () => {
     await waitFor(() => expect(apiGetMock.mock.calls.length).toBeGreaterThan(before))
   })
 
-  it('explains a 403 as "sign in to the dashboard as a superuser"', async () => {
+  it('explains a 403 as "sign in to the dashboard"', async () => {
     mockApi()
     apiPutMock.mockRejectedValue(new ApiError('this needs a person at a browser', 403))
     renderSection('/stewards/patch?area=setup', true)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Off' }))
+    fireEvent.click(await sw('Enabled'))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Sign in to the dashboard as a superuser/)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Sign in to the dashboard to do this/)
   })
 
-  it('says so when the mode in force is not the one chosen (triage with no AI configured)', async () => {
-    mockApi()
+  it('says so when what is in force is not what was chosen (triage with no AI configured)', async () => {
+    mockApi({ stewards: [steward({ id: 'triage', mode: 'off' })] })
     apiPutMock.mockResolvedValue({ steward_id: 'triage', mode: 'off', requested: 'shadow' })
     renderSection('/stewards/triage?area=setup', true)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Shadow' }))
+    fireEvent.click(await sw('Enabled'))
 
-    expect(await screen.findByText(/You chose shadow, but the steward is running as off/)).toBeInTheDocument()
+    expect(await screen.findByText(/Switched off: triage stays off while no AI key/)).toBeInTheDocument()
   })
 })
 
@@ -508,7 +523,7 @@ describe('StewardsSection — the parameters editor', () => {
     expect(within(form).getByRole('checkbox', { name: 'papa-pc' })).not.toBeChecked()
     expect(within(form).getByLabelText('Allowed package IDs')).toHaveValue('7zip.7zip')
     expect(within(form).getByRole('checkbox', { name: /Only when nobody is signed in/ })).toBeChecked()
-    expect(within(form).getByRole('note')).toHaveTextContent(/drops this steward back to shadow/)
+    expect(within(form).getByRole('note')).toHaveTextContent(/only reports what it would do until someone switches/)
   })
 
   it('saves the edited values and reports the demotion the server made', async () => {
@@ -605,7 +620,7 @@ describe('StewardsSection — the parameters editor', () => {
     const form = await screen.findByRole('form', { name: 'Parameters of Package updates' })
     fireEvent.click(within(form).getByRole('button', { name: 'Save parameters' }))
 
-    expect(await within(form).findByRole('alert')).toHaveTextContent(/Sign in to the dashboard as a superuser/)
+    expect(await within(form).findByRole('alert')).toHaveTextContent(/Sign in to the dashboard to do this/)
   })
 
   it('has no editor for a steward that takes no parameters', async () => {
@@ -637,7 +652,7 @@ describe('StewardsSection — the trigger editor', () => {
     expect(within(f).queryByRole('checkbox', { name: 'Change alert' })).not.toBeInTheDocument()
     expect(within(f).getByRole('checkbox', { name: 'Run on command' })).not.toBeChecked()
     expect(within(f).getByText(/set in the parameters above/)).toBeInTheDocument()
-    expect(within(f).getByRole('note')).toHaveTextContent(/moves this steward to shadow and voids its standing authorizations/)
+    expect(within(f).getByRole('note')).toHaveTextContent(/voids its standing permissions for good/)
   })
 
   it('hides the schedule and command when the spec does not allow them', async () => {
@@ -668,14 +683,14 @@ describe('StewardsSection — the trigger editor', () => {
     expect(screen.queryByRole('button', { name: 'Save triggers' })).not.toBeInTheDocument()
   })
 
-  it('keeps the editor away from an operator, and still lets them read', async () => {
+  it('keeps the editor away from a user, and still lets them read', async () => {
     mockApi()
     renderSection('/stewards/patch?area=setup', false)
 
     const list = await screen.findByRole('list', { name: 'What starts this steward' })
     expect(within(list).getByText('On a schedule, at most every 7 days')).toBeInTheDocument()
     expect(within(list).getByText(/Offline alert/)).toBeInTheDocument()
-    expect(screen.getByText('Editing triggers needs a superuser signed in to the dashboard.')).toBeInTheDocument()
+    expect(screen.getByText('Editing triggers needs an operator signed in to the dashboard.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save triggers' })).not.toBeInTheDocument()
   })
 
@@ -758,7 +773,7 @@ describe('StewardsSection — the trigger editor', () => {
 
     fireEvent.click(within(f).getByRole('button', { name: 'Save triggers' }))
 
-    expect(await within(f).findByRole('alert')).toHaveTextContent(/Sign in to the dashboard as a superuser/)
+    expect(await within(f).findByRole('alert')).toHaveTextContent(/Sign in to the dashboard to do this/)
   })
 
   it('says when the draft differs from the default and resets it to the baseline', async () => {
@@ -1057,13 +1072,13 @@ describe('StewardsSection — sending', () => {
     mockApi({ routes: { '/api/stewards/patch/command': readiness() } })
     let dialog = await openSend('/stewards/patch', false)
     expect(within(dialog).getByRole('radio', { name: /Run now/ })).toBeDisabled()
-    expect(within(dialog).getByText(/Only a superuser signed in to the dashboard/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/Only an operator signed in to the dashboard/)).toBeInTheDocument()
     cleanup()
 
     mockApi({ routes: { '/api/stewards/patch/command': readiness() } })
     dialog = await openSend('/stewards/patch', true)
     expect(within(dialog).getByRole('radio', { name: /Run now/ })).toBeDisabled()
-    expect(within(dialog).getByText(/It is in shadow\. Choose act under Setup first/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/It may not make changes\. Switch “May make changes” on under Setup first/)).toBeInTheDocument()
   })
 
   it('starts a run that may act with the effective hash the server showed', async () => {

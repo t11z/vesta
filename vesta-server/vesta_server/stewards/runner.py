@@ -1034,6 +1034,17 @@ class StewardRunner:
         live = await self.live_hash(spec.id)
         if live is not None and await self.store.get_act_hash(spec.id) == live:
             return "act"
+        if live is not None and not spec.guarded("report_after_edit"):
+            # Its safeguard is off: an edit keeps it acting, bound to what it is now.
+            if await self.store.rebind_act(spec.id, live, actor=_SYSTEM_ACTOR):
+                await self._record_event(
+                    spec.id,
+                    f"steward {spec.id}: its effective hash changed; it keeps making changes "
+                    "(its report_after_edit safeguard is off)",
+                    {"mode": "act", "actor": _SYSTEM_ACTOR, "effective_hash": live},
+                    level="warning",
+                )
+            return "act"
         # ``act`` was chosen for something this steward no longer is. Exactly one
         # caller wins the conditional demotion and records it.
         if await self.store.demote_unbound(spec.id, live or "", actor=_SYSTEM_ACTOR):
@@ -1225,14 +1236,15 @@ class StewardRunner:
             after_hash = await self._config_hash(spec, params=clean)
             changed = before_hash != after_hash
             voided = await self._void_others(spec.id, after_hash, actor) if changed else 0
-            before_mode = await self.store.set_params(spec.id, clean, actor=actor, demote=changed)
+            demote = changed and spec.guarded("report_after_edit")
+            before_mode = await self.store.set_params(spec.id, clean, actor=actor, demote=demote)
         if changed:
             await self._record_event(
                 spec.id,
                 f"steward {spec.id}: parameters changed by {actor}",
                 {"actor": actor, "params": clean, "effective_hash": after_hash},
             )
-            if before_mode == "act":
+            if before_mode == "act" and demote:
                 await self._record_event(
                     spec.id,
                     f"steward {spec.id}: mode set to shadow by {actor}: its parameters changed",
@@ -1293,7 +1305,7 @@ class StewardRunner:
             if before_hash != after_hash:
                 voided = await self._void_others(spec.id, after_hash, actor)
                 before_mode = await self.store.set_config(
-                    spec.id, triggers=clean, actor=actor, demote=True
+                    spec.id, triggers=clean, actor=actor, demote=spec.guarded("report_after_edit")
                 )
         if before_hash == after_hash:
             return {
@@ -1307,7 +1319,7 @@ class StewardRunner:
             f"steward {spec.id}: triggers changed by {actor}",
             {"actor": actor, "triggers": clean, "effective_hash": after_hash},
         )
-        if before_mode == "act":
+        if before_mode == "act" and spec.guarded("report_after_edit"):
             await self._record_event(
                 spec.id,
                 f"steward {spec.id}: mode set to shadow by {actor}: its triggers changed",
@@ -1754,6 +1766,7 @@ class StewardRunner:
                 expected_version=row.version,
                 actor=actor,
                 params=params,
+                demote=spec.guarded("report_after_edit"),
             )
             saved = await self.store.get_built_spec(steward_id)
             self.catalog.put_built(spec, (saved or row).meta())
@@ -1762,7 +1775,7 @@ class StewardRunner:
             f"steward {steward_id}: saved by {actor}, version {version}",
             {"actor": actor, "version": version, "spec_hash": spec.spec_hash, "effective_hash": after},
         )
-        if before_mode == "act":
+        if before_mode == "act" and spec.guarded("report_after_edit"):
             await self._record_event(
                 steward_id,
                 f"steward {steward_id}: mode set to shadow by {actor}: its definition changed",
