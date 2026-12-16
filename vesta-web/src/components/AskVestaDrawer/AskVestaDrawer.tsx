@@ -5,6 +5,7 @@ import { Plus, ScrollText, ICON_STROKE_WIDTH } from '../icons'
 import Composer from './Composer'
 import HistoryPanel from './HistoryPanel'
 import PendingGateModal from './PendingGateModal'
+import StewardPicker, { useChatStewards } from './StewardPicker'
 import StewardQuickActions from './StewardQuickActions'
 import Transcript from './Transcript'
 import styles from './AskVestaDrawer.module.css'
@@ -57,6 +58,9 @@ export default function AskVestaDrawer() {
   } = chat
   const gateOpen = state.pendingGate !== null
   const ticket = state.ticket
+  // A ticket talks to its own assistant; only the copilot offers stewards.
+  const stewards = useChatStewards(!route.ticketId)
+  const talkingTo = ticket ? null : stewards.find((s) => s.id === state.stewardId) ?? null
   // A ticket route whose target the ticket page has not bound yet. Never
   // rendered as fleet chat: sending a ticket's question down the copilot's
   // endpoint would run it under the wrong gate against no ticket at all.
@@ -122,6 +126,15 @@ export default function AskVestaDrawer() {
         </div>
       </div>
 
+      {!ticket && (stewards.length > 0 || state.stewardId) && view === 'transcript' && (
+        <StewardPicker
+          stewards={stewards}
+          value={state.stewardId}
+          editable={state.items.length === 0 && !gateOpen && !state.streaming}
+          onPick={chat.pickSteward}
+        />
+      )}
+
       {view === 'history' && !ticket ? (
         <HistoryPanel
           listHistory={chat.listHistory}
@@ -169,6 +182,7 @@ export default function AskVestaDrawer() {
             gateLocked={gateOpen || !!ticketGate}
             streaming={state.streaming}
             unavailable={unavailable}
+            addressee={talkingTo?.title ?? (state.stewardId && !ticket ? state.stewardId : 'vesta')}
             onSend={(message) => void chat.sendMessage(message)}
             onStop={chat.stop}
           />

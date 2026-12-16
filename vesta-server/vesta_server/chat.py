@@ -270,6 +270,13 @@ class FleetSession:
     title: str | None = None
     # Last-used chat context (selected agent id), remembered for resume.
     agent_id: str | None = None
+    # The steward this conversation acts as (``None``: Ask vesta itself). Its
+    # prompt, skills, tools, model and switches shape each turn
+    # (``stewards.chat.StewardChatPolicy``); remembered for resume.
+    steward_id: str | None = None
+    # The skills of that steward as they were when the turn started (name →
+    # ``stewards.skills.Skill``): what ``skill_read`` answers from. Transient.
+    skills: dict[str, Any] = field(default_factory=dict)
     # tool_use blocks from the latest assistant turn that we are mid-way through
     # executing (used to resume after a confirmation decision).
     pending: PendingCall | None = None
@@ -356,6 +363,7 @@ class ChatSessions:
             title=row["title"],
             agent_id=row["agent_id"],
             notes=row.get("notes") or {},
+            steward_id=row.get("steward_id"),
         )
         heal_session(session)
         self._sessions[session_id] = session
@@ -671,13 +679,14 @@ async def _drive(
     client: Any,
     model: str,
     actor: str | None = None,
+    policy: Any = None,
 ) -> TurnResult:
     """Drain :func:`~vesta_server.toolloop.drive_events` into a :class:`TurnResult`."""
 
     tool_events: list[dict[str, Any]] = []
     final: dict[str, Any] | None = None
     async for ev in drive_events(
-        session, executor, client=client, model=model, policy=_FLEET_POLICY, actor=actor
+        session, executor, client=client, model=model, policy=policy or _FLEET_POLICY, actor=actor
     ):
         if ev["type"] in ("tool_result", "pending", "denied"):
             tool_events.append(ev)
@@ -785,6 +794,7 @@ async def persist_session(store: ChatHistoryStore | None, session: FleetSession)
         agent_id=session.agent_id,
         messages=session.messages,
         notes=session.notes,
+        steward_id=session.steward_id,
     )
 
 
@@ -796,6 +806,7 @@ async def run_turn(
     client: Any,
     model: str | None = None,
     actor: str | None = None,
+    policy: Any = None,
 ) -> TurnResult:
     """Send a user message and drive the tool-use loop to completion or a gate.
 
@@ -814,7 +825,9 @@ async def run_turn(
     try:
         heal_session(session)
         _append_user_text(session, user_text)
-        return await _drive(session, executor, client=client, model=model, actor=actor)
+        return await _drive(
+            session, executor, client=client, model=model, actor=actor, policy=policy
+        )
     finally:
         session.turn_active = False
 
@@ -920,6 +933,7 @@ async def run_turn_events(
     client: Any,
     model: str | None = None,
     actor: str | None = None,
+    policy: Any = None,
 ) -> AsyncIterator[dict[str, Any]]:
     """Streaming variant of :func:`run_turn`: yield loop events as they happen.
 
@@ -939,7 +953,8 @@ async def run_turn_events(
         _append_user_text(session, user_text)
         async for ev in _surface_events(
             drive_events(
-                session, executor, client=client, model=model, policy=_FLEET_POLICY, actor=actor
+                session, executor, client=client, model=model,
+                policy=policy or _FLEET_POLICY, actor=actor,
             )
         ):
             yield ev
@@ -955,6 +970,7 @@ async def confirm_pending(
     client: Any,
     model: str | None = None,
     actor: str | None = None,
+    policy: Any = None,
 ) -> TurnResult:
     """Resolve a pending state-changing call, then resume the tool-use loop.
 
@@ -973,7 +989,9 @@ async def confirm_pending(
             session, approve=approve, executor=executor, actor=actor
         )
 
-        result = await _drive(session, executor, client=client, model=model, actor=actor)
+        result = await _drive(
+            session, executor, client=client, model=model, actor=actor, policy=policy
+        )
         result.tool_events.insert(0, resume_event)
         return result
     finally:
@@ -988,6 +1006,7 @@ async def confirm_pending_events(
     client: Any,
     model: str | None = None,
     actor: str | None = None,
+    policy: Any = None,
 ) -> AsyncIterator[dict[str, Any]]:
     """Streaming variant of :func:`confirm_pending`.
 
@@ -1015,7 +1034,8 @@ async def confirm_pending_events(
             yield event
         async for ev in _surface_events(
             drive_events(
-                session, executor, client=client, model=model, policy=_FLEET_POLICY, actor=actor
+                session, executor, client=client, model=model,
+                policy=policy or _FLEET_POLICY, actor=actor,
             )
         ):
             yield ev

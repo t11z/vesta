@@ -12,6 +12,8 @@ export interface ComposerProps {
   streaming: boolean
   /** Why the composer cannot be used at all, when that is the case — shown as the placeholder. */
   unavailable?: string
+  /** Who the message goes to, as the placeholder names them. */
+  addressee?: string
   onSend: (message: string) => void
   onStop: () => void
 }
@@ -22,6 +24,7 @@ export default function Composer({
   gateLocked,
   streaming,
   unavailable,
+  addressee = 'vesta',
   onSend,
   onStop,
 }: ComposerProps) {
@@ -60,13 +63,13 @@ export default function Composer({
           className={styles.input}
           rows={1}
           placeholder={
-            unavailable ?? (gateLocked ? 'Waiting on the confirmation above…' : 'Ask vesta…')
+            unavailable ?? (gateLocked ? 'Waiting on the confirmation above…' : `Ask ${addressee}…`)
           }
           value={value}
           disabled={locked}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={onKeyDown}
-          aria-label="Message vesta"
+          aria-label={`Message ${addressee}`}
         />
         {streaming ? (
           <button type="button" className={styles.stop} onClick={onStop}>

@@ -14,6 +14,7 @@ export interface ChatSession {
   proposeStewardRun: typeof chatStore.proposeStewardRun
   dismissStewardRun: typeof chatStore.dismissStewardRun
   stop: typeof chatStore.stop
+  pickSteward: typeof chatStore.pickSteward
   startNew: () => void
   loadConversation: typeof chatStore.loadConversation
   listHistory: typeof chatStore.listHistory
@@ -60,6 +61,7 @@ export function useChatSession(agentId: string, ticketId = ''): ChatSession {
     proposeStewardRun: chatStore.proposeStewardRun,
     dismissStewardRun: chatStore.dismissStewardRun,
     stop: chatStore.stop,
+    pickSteward: chatStore.pickSteward,
     startNew: () => chatStore.reset(agentId),
     loadConversation: chatStore.loadConversation,
     listHistory: chatStore.listHistory,

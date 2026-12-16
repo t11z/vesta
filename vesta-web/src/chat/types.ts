@@ -75,6 +75,8 @@ export interface ChatHistoryListResponse {
 export interface ChatHistoryDetailResponse {
   id: string
   agent_id: string
+  /** The steward the conversation was held with; absent or null: vesta itself. */
+  steward_id?: string | null
   transcript: ChatEvent[]
 }
 
@@ -229,6 +231,13 @@ export interface ChatSessionState {
    * the gate is a calling-surface property, but the SCOPE a session was opened
    * with must stay put so the scope chip never lies about what the model saw). */
   agentId: string
+  /**
+   * The steward this conversation talks to (`''`: vesta itself). Chosen before
+   * the first message and kept for the conversation: the server binds each turn
+   * to that steward's instructions, tools, model and switches, and the picker
+   * must never name one the transcript did not run under.
+   */
+  stewardId: string
   sessionId: string | null
   items: TranscriptItem[]
   /**
@@ -278,9 +287,11 @@ export interface ChatSessionState {
 export function makeInitialState(
   agentId: string,
   ticket: TicketChatTarget | null = null,
+  stewardId = '',
 ): ChatSessionState {
   return {
     agentId,
+    stewardId: ticket ? '' : stewardId,
     ticket,
     sessionId: null,
     items: [],

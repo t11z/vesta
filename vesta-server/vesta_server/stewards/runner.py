@@ -1873,6 +1873,39 @@ class StewardRunner:
         known = cached() if callable(cached) else None
         return known is not None and spec.model not in known
 
+    # -- a conversation acting as a steward ---------------------------------------
+
+    async def chat_binding(self, steward_id: str, *, default_model: str) -> dict[str, Any]:
+        """What a conversation acting as ``steward_id`` is bound to for one turn.
+
+        ``{"spec", "acts", "skills", "model", "effective_hash"}``: the spec with
+        its parameters and evidence filled in as a run's start fills them,
+        whether it may make changes (its mode is ``act``), its skills as they
+        are now and the model the turn asks for. Raises :class:`KeyError` for a
+        steward that is not offered in a conversation (none such, or triage,
+        which is the ticket assistant's) and :class:`ValueError` while stewards
+        are switched off on this server or this one is off.
+        """
+
+        spec = self.catalog.get(steward_id)
+        if spec is None or steward_id == TRIAGE_STEWARD_ID:
+            raise KeyError(steward_id)
+        if not self.enabled():
+            raise ValueError("stewards are switched off on this server")
+        mode = await self._mode_for(spec)
+        if mode == "off":
+            raise ValueError(f"{spec.title} is switched off")
+        skills = await self.skill_snapshot(spec)
+        params, _triggers, live = await self._config(spec, skills=skills)
+        evidence = await self.resolve_evidence(spec) if evidence_names(spec) else None
+        return {
+            "spec": with_evidence(resolve(spec, params), evidence or {}),
+            "acts": mode == "act",
+            "skills": skills,
+            "model": await self._model_for(spec, default_model),
+            "effective_hash": live,
+        }
+
     # -- adjusted shipped stewards ----------------------------------------------
 
     def adjustable(self, steward_id: str) -> bool:

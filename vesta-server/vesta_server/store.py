@@ -4120,6 +4120,8 @@ class ChatHistoryStore:
             await self._db.execute(
                 "ALTER TABLE chat_conversations ADD COLUMN notes TEXT NOT NULL DEFAULT '{}'"
             )
+        if "steward_id" not in cols:
+            await self._db.execute("ALTER TABLE chat_conversations ADD COLUMN steward_id TEXT")
         await self._db.commit()
 
     async def close(self) -> None:
@@ -4142,13 +4144,15 @@ class ChatHistoryStore:
         agent_id: str | None,
         messages: list[dict[str, Any]],
         notes: dict[str, str] | None = None,
+        steward_id: str | None = None,
     ) -> None:
         """Insert-or-update one conversation.
 
         ``title`` and ``created_at`` are only honored on first insert (a
         conversation is titled once, at creation — see ``ON CONFLICT``
         below); ``agent_id``/``messages``/``updated_at`` are refreshed on
-        every call. ``notes`` is the record of which text the server itself
+        every call, and so is ``steward_id``, the steward the conversation
+        acts as (``None``: Ask vesta itself). ``notes`` is the record of which text the server itself
         appended as a steward run note (``{run_id: exact text}``); ``None``
         leaves what is stored as it is.
         """
@@ -4156,12 +4160,12 @@ class ChatHistoryStore:
         now = datetime.now(timezone.utc).isoformat()
         await self._conn.execute(
             "INSERT INTO chat_conversations "
-            "(id, title, agent_id, created_at, updated_at, messages) "
-            "VALUES (?, ?, ?, ?, ?, ?) "
+            "(id, title, agent_id, created_at, updated_at, messages, steward_id) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?) "
             "ON CONFLICT(id) DO UPDATE SET "
             "agent_id=excluded.agent_id, updated_at=excluded.updated_at, "
-            "messages=excluded.messages",
-            (id, title, agent_id, now, now, json.dumps(messages, default=str)),
+            "messages=excluded.messages, steward_id=excluded.steward_id",
+            (id, title, agent_id, now, now, json.dumps(messages, default=str), steward_id),
         )
         if notes is not None:
             await self._conn.execute(
@@ -4174,7 +4178,7 @@ class ChatHistoryStore:
         """Return one conversation with its full parsed ``messages``, or None."""
 
         async with self._conn.execute(
-            "SELECT id, title, agent_id, created_at, updated_at, messages, notes "
+            "SELECT id, title, agent_id, created_at, updated_at, messages, notes, steward_id "
             "FROM chat_conversations WHERE id = ?",
             (id,),
         ) as cur:
@@ -4189,13 +4193,14 @@ class ChatHistoryStore:
             "updated_at": row["updated_at"],
             "messages": json.loads(row["messages"]),
             "notes": _chat_notes(row["notes"]),
+            "steward_id": row["steward_id"],
         }
 
     async def list(self) -> list[dict[str, Any]]:
         """Return conversation summaries (no ``messages``), newest-updated first."""
 
         async with self._conn.execute(
-            "SELECT id, title, agent_id, created_at, updated_at "
+            "SELECT id, title, agent_id, created_at, updated_at, steward_id "
             "FROM chat_conversations ORDER BY updated_at DESC"
         ) as cur:
             rows = await cur.fetchall()
@@ -4206,6 +4211,7 @@ class ChatHistoryStore:
                 "agent_id": r["agent_id"],
                 "created_at": r["created_at"],
                 "updated_at": r["updated_at"],
+                "steward_id": r["steward_id"],
             }
             for r in rows
         ]

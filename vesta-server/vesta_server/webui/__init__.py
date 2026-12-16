@@ -30,8 +30,10 @@ from .. import PROTOCOL_VERSION, __version__, agent_release, ai, availability, c
 from ..backup_targets import build_destination
 from ..config import CATALOG, SettingNotWritable, Settings
 from ..chat import (
+    DEFAULT_MODEL as DEFAULT_CHAT_MODEL,
     ChatExecutor,
     ChatSessions,
+    FleetSession,
     SessionBusy,
     append_run_note,
     confirm_pending,
@@ -63,6 +65,7 @@ from ..stewards.skills import (
     LIMITS as SKILL_LIMITS,
     Skill,
     SkillError,
+    SkillReader,
     bundle_from_files,
     files_from_zip as skill_files_from_zip,
     zip_of as skill_zip_of,
@@ -79,6 +82,7 @@ from ..stewards.builder import (
 from ..stewards.store import SpecConflict
 from ..stewards import commands as steward_commands
 from ..stewards.callbacks import CallbackError
+from ..stewards.chat import StewardChatPolicy
 from ..stewards.policy import run_target_problem
 from ..stewards.runner import HashMismatch, PreviewRefused
 from ..stewards.spec import allowed_triggers, baseline_config
@@ -3750,6 +3754,56 @@ def build_chat_routes(
         copilot_stewards.register_tools(executor)
     if copilot_updates is not None:
         copilot_updates.register_tools(executor)
+    # A conversation acting as a steward reads that steward's skills.
+    SkillReader().register(executor)
+
+    async def steward_turn(
+        request: Request, session: FleetSession
+    ) -> tuple[Any, str | None, JSONResponse | None]:
+        """``(policy, model, refusal)`` for a turn of ``session``: Ask vesta's own, or its steward's.
+
+        Acting as a steward takes an operator: a steward works on the whole
+        fleet, and a conversation never reaches further than the person in it.
+        """
+
+        default = _chat_model(request)
+        if session.steward_id is None:
+            session.skills = {}
+            return None, default, None
+        principal = principal_of(request)
+        if principal is None or principal.role not in ("operator", "superuser"):
+            return None, None, JSONResponse(
+                {"error": "acting as a steward takes an operator", "session_id": session.id},
+                status_code=403,
+            )
+        runner = getattr(copilot_stewards, "runner", None)
+        if runner is None:
+            return None, None, JSONResponse(
+                {"error": "stewards are not available on this server", "session_id": session.id},
+                status_code=503,
+            )
+        try:
+            bound = await runner.chat_binding(
+                session.steward_id, default_model=default or DEFAULT_CHAT_MODEL
+            )
+        except KeyError:
+            return None, None, JSONResponse(
+                {"error": f"no steward {session.steward_id} to talk to", "session_id": session.id},
+                status_code=404,
+            )
+        except ValueError as exc:
+            return None, None, JSONResponse(
+                {"error": str(exc), "session_id": session.id}, status_code=409
+            )
+        session.skills = dict(bound["skills"])
+        policy = StewardChatPolicy(bound["spec"], acts=bound["acts"], skills=bound["skills"])
+        return policy, bound["model"], None
+
+    def take_steward(body: dict[str, Any], session: FleetSession) -> None:
+        """Sync the session's steward with the dashboard's pick, as its selected agent is."""
+
+        steward_id = str(body.get("steward_id") or "").strip()
+        session.steward_id = steward_id or None
 
     def driver_of(request: Request) -> str | None:
         """The operator driving *this* request's turn, for its audit rows.
@@ -3792,10 +3846,14 @@ def build_chat_routes(
         # a stale agent.
         agent_id = str(body.get("agent_id", "")).strip()
         session.agent_id = agent_id or None
+        take_steward(body, session)
+        policy, model, refused = await steward_turn(request, session)
+        if refused is not None:
+            return refused
         try:
             result = await run_turn(
                 session, message, executor=executor, client=client_factory(),
-                model=_chat_model(request), actor=driver_of(request),
+                model=model, actor=driver_of(request), policy=policy,
             )
         except Exception as exc:  # noqa: BLE001 - surface to the UI
             return JSONResponse({"error": str(exc), "session_id": session.id}, status_code=502)
@@ -3816,10 +3874,13 @@ def build_chat_routes(
         if session.pending is None:
             return JSONResponse({"error": "no pending confirmation"}, status_code=409)
         approve = bool(body.get("approve", False))
+        policy, model, refused = await steward_turn(request, session)
+        if refused is not None:
+            return refused
         try:
             result = await confirm_pending(
                 session, approve=approve, executor=executor, client=client_factory(),
-                model=_chat_model(request), actor=driver_of(request),
+                model=model, actor=driver_of(request), policy=policy,
             )
         except Exception as exc:  # noqa: BLE001 - surface to the UI
             return JSONResponse({"error": str(exc), "session_id": session.id}, status_code=502)
@@ -3860,15 +3921,18 @@ def build_chat_routes(
         # it back to None) so it never lags the dashboard's current selection.
         agent_id = str(body.get("agent_id", "")).strip()
         session.agent_id = agent_id or None
+        take_steward(body, session)
+        policy, model, refused = await steward_turn(request, session)
+        if refused is not None:
+            return refused
         client = client_factory()
-        model = _chat_model(request)
         actor = driver_of(request)
 
         async def gen() -> Any:
             try:
                 async for ev in run_turn_events(
                     session, message, executor=executor, client=client, model=model,
-                    actor=actor,
+                    actor=actor, policy=policy,
                 ):
                     yield _sse(ev)
             except Exception as exc:  # noqa: BLE001 - surface to the UI in-band
@@ -3897,15 +3961,17 @@ def build_chat_routes(
         if session.pending is None:
             return JSONResponse({"error": "no pending confirmation"}, status_code=409)
         approve = bool(body.get("approve", False))
+        policy, model, refused = await steward_turn(request, session)
+        if refused is not None:
+            return refused
         client = client_factory()
-        model = _chat_model(request)
         actor = driver_of(request)
 
         async def gen() -> Any:
             try:
                 async for ev in confirm_pending_events(
                     session, approve=approve, executor=executor, client=client, model=model,
-                    actor=actor,
+                    actor=actor, policy=policy,
                 ):
                     yield _sse(ev)
             except Exception as exc:  # noqa: BLE001 - surface to the UI in-band
@@ -3981,6 +4047,7 @@ def build_chat_routes(
                 "id": row["id"],
                 "title": row["title"],
                 "agent_id": row["agent_id"],
+                "steward_id": row.get("steward_id"),
                 "updated_at": row["updated_at"],
                 "transcript": public_transcript(row["messages"], row["notes"]),
             }

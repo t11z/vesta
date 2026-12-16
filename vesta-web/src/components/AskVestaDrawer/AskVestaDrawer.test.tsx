@@ -11,11 +11,26 @@ vi.mock('../../api/sse', () => ({
   streamChatEvents: (...args: unknown[]) => streamChatEventsMock(...args),
 }))
 
-const { apiPostMock } = vi.hoisted(() => ({ apiPostMock: vi.fn() }))
+const { apiPostMock, apiGetMock } = vi.hoisted(() => ({ apiPostMock: vi.fn(), apiGetMock: vi.fn() }))
+
+const STEWARDS = {
+  enabled: true,
+  stewards: [
+    { id: 'patch', title: 'Package updates', mode: 'shadow' },
+    { id: 'printer', title: 'Printer doctor', mode: 'act' },
+    { id: 'quiet', title: 'Switched off', mode: 'off' },
+    { id: 'triage', title: 'Triage', mode: 'act' },
+  ],
+}
+
+function defaultGet(path: string) {
+  if (path === '/api/stewards') return Promise.resolve(STEWARDS)
+  return Promise.resolve({ conversations: [], agents: [] })
+}
 
 vi.mock('../../api/client', () => ({
   api: {
-    get: vi.fn(() => Promise.resolve({ conversations: [], agents: [] })),
+    get: (...args: unknown[]) => apiGetMock(...args),
     post: (...args: unknown[]) => apiPostMock(...args),
     put: vi.fn(),
     patch: vi.fn(),
@@ -35,6 +50,9 @@ function sendMessage(text: string) {
 beforeEach(() => {
   window.location.hash = ''
   chatStore.reset('')
+  chatStore.pickSteward('')
+  apiGetMock.mockReset()
+  apiGetMock.mockImplementation(defaultGet)
   streamChatEventsMock.mockReset()
   apiPostMock.mockReset()
 })
@@ -304,5 +322,58 @@ describe('AskVestaDrawer — a ticket drafted out of the conversation', () => {
       chat_session_id: 'sess-7',
     })
     expect(await screen.findByRole('link', { name: 'ticket #82' })).toBeInTheDocument()
+  })
+})
+
+describe('AskVestaDrawer — talking to a steward', () => {
+  it('offers the stewards that are on, without triage, and sends the pick with every turn', async () => {
+    streamChatEventsMock.mockImplementation(async function* () {
+      yield { type: 'done' }
+    })
+    render(<AskVestaDrawer />)
+    const select = await screen.findByLabelText<HTMLSelectElement>('Talking to')
+    const options = Array.from(select.options).map((o) => o.value)
+    expect(options).toEqual(['', 'patch', 'printer'])
+
+    fireEvent.change(select, { target: { value: 'patch' } })
+    expect(screen.queryByTestId('steward-acts-warning')).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Message Package updates'), { target: { value: 'update firefox' } })
+    fireEvent.click(screen.getByLabelText('Send'))
+
+    await waitFor(() => expect(streamChatEventsMock).toHaveBeenCalled())
+    const [, body] = streamChatEventsMock.mock.calls[0] as [string, Record<string, unknown>]
+    expect(body).toMatchObject({ steward_id: 'patch' })
+    // Settled for this conversation once it has a message.
+    expect(screen.getByLabelText<HTMLSelectElement>('Talking to')).toBeDisabled()
+  })
+
+  it('warns when the steward picked changes PCs without asking', async () => {
+    render(<AskVestaDrawer />)
+    const select = await screen.findByLabelText<HTMLSelectElement>('Talking to')
+    fireEvent.change(select, { target: { value: 'printer' } })
+    expect(screen.getByTestId('steward-acts-warning')).toHaveTextContent('without asking')
+  })
+
+  it('sends steward_id as "" when talking to vesta', async () => {
+    streamChatEventsMock.mockImplementation(async function* () {
+      yield { type: 'done' }
+    })
+    render(<AskVestaDrawer />)
+    await screen.findByLabelText('Talking to')
+    sendMessage('hello')
+    await waitFor(() => expect(streamChatEventsMock).toHaveBeenCalled())
+    const [, body] = streamChatEventsMock.mock.calls[0] as [string, Record<string, unknown>]
+    expect(body).toHaveProperty('steward_id', '')
+  })
+
+  it('restores the steward of a conversation loaded from history', async () => {
+    apiGetMock.mockImplementation((path: string) =>
+      path === '/api/chat/history/c1'
+        ? Promise.resolve({ id: 'c1', agent_id: '', steward_id: 'patch', transcript: [] })
+        : defaultGet(path),
+    )
+    render(<AskVestaDrawer />)
+    await chatStore.loadConversation('c1')
+    await waitFor(() => expect(screen.getByLabelText<HTMLSelectElement>('Talking to').value).toBe('patch'))
   })
 })

@@ -85,8 +85,19 @@ class ChatStore {
   openForScope = (agentId: string): void => {
     const s = this.state
     if ((s.agentId !== agentId || s.ticket !== null) && !s.pendingGate && !s.streaming) {
-      this.set(makeInitialState(agentId))
+      this.set(makeInitialState(agentId, null, s.stewardId))
     }
+  }
+
+  /**
+   * Choose who the conversation talks to: a steward's id, or `''` for vesta.
+   * Only before its first message — a transcript held with one steward is never
+   * relabelled as another's; a new conversation keeps the pick.
+   */
+  pickSteward = (stewardId: string): void => {
+    const s = this.state
+    if (s.ticket || s.items.length > 0 || s.pendingGate || s.streaming) return
+    this.update((st) => ({ ...st, stewardId }))
   }
 
   /**
@@ -147,6 +158,7 @@ class ChatStore {
       message,
       agent_id: s.agentId,
       scope: s.agentId ? 'host' : 'fleet',
+      steward_id: s.stewardId,
     }
     await this.runStream('/api/chat/stream', body, controller)
   }
@@ -416,13 +428,16 @@ class ChatStore {
   /** Discards the current conversation and starts a new one scoped to `agentId`. */
   reset = (agentId: string): void => {
     this.controller?.abort()
-    this.set(makeInitialState(agentId))
+    this.set(makeInitialState(agentId, null, this.state.ticket ? '' : this.state.stewardId))
   }
 
   loadConversation = async (id: string): Promise<void> => {
     this.controller?.abort()
     const detail = await api.get<ChatHistoryDetailResponse>(`/api/chat/history/${encodeURIComponent(id)}`)
-    let replayed: ChatSessionState = { ...makeInitialState(detail.agent_id), sessionId: detail.id }
+    let replayed: ChatSessionState = {
+      ...makeInitialState(detail.agent_id, null, detail.steward_id ?? ''),
+      sessionId: detail.id,
+    }
     for (const event of detail.transcript) {
       replayed = applyChatEvent(replayed, event)
     }

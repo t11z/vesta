@@ -277,6 +277,10 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   - Ticket chat (`TicketPolicy.gate`): `read_only` runs;
     `standard_change` runs autonomously with a trail row saying so; `normal_change` holds
     for an operator; a sensitive call holds for the requester's consent.
+  - Dashboard copilot acting as a steward (`stewards/chat.py::StewardChatPolicy`): only that
+    steward's tools (without its verdict) plus `select_agent`, under its constraints; a
+    steward that may make changes runs a change within them unasked (§10), otherwise it holds
+    as the copilot does.
   - Stewards: `StewardPolicy` never holds (§10).
 - **Parity seams with tests:** the server's change tiers must cover every tool the agent's
   `control::is_mutating` marks mutating (`tests/test_tool_classes.py` keeps a literal copy of
@@ -537,11 +541,23 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   adjustment keeps running and the editor offers vesta's changed fields to take or decline.
   One that stops validating leaves the shipped steward running as shipped, with its errors
   shown. Triage is the ticket assistant's and is not adjusted.
+- **Talking to a steward in Ask vesta:** an operator may pick a steward (not triage, not one
+  that is off) before a conversation's first message; the pick is stored with the
+  conversation and sent with every turn. Each turn binds to the steward as it is then
+  (`StewardRunner.chat_binding`: parameters and evidence filled in as at run start, its skills
+  snapshot, its model with the same fallback): its prompt joins the copilot's, it holds only
+  its tools, and its own switches decide a change. In `act`, a `standard_change` within its
+  constraints runs without a confirm, a `normal_change` too once `needs_permission` is off;
+  in every other mode a change holds for the person. With `own_pc_only` on, calls stay on the
+  conversation's selected PC. `window_only` binds unattended runs only: a conversation has a
+  person in it. Every call still runs through the copilot's executor, so the person's own
+  role and host scope bound it and the audit names the person; a `user` may not pick one.
 - **Skills** (`stewards/skills.py`) are knowledge a steward loads when it needs it, in the
   Agent Skills shape: a folder whose `SKILL.md` front matter gives `name` and `description`,
   plus further UTF-8 files (references, scripts), imported and exported as a zip of that
   folder. A skill grants nothing. A spec lists skills by name; one that lists any holds
-  `skill_read` (`read_only`, surface-only, never offered to tickets, triage or the copilot)
+  `skill_read` (`read_only`, surface-only, never offered to tickets, triage or the copilot
+  except while it acts as that steward)
   and one that lists none does not. The run's system prompt carries each listed skill's
   name and description only; `skill_read` answers from the snapshot the run took at start.
   A script in a skill runs only as an argument of a shell tool the steward holds, on its

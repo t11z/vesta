@@ -586,6 +586,12 @@ export interface ChatStreamRequest {
   message: string
   agent_id: string
   scope: 'host' | 'fleet'
+  /**
+   * The steward the conversation talks to, `''` for vesta itself. Sent with
+   * every turn like `agent_id`, so the session never keeps a pick the drawer
+   * no longer shows.
+   */
+  steward_id: string
 }
 
 /* ── Onboarding ──────────────────────────────────────────────────────────── */
