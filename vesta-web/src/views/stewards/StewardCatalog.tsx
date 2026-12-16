@@ -265,11 +265,16 @@ export default function StewardCatalog({ stewards, canManage, banner }: StewardC
               </button>
             ))}
           </div>
-          {canManage && (
-            <Link to="/stewards/new" className={`${shared.btn} ${tags.linkBtn}`}>
-              New steward
+          <div className={styles.toolbarActions}>
+            <Link to="/stewards/skills" className={`${shared.btn} ${tags.linkBtn}`}>
+              Skills
             </Link>
-          )}
+            {canManage && (
+              <Link to="/stewards/new" className={`${shared.btn} ${tags.linkBtn}`}>
+                New steward
+              </Link>
+            )}
+          </div>
         </div>
         {stewards.length === 0 ? (
           <EmptyState title="No stewards" message="This server ships none." />

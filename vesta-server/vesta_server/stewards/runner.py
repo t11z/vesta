@@ -130,6 +130,7 @@ from .spec import (
     with_evidence,
 )
 from .store import INTERRUPTED_ERROR, BuiltSpecRow, SpecConflict, StewardRun, StewardStore
+from .skills import Skill, SkillStore
 from .windows import next_occurrence
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -679,8 +680,13 @@ class StewardRunner:
         event_store: Any = None,
         now: Callable[[], datetime] | None = None,
         authorizations: AuthorizationStore | None = None,
+        skills: SkillStore | None = None,
     ) -> None:
         self.store = store
+        #: The skills a steward may list (``stewards/skills.py``). Without a
+        #: store every listed skill is missing: it hashes as such and a run
+        #: reads none of them.
+        self.skills = skills
         self.settings = settings
         self.ai_access = ai_access
         self._triage: TriageService | None = None
@@ -977,8 +983,20 @@ class StewardRunner:
             return None
         return await self._config_hash(spec)
 
+    async def skill_snapshot(self, spec: StewardSpec) -> dict[str, Skill]:
+        """The skills ``spec`` lists that exist now, by name; empty without a store."""
+
+        if not spec.skills or self.skills is None:
+            return {}
+        return await self.skills.snapshot(spec.skills)
+
     async def _config(
-        self, spec: StewardSpec, *, params: Any = _LIVE, triggers: Any = _LIVE
+        self,
+        spec: StewardSpec,
+        *,
+        params: Any = _LIVE,
+        triggers: Any = _LIVE,
+        skills: Mapping[str, Skill] | None = None,
     ) -> tuple[dict[str, Any], Any, str]:
         """``(params, stored triggers, effective hash)`` of ``spec``: the one place it is computed.
 
@@ -994,7 +1012,10 @@ class StewardRunner:
             )
         if triggers is _LIVE:
             triggers = await self.store.get_triggers(spec.id)
-        return params, triggers, effective_hash(spec, params, triggers)
+        if skills is None:
+            skills = await self.skill_snapshot(spec)
+        hashes = {name: skill.content_hash for name, skill in skills.items()}
+        return params, triggers, effective_hash(spec, params, triggers, hashes)
 
     async def _config_hash(
         self, spec: StewardSpec, *, params: Any = _LIVE, triggers: Any = _LIVE
@@ -1584,6 +1605,53 @@ class StewardRunner:
             "errors": errors,
         }
 
+    def stewards_listing(self, name: str) -> list[str]:
+        """The ids of the runnable stewards that list skill ``name``, sorted."""
+
+        return sorted(sid for sid, spec in self.catalog.items() if name in spec.skills)
+
+    async def skill_changed(self, names: Iterable[str], *, actor: str) -> list[str]:
+        """Record that skills ``names`` changed, on every steward listing one; their ids.
+
+        A skill is part of each listing steward's effective hash, so the change
+        is an edit of those stewards: one in ``act`` drops to ``shadow`` and its
+        authorizations are voided (:meth:`_mode_for` sees the moved hash), now
+        rather than at its next run.
+        """
+
+        changed = set(names)
+        affected = sorted(sid for sid, spec in self.catalog.items() if changed & set(spec.skills))
+        for sid in affected:
+            spec = self.catalog.get(sid)
+            if spec is None:  # pragma: no cover - listed just above
+                continue
+            await self._record_event(
+                sid,
+                f"steward {sid}: a skill it lists ({', '.join(sorted(changed & set(spec.skills)))}) "
+                f"was changed by {actor}",
+                {"actor": actor, "skills": sorted(changed & set(spec.skills))},
+            )
+            await self._mode_for(spec)
+        return affected
+
+    async def _check_skills(self, spec: StewardSpec) -> None:
+        """:class:`BuilderError` for every skill ``spec`` lists that does not exist.
+
+        Checked when a person saves; a skill deleted later leaves the steward
+        valid, hashed and run with that skill missing.
+        """
+
+        if not spec.skills:
+            return
+        known = await self.skill_snapshot(spec)
+        missing = [
+            {"field": f"skills[{i}]", "error": f"there is no skill {name}"}
+            for i, name in enumerate(sorted(spec.skills))
+            if name not in known
+        ]
+        if missing:
+            raise BuilderError(missing)
+
     async def create_built(
         self, data: Any, *, actor: str, source: str = "blank"
     ) -> dict[str, Any]:
@@ -1617,6 +1685,7 @@ class StewardRunner:
                 raise SpecConflict(f"a steward {steward_id} already exists")
             version = previous.version + 1 if previous is not None else 1
             spec = build_from_data(data, self, version=version)
+            await self._check_skills(spec)
             row = await self.store.create_built_spec(
                 spec.id, spec_to_data(spec), version=version, source=source, actor=actor
             )
@@ -1674,6 +1743,7 @@ class StewardRunner:
                 )
             version = row.version + 1
             spec = build_from_data(data, self, version=version, steward_id=steward_id)
+            await self._check_skills(spec)
             params = _declared(spec, await self.store.get_params(steward_id))
             after = await self._config_hash(spec, params=params)
             voided = await self._void_others(steward_id, after, actor)
@@ -2045,7 +2115,9 @@ class StewardRunner:
             return None
         # The configuration before the mode: if it changes in between, the mode
         # read sees the newer hash and ``still_acting`` catches the difference.
-        params, _triggers, run_hash = await self._config(spec)
+        # The skills once, before the hash: the run reads exactly what it is bound to.
+        skills = await self.skill_snapshot(spec)
+        params, _triggers, run_hash = await self._config(spec, skills=skills)
         if expected_hash is not None and expected_hash != run_hash:
             raise HashMismatch(
                 f"steward {spec.id} changed since it was shown (effective hash "
@@ -2129,6 +2201,7 @@ class StewardRunner:
                 mode=mode,
                 agent_id=host_id,
                 preview=preview,
+                skills=skills,
             )
             session.usage = meter
             if evidence is not None:

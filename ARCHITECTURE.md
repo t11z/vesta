@@ -455,7 +455,8 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
 
 - A steward (`stewards/spec.py`, `StewardSpec`) has an id, prompt, trigger, an **explicit
   closed tool set** (every tool classified; sensitive tools opt-in), argument constraints, an
-  optional verdict tool and a budget. Specs are validated at load; a bad spec fails closed.
+  optional verdict tool, a budget and the skills it may read. Specs are validated at load; a
+  bad spec fails closed.
 - **Every argument of every change-tier call is bound in code on every call**; omitted or
   empty arguments never match; unnamed arguments are refused; `timeout_s` is bounded per tool
   and never above ten minutes. A limit stated only in a prompt does not count.
@@ -473,7 +474,8 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   and global caps (concurrency, daily tokens, checked before the model is called) apply.
   Triage is exempt from the concurrency cap only.
 - **Effective hash** = spec hash (prompt, trigger, tools and their tiers, constraints, budget,
-  version) + install parameters + trigger configuration. Any change drops the steward to
+  version, listed skills) + install parameters + trigger configuration + the content of its
+  listed skills. Any change drops the steward to
   `shadow`, also for runs in flight, and voids its authorizations permanently.
 - **Standing authorizations** name steward, effective hash, one tool, explicit scope (hosts
   or `server`; empty is never "all"), attempt budget per host per 24 h, expiry ≤ 180 days.
@@ -500,6 +502,19 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   triggered by `ticket_created`. Only a superuser at the dashboard saves one; a model may
   draft. A built steward that stops validating after a release is kept and shown, does not
   run, and never blocks start-up.
+- **Skills** (`stewards/skills.py`) are knowledge a steward loads when it needs it, in the
+  Agent Skills shape: a folder whose `SKILL.md` front matter gives `name` and `description`,
+  plus further UTF-8 files (references, scripts), imported and exported as a zip of that
+  folder. A skill grants nothing. A spec lists skills by name; one that lists any holds
+  `skill_read` (`read_only`, surface-only, never offered to tickets, triage or the copilot)
+  and one that lists none does not. The run's system prompt carries each listed skill's
+  name and description only; `skill_read` answers from the snapshot the run took at start.
+  A script in a skill runs only as an argument of a shell tool the steward holds, on its
+  host; the server never executes skill content. Each listed skill's content hash is part
+  of the steward's effective hash (a missing skill hashes as missing), so editing or
+  deleting a skill is an edit of every steward that lists it. Operators create, import,
+  edit and delete skills, signed in at the dashboard; a save naming a skill that does not
+  exist is refused, a skill deleted later leaves its stewards valid.
 - **Triage** is the catalog steward for new tickets: tools = read-only minus sensitive plus
   `ticket_triage_verdict`; principal `user`-role scoped to the ticket's host with no user id;
   fixed verdicts; `triage.may_resolve` allows a closing verdict only on `origin="alert"`

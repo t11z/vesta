@@ -397,6 +397,8 @@ export interface Steward {
   invalid?: false
   /** Where a built steward came from: `blank`, `copilot` or `clone:<shipped id>`. */
   source?: string
+  /** The skills it may read, by name. Absent on a server that predates skills or when it lists none. */
+  skills?: string[]
 }
 
 /**
@@ -492,6 +494,49 @@ export interface BuilderData {
   preconditions: string[]
   budget: { max_iterations: number | string }
   sensitive_ok: boolean
+  /** The skills the steward may read, by name. `skill_read` comes with them and is never listed in `tools`. */
+  skills: string[]
+}
+
+/** `GET /api/skills`: one skill without its files' content. */
+export interface SkillSummary {
+  name: string
+  description: string
+  files: string[]
+  source: 'own' | 'imported'
+  content_hash: string
+  created_at: string
+  created_by: string
+  updated_at: string
+  updated_by: string
+  /** The stewards that list it. */
+  used_by: string[]
+}
+
+export interface SkillLimits {
+  name_max: number
+  description_max: number
+  files_max: number
+  path_max: number
+  depth_max: number
+  file_bytes_max: number
+  total_bytes_max: number
+}
+
+export interface SkillsResponse {
+  skills: SkillSummary[]
+  limits: SkillLimits
+}
+
+/** `GET /api/skills/{name}`: one skill with every file's text. */
+export interface SkillRecord extends SkillSummary {
+  content: Record<string, string>
+}
+
+/** What a skill write answers: the skill, the stewards it changed, and (import) the files it left out. */
+export interface SkillSaved extends SkillRecord {
+  affected: string[]
+  skipped?: string[]
 }
 
 /** `GET /api/stewards/builder/clone/{id}`: a shipped steward as data, with what a built one may not keep. */

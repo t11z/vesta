@@ -142,6 +142,15 @@ PARAM_KINDS: Mapping[str, str] = {
 
 _PARAM_RE = re.compile(r"^[a-z][a-z0-9_]{0,40}$")
 
+#: A skill's name (``stewards.skills.NAME_RE``) and the tool a steward reads its
+#: skills with (``toolloop.SKILL_READ_TOOL``). Literals, so this module stays
+#: stdlib-only; ``tests/test_skills.py`` joins both to their sources.
+SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+SKILL_READ_TOOL = "skill_read"
+
+#: The most skills one steward may list.
+MAX_SKILLS = 16
+
 _ID_RE = re.compile(r"^[a-z][a-z0-9_]{1,40}$")
 
 
@@ -313,6 +322,12 @@ class StewardSpec:
     #: (the runner's precondition registry); a failing one skips the run
     #: before any model is called. In the spec hash when non-empty.
     preconditions: tuple[str, ...] = ()
+    #: The skills this steward may read (``stewards/skills.py``), by name. A
+    #: spec that lists any holds ``skill_read`` among its tools, and a spec that
+    #: lists none does not: the tool reads nothing but the listed skills. What
+    #: the skills *say* is fingerprinted by :func:`effective_hash`, which an
+    #: edit of a skill moves like an edit of the steward.
+    skills: tuple[str, ...] = ()
 
     @property
     def spec_hash(self) -> str:
@@ -343,6 +358,8 @@ class StewardSpec:
         # Only when declared, so every spec that declares none keeps its hash.
         if self.preconditions:
             fields["preconditions"] = list(self.preconditions)
+        if self.skills:
+            fields["skills"] = sorted(self.skills)
         canonical = json.dumps(fields, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -390,6 +407,7 @@ class StewardSpec:
             "sensitive_ok": self.sensitive_ok,
             "default_mode": self.default_mode,
             "version": self.version,
+            "skills": sorted(self.skills),
             "spec_hash": self.spec_hash,
         }
 
@@ -419,6 +437,17 @@ def validate(spec: StewardSpec) -> StewardSpec:
         )
     if spec.verdict_tool is not None and spec.verdict_tool not in spec.tools:
         raise SpecError(f"steward {spec.id}: verdict tool {spec.verdict_tool} is not in its tools")
+    if len(spec.skills) > MAX_SKILLS:
+        raise SpecError(f"steward {spec.id}: at most {MAX_SKILLS} skills")
+    if len(set(spec.skills)) != len(spec.skills):
+        raise SpecError(f"steward {spec.id}: a skill is listed twice")
+    bad_skills = sorted(n for n in spec.skills if not isinstance(n, str) or not SKILL_NAME_RE.fullmatch(n))
+    if bad_skills:
+        raise SpecError(f"steward {spec.id}: {', '.join(map(str, bad_skills))} is not a skill name")
+    if bool(spec.skills) != (SKILL_READ_TOOL in spec.tools):
+        raise SpecError(
+            f"steward {spec.id}: {SKILL_READ_TOOL} is among its tools exactly when it lists skills"
+        )
     seen: set[tuple[str, str]] = set()
     for c in spec.constraints:
         if c.tool not in spec.tools:
@@ -568,7 +597,10 @@ def _canonical_params(spec: StewardSpec, params: Mapping[str, Any]) -> dict[str,
 
 
 def effective_hash(
-    spec: StewardSpec, params: Mapping[str, Any], triggers: Any = None
+    spec: StewardSpec,
+    params: Mapping[str, Any],
+    triggers: Any = None,
+    skills: Mapping[str, str] | None = None,
 ) -> str:
     """What a steward *is* on this install: its spec, parameters and triggers.
 
@@ -583,12 +615,20 @@ def effective_hash(
     :func:`baseline_config`: a steward whose triggers are at their baseline
     hashes exactly as it did before triggers were configurable, so switching a
     trigger on moves the hash and switching it back restores it.
+
+    ``skills`` maps each skill the spec lists to its content hash
+    (``Skill.content_hash``); a listed skill that does not exist hashes as
+    ``"missing"``. Hashed only for a spec that lists skills, so every other
+    steward keeps the hash it had.
     """
 
     fields: dict[str, Any] = {"spec": spec.spec_hash, "params": _canonical_params(spec, params)}
     effective = effective_triggers(spec, triggers)
     if effective != baseline_config(spec):
         fields["triggers"] = effective
+    if spec.skills:
+        known = skills or {}
+        fields["skills"] = {name: known.get(name, "missing") for name in sorted(spec.skills)}
     canonical = json.dumps(fields, sort_keys=True, separators=(",", ":"), default=str)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 

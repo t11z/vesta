@@ -80,6 +80,7 @@ from .stewards.preconditions import register as register_steward_preconditions
 from .stewards.runner import StewardRunner
 from .stewards.scheduler import INTERVAL_SETTING as STEWARD_SCHEDULE_SETTING
 from .stewards.scheduler import StewardScheduler
+from .stewards.skills import SkillReader, SkillStore
 from .stewards.store import StewardStore
 from .stewards.verdict import register as register_steward_verdict
 from .ticket_alerts import TicketAlertReader
@@ -721,12 +722,14 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
     # steward is attached below once there is an assistant for it to run on.
     steward_store = StewardStore(db_path)
     steward_authorizations = AuthorizationStore(db_path)
+    skill_store = SkillStore(db_path)
     steward_runner = StewardRunner(
         store=steward_store,
         settings=settings,
         ai_access=ai_access,
         event_store=event_store,
         authorizations=steward_authorizations,
+        skills=skill_store,
     )
     # The executor stewards run forward through: its own instance, so the one
     # tool only steward runs end with is registered nowhere a person's session
@@ -741,6 +744,8 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         settings=settings,
     )
     register_steward_verdict(steward_executor, tickets=ticket_service)
+    # A run reads its skills from the snapshot it took at start, on this executor alone.
+    SkillReader().register(steward_executor)
     # The config-hygiene steward: its evidence (the rules nothing has matched) on
     # the runner, its four rule tools on this executor alone.
     register_rule_hygiene(
@@ -929,6 +934,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
         await ticket_store.connect()
         await steward_store.connect()
         await steward_authorizations.connect()
+        await skill_store.connect()
         await callback_store.connect()
         # A callback left running lost its run with the previous process.
         await callback_store.recover()
@@ -1182,6 +1188,7 @@ def build_app(db_path: str | None = None, *, client_factory: Any = _anthropic_cl
             await callback_store.close()
             await steward_authorizations.close()
             await steward_store.close()
+            await skill_store.close()
             await settings_store.close()
 
     api_routes = build_api_routes(

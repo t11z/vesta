@@ -65,6 +65,11 @@ TRIAGE_VERDICT_TOOL = "ticket_triage_verdict"
 #: decides — honouring the run's mode — whether a finding becomes one.
 STEWARD_VERDICT_TOOL = "steward_verdict"
 
+#: How a steward reads one of its skills (``stewards/skills.py``). Registered on
+#: the stewards' executor alone; what it reads is the snapshot the run took of
+#: the skills its spec lists, so it is surface-only like the verdict tool.
+SKILL_READ_TOOL = "skill_read"
+
 #: The fixed outcomes a steward run may report.
 STEWARD_VERDICTS: tuple[str, ...] = ("clean", "acted", "actionable", "inconclusive")
 
@@ -178,7 +183,8 @@ STEWARD_ONLY_TOOLS: frozenset[str] = frozenset(
 #: copilot does exactly that, ``chat.py``), so a tool that belongs to one
 #: surface alone has to be withheld from that default rather than added to it.
 SURFACE_ONLY_TOOLS: frozenset[str] = (
-    frozenset({TRIAGE_VERDICT_TOOL, TICKET_SUMMARY_TOOL, STEWARD_VERDICT_TOOL}) | STEWARD_ONLY_TOOLS
+    frozenset({TRIAGE_VERDICT_TOOL, TICKET_SUMMARY_TOOL, STEWARD_VERDICT_TOOL, SKILL_READ_TOOL})
+    | STEWARD_ONLY_TOOLS
 )
 
 #: Server tools :class:`ToolExecutor` dispatches itself. Guards
@@ -272,6 +278,20 @@ SERVER_TOOLS: dict[str, dict[str, Any]] = {
             },
         },
         "required": ["version"],
+    },
+    SKILL_READ_TOOL: {
+        "description": (
+            "Read a file of one of this run's skills: its SKILL.md first, then any file "
+            "it points to. Skills are listed in the system prompt; they grant nothing."
+        ),
+        "properties": {
+            "name": {"type": "string", "description": "The skill's name, as listed."},
+            "path": {
+                "type": "string",
+                "description": "A file of the skill, relative to its folder; SKILL.md when left out.",
+            },
+        },
+        "required": ["name"],
     },
     STEWARD_VERDICT_TOOL: {
         "description": (

@@ -50,6 +50,7 @@ from .tool_classes import (
     profile_allows,
 )
 from .toolloop import (
+    SKILL_READ_TOOL,
     STEWARD_ONLY_TOOLS,
     STEWARD_VERDICT_TOOL,
     COPILOT_STEWARD_TOOLS,
@@ -114,7 +115,7 @@ logger = logging.getLogger("vesta.tickets.assistant")
 #: the changes each made or proposed: fleet-wide, so withheld for the reason
 #: ``ticket_find`` is.
 EXCLUDED_TOOLS: frozenset[str] = (
-    frozenset({"select_agent", TICKET_DRAFT_TOOL, TICKET_FIND_TOOL, STEWARD_VERDICT_TOOL})
+    frozenset({"select_agent", TICKET_DRAFT_TOOL, TICKET_FIND_TOOL, STEWARD_VERDICT_TOOL, SKILL_READ_TOOL})
     | COPILOT_STEWARD_TOOLS
     | COPILOT_UPDATE_TOOLS
     | STEWARD_ONLY_TOOLS
@@ -532,7 +533,7 @@ TRIAGE_TOOLS: frozenset[str] = (
         READ_ONLY_TOOLS
         - SENSITIVE_TOOLS
         - FLEET_WIDE_TOOLS
-        - {TICKET_SUMMARY_TOOL, "fs_cleanup_scan"}
+        - {TICKET_SUMMARY_TOOL, "fs_cleanup_scan", SKILL_READ_TOOL}
         - COPILOT_STEWARD_TOOLS
         - COPILOT_UPDATE_TOOLS
     )

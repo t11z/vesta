@@ -54,8 +54,11 @@ from .policy import HOST_ARG, host_bound
 from .spec import (
     _PARAM_RE,
     ALERT_EVENT_TYPES,
+    MAX_SKILLS,
     MAX_TIMEOUT_S,
     PARAM_KINDS,
+    SKILL_NAME_RE,
+    SKILL_READ_TOOL,
     TICKET_CREATED,
     TRIGGER_KINDS,
     ArgConstraint,
@@ -139,6 +142,7 @@ _FIELDS = frozenset(
         "preconditions",
         "budget",
         "sensitive_ok",
+        "skills",
     }
 )
 _SERVER_FIELDS = frozenset({"verdict_tool", "default_mode", "version"})
@@ -223,6 +227,8 @@ def _structural_refusal(tool: str) -> str | None:
         return "reads or picks across the fleet; a run is bound to one machine"
     if tool in STEWARD_ONLY_TOOLS:
         return "a server rule tool only a shipped steward uses"
+    if tool == SKILL_READ_TOOL:
+        return "comes with the skills a steward lists; list a skill instead"
     if tool not in SERVER_TOOLS and tool not in CAPABILITY_TOOLS:
         return "cannot run in a steward's tool loop"
     return None
@@ -631,6 +637,12 @@ def spec_from_data(
                 _err("tools", f"takes at most {LIMITS['tools_max']} tools, {STEWARD_VERDICT_TOOL} included")
             )
 
+    skills = _string_list(
+        errors, "skills", data.get("skills", []), max_items=MAX_SKILLS, pattern=SKILL_NAME_RE, max_len=64
+    )
+    if skills and isinstance(data.get("tools"), list) and SKILL_READ_TOOL not in tools:
+        tools.append(SKILL_READ_TOOL)
+
     constraints = _constraints(errors, data.get("constraints", []))
     timeouts = _timeouts(errors, data.get("timeouts", []))
     params = _string_list(
@@ -682,6 +694,7 @@ def spec_from_data(
         version=version,
         triggers_allowed=triggers_allowed,
         preconditions=tuple(preconditions),
+        skills=tuple(sorted(set(skills))),
     )
 
 
@@ -754,6 +767,8 @@ def validate_builder(
         errors.append(_err("triggers_allowed.events", "a new ticket starts triage only"))
     # -- tools
     for name in order:
+        if name == SKILL_READ_TOOL and spec.skills:
+            continue
         why = tool_refusal(name)
         if why is not None:
             errors.append(_err(tool_field(name), f"{name}: {why}"))
@@ -925,13 +940,15 @@ def spec_to_data(spec: StewardSpec) -> dict[str, Any]:
             "events": sorted(allowed.events),
             "command": allowed.command,
         },
-        "tools": sorted(spec.tools),
+        # ``skill_read`` comes with the skills; :func:`spec_from_data` adds it back.
+        "tools": sorted(t for t in spec.tools if not (t == SKILL_READ_TOOL and spec.skills)),
         "constraints": [_constraint_data(c) for c in spec.constraints],
         "timeouts": [{"tool": t.tool, "max_s": t.max_s} for t in spec.timeouts],
         "params": list(spec.params),
         "preconditions": list(spec.preconditions),
         "budget": {"max_iterations": spec.budget.max_iterations},
         "sensitive_ok": spec.sensitive_ok,
+        "skills": sorted(spec.skills),
     }
 
 

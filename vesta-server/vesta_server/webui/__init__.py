@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import binascii
 import json
 import logging
 import os
@@ -58,6 +59,14 @@ from ..store import (
 from ..tokenstore import AgentTokenStore
 from ..tools import CallLog, ScreenshotStore, build_health, health_for, supports_tool
 from ..tunnel import AgentTunnel, ToolError
+from ..stewards.skills import (
+    LIMITS as SKILL_LIMITS,
+    Skill,
+    SkillError,
+    bundle_from_files,
+    files_from_zip as skill_files_from_zip,
+    zip_of as skill_zip_of,
+)
 from ..copilot_stewards import RunResultRefused
 from ..stewards.authorizations import BUDGET_WINDOW, AuthorizationError
 from ..stewards.builder import (
@@ -2178,6 +2187,162 @@ def build_api_routes(
             {"error": "the steward is not valid", "errors": exc.errors, **extra}, status_code=400
         )
 
+    # -- skills -----------------------------------------------------------------
+
+    def _skills_store() -> Any:
+        return getattr(stewards, "skills", None) if stewards is not None else None
+
+    def _skill_refused(exc: SkillError) -> JSONResponse:
+        return JSONResponse({"error": "the skill is not valid", "errors": exc.errors}, status_code=400)
+
+    def _with_users(entry: dict[str, Any]) -> dict[str, Any]:
+        return {**entry, "used_by": stewards.stewards_listing(entry["name"])}
+
+    async def api_skills_list(_request: Request) -> JSONResponse:
+        """Every skill without its files' content, with the stewards that list it."""
+
+        skills = _skills_store()
+        if skills is None:
+            return JSONResponse(_STEWARDS_UNAVAILABLE, status_code=503)
+        rows = await skills.list()
+        return JSONResponse(
+            {"skills": [_with_users(r.summary()) for r in rows], "limits": dict(SKILL_LIMITS)}
+        )
+
+    async def api_skill_get(request: Request) -> JSONResponse:
+        skills = _skills_store()
+        if skills is None:
+            return JSONResponse(_STEWARDS_UNAVAILABLE, status_code=503)
+        row = await skills.get(request.path_params["name"])
+        if row is None:
+            return JSONResponse({"error": "no such skill"}, status_code=404)
+        return JSONResponse(_with_users(row.to_public()))
+
+    async def api_skill_zip(request: Request) -> Response:
+        """The skill as a zip of one folder, the form Agent Skills are shared in."""
+
+        skills = _skills_store()
+        if skills is None:
+            return JSONResponse(_STEWARDS_UNAVAILABLE, status_code=503)
+        row = await skills.get(request.path_params["name"])
+        if row is None:
+            return JSONResponse({"error": "no such skill"}, status_code=404)
+        return Response(
+            skill_zip_of(row.skill),
+            media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="{row.skill.name}.zip"'},
+        )
+
+    async def _skill_body(request: Request) -> dict[str, Any] | JSONResponse:
+        refused = _consent_refusal(request)
+        if refused is not None:
+            return refused
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001 - malformed JSON
+            return JSONResponse({"error": "invalid JSON body"}, status_code=400)
+        if not isinstance(body, dict):
+            return JSONResponse({"error": "body must be a JSON object"}, status_code=400)
+        return body
+
+    async def _save_skill(
+        request: Request, skill: Skill, *, source: str, replaces: str | None, status: int, **extra: Any
+    ) -> JSONResponse:
+        skills = _skills_store()
+        actor = _actor_of(request) or "unknown"
+        try:
+            row = await skills.save(skill, actor=actor, source=source, replaces=replaces)
+        except KeyError:
+            return JSONResponse({"error": f"a skill {skill.name} already exists"}, status_code=409)
+        except LookupError:
+            return JSONResponse({"error": "no such skill"}, status_code=404)
+        names = {skill.name} | ({replaces} if replaces else set())
+        affected = await stewards.skill_changed(names, actor=actor)
+        return JSONResponse(
+            {**_with_users(row.to_public()), "affected": affected, **extra}, status_code=status
+        )
+
+    async def api_skill_create(request: Request) -> JSONResponse:
+        """Create one from ``{"files": {path: text}}``; 201, 400 field errors, 409 name taken."""
+
+        if _skills_store() is None:
+            return JSONResponse(_STEWARDS_UNAVAILABLE, status_code=503)
+        body = await _skill_body(request)
+        if isinstance(body, JSONResponse):
+            return body
+        try:
+            skill = bundle_from_files(body.get("files"))
+        except SkillError as exc:
+            return _skill_refused(exc)
+        return await _save_skill(request, skill, source="own", replaces=None, status=201)
+
+    async def api_skill_update(request: Request) -> JSONResponse:
+        """Save ``{"files"}`` over skill ``name``; a new ``name:`` in SKILL.md renames it."""
+
+        if _skills_store() is None:
+            return JSONResponse(_STEWARDS_UNAVAILABLE, status_code=503)
+        body = await _skill_body(request)
+        if isinstance(body, JSONResponse):
+            return body
+        name = request.path_params["name"]
+        if await _skills_store().get(name) is None:
+            return JSONResponse({"error": "no such skill"}, status_code=404)
+        try:
+            skill = bundle_from_files(body.get("files"))
+        except SkillError as exc:
+            return _skill_refused(exc)
+        return await _save_skill(request, skill, source="own", replaces=name, status=200)
+
+    async def api_skill_import(request: Request) -> JSONResponse:
+        """Import ``{"zip": base64, "overwrite"?: bool}``: a skill folder packed as a zip.
+
+        201 with the files it skipped (links, binaries); 409 when a skill of that
+        name exists and ``overwrite`` is not true.
+        """
+
+        if _skills_store() is None:
+            return JSONResponse(_STEWARDS_UNAVAILABLE, status_code=503)
+        body = await _skill_body(request)
+        if isinstance(body, JSONResponse):
+            return body
+        raw = body.get("zip")
+        if not isinstance(raw, str) or len(raw) > 4 * 1024 * 1024:
+            return JSONResponse({"error": "zip must be base64 text of at most 3 MiB"}, status_code=400)
+        try:
+            data = base64.b64decode(raw, validate=True)
+        except (binascii.Error, ValueError):
+            return JSONResponse({"error": "zip is not base64"}, status_code=400)
+        try:
+            files, skipped = skill_files_from_zip(data)
+            skill = bundle_from_files(files)
+        except SkillError as exc:
+            return _skill_refused(exc)
+        overwrite = body.get("overwrite") is True
+        exists = await _skills_store().get(skill.name) is not None
+        return await _save_skill(
+            request,
+            skill,
+            source="imported",
+            replaces=skill.name if overwrite and exists else None,
+            status=201,
+            skipped=skipped,
+        )
+
+    async def api_skill_delete(request: Request) -> JSONResponse:
+        """Delete one. A steward that lists it keeps running, with the skill missing."""
+
+        skills = _skills_store()
+        if skills is None:
+            return JSONResponse(_STEWARDS_UNAVAILABLE, status_code=503)
+        refused = _consent_refusal(request, needs_json=False)
+        if refused is not None:
+            return refused
+        name = request.path_params["name"]
+        if not await skills.delete(name):
+            return JSONResponse({"error": "no such skill"}, status_code=404)
+        affected = await stewards.skill_changed({name}, actor=_actor_of(request) or "unknown")
+        return JSONResponse({"deleted": name, "affected": affected})
+
     async def api_steward_builder_catalog(_request: Request) -> JSONResponse:
         """What a built steward may name: tools, parameter kinds, preconditions, events, limits."""
 
@@ -3155,6 +3320,13 @@ def build_api_routes(
         ),
         # Static, so before every ``/api/stewards/{steward_id}`` route.
         Route("/api/stewards/commands", guard(api_steward_commands, **op)),
+        Route("/api/skills", guard(api_skills_list, **op)),
+        Route("/api/skills", guard(api_skill_create, **op), methods=["POST"]),
+        Route("/api/skills/import", guard(api_skill_import, **op), methods=["POST"]),
+        Route("/api/skills/{name}", guard(api_skill_get, **op)),
+        Route("/api/skills/{name}", guard(api_skill_update, **op), methods=["PUT"]),
+        Route("/api/skills/{name}", guard(api_skill_delete, **op), methods=["DELETE"]),
+        Route("/api/skills/{name}/zip", guard(api_skill_zip, **op)),
         Route("/api/stewards/builder/catalog", guard(api_steward_builder_catalog, **op)),
         Route(
             "/api/stewards/builder/clone/{steward_id}", guard(api_steward_builder_clone, **op)

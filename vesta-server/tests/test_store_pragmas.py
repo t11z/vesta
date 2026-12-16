@@ -26,6 +26,7 @@ import pytest
 import vesta_server
 from vesta_server.stewards.authorizations import AuthorizationStore
 from vesta_server.stewards.callbacks import CallbackStore
+from vesta_server.stewards.skills import SkillStore
 from vesta_server.stewards.store import StewardStore
 from vesta_server.keystore import KeyStore
 from vesta_server.oauthstore import OAuthStore
@@ -76,6 +77,7 @@ ALL_STORES: list[tuple[type, dict]] = [
     (StewardStore, {}),
     (AuthorizationStore, {}),
     (CallbackStore, {}),
+    (SkillStore, {}),
 ]
 
 
