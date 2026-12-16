@@ -1,4 +1,4 @@
-/* ── Hero: the verdict on the left, the machines on the right ───────────── */
+/* ── Hero: the verdict and the one next step ──────────────────────────── */
 
 /* The band brings its own padding and, in the dark theme, a backdrop. */
 .heroBand {
@@ -26,10 +26,7 @@
 .heroIn {
   position: relative;
   z-index: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
-  gap: var(--space-6);
-  align-items: start;
+  max-width: 400px;
   padding: 40px var(--space-5) 36px;
 }
 
@@ -39,10 +36,6 @@
 
 .heroLoading {
   margin-top: var(--space-4);
-}
-
-.panelLoading {
-  padding: var(--space-4) var(--ts-panel-pad);
 }
 
 .verdict {
@@ -76,13 +69,6 @@
   font-weight: 600;
 }
 
-.board {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3);
-  min-width: 0;
-}
-
 /* ── Content column ─────────────────────────────────────────────────────── */
 
 /* Deep Field's stat row, laid out as a grid of four: a hairline between
@@ -113,140 +99,6 @@
   color: var(--ink);
 }
 
-.findingDetail {
-  display: block;
-  font: var(--ts-data);
-  color: var(--muted);
-}
-
-/* ── Detail column ──────────────────────────────────────────────────────── */
-
-.legend {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-}
-
-.legendRow {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-3);
-}
-
-.legendRow dt,
-.legendRow dd {
-  margin: 0;
-}
-
-.legendRow dd {
-  font: var(--ts-data);
-  color: var(--ink);
-}
-
-.trend {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-
-.trendHead {
-  margin-bottom: var(--space-2);
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-2);
-}
-
-.trendCount {
-  font: var(--ts-data);
-  color: var(--ink-soft);
-}
-
-/* One mark per day in the orbit's shapes: a filled dot for a clean day, a
- * ring for a day with a finding (alert for critical, ink-soft for a
- * warning), a faint dot for a day without data. */
-.days {
-  display: grid;
-  align-items: center;
-  justify-items: center;
-  gap: 2px;
-  height: 12px;
-}
-
-.days i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  box-sizing: border-box;
-}
-
-.day_ok {
-  background: var(--ok);
-}
-
-.day_warn {
-  border: 1.5px solid var(--ink-soft);
-}
-
-.day_crit {
-  border: 1.5px solid var(--alert);
-}
-
-.day_unknown {
-  background: var(--line);
-}
-
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.steward {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 10px;
-  padding: 10px var(--ts-panel-pad);
-  border-bottom: 1px solid var(--line);
-}
-
-.steward:last-child {
-  border-bottom: 0;
-}
-
-.rowTitle {
-  min-width: 0;
-  color: var(--ink);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.rowTitle:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.rowMeta {
-  grid-column: 1 / -1;
-  font: var(--ts-data);
-  color: var(--muted);
-}
-
-.mode {
-  align-self: center;
-}
-
-/* Under about 1000px the board would be squeezed to one column beside the copy. */
-@media (max-width: 1000px) {
-  .heroIn {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .board {
-    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  }
-}
-
 @media (max-width: 760px) {
   .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -259,21 +111,10 @@
     padding-left: 0;
     border-left: 0;
   }
-  .board {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .heroIn {
     padding: var(--space-5) var(--space-4);
   }
-  .heroLoading {
-  margin-top: var(--space-4);
-}
-
-.panelLoading {
-  padding: var(--space-4) var(--ts-panel-pad);
-}
-
-.verdict {
+  .verdict {
     font-size: 28px;
     line-height: 34px;
   }

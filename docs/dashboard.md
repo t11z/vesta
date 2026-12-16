@@ -110,7 +110,7 @@ accounts.
 
 <figure markdown>
   ![The Today page](assets/screenshots/today.png)
-  <figcaption>Today: the verdict and the one next step, every machine worst first, the fleet's vitals, the findings that need a decision, and what happened.</figcaption>
+  <figcaption>Today: the verdict and the one next step, the fleet's vitals, and the findings that need a decision.</figcaption>
 </figure>
 
 The landing view — the fleet in one sentence, not a wall of charts. It is built to be
@@ -127,9 +127,9 @@ read in a few seconds, not studied.
 - **The one button** — the page's single primary action is the next step for the finding
   that ranks first (*Free disk space*, *Review crash*); it opens that finding on its
   machine. With nothing ranked there is no button.
-- **Machines, worst first** — a card per machine beside the verdict: its name, its state
-  as a word, the reason behind that state, and a 7-day availability strip with the
-  percentage. A card opens [the host page](#the-host-page).
+- **Machines** — Today names a machine only where it is behind a finding or a
+  number. The card per machine (state, reason, 7-day availability) lives on
+  [Fleet](#fleet).
 - **Eight KPI numbers** — the fleet vitals worth a glance even when nothing is flagged:
   hosts online, reboots pending, open app updates, failed updates, quarantined threats, OS
   end-of-life, disks forecast to fill within 30 days, and **hardware at risk** — the
@@ -143,15 +143,9 @@ read in a few seconds, not studied.
   the next step as a link that jumps straight to what the row is about — the flagged
   section's own detail, or the ticket behind it. Everything else is one click away on
   [Fleet](#fleet) or [Inbox](#inbox), never buried here.
-- **Activity** — the six most recent [Log](#log) entries.
-- **Fleet health** *(right column)* — the status mix as counts (healthy, warning,
-  critical; a host whose only findings are posture counts as healthy) and one cell per day
-  for the last 30 days showing the worst state that day, headed by how many of them were
-  clean.
-- **Stewards** *(right column, operator and above)* — each
-  [steward](#stewards), the mode it runs in and when it last ran; a name opens it under
-  [Stewards](#stewards).
-- **Inbox** *(right column)* — the queue as four counts, with the number that needs you.
+- **Nothing else** — the page is one column. The roster and the health counts live on
+  [Fleet](#fleet), the queue on [Inbox](#inbox), the stewards under
+  [Stewards](#stewards), and what happened in the [Log](#log).
 
 **"All quiet" is a first-class state**, not an empty placeholder: when nothing ranks for
 attention, the verdict says so plainly and **Needs a decision** reads *Nothing needs a

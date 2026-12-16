@@ -594,8 +594,7 @@ def build_api_routes(
 
     async def api_today(request: Request) -> JSONResponse:
         """The landing aggregate: a thin re-packaging of
-        ``fleet_stats.aggregate_overview`` + ``aggregate_trend`` + the ticket and
-        approval stores — no new computation. See ``fleet_stats.py`` for the KPI
+        ``fleet_stats.aggregate_overview`` + the ticket and approval stores — no new computation. See ``fleet_stats.py`` for the KPI
         rows and the health mix, and ``health_rules.py`` for the section
         thresholds; this handler only re-shapes and ranks what those already
         computed.
@@ -654,54 +653,20 @@ def build_api_routes(
         disk_forecasts: dict[str, list[dict[str, Any]]] = {}
         hardware: dict[str, list[dict[str, Any]]] = {}
         snapshot_of = {aid: snap for aid, _agent, snap, _latest in rows}
-        points_by_agent: dict[str, list[dict[str, Any]]] = {}
         for agent_id in ids:
-            agent = registry.get(agent_id)
-            agent_os = agent.os if agent else "windows"
             daily = await _daily_latest_cached(agent_id, forecast_since)
             disk_forecasts[agent_id] = trends.disk_forecast(daily)
             hardware[agent_id] = await _hardware_forecasts_cached(
                 agent_id, snapshot_of.get(agent_id)
             )
-            points_by_agent[agent_id] = [
-                {
-                    "collected_at": d["collected_at"],
-                    "overall": build_health(
-                        d["snapshot"], agent_os=agent_os, now=d["collected_at"]
-                    )["overall"],
-                }
-                for d in daily
-            ]
 
         overview = fleet_stats.aggregate_overview(
             agents, disk_forecasts=disk_forecasts, hardware_forecasts=hardware
         )
-        trend_raw = fleet_stats.aggregate_trend(points_by_agent, 30)
 
-        donut = overview["health"]
-        bad = sum(s["value"] for s in donut["segments"] if s["key"] in ("crit", "warn"))
+        mix = overview["health"]
+        bad = sum(s["value"] for s in mix["segments"] if s["key"] in ("crit", "warn"))
         verdict_sentence = _verdict_sentence(len(ids), bad)
-
-        # TrendDay's frozen shape is `{day, ok, warn, crit, unknown, members}`
-        # with `members` a flat list -- aggregate_trend's own bucket (shared with
-        # /api/fleet/trend) carries `date` and `members` split by status. Reshape
-        # only, no new computation.
-        trend_days = [
-            {
-                "day": d["date"],
-                "ok": d["ok"],
-                "warn": d["warn"],
-                "crit": d["crit"],
-                "unknown": d["unknown"],
-                "members": (
-                    d["members"]["ok"]
-                    + d["members"]["warn"]
-                    + d["members"]["crit"]
-                    + d["members"]["unknown"]
-                ),
-            }
-            for d in trend_raw["days"]
-        ]
 
         section_rows = overview["sections"]["rows"]
         section_items = findings.rank_today_items(
@@ -757,8 +722,6 @@ def build_api_routes(
                 # with an incident for the top of the page.
                 "posture_count": posture_count,
                 "posture_line": _posture_line(posture_count),
-                "donut": donut,
-                "trend_30d": {"days": trend_days},
                 "kpis": overview["kpis"],
             }
         )
@@ -4021,8 +3984,8 @@ def _verdict_sentence(agent_count: int, bad: int) -> str:
 
     No LLM call: this sits on the landing page's critical path and must always
     render, including on a fresh install with zero telemetry. ``bad`` is the
-    donut's crit+warn count -- the same numbers the donut itself renders, not a
-    fresh computation.
+    fleet health mix's crit+warn count (``aggregate_overview``), not a fresh
+    computation.
     """
 
     if agent_count == 0:
