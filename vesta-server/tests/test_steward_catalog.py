@@ -24,6 +24,7 @@ from vesta_server.stewards.spec import (
     StewardSpec,
     ArgConstraint,
     Budget,
+    Safeguards,
     SpecError,
     Trigger,
     validate,
@@ -251,6 +252,8 @@ def _changer(tool: str, *constraints: ArgConstraint) -> StewardSpec:
         constraints=constraints,
         sensitive_ok=True,
         params=("hosts",),
+        # Shells and agent_update are swept below; naming one needs its safeguard off.
+        safeguards=Safeguards.from_off({"no_agent_update", "no_shell"}),
     )
 
 

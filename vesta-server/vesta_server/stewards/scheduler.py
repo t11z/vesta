@@ -359,8 +359,9 @@ class StewardScheduler:
             ("client", self._client),
             ("model", self._model),
             ("executor", self.executor),
-            # No change of this run may start after its window has closed.
-            ("act_until", end),
+            # No change of this run may start after its window has closed,
+            # unless its window_only safeguard is off.
+            ("act_until", end if spec.guarded("window_only") else None),
         ):
             if value is not None and (self._takes_any or name in self._accepted):
                 kwargs[name] = value

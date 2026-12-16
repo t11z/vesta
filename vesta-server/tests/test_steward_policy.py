@@ -21,7 +21,7 @@ import pytest
 from vesta_server.stewards import policy as policy_module
 from vesta_server.stewards.authorizations import NEVER_AUTHORIZED, Authorization
 from vesta_server.stewards.policy import HOST_ARG, MAX_TIMEOUT_S, StewardPolicy, StewardSession
-from vesta_server.stewards.spec import ToolTimeout
+from vesta_server.stewards.spec import SHELL_TOOLS, Safeguards, ToolTimeout
 from vesta_server.stewards.spec import VERDICT_TOOLS, StewardSpec, ArgConstraint, SpecError, Trigger
 from vesta_server.ticket_assistant import FLEET_WIDE_TOOLS
 from vesta_server.registry import AgentRegistry
@@ -63,6 +63,14 @@ def _spec(**overrides: Any) -> StewardSpec:
         ),
     }
     fields.update(overrides)
+    # Naming a shell or agent_update needs its safeguard off; the gate is what is tested here.
+    if "safeguards" not in overrides:
+        off = set()
+        if fields["tools"] & SHELL_TOOLS:
+            off.add("no_shell")
+        if "agent_update" in fields["tools"]:
+            off.add("no_agent_update")
+        fields["safeguards"] = Safeguards.from_off(off)
     return StewardSpec(**fields)
 
 

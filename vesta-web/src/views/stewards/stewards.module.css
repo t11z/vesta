@@ -394,3 +394,37 @@
   border: 0;
   padding: 0;
 }
+
+/* ── Safeguards: one switch per row, its effect under the label ───────────── */
+
+.safeguards {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.safeguard {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 10px 0;
+}
+
+.safeguard + .safeguard {
+  border-top: 1px solid var(--line);
+}
+
+.safeguardLabel {
+  color: var(--ink);
+  font: var(--ts-text);
+}
+
+.safeguardFixed {
+  display: inline-block;
+  min-width: 36px;
+  color: var(--muted);
+  text-align: center;
+}

@@ -725,8 +725,8 @@ where [alerts](alerting.md) land as an audit trail, and where the
 </figure>
 
 *(`#/stewards`, one steward at `#/stewards/{id}` with `?area=overview|setup|permissions|runs`,
-the builder at `#/stewards/new` — operator+ reads and sends previews; changing a steward and
-sending a run that may act is a superuser's, signed in at the dashboard)*
+the builder at `#/stewards/new` — operator+ reads, builds and changes stewards; every write is
+made signed in at the dashboard)*
 
 The stewards vesta runs on its own
 ([ARCHITECTURE.md §10](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#10-unattended-work-stewards)),
@@ -746,14 +746,15 @@ runs whose recommendations wait for you, and no badge while none does.
   (`next_window` in `GET /api/stewards`). It says when the scheduler will look, not that a
   run will start: the PCs, the minimum interval and the machine's readiness still decide.
 
-**The cards** — one per steward, filtered by mode (**All · Act · Shadow · Off**). A card
-names the steward with its **mode badge** (`OFF`, `SHADOW`, `ACT`, plus `ACT UNBOUND` when a
-stored `act` no longer matches the steward's effective hash) and, for a built one, `BUILT`;
+**The cards** — one per steward, filtered by what it does (**All · Makes changes · Reports
+only · Off**). A card names the steward with its **badge** (`OFF`, `REPORTS ONLY`, `MAKES
+CHANGES`, plus `ALLOWED FOR AN EARLIER VERSION` when changes were allowed for an effective
+hash the steward no longer has) and, for a built one, `BUILT`;
 then **When** (its window and what else starts it: an event, a person's command), **Where**
 (its PCs, `server only`, or the ticket's PC for triage) and **Last** (when and where it last
 ran and how that ended). A card whose runs wait for you is outlined and says how many. A built
-steward that no longer validates is listed with its errors and does not run. A superuser gets
-**New steward**.
+steward that no longer validates is listed with its errors and does not run. **Skills** opens
+the skills, and **New steward** the builder.
 
 **Skills** *(`#/stewards/skills`, one at `#/stewards/skills/{name}`, a new one at
 `#/stewards/skills/new` — operator+, writes signed in at the dashboard)* — knowledge a steward
@@ -766,7 +767,8 @@ it has PowerShell or the shell, else **reads only**. Changing the `name:` rename
 A steward lists its skills under **Skills** in the builder; it sees each skill's name and
 description up front and opens the files with `skill_read` while it runs. Saving or deleting a
 skill changes what the stewards listing it read: each moves to a new effective hash, so one
-that was in `act` drops to `shadow` until a superuser sets it again.
+that was allowed to make changes only reports again until someone allows it again (unless its
+safeguard **Report only after an edit** is off).
 
 <figure markdown>
   ![Sending a steward](assets/screenshots/steward-send.png)
@@ -779,10 +781,10 @@ that was in `act` drops to `shadow` until a superuser sets it again.
   server-only steward takes none. For each PC the dialog asks the server what it would
   accept (`GET /api/stewards/{id}/command?host_id=`) and shows its reason beside a PC it
   would refuse (offline, somebody signed in, a run already in flight, the day's limit).
-- **How** — **Preview** runs it in `shadow`, whatever its mode: **a preview never changes
-  anything**; every change it would make is only recorded as a recommendation. It spends
-  model tokens. **Run now** is a command run that may act within the steward's limits; it
-  is offered only to a superuser, only for a steward in `act` with **run on command**
+- **How** — **Preview** only reports, whatever the steward's switches say: **a preview never
+  changes anything**; every change it would make is only recorded as a recommendation. It
+  spends model tokens. **Run now** is a command run that may act within the steward's limits;
+  it is offered to an operator, only for a steward allowed to make changes with **run on command**
   switched on, and says which of these is missing otherwise. It names the effective hash
   the server showed: a steward changed meanwhile is refused.
 - Pressing start posts one run per PC (`POST /api/stewards/{id}/runs`) and then lists,
@@ -796,7 +798,7 @@ A steward that starts from a new ticket (triage) has nothing to send.
   <figcaption>One steward: the head with Send, and its Setup beside the sub-navigation.</figcaption>
 </figure>
 
-**One steward** has a head — what it is, its mode badge, **Send…**, and for a superuser
+**One steward** has a head — what it is, its badge, **Send…**, and for an operator
 **Clone as a new steward** (a shipped one) or **Edit** and **Delete** (a built one) — and four
 areas beside a sub-navigation:
 
@@ -805,29 +807,34 @@ areas beside a sub-navigation:
   **Mark done** takes it off the list (`POST /api/stewards/runs/{run_id}/review`). Marking
   changes nothing on any PC. **At a glance**: when it may start, the next window, where it
   acts and its last run.
-- **Setup** — **Mode**: `OFF`, `SHADOW`, `ACT`. Choosing `ACT` first asks for confirmation,
-  which names the hash being bound, and the request carries exactly the effective hash the
-  page shows. If the steward changed since the page loaded the server answers `409` and the
-  page says *the steward changed since you loaded it — reload and review it*, with a
-  **Reload** button; a `403` reads *sign in to the dashboard as a superuser* (a token, an
-  OAuth token or the shared operator token cannot make this choice). Operators see the mode
-  but not the controls. **Parameters**: the maintenance **window** (days, start, end, time
+- **Setup** — **Run**: two switches. **Enabled** (off: never runs) and **May make changes**
+  (off: only reports what it would do; stored as `off`, `shadow` and `act`). Switching changes
+  on first shows what it means — unobtrusive while every safeguard is on, an explicit warning
+  naming the safeguards that are off (*it changes PCs without asking anyone …*) otherwise —
+  and the request carries exactly the effective hash the page shows. If the steward changed
+  since the page loaded the server answers `409` and the page says *the steward changed since
+  you loaded it — reload and review it*, with a **Reload** button; a `403` reads *sign in to
+  the dashboard* (a token, an OAuth token or the shared operator token cannot make this
+  choice). **Parameters**: the maintenance **window** (days, start, end, time
   zone), the **hosts** (a checkbox per enrolled PC; an empty selection means none, never
   all), the **allowed package ids** (one per line) and whether to **only run when nobody is
   signed in**. Only the parameters a steward declares appear; triage takes none. **Triggers**:
   a switch for its schedule (with an optional minimum number of days between runs), one for
   each event its spec allows (with a cooldown in hours), and one for **run on command**; a
-  switch the spec does not allow does not appear. Saving parameters or triggers drops the
-  steward back to `shadow` and voids its standing authorizations for good — the page says so
-  above each save button and reports what the server did afterwards.
-- **Permissions** — **What it may do**: its tools, each with a tier badge (`READ-ONLY`,
+  switch the spec does not allow does not appear. Saving parameters or triggers voids its
+  standing permissions for good and, unless **Report only after an edit** is off, switches
+  **May make changes** off — the page says so above each save button and reports what the
+  server did afterwards.
+- **Permissions** — **Safeguards**: each switch with what it does, on or off, and **Log every
+  action**, which is always on. A built steward switches them in its editor; a shipped one
+  keeps all of them. **What it may do**: its tools, each with a tier badge (`READ-ONLY`,
   `STANDARD CHANGE`, `NORMAL CHANGE`); its argument constraints, each marked **literal**
   (values the spec fixes), **param** (values set under Setup, shown with their current
   value) or **evidence** (values the server computes at run start from its own records);
   and the per-tool timeouts. An omitted or empty argument never satisfies a constraint.
   **Standing authorizations**: a table of tool, scope (PCs or `the server`), attempts per PC
   per day (with the attempts spent in the last 24 hours), expiry, who granted it and its
-  state: `LIVE`, `REVOKED`, `VOIDED` (the steward changed) or `EXPIRED`. A superuser can
+  state: `LIVE`, `REVOKED`, `VOIDED` (the steward changed) or `EXPIRED`. An operator can
   **revoke** a live one and **grant** a new one: the tool list holds only the steward's
   `normal_change` tools (`shell_exec`, `powershell_exec` and `agent_update` can never be
   authorized), the scope must name at least one PC or be the server, and it expires in 1 to
@@ -1109,7 +1116,7 @@ off is `shadow`, on is `act`.
   `shadow`**, whatever mode the steward is in (a steward in `act` included): the run happens,
   but a change it attempts is kept as a recommendation and never made, it spends no
   authorization, and its verdict opens no ticket — so it changes nothing and needs no
-  signed-in superuser. The run's `trigger` is `preview:<username>`. A host-bound steward
+  signed-in person. The run's `trigger` is `preview:<username>`. A host-bound steward
   needs a `host_id` the server knows; a steward that works on no machine takes none. It is
   refused with `400` for triage, for a steward whose mode is `off` (a preview is no way
   round that switch), and for a bad target; `409` when the global switch or AI is off,
@@ -1123,12 +1130,12 @@ off is `shadow`, on is `act`.
   interval — counts a preview, however many there are. Ask vesta offers a preview only
   when this route would accept it, apart from the caps.
 - `POST /api/stewards/{steward_id}/runs` with `{"mode": "act", "host_id"?, "effective_hash"}`
-  *(superuser, signed in at the dashboard)* — a [command run](#command-runs).
+  *(operator+, signed in at the dashboard)* — a [command run](#command-runs).
 - `GET /api/stewards/{steward_id}/command?host_id=` and `GET /api/stewards/commands?host_id=`
   *(operator+)* — what the caller may start now, for [command runs](#command-runs).
 - `PUT /api/stewards/{steward_id}/mode` with `{"mode": "off" | "shadow" | "act",
-  "effective_hash"}` *(superuser, signed in at the dashboard)* — moving a steward to `act`
-  is a superuser's decision, so every mode write is. `act` must carry the steward's
+  "effective_hash"}` *(operator+, signed in at the dashboard)* — moving a steward to `act`
+  is a person's decision, so every mode write needs one at the dashboard. `act` must carry the steward's
   `effective_hash` exactly as `GET /api/stewards` showed it: `act` binds to that
   hash, the answer is `400` without one and `409` when the steward has changed since (a
   parameter edit in between), so reload and review it again. `off` and `shadow` need no
@@ -1139,7 +1146,7 @@ off is `shadow`, on is `act`.
   spec declares (`declared`, with each one's kind in `param_kinds`), their values on this
   install, and the steward's `effective_hash`. The editor renders and submits each parameter
   by its kind.
-- `PUT /api/stewards/{steward_id}/params` with `{"params": {...}}` *(superuser,
+- `PUT /api/stewards/{steward_id}/params` with `{"params": {...}}` *(operator+,
   signed in at the dashboard)* — replaces them. A list parameter (`hosts`, the `packages`
   allowlist) is a list of non-empty strings; `require_idle` is `true` or `false` (absent
   means `true`: a host with somebody signed in is skipped); a `percent` parameter
@@ -1147,23 +1154,23 @@ off is `shadow`, on is `act`.
   `params` — never `null` or an empty list — so the steward uses its default; `window` is
   `{"days", "start", "end", "tz"}`, read like a web-filter schedule window.
 - `GET /api/stewards/{steward_id}/triggers` *(operator+)* and `PUT
-  /api/stewards/{steward_id}/triggers` *(superuser, signed in at the dashboard)* — what
+  /api/stewards/{steward_id}/triggers` *(operator+, signed in at the dashboard)* — what
   starts the steward; see [what starts a steward](#what-starts-a-steward).
 - `GET /api/stewards/{steward_id}/authorizations` *(operator+)* — the steward's
   standing authorizations, revoked, voided and expired ones included, each with its status
   and the attempts spent per host in the last 24 hours.
 - `POST /api/stewards/{steward_id}/authorizations` with `{"tool", "scope",
-  "max_attempts_per_day", "expires_at", "note", "effective_hash"}` *(superuser, signed in
+  "max_attempts_per_day", "expires_at", "note", "effective_hash"}` *(operator+, signed in
   at the dashboard)* — grants one, bound to `effective_hash`, the steward's hash as `GET
   /api/stewards` showed it: `400` without one, `409` when the steward has changed
   since. `scope` is a list of host ids, or `"server"` for a change that touches no host.
-- `DELETE /api/stewards/{steward_id}/authorizations/{auth_id}` *(superuser, signed
+- `DELETE /api/stewards/{steward_id}/authorizations/{auth_id}` *(operator+, signed
   in at the dashboard)* — revokes one; the next call it would have covered is refused.
 
 Choosing a mode, granting, revoking, editing parameters, editing triggers, starting a
 command run and creating, saving or deleting a [built steward](#built-stewards) are a
 person's consent, so they
-need a superuser signed in to their own account in a browser. The same calls made with a
+need an operator or superuser signed in to their own account in a browser. The same calls made with a
 personal access token, an OAuth token (what Claude uses for `/mcp`) or the shared operator
 token are refused with `403`; reading stays open to them. Switching `VESTA_TRIAGE_RESOLVE`
 or `VESTA_STEWARDS_ENABLED` on, or resetting either, takes the same.
@@ -1181,7 +1188,7 @@ tool it names) together with its parameters and its trigger configuration (a con
 equal to the steward's baseline leaves the hash as the spec and parameters alone make it).
 A parameter or trigger edit that changes the hash, or a
 release that changes the spec, drops the steward to `shadow` at once, a run in flight
-included, and it stays there until a superuser chooses `act` again; `GET
+included, and it stays there until someone chooses `act` again; `GET
 /api/stewards` shows each steward's `params`, `effective_hash` and whether `act` is
 bound (`act_bound`).
 
@@ -1194,7 +1201,7 @@ run's actions and the audit entry name the authorization; without one the change
 as a recommendation. A change of the effective hash voids the steward's authorizations for
 good, so neither a parameter edit nor a code rollback revives them.
 
-The **rule-hygiene steward** (`config_hygiene`, in `shadow` until a superuser chooses `act`)
+The **rule-hygiene steward** (`config_hygiene`, in `shadow` until someone chooses `act`)
 runs on the server, not on a host, about once a month: in the first occurrence of its
 `window` at least 28 days after the last one it ran in. It removes reliability
 suppressions and auto-ticket rules that nothing has matched for 90 days, and only those
@@ -1230,7 +1237,7 @@ changed, is refused. Removing a rule is a `normal_change`, so in `act` it needs 
 standing authorization with scope `"server"`; without one, and in `shadow`, the run's
 recommendations list what it would remove.
 
-The **disk-hygiene steward** (`disk_hygiene`, in `shadow` until a superuser chooses `act`)
+The **disk-hygiene steward** (`disk_hygiene`, in `shadow` until someone chooses `act`)
 frees disk space on the hosts named in its `hosts`, about weekly: in the first occurrence of
 its `window` at least 7 days after the last one it ran in. A run reads the host's volumes
 (`fs_disk_usage`), scans each allowed cleanup target (`fs_cleanup_scan`), cleans one target
@@ -1252,7 +1259,7 @@ freed than the tools reported. It runs on Windows and Linux hosts only.
   *skipped* with the reason "no volume at or above the usage threshold". A host with no
   telemetry, or telemetry older than 12 hours, is run on.
 - **Triggers.** Its ceiling is the schedule, a command and the events `alert:health:disk` and
-  `alert:disk_forecast`; only the weekly schedule is on until a superuser enables more
+  `alert:disk_forecast`; only the weekly schedule is on until an operator enables more
   ([what starts a steward](#what-starts-a-steward)).
 - **Acting.** `fs_cleanup` is a `normal_change`: in `act` it runs only for an allowed target
   and only under a standing authorization for `fs_cleanup` on that host. Without one, and in
@@ -1265,21 +1272,32 @@ to `shadow`, so a steward removed and shipped again later starts over in `shadow
 
 #### Built stewards
 
-A superuser can define a steward in the dashboard — from an empty form, as a copy of a
+An operator can define a steward in the dashboard — from an empty form, as a copy of a
 shipped steward, or from a draft Ask vesta proposed
 ([ARCHITECTURE.md §10](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#10-unattended-work-stewards)). A built steward runs through the same runner and
 gate as a shipped one, under every rule above; it only **chooses among and narrows** what the
 server provides, never adds to it.
 
+- **Safeguards.** Seven switches, all on for a new steward, each with what it does when off:
+  **Only the values you allow** (`bound_arguments`: off, a change tool needs no constraint
+  and unbound arguments are free), **Bigger changes need a permission** (`needs_permission`:
+  off, a `normal_change` runs without a standing authorization), **Report only after an
+  edit** (`report_after_edit`: off, an edit keeps "May make changes" on), **One PC per run**
+  (`own_pc_only`: off, a call may name any PC and fleet-wide reads are allowed), **No free
+  commands** (`no_shell`: off, `shell_exec` and `powershell_exec` may be named), **No vesta
+  update** (`no_agent_update`) and **Only in the maintenance window** (`window_only`: off,
+  background runs act at any hour). Once any is off, the editor and the Run switches warn in
+  plain words what the steward may then do. **Log every action** is always on. A tool that
+  needs a safeguard off says which one (`unlocked_by` in the catalog).
 - **What it may be.** Its id is `custom_` followed by 2 to 33 lowercase letters, digits or
   `_`, so it never collides with a shipped steward. It names tools from the builder catalog
-  only: never `shell_exec`, `powershell_exec` or `agent_update`, Ask vesta's steward tools,
-  a ticket tool, a fleet-wide tool (`list_agents`, `fleet_overview`, `select_agent`) or a
-  tool only a shipped steward uses (the rule tools of `config_hygiene`); a tool that reads
-  private data (a screenshot, a file, web history) only with `sensitive_ok`. Every change
-  tool's arguments are bound by literal values or by one of the steward's own list
-  parameters — never by values the server computes, which need server code — and every
-  required argument is bound. A constraint admits string values only, and a literal in it
+  only: never Ask vesta's steward tools, a ticket tool, `select_agent` or a tool only a
+  shipped steward uses (the rule tools of `config_hygiene`); a shell, `agent_update` or a
+  fleet-wide read (`list_agents`, `fleet_overview`) only with its safeguard off; a tool that
+  reads private data (a screenshot, a file, web history) only with `sensitive_ok`. With
+  **Only the values you allow** on, every change tool's arguments are bound by literal values
+  or by one of the steward's own list parameters — never by values the server computes,
+  which need server code — and every required argument is bound. A constraint admits string values only, and a literal in it
   is stored and shown to every operator, so a built steward **cannot constrain** a secret
   argument (a password, a token), an argument that is not a string (a boolean, a number or
   a list: `account_set_admin`'s `admin`, `password_policy_set`'s numbers,
@@ -1287,7 +1305,8 @@ server provides, never adds to it.
   tool. A change tool that requires such an argument (`account_create`, which needs a
   password; `account_set_admin`, `account_set_enabled`, `account_delete`,
   `account_set_logon_rights`, `webfilter_apply`), or has no argument left to bind, can never
-  be bound, so the catalog leaves it out and lists it under `unbindable` with the reason.
+  be bound, so it needs **Only the values you allow** off; the catalog lists it under
+  `unbindable` with the reason.
   Its preconditions come from the ones the server registers. It
   always ends with `steward_verdict`, starts in `shadow`, and is started by its schedule, an
   alert or a command, never by a new ticket. A steward that works on machines takes a
@@ -1295,9 +1314,10 @@ server provides, never adds to it.
   characters, a title of 80, a description of 400, at most 24 tools, 1 to 20 model
   round-trips, a timeout of at most 600 seconds per tool.
 - **Who.** Operators read what a built steward may be made of and each built steward.
-  Creating, saving and deleting one needs a superuser signed in at the dashboard, sending
+  Creating, saving and deleting one needs an operator signed in at the dashboard, sending
   JSON from its own origin, like every consent write above.
-- **Saving** gives the steward a new version, so a new spec hash: it drops to `shadow`, and
+- **Saving** gives the steward a new version, so a new spec hash: it drops to `shadow`
+  (unless **Report only after an edit** is off), and
   its standing authorizations are void for good — even a save that restores an earlier
   definition is a later version. Parameters the new definition no longer declares are
   dropped.
@@ -1330,15 +1350,15 @@ The API:
 - `GET /api/stewards/custom/{id}` *(operator+)* — one built steward as the editor loads it:
   `{"id", "data", "version", "source", "created_at", "created_by", "updated_at",
   "updated_by", "effective_hash", "invalid", "errors"}`.
-- `POST /api/stewards/custom` *(superuser, signed in at the dashboard)* with `{"spec",
+- `POST /api/stewards/custom` *(operator+, signed in at the dashboard)* with `{"spec",
   "source"?}` (`source` is `blank`, the default, `copilot` or `clone:<shipped id>`), or
   with `{"clone_of", "id"?}` — creates one in `shadow` and answers `201` with
   `{"steward_id", "version", "source", "spec_hash", "effective_hash", "mode", "voided"}`.
-- `PUT /api/stewards/custom/{id}` *(superuser, signed in at the dashboard)* with `{"spec",
+- `PUT /api/stewards/custom/{id}` *(operator+, signed in at the dashboard)* with `{"spec",
   "effective_hash"}` — saves a new version; `effective_hash` is the one `GET
   /api/stewards` showed (`400` without one, `409` when the steward changed since). Answers
   `{"steward_id", "version", "spec_hash", "effective_hash", "mode", "voided"}`.
-- `DELETE /api/stewards/custom/{id}` *(superuser, signed in at the dashboard; no body)* —
+- `DELETE /api/stewards/custom/{id}` *(operator+, signed in at the dashboard; no body)* —
   answers `{"steward_id", "deleted", "voided"}`; `404` for a shipped steward.
 
 `spec` is the data form: `id`, `title`, `description`, `prompt`, `trigger` (`{"kind":
@@ -1346,7 +1366,8 @@ The API:
 (`{"schedule", "events", "command"}`, the ceiling the [trigger configuration](#what-starts-a-steward)
 chooses within), `tools`, `constraints` (each `{"tool", "arg", "allowed": [...]}` or `{"tool",
 "arg", "param"}`), `timeouts` (each `{"tool", "max_s"}`), `params`, `preconditions`, `budget`
-(`{"max_iterations"}`) and `sensitive_ok`. Any other field — `verdict_tool`, `default_mode` and
+(`{"max_iterations"}`), `sensitive_ok`, `skills` and `safeguards` (each safeguard name to
+`true`/`false`; a missing one is on). Any other field — `verdict_tool`, `default_mode` and
 `version` included, which the server sets — is refused. A spec that does not validate is a
 `400` with `{"error", "errors"}`, each error `{"field", "error"}` naming the field it is about
 (`tools[3]`, `constraints[0].param`, `spec` for the whole); a taken id is `409`.
@@ -1373,7 +1394,7 @@ once, with a `cooldown_hours` of 1 to 168 (default 24). `command` switches on
   the ceiling, the configuration a steward runs with while nobody has configured one, the
   configuration in force, and the hash to quote when writing. `404` for an unknown steward.
 - `PUT /api/stewards/{steward_id}/triggers` with `{"triggers": {...}, "effective_hash"}`
-  *(superuser, signed in at the dashboard)* — replaces the configuration. The answer
+  *(operator+, signed in at the dashboard)* — replaces the configuration. The answer
   (`200`) is `{"steward_id", "triggers", "effective_hash", "mode", "voided"}`. `403` for a
   token or an operator, `400` without an `effective_hash`, for a configuration that is
   malformed or outside the ceiling, and for a steward whose triggers are fixed; `409` when
@@ -1425,10 +1446,9 @@ count toward the circuit breaker; previews and command runs do not.
 #### Command runs
 
 `POST /api/stewards/{steward_id}/runs` with `{"mode": "act", "host_id"?, "effective_hash"}`
-starts one run now in which the steward may act. Only a superuser signed in to the
-dashboard may: a token, an OAuth token, the shared operator token or an operator is refused
-with `403` before anything about the steward is told (an operator may start a
-[preview](#stewards) instead). The run is bound by the steward's tools, constraints,
+starts one run now in which the steward may act. Only an operator or superuser signed in to
+the dashboard may: a token, an OAuth token or the shared operator token is refused with `403`
+before anything about the steward is told. The run is bound by the steward's tools, constraints,
 budget, the global caps and, for a `normal_change`, a standing authorization, exactly as
 an unattended run is. Its `trigger` is `command:<username>`, and who started it is recorded
 on the run and in the event log.
@@ -1496,7 +1516,7 @@ given ahead, for a machine that is rarely there
   alert engine's verdict on those sections is how vesta knows whether it was fixed. A
   ticket a person wrote cannot.
 - **Arming** checks what a command run checks that does not need the machine present:
-  a superuser signed in to the dashboard, the steward in `act` with its `command` trigger
+  an operator signed in to the dashboard, the steward in `act` with its `command` trigger
   on, the effective hash you were shown, and the machine among the steward's `hosts`.
   Whether the machine is online, idle and meets the steward's preconditions is asked when
   the run starts.
@@ -1522,12 +1542,12 @@ given ahead, for a machine that is rarely there
   `armed`, `running`, `verifying`, `succeeded`, `failed`, `expired`, `cancelled`);
   `stewards` lists those that could work on the ticket's machine, each with
   `effective_hash`, `allowed` and, when not, `reason` and `code`.
-- `POST /api/tickets/{tid}/callback` *(superuser, signed in at the dashboard; JSON from the
+- `POST /api/tickets/{tid}/callback` *(operator+, signed in at the dashboard; JSON from the
   dashboard itself)* with `{"steward_id", "effective_hash"}` — `201` with the callback.
   `403` for any other credential, `400 not_checkable` for a ticket no server check can
   judge, `409 ticket_closed`, `409 already_armed`, then the command-run refusals above
   (`hash_stale`, `not_in_act`, `command_off`, `host_not_named`, …).
-- `DELETE /api/tickets/{tid}/callback` *(superuser)* — withdraws the live callback; a run
+- `DELETE /api/tickets/{tid}/callback` *(operator+)* — withdraws the live callback; a run
   already started keeps running. `404 none_armed` when there is none.
 
 **From Ask vesta.** The card Ask vesta shows for a proposed run reads

@@ -1556,10 +1556,9 @@ def build_api_routes(
         return JSONResponse(settings.describe_one(key))
 
     # -- stewards -----------------------------------------------
-    # Reading the catalog and the run history is operator+; choosing a mode is
-    # superuser-only, because moving a steward to ``act`` is a superuser's
-    # decision and every other mode write moves it towards or away from that.
-    # Every write here (mode, grant, revoke, parameters, triggers, a command
+    # Reading and writing stewards is operator+: every operator may build a
+    # steward, edit one and let it make changes (the whole fleet is an
+    # operator's anyway). Every write here (mode, grant, revoke, parameters, triggers, a command
     # run) is consent, so it also needs a person at a browser, on the
     # dashboard's own origin, sending JSON (``_consent_refusal``), and ``act``
     # and a grant name the ``effective_hash`` that person was shown: a 409 when
@@ -3332,17 +3331,17 @@ def build_api_routes(
             "/api/stewards/builder/clone/{steward_id}", guard(api_steward_builder_clone, **op)
         ),
         Route(
-            "/api/stewards/custom", guard(api_steward_custom_create, **su), methods=["POST"]
+            "/api/stewards/custom", guard(api_steward_custom_create, **op), methods=["POST"]
         ),
         Route("/api/stewards/custom/{steward_id}", guard(api_steward_custom_get, **op)),
         Route(
             "/api/stewards/custom/{steward_id}",
-            guard(api_steward_custom_update, **su),
+            guard(api_steward_custom_update, **op),
             methods=["PUT"],
         ),
         Route(
             "/api/stewards/custom/{steward_id}",
-            guard(api_steward_custom_delete, **su),
+            guard(api_steward_custom_delete, **op),
             methods=["DELETE"],
         ),
         Route("/api/stewards/runs/{run_id}", guard(api_steward_run, **op)),
@@ -3352,31 +3351,31 @@ def build_api_routes(
             methods=["POST"],
         ),
         Route("/api/stewards/{steward_id}/command", guard(api_steward_command, **op)),
-        Route("/api/stewards/{steward_id}/mode", guard(api_steward_mode, **su), methods=["PUT"]),
+        Route("/api/stewards/{steward_id}/mode", guard(api_steward_mode, **op), methods=["PUT"]),
         Route(
             "/api/stewards/{steward_id}/authorizations",
             guard(api_steward_authorizations, **op),
         ),
         Route(
             "/api/stewards/{steward_id}/authorizations",
-            guard(api_steward_authorization_grant, **su),
+            guard(api_steward_authorization_grant, **op),
             methods=["POST"],
         ),
         Route(
             "/api/stewards/{steward_id}/authorizations/{auth_id}",
-            guard(api_steward_authorization_revoke, **su),
+            guard(api_steward_authorization_revoke, **op),
             methods=["DELETE"],
         ),
         Route("/api/stewards/{steward_id}/params", guard(api_steward_params, **op)),
         Route(
             "/api/stewards/{steward_id}/params",
-            guard(api_steward_params_set, **su),
+            guard(api_steward_params_set, **op),
             methods=["PUT"],
         ),
         Route("/api/stewards/{steward_id}/triggers", guard(api_steward_triggers, **op)),
         Route(
             "/api/stewards/{steward_id}/triggers",
-            guard(api_steward_triggers_set, **su),
+            guard(api_steward_triggers_set, **op),
             methods=["PUT"],
         ),
         Route("/api/settings", guard(api_settings_list, **su)),

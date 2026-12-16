@@ -17,9 +17,8 @@ import styles from './stewards.module.css'
 export const NEW_ID = 'new'
 
 /**
- * `#/stewards`: the stewards, as a destination of their own. Operators and up read every
- * steward and send previews; a superuser also changes them and sends runs that may act
- * (`canManage`). The server enforces both again, and refuses anything but a person signed
+ * `#/stewards`: the stewards, as a destination of their own. Operators and up read, build and change
+ * every steward, and send runs (`canManage`). The server enforces both again, and refuses anything but a person signed
  * in at a browser for the consent writes — the role here only decides which controls are drawn.
  *
  * `#/stewards` is the catalog, `#/stewards/{id}` one steward (`?area=` its page),
@@ -28,7 +27,7 @@ export const NEW_ID = 'new'
 export default function StewardsView() {
   const { steward: id } = useParams<{ steward?: string }>()
   const me = useQuery({ queryKey: ['me'], queryFn: () => api.get<{ role: Role }>('/api/me') })
-  const canManage = me.data?.role === 'superuser'
+  const canManage = me.data?.role === 'superuser' || me.data?.role === 'operator'
   const query = useStewards()
 
   if (query.isLoading) {

@@ -353,7 +353,7 @@ export default function AuthorizationsPanel({ steward, canManage }: Authorizatio
         </div>
       ) : (
         <p className={shared.help} style={{ marginTop: 12 }}>
-          Granting and revoking need a superuser signed in to the dashboard.
+          Granting and revoking need an operator signed in to the dashboard.
         </p>
       )}
     </section>

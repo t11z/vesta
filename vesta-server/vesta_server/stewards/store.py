@@ -422,6 +422,25 @@ class StewardStore:
             await self._conn.commit()
         return bool(changed)
 
+    @writes
+    async def rebind_act(self, steward_id: str, effective_hash: str, *, actor: str) -> bool:
+        """Bind a steward still in ``act`` to ``effective_hash``; whether this call did.
+
+        For a steward whose ``report_after_edit`` safeguard is off: an edit
+        keeps it acting, bound to what it is now.
+        """
+
+        async with write_lock():
+            cur = await self._conn.execute(
+                "UPDATE steward_settings SET act_hash = ?, updated_at = ?, updated_by = ? "
+                "WHERE steward_id = ? AND mode = 'act' "
+                "AND (act_hash IS NULL OR act_hash != ?)",
+                (effective_hash, _now_iso(), actor, steward_id, effective_hash),
+            )
+            changed = cur.rowcount or 0
+            await self._conn.commit()
+        return bool(changed)
+
     # -- params --------------------------------------------------------------
 
     async def get_params(self, steward_id: str) -> dict[str, Any]:
@@ -1058,6 +1077,7 @@ class StewardStore:
         expected_version: int,
         actor: str,
         params: Mapping[str, Any] | None = None,
+        demote: bool = True,
     ) -> str | None:
         """Save a new ``version`` of a built steward; returns the mode stored before.
 
@@ -1066,7 +1086,8 @@ class StewardStore:
         dropped to ``shadow`` (its binding cleared), so nothing sees the new
         spec while still in ``act``; ``params``, when given, replaces the
         stored parameters (the caller passes the ones the new spec still
-        declares).
+        declares). ``demote=False`` (its ``report_after_edit`` safeguard is
+        off) leaves the mode as it is.
         """
 
         if version <= expected_version:
@@ -1087,7 +1108,7 @@ class StewardStore:
                 ) as cur:
                     row = await cur.fetchone()
                 before = None if row is None or not row["mode"] else str(row["mode"])
-                if before == "act":
+                if demote and before == "act":
                     await self._conn.execute(
                         "UPDATE steward_settings SET mode = 'shadow', act_hash = NULL, "
                         "updated_at = ?, updated_by = ? WHERE steward_id = ?",

@@ -40,6 +40,7 @@ from typing import Any
 from ..tool_classes import READ_ONLY, SENSITIVE_TOOLS, TOOL_CLASSES
 
 __all__ = [
+    "AGENT_UPDATE_TOOL",
     "ALERT_EVENT_TYPES",
     "DEFAULT_COOLDOWN_HOURS",
     "EVENTS",
@@ -53,6 +54,9 @@ __all__ = [
     "StewardSpec",
     "ArgConstraint",
     "Budget",
+    "SAFEGUARDS",
+    "SHELL_TOOLS",
+    "Safeguards",
     "SpecError",
     "ToolTimeout",
     "Trigger",
@@ -152,6 +156,64 @@ SKILL_READ_TOOL = "skill_read"
 MAX_SKILLS = 16
 
 _ID_RE = re.compile(r"^[a-z][a-z0-9_]{1,40}$")
+
+#: The tools that run whatever command they are given on a host.
+SHELL_TOOLS: frozenset[str] = frozenset({"shell_exec", "powershell_exec"})
+
+#: The agent's own update.
+AGENT_UPDATE_TOOL = "agent_update"
+
+#: Every safeguard a steward can switch off, in the order the editor shows them.
+#: Each is on unless the steward's spec turns it off; a steward with every one on
+#: is held to the full set of rules ARCHITECTURE §10 describes.
+#:
+#: * ``bound_arguments`` — every change call needs a constraint per required
+#:   argument, and may carry no argument a constraint does not bind.
+#: * ``needs_permission`` — a ``normal_change`` runs only under a standing
+#:   authorization.
+#: * ``report_after_edit`` — a new effective hash ends "may make changes".
+#: * ``own_pc_only`` — a run works on its own host and no other.
+#: * ``no_shell`` — the spec may not name a shell tool.
+#: * ``no_agent_update`` — the spec may not name ``agent_update``.
+#: * ``window_only`` — a scheduled or event run changes nothing outside the
+#:   maintenance window.
+SAFEGUARDS: tuple[str, ...] = (
+    "bound_arguments",
+    "needs_permission",
+    "report_after_edit",
+    "own_pc_only",
+    "no_shell",
+    "no_agent_update",
+    "window_only",
+)
+
+
+@dataclass(frozen=True)
+class Safeguards:
+    """Which of :data:`SAFEGUARDS` a steward keeps. All on by default."""
+
+    off: frozenset[str] = frozenset()
+
+    def __post_init__(self) -> None:
+        unknown = sorted(set(self.off) - set(SAFEGUARDS))
+        if unknown:
+            raise SpecError(f"unknown safeguard(s) {', '.join(unknown)}")
+
+    def on(self, name: str) -> bool:
+        if name not in SAFEGUARDS:
+            raise KeyError(name)
+        return name not in self.off
+
+    @property
+    def all_on(self) -> bool:
+        return not self.off
+
+    def to_dict(self) -> dict[str, bool]:
+        return {name: name not in self.off for name in SAFEGUARDS}
+
+    @classmethod
+    def from_off(cls, names: Any) -> Safeguards:
+        return cls(off=frozenset(names))
 
 
 class SpecError(ValueError):
@@ -328,6 +390,14 @@ class StewardSpec:
     #: the skills *say* is fingerprinted by :func:`effective_hash`, which an
     #: edit of a skill moves like an edit of the steward.
     skills: tuple[str, ...] = ()
+    #: The safeguards this steward keeps (:data:`SAFEGUARDS`); all on unless
+    #: switched off. In the spec hash when any is off.
+    safeguards: Safeguards = field(default_factory=Safeguards)
+
+    def guarded(self, name: str) -> bool:
+        """Whether safeguard ``name`` holds for this steward."""
+
+        return self.safeguards.on(name)
 
     @property
     def spec_hash(self) -> str:
@@ -360,6 +430,8 @@ class StewardSpec:
             fields["preconditions"] = list(self.preconditions)
         if self.skills:
             fields["skills"] = sorted(self.skills)
+        if not self.safeguards.all_on:
+            fields["safeguards_off"] = sorted(self.safeguards.off)
         canonical = json.dumps(fields, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -408,6 +480,7 @@ class StewardSpec:
             "default_mode": self.default_mode,
             "version": self.version,
             "skills": sorted(self.skills),
+            "safeguards": self.safeguards.to_dict(),
             "spec_hash": self.spec_hash,
         }
 
@@ -496,6 +569,11 @@ def validate(spec: StewardSpec) -> StewardSpec:
         if t.tool in timed:
             raise SpecError(f"steward {spec.id}: two timeouts on {t.tool}")
         timed.add(t.tool)
+    shells = sorted(SHELL_TOOLS & spec.tools)
+    if shells and spec.guarded("no_shell"):
+        raise SpecError(f"steward {spec.id}: {', '.join(shells)} needs the no_shell safeguard off")
+    if AGENT_UPDATE_TOOL in spec.tools and spec.guarded("no_agent_update"):
+        raise SpecError(f"steward {spec.id}: {AGENT_UPDATE_TOOL} needs the no_agent_update safeguard off")
     # A change the steward may make with any arguments at all is the tier acting
     # as the permission, which is forbidden. The verdict tool is exempt: its
     # effect is decided server-side by its own handler, not by its arguments.
@@ -504,7 +582,7 @@ def validate(spec: StewardSpec) -> StewardSpec:
         for t in spec.tools
         if TOOL_CLASSES[t] != READ_ONLY and t != spec.verdict_tool and not spec.constraints_for(t)
     )
-    if unbounded:
+    if unbounded and spec.guarded("bound_arguments"):
         raise SpecError(
             f"steward {spec.id}: change-tier tool(s) {', '.join(unbounded)} carry no argument constraint"
         )

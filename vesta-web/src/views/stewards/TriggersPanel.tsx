@@ -241,7 +241,7 @@ function TriggersForm({ steward, data }: FormProps) {
             <strong>Run on command</strong>
           </label>
           <p className={shared.help} style={{ marginTop: 8 }}>
-            A superuser can start a run from Ask vesta or here; operators can start previews, which never change anything.
+            An operator can start a run from Ask vesta or here, or a preview, which never changes anything.
           </p>
         </fieldset>
       )}
@@ -254,8 +254,9 @@ function TriggersForm({ steward, data }: FormProps) {
       </div>
 
       <div className={shared.warnBox} role="note" style={{ marginBottom: 0 }}>
-        Saving a change moves this steward to <strong>shadow</strong> and voids its standing authorizations for good. A superuser
-        has to choose act again afterwards, for what then stands on this page. Saving what is already in force changes nothing.
+        Saving a change voids its standing permissions for good and, unless its safeguard “Report only after an edit” is
+        off, it only reports what it would do until someone switches “May make changes” on again. Saving what is already in force
+        changes nothing.
       </div>
 
       <div className={shared.actions} style={{ marginTop: 0 }}>
@@ -333,7 +334,7 @@ export default function TriggersPanel({ steward, canManage }: TriggersPanelProps
       <>
         <Summary config={query.data.triggers} />
         <p className={shared.help} style={{ marginTop: 10 }}>
-          Editing triggers needs a superuser signed in to the dashboard.
+          Editing triggers needs an operator signed in to the dashboard.
         </p>
       </>
     )

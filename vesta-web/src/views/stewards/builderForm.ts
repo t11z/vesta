@@ -1,3 +1,4 @@
+import { normalizeSafeguards, type SafeguardName } from './safeguards'
 import type {
   BuilderCatalog,
   BuilderConstraintData,
@@ -60,6 +61,8 @@ export interface FormState {
   allowCommand: boolean
   /** Sorted, as the server addresses `skills[i]`. */
   skills: string[]
+  /** Every safeguard by name; `false` where it is switched off. */
+  safeguards: Record<SafeguardName, boolean>
 }
 
 /** What the lists of a form looked like when a request was made: an error's `tools[3]` means the fourth of these. */
@@ -97,6 +100,7 @@ export function emptyData(): BuilderData {
     budget: { max_iterations: 8 },
     sensitive_ok: false,
     skills: [],
+    safeguards: normalizeSafeguards(null),
   }
 }
 
@@ -152,6 +156,7 @@ export function normalizeData(raw: unknown): BuilderData | null {
     },
     sensitive_ok: raw.sensitive_ok === true,
     skills: texts(raw.skills),
+    safeguards: normalizeSafeguards(isRecord(raw.safeguards) ? (raw.safeguards as Record<string, boolean>) : null),
   }
 }
 
@@ -256,6 +261,7 @@ export function formFromData(data: BuilderData, catalog: BuilderCatalog): FormSt
     budget: String(data.budget.max_iterations),
     sensitiveOk: data.sensitive_ok,
     skills: [...(data.skills ?? [])].sort(),
+    safeguards: normalizeSafeguards(data.safeguards),
     triggerKind: event ? 'event' : 'schedule',
     triggerEvent: event ? (data.trigger.event ?? '') : (catalog.events[0] ?? ''),
     minIntervalDays:
@@ -316,7 +322,10 @@ export function dataFromForm(form: FormState, catalog: BuilderCatalog): BuilderD
       command: form.allowCommand,
     },
     tools: submittedTools(form, catalog),
-    constraints: form.constraints.map((r): BuilderConstraintData => {
+    // With free arguments, a value row left empty binds nothing and is not sent.
+    constraints: form.constraints
+      .filter((r) => form.safeguards.bound_arguments || r.kind !== 'allowed' || lines(r.allowedText).length > 0)
+      .map((r): BuilderConstraintData => {
       if (r.kind === 'param') return { tool: r.tool, arg: r.arg, param: r.param }
       if (r.kind === 'evidence') return { tool: r.tool, arg: r.arg, evidence: r.evidence }
       return { tool: r.tool, arg: r.arg, allowed: lines(r.allowedText) }
@@ -328,6 +337,7 @@ export function dataFromForm(form: FormState, catalog: BuilderCatalog): BuilderD
     // Least privilege: the flag only travels while a tool that needs it is picked.
     sensitive_ok: form.sensitiveOk && selectedSensitive(form, catalog).length > 0,
     skills: [...form.skills].sort(),
+    safeguards: { ...form.safeguards },
   }
 }
 
@@ -357,6 +367,7 @@ export const region = {
   budget: 'budget',
   sensitive: 'sensitive',
   skills: 'skills',
+  safeguards: 'safeguards',
   general: 'general',
 } as const
 
@@ -402,6 +413,7 @@ export function placeError(error: BuilderFieldError, snapshot: Snapshot): { regi
     skills: region.skills,
   }
   if (field in direct) return { region: direct[field], sub: null }
+  if (field === 'safeguards' || field.startsWith('safeguards.')) return { region: region.safeguards, sub: null }
   if (field === 'trigger' || field.startsWith('trigger.')) return { region: region.trigger, sub: null }
   if (field === 'triggers_allowed' || field.startsWith('triggers_allowed.')) return { region: region.ceiling, sub: null }
   if (field === 'budget' || field.startsWith('budget.')) return { region: region.budget, sub: null }

@@ -111,7 +111,7 @@ export function consentErrorMessage(err: unknown, fallback: string): string {
       return 'The steward changed since you loaded it — reload and review it, then try again.'
     }
     if (err.status === 403) {
-      return 'Sign in to the dashboard as a superuser to do this. A personal access token, an OAuth token or the shared operator token cannot.'
+      return 'Sign in to the dashboard to do this. A personal access token, an OAuth token or the shared operator token cannot.'
     }
     if (err.message) return err.message
   }

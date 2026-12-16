@@ -234,7 +234,7 @@ describe('StewardRunProposalCard — the two buttons', () => {
     card({ onRunNow: vi.fn(() => Promise.reject(new ApiError('starting a run that may act takes a superuser', 403, 'not_a_superuser_at_a_browser'))) })
     await waitFor(() => expect(screen.getByRole('button', { name: 'Run now' })).toBeEnabled())
     fireEvent.click(screen.getByRole('button', { name: 'Run now' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Sign in to the dashboard as a superuser')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sign in to the dashboard to do this')
   })
 
   it('409 hash_stale says the steward changed, reloads what it may do and runs against the new hash', async () => {

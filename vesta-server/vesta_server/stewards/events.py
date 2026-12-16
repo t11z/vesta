@@ -332,7 +332,8 @@ class EventTrigger:
         # acts only inside its window, otherwise recommends.
         act_until: datetime | None = None
         shadow_only = False
-        if "window" in spec.params:
+        # A steward whose window_only safeguard is off acts at any hour.
+        if "window" in spec.params and spec.guarded("window_only"):
             act_until = occurrence_end(params.get("window"), self._now(), label=spec.id)
             shadow_only = act_until is None
 

@@ -34,13 +34,14 @@ from vesta_server.stewards.builder import (
     spec_to_data,
     tool_refusal,
     unbindable_tools,
+    unlocked_by,
     validate_builder,
 )
 from vesta_server.stewards.catalog import CATALOG, TICKET_SURFACE_TOOLS, StewardCatalog
 from vesta_server.stewards.events import EventTrigger
 from vesta_server.stewards.runner import HashMismatch, StewardRunner
 from vesta_server.stewards.scheduler import StewardScheduler
-from vesta_server.stewards.spec import TriggerSet
+from vesta_server.stewards.spec import SAFEGUARDS, TriggerSet
 from vesta_server.stewards.store import SpecConflict
 from vesta_server.ticket_assistant import FLEET_WIDE_TOOLS
 from vesta_server.tool_classes import NORMAL_CHANGE, SENSITIVE_TOOLS
@@ -57,13 +58,15 @@ ID = "custom_installer"
 
 #: Every tool a built steward may never name, from the sets the builder bans.
 BANNED: frozenset[str] = (
-    NEVER_AUTHORIZED
-    | COPILOT_STEWARD_TOOLS
-    | TICKET_SURFACE_TOOLS
-    | FLEET_WIDE_TOOLS
-    | {"select_agent"}
-    | STEWARD_ONLY_TOOLS
+    COPILOT_STEWARD_TOOLS | TICKET_SURFACE_TOOLS | {"select_agent"} | STEWARD_ONLY_TOOLS
 )
+
+#: Tools a built steward names only with a safeguard off, and which one.
+GUARDED: dict[str, str] = {
+    **{t: "no_shell" for t in ("shell_exec", "powershell_exec")},
+    "agent_update": "no_agent_update",
+    **{t: "own_pc_only" for t in FLEET_WIDE_TOOLS},
+}
 
 
 class _Registry:
@@ -126,6 +129,40 @@ def test_every_banned_tool_is_refused_at_its_field(tool: str) -> None:
     assert tool not in BUILDER_TOOLS
     errors = _errors(_data(tools=["winget_list", "winget_install", tool]))
     assert any(e["field"] == "tools[2]" and tool in e["error"] for e in errors), errors
+
+
+@pytest.mark.parametrize("tool", sorted(GUARDED))
+def test_a_guarded_tool_needs_its_safeguard_off(tool: str) -> None:
+    guard = GUARDED[tool]
+    assert tool in BUILDER_TOOLS and guard in unlocked_by(tool)
+    errors = _errors(_data(tools=["winget_list", "winget_install", tool]))
+    assert any(e["field"] == "tools[2]" and guard in e["error"] for e in errors), errors
+    # A change tool also needs a constraint, unless its arguments are free too.
+    free = {g: False for g in [*unlocked_by(tool), "bound_arguments"]}
+    data = _data(tools=["winget_list", "winget_install", tool], safeguards=free)
+    spec = build_from_data(data, _Registry())
+    assert tool in spec.tools and not spec.guarded(guard)
+    # The data form carries the switches and reads back into the same steward.
+    assert spec_from_data(spec_to_data(spec)).spec_hash == spec.spec_hash
+
+
+def test_safeguards_are_all_on_unless_switched_off_and_only_known_ones() -> None:
+    spec = build_from_data(_data(), _Registry())
+    assert spec.safeguards.all_on and spec_to_data(spec)["safeguards"] == dict.fromkeys(SAFEGUARDS, True)
+    # All on keeps the hash a steward had before safeguards existed.
+    legacy = {k: v for k, v in spec_to_data(spec).items() if k != "safeguards"}
+    assert spec_from_data(legacy).spec_hash == spec.spec_hash
+    off = build_from_data(_data(safeguards={"window_only": False}), _Registry())
+    assert off.spec_hash != spec.spec_hash and not off.guarded("window_only")
+    assert "safeguards.no_brakes" in _fields(_data(safeguards={"no_brakes": False}))
+    assert "safeguards.window_only" in _fields(_data(safeguards={"window_only": "no"}))
+
+
+def test_without_bound_arguments_a_change_tool_needs_no_constraint() -> None:
+    data = _data(tools=["winget_list", "winget_install"], constraints=[])
+    assert "tools[1]" in _fields(data)
+    spec = build_from_data({**data, "safeguards": {"bound_arguments": False}}, _Registry())
+    assert spec.constraints == () and "winget_install" in spec.tools
 
 
 def test_unknown_and_undispatchable_tools_are_refused() -> None:
@@ -282,6 +319,9 @@ def test_the_builder_catalog_offers_nothing_banned() -> None:
     assert names == set(BUILDER_TOOLS) and not names & BANNED
     assert STEWARD_VERDICT_TOOL in names
     assert all(tool_refusal(n) is None for n in names)
+    assert shown["safeguards"] == list(SAFEGUARDS)
+    unlocks = {t["name"]: t["unlocked_by"] for t in shown["tools"]}
+    assert unlocks["winget_install"] == [] and unlocks["shell_exec"] == ["no_shell"]
     install = next(t for t in shown["tools"] if t["name"] == "winget_install")
     assert install["tier"] == NORMAL_CHANGE and install["target"] == "host"
     assert {"name": "id", "type": "string", "required": True, "bindable": True} in install["args"]
@@ -557,11 +597,9 @@ def test_a_secret_constraint_on_an_otherwise_bindable_tool_is_refused(monkeypatc
     assert "Hunter2!secret" not in str(errors)
 
 
-def test_a_tool_with_a_secret_required_argument_is_not_offered() -> None:
-    assert "account_create" not in BUILDER_TOOLS
-    assert "secret" in (tool_refusal("account_create") or "")
+def test_a_tool_with_a_secret_required_argument_needs_free_arguments() -> None:
+    assert "account_create" in BUILDER_TOOLS and "bound_arguments" in unlocked_by("account_create")
     shown = builder_catalog(_Registry())
-    assert "account_create" not in {t["name"] for t in shown["tools"]}
     reasons = {u["name"]: u["reason"] for u in shown["unbindable"]}
     assert "secret" in reasons["account_create"]
     # What shipped stewards and the editor use today stays offered.
@@ -578,7 +616,7 @@ def test_arguments_the_gate_can_never_satisfy_cannot_be_constrained() -> None:
         "account_set_admin", "account_set_enabled", "account_delete",
         "account_set_logon_rights", "webfilter_apply", "password_policy_set",
     ):
-        assert tool not in BUILDER_TOOLS and tool in {u["name"] for u in unbindable_tools()}
+        assert unlocked_by(tool) == ["bound_arguments"] and tool in {u["name"] for u in unbindable_tools()}
     # A read-only tool needs no binding, so its non-string argument is no obstacle.
     assert "diag_eventlog" in BUILDER_TOOLS
     shown = next(t for t in builder_catalog(_Registry())["tools"] if t["name"] == "diag_eventlog")
