@@ -106,7 +106,7 @@ export interface TimelineEntry {
   body: string
   /**
    * The trail rows this entry stands for. Renderable proof that the
-   * presentation invented nothing — and the way back into the audit tab.
+   * presentation invented nothing — and what an entry opens onto on the ticket page.
    */
   source_event_ids: number[]
   /** Only a `finding` carries these: the verdict payload, unchanged. */

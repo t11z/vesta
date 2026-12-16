@@ -6,7 +6,7 @@ import GateCard from '../../components/GateCard/GateCard'
 import Loading from '../../components/Loading/Loading'
 import { useFollowBottom } from '../../hooks/useFollowBottom'
 import NoteComposer from './NoteComposer'
-import Timeline from './Timeline'
+import Timeline, { type TrailRows } from './Timeline'
 import type { DirectoryUser, Ticket, TimelineEntry } from './types'
 import styles from './TicketConversation.module.css'
 
@@ -14,7 +14,10 @@ export type ComposeMode = 'chat' | 'note'
 
 export interface TicketConversationProps {
   ticket: Ticket
-  /** `GET /api/tickets/{id}/conversation` — undefined while it loads. */
+  /**
+   * The ticket read from its trail — `/conversation`, or `/timeline` when the
+   * reader has hidden vesta's replies. Undefined while it loads.
+   */
   entries: TimelineEntry[] | undefined
   /** When `entries` last arrived (React Query's `dataUpdatedAt`); 0 before the first. */
   entriesUpdatedAt: number
@@ -25,6 +28,8 @@ export interface TicketConversationProps {
   requesterLabel?: string
   /** Something this surface did moved the ticket: read it back. */
   onMutated: () => void
+  /** The stored rows each entry can be opened onto (see `Timeline`). */
+  trail?: TrailRows
 }
 
 /**
@@ -40,7 +45,7 @@ export function chatUnavailableReason(ticket: Ticket, assistantOn: boolean): str
 }
 
 /**
- * The ticket's conversation tab: the ticket read as a conversation, the turn
+ * The ticket's activity: the ticket read as a conversation, the turn
  * that is running now, the decision vesta is waiting on, and one composer that
  * either asks vesta or writes a note.
  *
@@ -71,6 +76,7 @@ export default function TicketConversation({
   assistantOn,
   requesterLabel,
   onMutated,
+  trail,
 }: TicketConversationProps) {
   const chat = useSyncExternalStore(chatStore.subscribe, chatStore.getState)
   // The store holds one conversation for the whole console; it is this
@@ -121,7 +127,7 @@ export default function TicketConversation({
               : 'Nothing has been said on this ticket yet.'}
           </p>
         ) : (
-          entries.length > 0 && <Timeline entries={entries} directory={directory} agentId={ticket.agent_id} />
+          entries.length > 0 && <Timeline entries={entries} directory={directory} agentId={ticket.agent_id} trail={trail} />
         )}
       </div>
 

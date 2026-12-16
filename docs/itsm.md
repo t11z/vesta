@@ -53,7 +53,7 @@ finding that no rule turned into a ticket is read on
 
 The dashboard is not just where you read, note and close a ticket — a ticket has its own
 **conversation with vesta**, so the requester and an operator working someone else's ticket
-can both work it from there. It lives in the ticket's Conversation tab, and in the Ask
+can both work it from there. It lives in the ticket's activity stream, and in the Ask
 vesta drawer while that ticket is open. See
 [Ticket detail](dashboard.md#ticket-detail),
 [ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets).
@@ -157,7 +157,7 @@ which host it targets — the target PC stays frozen:
   wait for an operator**, no matter who is asking or what PC it is on.
 
 This is a **property of the ticket's chat**, not of the tools themselves. Talking about a
-ticket in the dashboard happens in the ticket's **Conversation** tab — or in the **Ask
+ticket in the dashboard happens in the ticket's **Activity** stream — or in the **Ask
 vesta** drawer, which shows the same conversation while the ticket is open and says so in
 its scope chip — and that is the surface these rules apply to. A normal change vesta holds
 there is decided on a card inline in the conversation. The drawer on any other page is the
@@ -176,7 +176,7 @@ The [Inbox](dashboard.md#inbox) says which ticket is waiting for one and the sid
 they survive a server restart, and they expire after `VESTA_TICKET_APPROVAL_TTL_SECS`
 (default 24 h) — an expiry counts as a denial, and vesta tells the requester so.
 
-A gate is answered on the ticket page, on the card in its Conversation tab, and answering
+A gate is answered on the ticket page, on the card in its activity stream, and answering
 it carries the conversation on from where the gate stopped it (see
 [Ticket detail](dashboard.md#ticket-detail)). The card being decided carries the exact tool and its frozen arguments: a confirmation shown without the
 call it confirms is a decision made without its evidence, and that rule is what fixes
@@ -340,13 +340,14 @@ read in the dashboard — and a **machine-readable event trail**: every message,
 (with its arguments), approval, consent and state change, in order, timestamped and
 attributed. It is never pruned.
 
-The trail is the audit, not the page. Ticket detail reads it two ways: **Analysis**, the
-default, is what happened put into sentences — findings, what people wrote, what vesta
-looked at and changed — and **Audit** is the trail itself, every row with the arguments
-each call ran with. What the analysis view leaves out is machine bookkeeping (the
+The trail is the audit, not the page. Ticket detail reads it as one stream of sentences —
+findings, what people wrote, what vesta looked at and changed, and vesta's replies unless
+**Without replies** hides them — and every line opens onto the trail rows it stands for,
+each with the arguments the call ran with; **Full trail** shows every row. What the
+stream leaves out is machine bookkeeping (the
 `work started` transition, the `waiting for a reply` block, a stall reminder) and the
 individual read-only calls, which are condensed into one plain sentence naming what was
-checked. Nothing is lost: every line in the analysis view knows which trail rows it stands
+checked. Nothing is lost: every line in the stream knows which trail rows it stands
 for, and a row it does not show is one the server named as bookkeeping — see
 [ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets).
 
@@ -360,10 +361,11 @@ someone had typed it. See
 practical consequence: the trail is never pruned, so it grows with how much a ticket's
 conversation is used — there is no knob to bound that.
 
-**Stored is not the same as shown.** Vesta's replies live in the trail and are read in the
-Audit tab; what the ticket *shows* of a turn is a line vesta writes for it — one or two
-sentences saying what it found or changed — because the conversation itself is legible in its
-own tab and the ticket is a record, not a second transcript of it
+**Stored is not the same as shown.** Vesta's replies live in the trail and show in the
+ticket's activity stream; what the record — the stream with replies hidden — *shows* of a turn
+is a line vesta writes for it, one or two sentences saying what it found or changed, because
+the conversation itself is legible with replies shown and the record is not a second
+transcript of it
 ([ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets)).
 
 The **raw transcript** — the verbatim back-and-forth vesta needs only to resume a ticket

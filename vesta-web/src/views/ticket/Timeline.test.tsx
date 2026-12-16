@@ -111,7 +111,7 @@ describe('Timeline', () => {
     expect(container.textContent).not.toContain('triage verdict: phantom')
   })
 
-  it('shows no raw tool arguments at all — that is the audit tab', () => {
+  it('shows no raw tool arguments at all — those are the stored rows', () => {
     // The complaint this view exists to answer: the ticket used to carry the
     // machine trail, arguments and all, in the middle of the story.
     const { container } = show(

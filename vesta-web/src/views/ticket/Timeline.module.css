@@ -180,3 +180,47 @@
   color: var(--muted);
   margin-left: auto;
 }
+
+/* -- an entry opened onto its stored rows ---------------------------------- */
+
+.rowsToggle {
+  margin-left: auto;
+  font: var(--ts-small);
+  font-family: var(--font-mono);
+  color: var(--muted);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.rowsToggle:hover,
+.rowsToggle:focus-visible {
+  color: var(--ink-soft);
+}
+
+/* The count is evidence on demand, not part of the story: with a pointer it
+ * shows on the line being read, and stays while that line is open. Touch
+ * screens have no hover, so there it is always shown. */
+@media (hover: hover) {
+  .rowsToggle {
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease);
+  }
+  .entry:hover > .headRow > .rowsToggle,
+  .rowsToggle:focus-visible,
+  .rowsToggle[aria-expanded='true'] {
+    opacity: 1;
+  }
+}
+
+.rows {
+  margin-top: 10px;
+  gap: 14px;
+}
+
+.rowsLoading {
+  font: var(--ts-small);
+  color: var(--muted);
+  margin-top: 8px;
+}

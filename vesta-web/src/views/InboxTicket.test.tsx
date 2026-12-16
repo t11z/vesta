@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -39,7 +39,7 @@ const TICKET = {
   assistant_available: true,
 }
 
-function mockApi(ticketAssistant: boolean) {
+function mockApi(ticketAssistant: boolean, extra: Record<string, unknown> = {}) {
   const routes: Record<string, unknown> = {
     '/api/me': { user_id: '1', username: 'thomas', role: 'superuser', hosts: [], theme: null, is_shared_token: false },
     '/api/users/directory': { users: [] },
@@ -57,6 +57,7 @@ function mockApi(ticketAssistant: boolean) {
       source: 'db',
       features: { ask: true, ticket_assistant: ticketAssistant },
     },
+    ...extra,
   }
   apiGetMock.mockImplementation((path: string) => Promise.resolve(routes[path] ?? {}))
 }
@@ -85,7 +86,8 @@ describe('InboxTicket — the pending decision follows the ticket assistant', ()
   it('opens on the conversation and decides the gate there while the assistant is on', async () => {
     mockApi(true)
     renderTicket()
-    expect(await screen.findByRole('tab', { name: 'Conversation' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByRole('heading', { name: 'Activity' })).toBeInTheDocument()
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Confirm & run' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
@@ -97,5 +99,78 @@ describe('InboxTicket — the pending decision follows the ticket assistant', ()
     await waitFor(() => expect(apiGetMock).toHaveBeenCalledWith('/api/ai/status'))
     await waitFor(() => expect(apiGetMock).toHaveBeenCalledWith('/api/approvals?ticket_id=t-1'))
     expect(screen.queryByRole('button', { name: 'Confirm & run' })).not.toBeInTheDocument()
+  })
+})
+
+function entry(id: number, actor: string, text: string) {
+  return { at: '2026-09-24T10:02:00Z', actor, kind: 'message', text, body: 'plain', source_event_ids: [id], fields: {} }
+}
+
+function row(id: number, summary: string) {
+  return {
+    id,
+    ticket_id: 't-1',
+    at: '2026-09-24T10:02:00Z',
+    kind: 'tool_call',
+    actor: 'assistant',
+    tool: 'fs_disk_usage',
+    tool_class: 'read',
+    ok: true,
+    from_state: null,
+    to_state: null,
+    summary,
+    fields: { args: { path: 'C:' } },
+  }
+}
+
+/**
+ * One stream, two readings hung off it: the record without vesta's replies,
+ * and the stored rows each entry stands for. The rows are joined to the
+ * entries through `source_event_ids` — the seam between `/conversation` and
+ * `/events` — so an entry that names a row must open onto exactly that row.
+ */
+describe('InboxTicket — one activity stream', () => {
+  const extra = {
+    '/api/tickets/t-1/conversation': {
+      entries: [entry(11, 'user:1', 'please check'), entry(12, 'assistant', 'vesta reply text')],
+    },
+    '/api/tickets/t-1/timeline': { entries: [entry(11, 'user:1', 'please check')] },
+    '/api/tickets/t-1/events': {
+      events: [row(10, 'opened'), row(11, 'first stored row'), row(12, 'second stored row')],
+    },
+  }
+
+  it('reads the conversation by default and the record once replies are hidden', async () => {
+    mockApi(true, extra)
+    renderTicket()
+    expect(await screen.findByText('vesta reply text')).toBeInTheDocument()
+    expect(apiGetMock).not.toHaveBeenCalledWith('/api/tickets/t-1/timeline')
+    fireEvent.click(screen.getByRole('button', { name: 'Without replies' }))
+    await waitFor(() => expect(screen.queryByText('vesta reply text')).not.toBeInTheDocument())
+    expect(await screen.findByText('please check')).toBeInTheDocument()
+    expect(apiGetMock).toHaveBeenCalledWith('/api/tickets/t-1/timeline')
+  })
+
+  it('opens an entry onto the stored rows it stands for, and reads the trail only then', async () => {
+    mockApi(true, extra)
+    renderTicket()
+    await screen.findByText('vesta reply text')
+    expect(apiGetMock).not.toHaveBeenCalledWith('/api/tickets/t-1/events')
+    const toggles = screen.getAllByRole('button', { name: /1 stored row/ })
+    fireEvent.click(toggles[1])
+    expect(await screen.findByText(/second stored row/)).toBeInTheDocument()
+    expect(screen.queryByText(/first stored row/)).not.toBeInTheDocument()
+    expect(apiGetMock).toHaveBeenCalledWith('/api/tickets/t-1/events')
+  })
+
+  it('shows every stored row, including ones no entry stands for, under Full trail', async () => {
+    mockApi(true, extra)
+    renderTicket()
+    await screen.findByText('vesta reply text')
+    fireEvent.click(screen.getByRole('button', { name: 'Full trail' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(await screen.findByText(/opened/, { selector: '[role=dialog] *' })).toBeInTheDocument()
+    expect(dialog).toHaveTextContent('first stored row')
+    expect(dialog).toHaveTextContent('second stored row')
   })
 })

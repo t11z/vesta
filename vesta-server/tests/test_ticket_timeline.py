@@ -392,7 +392,7 @@ def test_a_persons_words_are_verbatim_and_kennys_are_markdown():
 def test_the_ticket_shows_what_a_turn_came_to_not_what_was_said():
     """The conversation belongs to the surface it happened on; the ticket keeps
     the record. Nothing is lost — the reply is still in the trail, which the
-    audit tab renders verbatim."""
+    full trail renders verbatim."""
 
     reply = ev(
         1, "message", "assistant", summary="reply",
@@ -412,7 +412,7 @@ def test_the_ticket_shows_what_a_turn_came_to_not_what_was_said():
 
 
 def test_the_conversation_is_the_record_plus_vestas_replies():
-    """The conversation tab lifts exactly the rules in CONVERSATION_KEEPS and
+    """The conversation lifts exactly the rules in CONVERSATION_KEEPS and
     nothing else: every other entry is the record's own, in the same order."""
 
     trail = full_trail()

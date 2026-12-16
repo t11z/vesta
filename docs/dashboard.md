@@ -552,7 +552,7 @@ clicking through the queue. It shows:
   everything below it should be read. Disagreeing with it needs nothing special: the
   ordinary reopen button is right there, and the chip disappears the moment somebody uses
   it, because it describes the ticket's state now and not one it used to be in.
-- A **triage verdict** in the analysis tab, where an investigation left one. This is the
+- A **triage verdict** in the activity stream, where an investigation left one. This is the
   one entry that is a finding rather than a line of history, so it gets a frame: the verdict
   itself (**No problem found**, **Known and harmless**, **Already over**, **Needs action**,
   **Unclear** — coloured by whether it needs you, not by which of the five it is), what
@@ -572,19 +572,18 @@ clicking through the queue. It shows:
   sections read healthy. A live callback shows its state, its attempts and its expiry,
   with **Withdraw**; an ended one shows how it ended. See
   [Ticket callbacks](#ticket-callbacks).
-- **What happened**, in three tabs over the same rows.
+- **Activity**: what happened, as one stream.
 
-    **Conversation** (the default) is where the work on a ticket happens. It is the
-    Analysis reading below with vesta's own replies kept, so everything said on the
-    ticket — on this page or in the drawer — is still there
-    after a reload. Under it, on the same rail, the turn under way streams in: vesta's
-    folded reasoning, each check as it runs, the answer as it is written. Once the turn has
-    closed it is read back from the trail and the live copy gives way to the stored one, so
-    nothing appears twice; reasoning is never stored and goes with it. While you are at the
-    bottom of the page it follows the conversation down as it grows; scroll up to read and
-    it stays where you put it, until you send something.
+    The stream is where the work on a ticket happens: the ticket read from its trail
+    with vesta's own replies kept, so everything said on the ticket — on this page or in
+    the drawer — is still there after a reload. Under it, on the same rail, the turn under
+    way streams in: vesta's folded reasoning, each check as it runs, the answer as it is
+    written. Once the turn has closed it is read back from the trail and the live copy
+    gives way to the stored one, so nothing appears twice; reasoning is never stored and
+    goes with it. While you are at the bottom of the page it follows the conversation down
+    as it grows; scroll up to read and it stays where you put it, until you send something.
 
-    The composer under the conversation has a toggle: **Send** (the default, which sends
+    The composer under the stream has a toggle: **Send** (the default, which sends
     the message to vesta) or **Note**. Sending to vesta is open to anyone who may see the
     ticket; a note is operator+, and someone who may not write one sees the chat composer
     alone. Where vesta cannot work the ticket — the assistant is off, the ticket has no
@@ -593,33 +592,35 @@ clicking through the queue. It shows:
     while vesta is answering or carrying out a decision on the ticket. Vesta cannot resolve
     a ticket itself.
 
-    **Analysis** is the ticket read as a story, oldest first: findings, what
-    people wrote, what vesta found or changed, and the moves somebody decided. Each line is
-    already a sentence — a person's own words as plain escaped text, and everything vesta
-    did as plain prose written from the trail: *"I looked at the agent's health, the event
-    log (System, Setup, Application) and disk usage."* A change vesta made without anyone
-    deciding says so — *"I flushed the DNS cache without being asked — that is a routine
-    change"* — because that is the one class of thing nobody was consulted about. What
-    failed or was refused stays too, since it explains a gap. Lifecycle moves are kept but
-    set quietly, as time anchors. A family message from vesta's former Discord surface
-    says that its wording was not kept — no verbatim text is stored for it.
+    Every line is already a sentence — a person's own words as plain escaped text, and
+    everything vesta did as plain prose written from the trail: *"I looked at the agent's
+    health, the event log (System, Setup, Application) and disk usage."* A change vesta
+    made without anyone deciding says so — *"I flushed the DNS cache without being asked —
+    that is a routine change"* — because that is the one class of thing nobody was
+    consulted about. What failed or was refused stays too, since it explains a gap.
+    Lifecycle moves are kept but set quietly, as time anchors. A family message from
+    vesta's former Discord surface says that its wording was not kept — no verbatim text
+    is stored for it.
 
-    What vesta *said* is not here; it is in **Conversation**. The record keeps the
-    outcome instead: at the end of a turn that found something out, changed something, or
-    reached a conclusion, vesta writes one or two sentences onto the ticket saying what is
-    now true. That line is rendered through the same markdown renderer Ask vesta uses, and
-    it is the one line on this tab vesta composed rather than the server
-    ([ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets)). The replies
-    themselves are still stored, and the AUDIT tab shows them verbatim.
+    **Without replies**, in the panel head, reads the ticket as a record: the same stream
+    without vesta's replies. The record keeps the outcome instead: at the end of a turn
+    that found something out, changed something, or reached a conclusion, vesta writes one
+    or two sentences onto the ticket saying what is now true. That line is rendered through
+    the same markdown renderer Ask vesta uses, and it is the one line vesta composed rather
+    than the server
+    ([ARCHITECTURE.md §9](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#9-tickets)).
 
-    **Audit** is the trail itself: every row the server stores, in order, with the
-    arguments each call ran with and the row's own id. It is what `#`-numbered evidence
-    means, and it is where machine bookkeeping lives — the `work started` transition, the
-    `waiting for a reply` block, a stall reminder, the verdict tool's own calls. Nothing
-    is dropped here and nothing is parsed: an audit shows what is stored. Both tabs answer
-    to the same ownership check; the analysis tab is a reading, never a permission.
+    **The stored rows are one click from the line they back.** Each line carries a
+    quiet *N stored rows* at the end of its head (with a mouse, on the line you point
+    at); opening it shows the rows the line stands for, verbatim, with the
+    arguments each call ran with and the row's own `#` id. **Full trail**, in the panel
+    head, opens every row the server stores, in order — including machine bookkeeping no
+    line stands for: the `work started` transition, the `waiting for a reply` block, a
+    stall reminder, the verdict tool's own calls. Nothing is dropped there and nothing is
+    parsed: an audit shows what is stored. Every reading answers to the same ownership
+    check; hiding replies or opening rows is a reading, never a permission.
 
-- A **held gate** is decided inline, on a card in the **Conversation** tab directly above
+- A **held gate** is decided inline, on a card in the **Activity** stream directly above
   the composer it locks — no dialog. It shows whoever raised it: this conversation, another
   operator's turn, or an investigation nobody started. The card shows the exact tool and
   its frozen arguments, and deciding streams the work it releases straight back into the
