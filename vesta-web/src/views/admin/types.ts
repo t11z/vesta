@@ -401,6 +401,57 @@ export interface Steward {
   skills?: string[]
   /** Each safeguard by name: `true` while it holds. Absent on a server that predates them (all on). */
   safeguards?: Record<string, boolean>
+  /** Whether an operator may adjust this shipped steward (triage and built stewards: `false`). */
+  adjustable?: boolean
+  /** How a shipped steward was adjusted; `null` while it runs as vesta ships it. */
+  adjustment?: StewardAdjustmentInfo | null
+}
+
+/** Who adjusted a shipped steward, whether vesta ships a newer version, and why it may not run as adjusted. */
+export interface StewardAdjustmentInfo {
+  revision: number
+  updated_at: string
+  updated_by: string
+  /** vesta ships a newer version than the one this adjustment was made against. */
+  update_available: boolean
+  /** Set when the adjustment no longer validates; the steward then runs as vesta ships it. */
+  errors: BuilderFieldError[]
+}
+
+/** One field vesta changed since an adjustment was last reconciled with what it ships. */
+export interface StewardAdjustmentChange {
+  field: string
+  base: unknown
+  yours: unknown
+  shipped: unknown
+  /** The adjustment changed this field too. */
+  you_changed: boolean
+}
+
+/** `GET /api/stewards/{id}/adjustment`. */
+export interface StewardAdjustment {
+  id: string
+  /** The adjustable fields as saved (as vesta ships them while nothing is). */
+  data: Record<string, unknown>
+  /** The whole steward in the builder's data form. */
+  full: BuilderData
+  shipped: Record<string, unknown>
+  adjusted: boolean
+  revision: number | null
+  update_available: boolean
+  changes: StewardAdjustmentChange[]
+  errors: BuilderFieldError[]
+  effective_hash: string | null
+}
+
+/** What `PUT /api/stewards/{id}/adjustment` and its reset answer. */
+export interface StewardAdjustmentSaved {
+  steward_id: string
+  adjusted: boolean
+  spec_hash: string
+  effective_hash: string | null
+  mode: StewardMode
+  voided: number
 }
 
 /**

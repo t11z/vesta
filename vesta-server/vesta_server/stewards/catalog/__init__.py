@@ -6,8 +6,9 @@ would run.
 
 :class:`StewardCatalog` is what the runner, the scheduler, the event trigger and
 the API hold: the shipped specs, which never change while the server runs, plus
-the stewards a superuser built in the dashboard, which the runner
-adds, replaces and removes in place. Every holder keeps the same object, so a
+the stewards an operator built in the dashboard, which the runner
+adds, replaces and removes in place, and the adjustments an operator made to a
+shipped steward, which take its place under its own id. Every holder keeps the same object, so a
 built steward appears to, and disappears from, all of them at once. A built id
 starts with :data:`BUILT_ID_PREFIX`, which no shipped id may.
 """
@@ -205,14 +206,18 @@ class StewardCatalog(Mapping[str, StewardSpec]):
         self._built: dict[str, StewardSpec] = {}
         self._meta: dict[str, dict[str, Any]] = {}
         self._invalid: dict[str, dict[str, Any]] = {}
+        self._overrides: dict[str, StewardSpec] = {}
+        self._override_meta: dict[str, dict[str, Any]] = {}
+        self._override_invalid: dict[str, list[dict[str, str]]] = {}
 
     # -- the Mapping -----------------------------------------------------------
 
     def _snapshot(self) -> dict[str, StewardSpec]:
-        return {**self._code, **{k: self._built[k] for k in sorted(self._built)}}
+        shipped = {k: self._overrides.get(k, v) for k, v in self._code.items()}
+        return {**shipped, **{k: self._built[k] for k in sorted(self._built)}}
 
     def __getitem__(self, steward_id: str) -> StewardSpec:
-        spec = self._code.get(steward_id)
+        spec = self._overrides.get(steward_id) or self._code.get(steward_id)
         if spec is not None:
             return spec
         return self._built[steward_id]
@@ -239,9 +244,57 @@ class StewardCatalog(Mapping[str, StewardSpec]):
 
     @property
     def code(self) -> Mapping[str, StewardSpec]:
-        """The shipped stewards; never changes while the server runs."""
+        """The shipped stewards as vesta ships them; never changes while the server runs."""
 
         return self._code
+
+    def is_adjusted(self, steward_id: str) -> bool:
+        """Whether shipped ``steward_id`` runs as an operator adjusted it."""
+
+        return steward_id in self._overrides
+
+    def adjustment(self, steward_id: str) -> dict[str, Any] | None:
+        """How shipped ``steward_id`` is adjusted, as the overview shows it; ``None`` if it is not.
+
+        ``{"revision", ..., "update_available", "errors"}``; ``errors`` is set
+        when the stored adjustment no longer validates and the shipped steward
+        runs as vesta ships it instead.
+        """
+
+        if steward_id in self._override_invalid:
+            return {
+                **self._override_meta.get(steward_id, {}),
+                "errors": list(self._override_invalid[steward_id]),
+            }
+        meta = self._override_meta.get(steward_id)
+        return {**meta, "errors": []} if meta is not None else None
+
+    def put_override(self, spec: StewardSpec, meta: Mapping[str, Any]) -> None:
+        """Run ``spec`` in place of the shipped steward of its id (validated by the caller)."""
+
+        if spec.id not in self._code:
+            raise SpecError(f"steward {spec.id} is not a shipped steward")
+        self._overrides[spec.id] = spec
+        self._override_meta[spec.id] = dict(meta)
+        self._override_invalid.pop(spec.id, None)
+
+    def set_override_invalid(
+        self, steward_id: str, meta: Mapping[str, Any], errors: Sequence[Mapping[str, str]]
+    ) -> None:
+        """Keep a stored adjustment that does not validate: shown, while the shipped steward runs."""
+
+        if steward_id not in self._code:
+            raise SpecError(f"steward {steward_id} is not a shipped steward")
+        self._overrides.pop(steward_id, None)
+        self._override_meta[steward_id] = dict(meta)
+        self._override_invalid[steward_id] = [dict(e) for e in errors]
+
+    def remove_override(self, steward_id: str) -> None:
+        """Run shipped ``steward_id`` as vesta ships it again."""
+
+        self._overrides.pop(steward_id, None)
+        self._override_meta.pop(steward_id, None)
+        self._override_invalid.pop(steward_id, None)
 
     def is_built(self, steward_id: str) -> bool:
         """Whether ``steward_id`` is a runnable built steward."""

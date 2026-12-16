@@ -110,7 +110,17 @@ from ..toolloop import ToolExecutor, UsageMeter, drive_events
 from ..tools import CAPABILITY_TOOLS, redact_audit_args
 from ..webfilter import DAY_KEYS, format_hhmm, parse_recurrence
 from .authorizations import Authorization, AuthorizationStore
-from .builder import BUILT_ID_RE, BuilderError, FieldError, build_from_data, spec_to_data, valid_source
+from .builder import (
+    BUILT_ID_RE,
+    OVERRIDE_FIELDS,
+    BuilderError,
+    FieldError,
+    build_from_data,
+    build_override,
+    override_fields,
+    spec_to_data,
+    valid_source,
+)
 from .catalog import CATALOG, StewardCatalog, check_dispatchable
 from .policy import HOST_ARG, StewardPolicy, StewardSession, Authorizer, host_bound
 from .spec import (
@@ -129,7 +139,7 @@ from .spec import (
     validate_triggers,
     with_evidence,
 )
-from .store import INTERRUPTED_ERROR, BuiltSpecRow, SpecConflict, StewardRun, StewardStore
+from .store import INTERRUPTED_ERROR, BuiltSpecRow, OverrideRow, SpecConflict, StewardRun, StewardStore
 from .skills import Skill, SkillStore
 from .windows import next_occurrence
 
@@ -903,8 +913,10 @@ class StewardRunner:
         """
 
         # The built stewards first: one missing from the catalog below would be
-        # unbound as if a release had removed it.
+        # unbound as if a release had removed it. Adjusted shipped stewards too:
+        # what is granted is bound to what they are as adjusted.
         await self.load_built()
+        await self.load_overrides()
         interrupted = await self.store.fail_interrupted()
         if interrupted:
             logger.warning("%d steward run(s) were interrupted by a restart", interrupted)
@@ -1430,7 +1442,10 @@ class StewardRunner:
         """Every catalog steward: its public spec, its mode and its latest run.
 
         Shipped stewards carry ``builtin: false``; built ones ``builtin: true``
-        with their ``source`` and who saved them. A built steward that did not
+        with their ``source`` and who saved them. A shipped steward an
+        operator adjusted carries ``adjustment`` (who saved it, whether vesta
+        ships a newer version, errors if it no longer validates); ``None``
+        otherwise. A built steward that did not
         validate when it was loaded follows, ``invalid: true`` with its
         ``errors`` (:meth:`_invalid_entry`).
         """
@@ -1471,6 +1486,8 @@ class StewardRunner:
                     "latest_run": latest[0].to_public() if latest else None,
                     "builtin": self.catalog.is_built(spec.id),
                     "invalid": False,
+                    "adjustable": self.adjustable(spec.id),
+                    "adjustment": self.catalog.adjustment(spec.id),
                     **(self.catalog.built_meta(spec.id) or {}),
                 }
             )
@@ -1814,6 +1831,244 @@ class StewardRunner:
             {"actor": actor, "version": row.version},
         )
         return {"steward_id": steward_id, "deleted": True, "voided": voided.get(steward_id, 0)}
+
+    # -- adjusted shipped stewards ----------------------------------------------
+
+    def adjustable(self, steward_id: str) -> bool:
+        """Whether shipped ``steward_id`` may be adjusted; triage is the ticket assistant's own."""
+
+        return steward_id in self.catalog.code and steward_id != TRIAGE_STEWARD_ID
+
+    @staticmethod
+    def _override_meta(row: OverrideRow, shipped: StewardSpec) -> dict[str, Any]:
+        return {**row.meta(), "update_available": row.based_on != shipped.spec_hash}
+
+    async def load_overrides(self) -> None:
+        """Run every stored adjustment in place of its shipped steward, or keep it as invalid.
+
+        One that no longer validates (a release changed the steward or withdrew
+        a tool) leaves the shipped steward running as vesta ships it, with the
+        errors shown until a person adjusts it again or resets it. One for a
+        steward the release no longer ships is ignored. Never raises.
+        """
+
+        for row in await self.store.list_overrides():
+            shipped = self.catalog.code.get(row.id)
+            if shipped is None or not self.adjustable(row.id):
+                logger.warning("stored adjustment of %r names no adjustable shipped steward; ignored", row.id)
+                continue
+            meta = self._override_meta(row, shipped)
+            try:
+                if row.data is None:
+                    raise BuilderError([{"field": "spec", "error": "the stored adjustment cannot be read"}])
+                spec = build_override(shipped, row.data, self)
+                await self._check_skills(spec)
+                self.catalog.put_override(spec, meta)
+            except BuilderError as exc:
+                self.catalog.set_override_invalid(row.id, meta, exc.errors)
+                await self._record_event(
+                    row.id,
+                    f"steward {row.id}: its adjustment does not validate on this server; "
+                    "it runs as vesta ships it until a person adjusts it again",
+                    {"errors": exc.errors, "revision": row.revision},
+                    level="warning",
+                )
+            except Exception as exc:  # noqa: BLE001 - one stored adjustment must not stop start-up
+                logger.exception("adjustment of steward %s could not be loaded", row.id)
+                self.catalog.set_override_invalid(
+                    row.id, meta, [{"field": "spec", "error": f"could not be loaded: {type(exc).__name__}"}]
+                )
+
+    async def adjustment_data(self, steward_id: str) -> dict[str, Any]:
+        """A shipped steward as the editor loads it; :class:`KeyError` for one that cannot be adjusted.
+
+        ``{"id", "data", "full", "shipped", "adjusted", "revision", "update_available",
+        "changes", "errors", "effective_hash"}``: ``data`` the adjustable fields
+        as they are saved (the shipped ones when nothing is), ``shipped`` as
+        this release ships them, ``changes`` per field vesta changed since the
+        adjustment was last reconciled: ``{field, base, yours, shipped, you_changed}``.
+        """
+
+        if not self.adjustable(steward_id):
+            raise KeyError(steward_id)
+        shipped = self.catalog.code[steward_id]
+        now = override_fields(shipped)
+        row = await self.store.get_override(steward_id)
+        info = self.catalog.adjustment(steward_id) or {}
+        changes: list[dict[str, Any]] = []
+        if row is not None and row.based_on != shipped.spec_hash:
+            mine = {**now, **row.base, **(row.data or {})}
+            for field in OVERRIDE_FIELDS:
+                base = row.base.get(field, now[field])
+                if now[field] != base:
+                    changes.append(
+                        {
+                            "field": field,
+                            "base": base,
+                            "yours": mine[field],
+                            "shipped": now[field],
+                            "you_changed": mine[field] != base,
+                        }
+                    )
+        data = {**now, **(row.data or {})} if row is not None else now
+        return {
+            "id": steward_id,
+            "data": data,
+            # The whole steward in the builder's data form, for the editor to
+            # show what stays as vesta ships it beside what may change.
+            "full": {**spec_to_data(shipped), **data},
+            "shipped": now,
+            "adjusted": row is not None,
+            "revision": row.revision if row is not None else None,
+            "update_available": row is not None and row.based_on != shipped.spec_hash,
+            "changes": changes,
+            "errors": list(info.get("errors", [])),
+            "effective_hash": await self.live_hash(steward_id),
+        }
+
+    async def save_adjustment(
+        self,
+        steward_id: str,
+        data: Any,
+        *,
+        actor: str,
+        effective_hash: str | None,
+        take_shipped: Iterable[str] | None = None,
+    ) -> dict[str, Any]:
+        """Save an adjustment of shipped ``steward_id``; returns what it now is.
+
+        ``data`` holds the adjustable fields. ``take_shipped`` (fields) reconciles
+        it with this release: those fields take the shipped value and the
+        adjustment counts as up to date; without it a save keeps what it was
+        reconciled with, so an update still on offer stays on offer. A save
+        that leaves nothing different from what vesta ships resets it.
+        ``effective_hash`` is the hash the person saving was shown
+        (:class:`HashMismatch` otherwise). Like every edit it voids the
+        steward's authorizations and, unless its ``report_after_edit``
+        safeguard is off, drops ``act`` to ``shadow``. Raises :class:`KeyError`
+        for a steward that cannot be adjusted and :class:`BuilderError` with
+        every field error.
+        """
+
+        if not self.adjustable(steward_id):
+            raise KeyError(steward_id)
+        if not isinstance(data, Mapping):
+            raise BuilderError([{"field": "spec", "error": "must be an object"}])
+        shipped = self.catalog.code[steward_id]
+        now = override_fields(shipped)
+        take = sorted(set(take_shipped or ()))
+        unknown = [f for f in take if f not in OVERRIDE_FIELDS]
+        if unknown:
+            raise BuilderError([{"field": "take_shipped", "error": f"{', '.join(unknown)} cannot be taken"}])
+        async with self._consent:
+            await self._check_shown(steward_id, effective_hash)
+            row = await self.store.get_override(steward_id)
+            merged = {**now, **dict(data), **{f: now[f] for f in take}}
+            spec = build_override(shipped, merged, self)
+            await self._check_skills(spec)
+            reconcile = take_shipped is not None or row is None
+            base = now if reconcile else row.base  # type: ignore[union-attr]
+            based_on = shipped.spec_hash if reconcile else row.based_on  # type: ignore[union-attr]
+            if override_fields(spec) == now:
+                result = await self._reset_locked(steward_id, row, actor) if row is not None else None
+            else:
+                stored = override_fields(spec)
+                after = await self._config_hash(spec)
+                voided = await self._void_others(steward_id, after, actor)
+                before_mode = await self.store.put_override(
+                    steward_id,
+                    stored,
+                    base=base,
+                    based_on=based_on,
+                    expected_revision=row.revision if row is not None else None,
+                    actor=actor,
+                    demote=spec.guarded("report_after_edit"),
+                )
+                saved = await self.store.get_override(steward_id)
+                if saved is not None:
+                    self.catalog.put_override(spec, self._override_meta(saved, shipped))
+                result = {"voided": voided, "before_mode": before_mode, "after": after, "spec": spec}
+        if result is None:
+            return await self._adjustment_result(steward_id, voided=0)
+        if "spec" not in result:
+            return await self._adjustment_result(steward_id, voided=result["voided"])
+        await self._record_event(
+            steward_id,
+            f"steward {steward_id}: adjusted by {actor}"
+            + (f", taking vesta's {', '.join(take)}" if take else ""),
+            {"actor": actor, "spec_hash": result["spec"].spec_hash, "effective_hash": result["after"]},
+        )
+        if result["before_mode"] == "act" and result["spec"].guarded("report_after_edit"):
+            await self._record_event(
+                steward_id,
+                f"steward {steward_id}: mode set to shadow by {actor}: its definition changed",
+                {"mode": "shadow", "actor": actor, "effective_hash": result["after"]},
+            )
+        return await self._adjustment_result(steward_id, voided=result["voided"])
+
+    async def reset_adjustment(
+        self, steward_id: str, *, actor: str, effective_hash: str | None
+    ) -> dict[str, Any]:
+        """Run shipped ``steward_id`` as vesta ships it again; :class:`KeyError` if it is not adjusted."""
+
+        if not self.adjustable(steward_id):
+            raise KeyError(steward_id)
+        async with self._consent:
+            await self._check_shown(steward_id, effective_hash)
+            row = await self.store.get_override(steward_id)
+            if row is None:
+                raise KeyError(steward_id)
+            result = await self._reset_locked(steward_id, row, actor)
+        return await self._adjustment_result(steward_id, voided=result["voided"])
+
+    async def _reset_locked(self, steward_id: str, row: OverrideRow, actor: str) -> dict[str, Any]:
+        """Under the consent lock: drop ``row`` and record it; ``{"voided"}``."""
+
+        shipped = self.catalog.code[steward_id]
+        after = await self._config_hash(shipped)
+        voided = await self._void_others(steward_id, after, actor)
+        before_mode = await self.store.delete_override(
+            steward_id, expected_revision=row.revision, actor=actor, demote=True
+        )
+        self.catalog.remove_override(steward_id)
+        await self._record_event(
+            steward_id,
+            f"steward {steward_id}: reset to what vesta ships by {actor}",
+            {"actor": actor, "spec_hash": shipped.spec_hash, "effective_hash": after},
+        )
+        if before_mode == "act":
+            await self._record_event(
+                steward_id,
+                f"steward {steward_id}: mode set to shadow by {actor}: its definition changed",
+                {"mode": "shadow", "actor": actor, "effective_hash": after},
+            )
+        return {"voided": voided}
+
+    async def _check_shown(self, steward_id: str, effective_hash: str | None) -> None:
+        """:class:`HashMismatch` unless ``effective_hash`` is ``steward_id``'s live hash."""
+
+        if not isinstance(effective_hash, str) or not effective_hash:
+            raise ValueError(
+                "effective_hash is required: the hash of the steward as it was shown "
+                "to the person saving it"
+            )
+        live = await self.live_hash(steward_id)
+        if effective_hash != live:
+            raise HashMismatch(
+                f"steward {steward_id} changed since it was shown (effective hash "
+                f"{effective_hash[:12]} is now {str(live)[:12]}); review it again"
+            )
+
+    async def _adjustment_result(self, steward_id: str, *, voided: int) -> dict[str, Any]:
+        spec = self.catalog[steward_id]
+        return {
+            "steward_id": steward_id,
+            "adjusted": self.catalog.is_adjusted(steward_id),
+            "spec_hash": spec.spec_hash,
+            "effective_hash": await self.live_hash(steward_id),
+            "mode": await self._mode_for(spec),
+            "voided": voided,
+        }
 
     # -- admission -----------------------------------------------------------
 

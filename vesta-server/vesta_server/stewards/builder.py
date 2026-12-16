@@ -30,6 +30,7 @@ silently different steward.
 
 from __future__ import annotations
 
+import dataclasses
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any, Protocol
@@ -81,15 +82,19 @@ __all__ = [
     "BUILT_ID_RE",
     "BUILDER_TOOLS",
     "LIMITS",
+    "OVERRIDE_FIELDS",
     "SOURCE_RE",
     "BuilderError",
     "FieldError",
     "build_from_data",
+    "build_override",
     "builder_catalog",
     "builder_events",
     "arg_refusal",
     "unbindable_tools",
     "clone_data",
+    "override_fields",
+    "override_from_data",
     "spec_from_data",
     "spec_to_data",
     "tool_refusal",
@@ -542,7 +547,14 @@ def _triggers_allowed(errors: list[FieldError], raw: Any, trigger: Trigger | Non
     )
 
 
-def _constraints(errors: list[FieldError], raw: Any) -> list[ArgConstraint]:
+def _constraints(
+    errors: list[FieldError],
+    raw: Any,
+    *,
+    evidence_ok: frozenset[tuple[str, str, str]] = frozenset(),
+) -> list[ArgConstraint]:
+    """The constraints in ``raw``; ``evidence_ok`` the evidence bindings a shipped steward keeps."""
+
     if not isinstance(raw, list):
         errors.append(_err("constraints", "must be a list"))
         return []
@@ -556,6 +568,17 @@ def _constraints(errors: list[FieldError], raw: Any) -> list[ArgConstraint]:
             errors.append(_err(where, "must be an object with tool, arg and allowed or param"))
             continue
         before = len(errors)
+        kept = (entry.get("tool"), entry.get("arg"), entry.get("evidence"))
+        if (
+            "evidence" in entry
+            and kept in evidence_ok
+            and "allowed" not in entry
+            and "param" not in entry
+        ):
+            _unknown(errors, where, entry, ("tool", "arg", "evidence"))
+            if len(errors) == before:
+                out.append(ArgConstraint(kept[0], kept[1], evidence=kept[2]))
+            continue
         if "evidence" in entry:
             errors.append(
                 _err(
@@ -616,6 +639,23 @@ def _timeouts(errors: list[FieldError], raw: Any) -> list[ToolTimeout]:
         if len(errors) == before:
             out.append(ToolTimeout(tool, max_s))
     return out
+
+
+def _safeguards(errors: list[FieldError], raw: Any) -> set[str]:
+    """The safeguards ``raw`` switches off (``{name: false}``); absent ones stay on."""
+
+    off: set[str] = set()
+    if not isinstance(raw, Mapping):
+        errors.append(_err("safeguards", "must be an object of safeguard: true or false"))
+        return off
+    _unknown(errors, "safeguards", raw, SAFEGUARDS)
+    for name in SAFEGUARDS:
+        value = raw.get(name, True)
+        if not isinstance(value, bool):
+            errors.append(_err(f"safeguards.{name}", "must be true or false"))
+        elif not value:
+            off.add(name)
+    return off
 
 
 def spec_from_data(
@@ -703,18 +743,7 @@ def spec_from_data(
     if not isinstance(sensitive_ok, bool):
         errors.append(_err("sensitive_ok", "must be true or false"))
 
-    safeguards_off: set[str] = set()
-    raw_guards = data.get("safeguards", {})
-    if not isinstance(raw_guards, Mapping):
-        errors.append(_err("safeguards", "must be an object of safeguard: true or false"))
-    else:
-        _unknown(errors, "safeguards", raw_guards, SAFEGUARDS)
-        for name in SAFEGUARDS:
-            value = raw_guards.get(name, True)
-            if not isinstance(value, bool):
-                errors.append(_err(f"safeguards.{name}", "must be true or false"))
-            elif not value:
-                safeguards_off.add(name)
+    safeguards_off = _safeguards(errors, data.get("safeguards", {}))
 
     if errors or trigger is None:
         raise BuilderError(errors or [_err("trigger", "is required")])
@@ -742,6 +771,121 @@ def spec_from_data(
     )
 
 
+# -- a shipped steward, adjusted -------------------------------------------------
+
+#: What an install may change of a shipped steward: what it is told, what it may
+#: use and how far, how it is presented. Its id, verdict, trigger set,
+#: parameters and preconditions stay the release's, because server code reads
+#: them (a window, a host list, a precondition, the verdict the runner applies);
+#: when and where it runs is already the install's through its settings.
+OVERRIDE_FIELDS: tuple[str, ...] = (
+    "title",
+    "description",
+    "prompt",
+    "tools",
+    "constraints",
+    "timeouts",
+    "budget",
+    "sensitive_ok",
+    "skills",
+    "safeguards",
+)
+
+
+def override_fields(spec: StewardSpec) -> dict[str, Any]:
+    """The adjustable part of ``spec`` in its data form (:data:`OVERRIDE_FIELDS`)."""
+
+    data = spec_to_data(spec)
+    return {key: data[key] for key in OVERRIDE_FIELDS}
+
+
+def override_from_data(shipped: StewardSpec, data: Any) -> StewardSpec:
+    """``shipped`` with the adjustable fields of ``data``; :class:`BuilderError` with every field error.
+
+    A field ``data`` leaves out keeps the shipped value. The shipped steward's
+    own evidence bindings may stay (server code computes their values); no new
+    one may be added. Only the shape is checked here; what the result may do is
+    :func:`validate_builder`'s, with ``shipped=``.
+    """
+
+    if not isinstance(data, Mapping):
+        raise BuilderError([_err("spec", "must be an object")])
+    errors: list[FieldError] = []
+    for key in sorted(str(k) for k in data if k not in OVERRIDE_FIELDS):
+        if key in _FIELDS or key in _SERVER_FIELDS:
+            errors.append(_err(key, "stays as vesta ships it; it cannot be changed here"))
+        else:
+            errors.append(_err(key, "is not a field of a steward"))
+    merged = {**override_fields(shipped), **{k: data[k] for k in OVERRIDE_FIELDS if k in data}}
+
+    title = _string(errors, "title", merged.get("title"), max_len=LIMITS["title_max"])
+    description = _string(
+        errors, "description", merged.get("description", ""), max_len=LIMITS["description_max"], required=False
+    )
+    prompt = _string(errors, "prompt", merged.get("prompt"), max_len=LIMITS["prompt_max"])
+    tools = _string_list(errors, "tools", merged.get("tools"), max_items=LIMITS["tools_max"], max_len=80)
+    if isinstance(merged.get("tools"), list) and shipped.verdict_tool not in tools:
+        tools.append(shipped.verdict_tool)
+    skills = _string_list(
+        errors, "skills", merged.get("skills", []), max_items=MAX_SKILLS, pattern=SKILL_NAME_RE, max_len=64
+    )
+    if skills and isinstance(merged.get("tools"), list) and SKILL_READ_TOOL not in tools:
+        tools.append(SKILL_READ_TOOL)
+    kept = frozenset(
+        (c.tool, c.arg, c.evidence) for c in shipped.constraints if c.evidence is not None
+    )
+    constraints = _constraints(errors, merged.get("constraints", []), evidence_ok=kept)
+    timeouts = _timeouts(errors, merged.get("timeouts", []))
+
+    budget_raw = merged.get("budget")
+    iterations = shipped.budget.max_iterations
+    if not isinstance(budget_raw, Mapping):
+        errors.append(_err("budget", "must be an object with max_iterations"))
+    else:
+        _unknown(errors, "budget", budget_raw, ("max_iterations",))
+        iterations = budget_raw.get("max_iterations", iterations)
+        low, high = LIMITS["max_iterations_min"], LIMITS["max_iterations_max"]
+        if not _whole(iterations) or not low <= iterations <= high:
+            errors.append(_err("budget.max_iterations", f"must be {low} to {high} whole model round-trips"))
+            iterations = shipped.budget.max_iterations
+
+    sensitive_ok = merged.get("sensitive_ok", False)
+    if not isinstance(sensitive_ok, bool):
+        errors.append(_err("sensitive_ok", "must be true or false"))
+    safeguards_off = _safeguards(errors, merged.get("safeguards", {}))
+    if errors:
+        raise BuilderError(errors)
+    return dataclasses.replace(
+        shipped,
+        title=title,
+        description=description,
+        prompt=prompt,
+        tools=frozenset(tools),
+        budget=Budget(max_iterations=iterations),
+        constraints=tuple(constraints),
+        timeouts=tuple(timeouts),
+        sensitive_ok=sensitive_ok is True,
+        skills=tuple(sorted(set(skills))),
+        safeguards=Safeguards.from_off(safeguards_off),
+    )
+
+
+def build_override(shipped: StewardSpec, data: Any, runner: _Runner | None) -> StewardSpec:
+    """:func:`override_from_data` then :func:`validate_builder`; :class:`BuilderError` with every error."""
+
+    spec = override_from_data(shipped, data)
+    order = data.get("tools") if isinstance(data, Mapping) else None
+    errors = validate_builder(
+        spec,
+        runner,
+        tool_order=[t for t in order if isinstance(t, str)] if isinstance(order, list) else None,
+        shipped=shipped,
+    )
+    if errors:
+        raise BuilderError(errors)
+    return spec
+
+
 # -- the builder's rules ---------------------------------------------------------
 
 
@@ -755,7 +899,11 @@ def _code_ids(runner: _Runner | None) -> set[str]:
 
 
 def validate_builder(
-    spec: StewardSpec, runner: _Runner | None, *, tool_order: Sequence[str] | None = None
+    spec: StewardSpec,
+    runner: _Runner | None,
+    *,
+    tool_order: Sequence[str] | None = None,
+    shipped: StewardSpec | None = None,
 ) -> list[FieldError]:
     """Every reason ``spec`` must not be a built steward; ``[]`` when it may be.
 
@@ -765,6 +913,11 @@ def validate_builder(
     held to less than a shipped one. ``runner`` supplies the registered
     preconditions and the shipped ids; ``tool_order`` the order the editor listed
     the tools in, for ``tools[i]`` (sorted when not given).
+
+    ``shipped`` checks an adjusted shipped steward (:func:`build_override`)
+    instead of a built one: what the release itself gave it — its id, verdict,
+    trigger, parameters, a tool or a constraint only server code may grant —
+    stays allowed; everything an install adds is held to the builder's rules.
     """
 
     order = [t for t in (tool_order or ()) if t in spec.tools]
@@ -774,19 +927,28 @@ def validate_builder(
         return f"tools[{order.index(name)}]" if name in order else "tools"
 
     errors: list[FieldError] = []
+    given_tools = shipped.tools if shipped is not None else frozenset()
+    given_constraints = set(shipped.constraints) if shipped is not None else set()
     # -- identity and what the server decides
-    if not BUILT_ID_RE.fullmatch(spec.id):
-        errors.append(_err("id", f"must match {BUILT_ID_RE.pattern}"))
-    if spec.id in _code_ids(runner):
-        errors.append(_err("id", f"{spec.id} is a shipped steward's id"))
-    if spec.verdict_tool != STEWARD_VERDICT_TOOL:
-        errors.append(_err("verdict_tool", f"a built steward ends with {STEWARD_VERDICT_TOOL}"))
-    if spec.default_mode != "shadow":
-        errors.append(_err("default_mode", "a built steward starts in shadow"))
+    if shipped is not None:
+        for field in ("id", "verdict_tool", "default_mode", "version", "trigger", "params", "preconditions"):
+            if getattr(spec, field) != getattr(shipped, field):
+                errors.append(_err(field, "stays as vesta ships it"))
+        if spec.triggers_allowed != shipped.triggers_allowed:
+            errors.append(_err("triggers_allowed", "stays as vesta ships it"))
+    else:
+        if not BUILT_ID_RE.fullmatch(spec.id):
+            errors.append(_err("id", f"must match {BUILT_ID_RE.pattern}"))
+        if spec.id in _code_ids(runner):
+            errors.append(_err("id", f"{spec.id} is a shipped steward's id"))
+        if spec.verdict_tool != STEWARD_VERDICT_TOOL:
+            errors.append(_err("verdict_tool", f"a built steward ends with {STEWARD_VERDICT_TOOL}"))
+        if spec.default_mode != "shadow":
+            errors.append(_err("default_mode", "a built steward starts in shadow"))
     if spec.version < 1:
         errors.append(_err("version", "must be at least 1"))
     allowed = spec.triggers_allowed
-    if allowed is not None and not allowed.editable:
+    if shipped is None and allowed is not None and not allowed.editable:
         errors.append(_err("triggers_allowed", "a built steward's triggers are the install's to configure"))
     # -- limits
     if not spec.title.strip() or len(spec.title) > LIMITS["title_max"]:
@@ -804,27 +966,34 @@ def validate_builder(
         errors.append(_err("budget.max_iterations", f"must be {low} to {high}"))
     if len(spec.params) > LIMITS["params_max"]:
         errors.append(_err("params", f"takes at most {LIMITS['params_max']} parameters"))
-    # -- triggers: never a new ticket
-    if spec.trigger.kind == "event" and spec.trigger.event == TICKET_CREATED:
+    # -- triggers: never a new ticket (a shipped steward keeps its own, checked above)
+    if shipped is None and spec.trigger.kind == "event" and spec.trigger.event == TICKET_CREATED:
         errors.append(_err("trigger.event", "a new ticket starts triage only"))
-    if allowed is not None and TICKET_CREATED in allowed.events:
+    if shipped is None and allowed is not None and TICKET_CREATED in allowed.events:
         errors.append(_err("triggers_allowed.events", "a new ticket starts triage only"))
     # -- tools
     for name in order:
         if name == SKILL_READ_TOOL and spec.skills:
             continue
-        why = tool_refusal(name) or _guard_refusal(name, spec)
+        why = (None if name in given_tools else tool_refusal(name)) or _guard_refusal(name, spec)
         if why is not None:
             errors.append(_err(tool_field(name), f"{name}: {why}"))
         elif name in SENSITIVE_TOOLS and not spec.sensitive_ok:
             errors.append(
                 _err(tool_field(name), f"{name} reads private data; set sensitive_ok to name it")
             )
-    usable = {t for t in spec.tools if tool_refusal(t) is None and _guard_refusal(t, spec) is None}
+    usable = {
+        t
+        for t in spec.tools
+        if (t in given_tools or tool_refusal(t) is None) and _guard_refusal(t, spec) is None
+    }
     # -- constraints: literal values or a parameter, on an argument the tool takes
     seen: set[tuple[str, str]] = set()
     for i, c in enumerate(spec.constraints):
         where = f"constraints[{i}]"
+        if c in given_constraints:
+            seen.add((c.tool, c.arg))
+            continue  # as the release ships it
         if c.evidence is not None:
             errors.append(
                 _err(f"{where}.evidence", "values the server computes need server code; use values or a parameter")
@@ -864,6 +1033,10 @@ def validate_builder(
         if name not in usable or TOOL_CLASSES[name] == READ_ONLY or name == spec.verdict_tool:
             continue
         bound = {c.arg for c in spec.constraints_for(name)}
+        if shipped is not None and name in given_tools and set(spec.constraints_for(name)) == set(
+            shipped.constraints_for(name)
+        ):
+            continue  # bound as the release ships it
         if not bound:
             errors.append(
                 _err(tool_field(name), f"{name} changes something; bind its arguments with a constraint")
@@ -887,17 +1060,19 @@ def validate_builder(
             errors.append(_err(where, f"a second timeout on {t.tool}"))
         timed.add(t.tool)
     # -- parameters a trigger or a machine needs
+    # (A shipped steward keeps its parameters; ``check_dispatchable`` below
+    # still refuses a host tool it could not run anywhere.)
     ceiling = allowed if allowed is not None else TriggerSet()
-    if (spec.trigger.kind == "schedule" or ceiling.schedule) and "window" not in spec.params:
+    if shipped is None and (spec.trigger.kind == "schedule" or ceiling.schedule) and "window" not in spec.params:
         errors.append(_err("params", "a schedule needs a window parameter"))
     # Every way a built steward starts — a schedule, an alert, a command — picks
     # its machines from ``hosts``; without it a host tool would have nowhere to
     # run, or run wherever an alert came from.
-    if host_bound(spec) and "hosts" not in spec.params:
+    if shipped is None and host_bound(spec) and "hosts" not in spec.params:
         errors.append(_err("params", "works on machines; it needs a hosts parameter naming them"))
     # -- preconditions: the registered library only
     registered = runner.preconditions() if runner is not None else frozenset()
-    for i, name in enumerate(spec.preconditions):
+    for i, name in enumerate(spec.preconditions if shipped is None else ()):
         if name not in registered:
             errors.append(_err(f"preconditions[{i}]", f"no precondition {name} is registered on this server"))
     if errors:

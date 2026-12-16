@@ -2502,6 +2502,95 @@ def build_api_routes(
         except KeyError:
             return JSONResponse({"error": f"no built steward {steward_id}"}, status_code=404)
 
+    # -- adjusted shipped stewards ------------------------------------------------
+
+    async def api_steward_adjustment_get(request: Request) -> JSONResponse:
+        """A shipped steward's adjustable fields, as saved and as vesta ships them, and what changed."""
+
+        if stewards is None:
+            return JSONResponse(_STEWARDS_UNAVAILABLE, status_code=503)
+        steward_id = request.path_params["steward_id"]
+        try:
+            return JSONResponse(await stewards.adjustment_data(steward_id))
+        except KeyError:
+            return JSONResponse({"error": f"no adjustable steward {steward_id}"}, status_code=404)
+
+    async def api_steward_adjustment_save(request: Request) -> JSONResponse:
+        """Adjust a shipped steward: ``{"spec", "effective_hash", "take_shipped"?}``; 400, 404, 409 stale."""
+
+        if stewards is None:
+            return JSONResponse(_STEWARDS_UNAVAILABLE, status_code=503)
+        refused = _consent_refusal(request)
+        if refused is not None:
+            return refused
+        steward_id = request.path_params["steward_id"]
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001 - malformed JSON
+            return JSONResponse({"error": "invalid JSON body"}, status_code=400)
+        if not isinstance(body, dict):
+            return JSONResponse({"error": "body must be a JSON object"}, status_code=400)
+        extra = sorted(k for k in body if k not in ("spec", "effective_hash", "take_shipped"))
+        if extra:
+            return JSONResponse({"error": f"a save takes no field(s) {', '.join(extra)}"}, status_code=400)
+        data = body.get("spec")
+        if not isinstance(data, dict):
+            return JSONResponse({"error": "spec must be an object"}, status_code=400)
+        take = body.get("take_shipped")
+        if take is not None and (not isinstance(take, list) or not all(isinstance(t, str) for t in take)):
+            return JSONResponse({"error": "take_shipped must be a list of field names"}, status_code=400)
+        reviewed, refused = _reviewed_hash(body)
+        if refused is not None:
+            return refused
+        try:
+            saved = await stewards.save_adjustment(
+                steward_id,
+                data,
+                actor=_actor_of(request) or "unknown",
+                effective_hash=reviewed,
+                take_shipped=take,
+            )
+        except KeyError:
+            return JSONResponse({"error": f"no adjustable steward {steward_id}"}, status_code=404)
+        except HashMismatch as exc:
+            return _changed(exc)
+        except SpecConflict as exc:
+            return JSONResponse({"error": str(exc)}, status_code=409)
+        except BuilderError as exc:
+            return _builder_refused(exc)
+        except ValueError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=400)
+        return JSONResponse(saved)
+
+    async def api_steward_adjustment_reset(request: Request) -> JSONResponse:
+        """Run a shipped steward as vesta ships it again: ``{"effective_hash"}``; 404 if not adjusted."""
+
+        if stewards is None:
+            return JSONResponse(_STEWARDS_UNAVAILABLE, status_code=503)
+        refused = _consent_refusal(request)
+        if refused is not None:
+            return refused
+        steward_id = request.path_params["steward_id"]
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001 - malformed JSON
+            return JSONResponse({"error": "invalid JSON body"}, status_code=400)
+        reviewed, refused = _reviewed_hash(body)
+        if refused is not None:
+            return refused
+        try:
+            return JSONResponse(
+                await stewards.reset_adjustment(
+                    steward_id, actor=_actor_of(request) or "unknown", effective_hash=reviewed
+                )
+            )
+        except KeyError:
+            return JSONResponse({"error": f"steward {steward_id} is not adjusted"}, status_code=404)
+        except HashMismatch as exc:
+            return _changed(exc)
+        except SpecConflict as exc:
+            return JSONResponse({"error": str(exc)}, status_code=409)
+
     # -- DB backup/restore ---------------------------------------------------
     # Superuser-only (**su below): destructive (restore overwrites the live DB
     # and restarts the process) and secret-bearing (remote target credentials).
@@ -3345,6 +3434,19 @@ def build_api_routes(
             methods=["DELETE"],
         ),
         Route("/api/stewards/runs/{run_id}", guard(api_steward_run, **op)),
+        Route(
+            "/api/stewards/{steward_id}/adjustment", guard(api_steward_adjustment_get, **op)
+        ),
+        Route(
+            "/api/stewards/{steward_id}/adjustment",
+            guard(api_steward_adjustment_save, **op),
+            methods=["PUT"],
+        ),
+        Route(
+            "/api/stewards/{steward_id}/adjustment/reset",
+            guard(api_steward_adjustment_reset, **op),
+            methods=["POST"],
+        ),
         Route(
             "/api/stewards/{steward_id}/runs",
             guard(api_steward_preview, **op),

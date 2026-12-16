@@ -37,8 +37,12 @@ const TIER_TITLE: Record<string, string> = {
 
 export interface BuilderPanelProps {
   catalog: BuilderCatalog
-  /** `create` posts a new steward (the id is typed here); `edit` saves a new version of `initial.id`. */
-  mode: 'create' | 'edit'
+  /**
+   * `create` posts a new steward (the id is typed here); `edit` saves a new version of `initial.id`;
+   * `adjust` saves an adjustment of shipped steward `initial.id`, whose parameters, triggers and
+   * preconditions stay as vesta ships them.
+   */
+  mode: 'create' | 'edit' | 'adjust'
   initial: BuilderData
   /** Errors to show before anything is sent: what a clone cannot keep, or why a stored steward is invalid. */
   initialErrors?: BuilderFieldError[]
@@ -148,6 +152,7 @@ export default function BuilderPanel({
   onReload,
 }: BuilderPanelProps) {
   const uid = useId()
+  const adjusting = mode === 'adjust'
   // The form is built once, and the errors it arrived with are placed against that same build:
   // a row's key is made when the form is, so a second build would address other rows.
   const [seed] = useState(() => {
@@ -348,7 +353,11 @@ export default function BuilderPanel({
                   >
                     <option value="allowed">literal values</option>
                     <option value="param">a parameter</option>
-                    {r.kind === 'evidence' && <option value="evidence">computed by the server (not allowed)</option>}
+                    {r.kind === 'evidence' && (
+                      <option value="evidence">
+                        {adjusting ? 'computed by the server' : 'computed by the server (not allowed)'}
+                      </option>
+                    )}
                   </select>
                   {removable && (
                     <button
@@ -389,8 +398,10 @@ export default function BuilderPanel({
                 )}
                 {r.kind === 'evidence' && (
                   <p className={shared.help}>
-                    Bound to values the server computes ({r.evidence}). A built steward cannot use that: switch to literal
-                    values or a parameter.
+                    Bound to values the server computes ({r.evidence}).{' '}
+                    {adjusting
+                      ? 'As vesta ships it; keep it, or remove the tool.'
+                      : 'A built steward cannot use that: switch to literal values or a parameter.'}
                   </p>
                 )}
                 <FieldErrors errors={errs} />
@@ -433,7 +444,7 @@ export default function BuilderPanel({
   const total = errors.list.length
 
   return (
-    <form className={styles.form} onSubmit={submit} noValidate aria-label={mode === 'create' ? 'New steward' : `Edit ${initial.id}`}>
+    <form className={styles.form} onSubmit={submit} noValidate aria-label={mode === 'create' ? 'New steward' : adjusting ? `Adjust ${initial.id}` : `Edit ${initial.id}`}>
       {banner}
       {total > 0 && (
         <div className={shared.errorBox} role="alert" style={{ marginBottom: 0 }}>
@@ -451,7 +462,9 @@ export default function BuilderPanel({
             help={
               mode === 'create'
                 ? 'custom_ then 2 to 33 lowercase letters, digits or _. It cannot be changed afterwards.'
-                : 'A built steward keeps its id.'
+                : adjusting
+                  ? 'A shipped steward keeps its id.'
+                  : 'A built steward keeps its id.'
             }
             errors={at(region.id)}
           >
@@ -595,7 +608,9 @@ export default function BuilderPanel({
         ))}
         {foreign.length > 0 && (
           <fieldset className={styles.fieldset} style={{ marginBottom: 12 }}>
-            <legend className={styles.legend}>Not allowed in a built steward</legend>
+            <legend className={styles.legend}>
+              {adjusting ? 'Only as vesta ships it (cannot be added again once removed)' : 'Not allowed in a built steward'}
+            </legend>
             <ul className={b.toolRows}>
               {foreign.map((name) => (
                 <li key={name} className={b.toolRow}>
@@ -650,6 +665,8 @@ export default function BuilderPanel({
         )}
       </section>
 
+      {!adjusting && (
+      <>
       <section className={shared.card} aria-label="Parameters" style={{ marginBottom: 0 }}>
         <h3 className={styles.heading}>Parameters</h3>
         <p className={shared.help} style={{ marginBottom: 10 }}>
@@ -847,6 +864,17 @@ export default function BuilderPanel({
           <FieldErrors errors={at(region.trigger)} />
         </fieldset>
       </section>
+      </>
+      )}
+      {adjusting && (
+        <section className={shared.card} aria-label="As vesta ships it" style={{ marginBottom: 0 }}>
+          <h3 className={styles.heading}>As vesta ships it</h3>
+          <p className={shared.help}>
+            Its parameters, triggers and preconditions stay as vesta ships them: the server relies on them. When and on which
+            PCs it runs, you set under Setup on its page, as before.
+          </p>
+        </section>
+      )}
 
       <section className={shared.card} aria-label="Budget and timeouts" style={{ marginBottom: 0 }}>
         <h3 className={styles.heading}>Budget and timeouts</h3>
@@ -892,6 +920,7 @@ export default function BuilderPanel({
         )}
       </section>
 
+      {!adjusting && (
       <section className={shared.card} aria-label="Preconditions" style={{ marginBottom: 0 }}>
         <h3 className={styles.heading}>Preconditions</h3>
         <p className={shared.help} style={{ marginBottom: 10 }}>
@@ -918,6 +947,7 @@ export default function BuilderPanel({
           </div>
         )}
       </section>
+      )}
 
       <div className={shared.warnBox} role="note" style={{ marginBottom: 0 }}>
         {mode === 'create' ? (
@@ -925,6 +955,15 @@ export default function BuilderPanel({
             A new steward starts by <strong>only reporting</strong> what it would change: it does the whole job, and every
             change is kept as a recommendation. Saving voids any standing permission an earlier steward with this id had;
             nothing carries over. Switch on “May make changes” on its page afterwards.
+          </>
+        ) : adjusting ? (
+          <>
+            Saving changes how this steward runs on this server: every standing permission it has is{' '}
+            <strong>voided for good</strong>.{' '}
+            {form.safeguards.report_after_edit
+              ? 'It then only reports what it would do until someone switches “May make changes” on again.'
+              : 'It keeps making changes, because its safeguard “Report only after an edit” is off.'}{' '}
+            You can return to what vesta ships at any time.
           </>
         ) : (
           <>
@@ -939,7 +978,7 @@ export default function BuilderPanel({
 
       <div className={shared.actions} style={{ marginTop: 0 }}>
         <button type="submit" className={shared.btnPrimary} disabled={save.isPending || sensitiveMissing}>
-          {save.isPending ? 'Saving…' : mode === 'create' ? 'Create steward' : 'Save new version'}
+          {save.isPending ? 'Saving…' : mode === 'create' ? 'Create steward' : adjusting ? 'Save adjustment' : 'Save new version'}
         </button>
         <button type="button" className={shared.btn} onClick={onCancel} disabled={save.isPending}>
           Cancel

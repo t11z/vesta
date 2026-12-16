@@ -9,6 +9,7 @@ import type {
   BuiltStewardRecord,
   InvalidSteward,
   Steward,
+  StewardAdjustment,
   StewardsResponse,
 } from '../admin/types'
 
@@ -828,5 +829,127 @@ describe('authorization limits come from the builder catalog', () => {
 
     expect(await screen.findByText(/Could not read the limits from the server/)).toBeInTheDocument()
     expect(screen.getByText('Expires in (days, at most 180)')).toBeInTheDocument()
+  })
+})
+
+describe('adjusting a shipped steward', () => {
+  const SHIPPED_DATA: BuilderData = {
+    ...BUILT_DATA,
+    id: 'patch',
+    title: 'Package updates',
+    description: 'Updates allowlisted packages in a maintenance window.',
+    prompt: 'Update the allowlisted packages.',
+    tools: ['steward_verdict', 'winget_update'],
+    constraints: [{ tool: 'winget_update', arg: 'id', param: 'packages' }],
+    params: ['window', 'hosts', 'packages'],
+  }
+  const adjustable = (data: Record<string, unknown>) => {
+    const out: Record<string, unknown> = {}
+    for (const k of ['title', 'description', 'prompt', 'tools', 'constraints', 'timeouts', 'budget', 'sensitive_ok', 'skills', 'safeguards'])
+      if (k in data) out[k] = data[k]
+    return out
+  }
+  function adjustment(over: Partial<StewardAdjustment> = {}): StewardAdjustment {
+    return {
+      id: 'patch',
+      data: adjustable(SHIPPED_DATA as unknown as Record<string, unknown>),
+      full: SHIPPED_DATA,
+      shipped: adjustable(SHIPPED_DATA as unknown as Record<string, unknown>),
+      adjusted: false,
+      revision: null,
+      update_available: false,
+      changes: [],
+      errors: [],
+      effective_hash: HASH,
+      ...over,
+    }
+  }
+
+  it('saves only what may change, with the hash it was shown', async () => {
+    mockApi({ stewards: [steward({ adjustable: true })], routes: { '/api/stewards/patch/adjustment': adjustment() } })
+    apiPutMock.mockResolvedValue({ steward_id: 'patch', adjusted: true, mode: 'shadow', voided: 1, effective_hash: 'x', spec_hash: 'y' })
+    renderSection('/stewards/patch', true)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Adjust' }))
+    await screen.findByRole('form', { name: 'Adjust patch' })
+    // Parameters, triggers and preconditions stay as vesta ships them: not offered here.
+    expect(screen.queryByRole('region', { name: 'Parameters' })).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'As vesta ships it' })).toBeInTheDocument()
+
+    type('Prompt', 'Update only browsers.')
+    fireEvent.click(screen.getByRole('button', { name: 'Save adjustment' }))
+    await waitFor(() => expect(apiPutMock).toHaveBeenCalled())
+    const [path, body] = apiPutMock.mock.calls[0] as [string, { spec: Record<string, unknown>; effective_hash: string }]
+    expect(path).toBe('/api/stewards/patch/adjustment')
+    expect(body.effective_hash).toBe(HASH)
+    expect(body.spec.prompt).toBe('Update only browsers.')
+    for (const kept of ['id', 'trigger', 'params', 'preconditions', 'triggers_allowed']) expect(body.spec).not.toHaveProperty(kept)
+    expect(await screen.findByText(/Adjustment saved. It only reports what it would do for now. 1 standing authorization voided./)).toBeInTheDocument()
+  })
+
+  it('offers no Adjust on triage or to a user', async () => {
+    mockApi({ stewards: [steward({ adjustable: false })] })
+    const { unmount } = renderSection('/stewards/patch', true)
+    await screen.findByRole('button', { name: 'Clone as a new steward' })
+    expect(screen.queryByRole('button', { name: 'Adjust' })).not.toBeInTheDocument()
+    unmount()
+    mockApi({ stewards: [steward({ adjustable: true })] })
+    renderSection('/stewards/patch', false)
+    await screen.findByText('Package updates')
+    expect(screen.queryByRole('button', { name: 'Adjust' })).not.toBeInTheDocument()
+  })
+
+  it('offers a newer release field by field, ticking only what the person left alone', async () => {
+    const info = { revision: 2, updated_at: '2026-12-01T00:00:00Z', updated_by: 'op', update_available: true, errors: [] }
+    const changes = [
+      { field: 'description', base: 'Old.', yours: 'Old.', shipped: 'New description.', you_changed: false },
+      { field: 'prompt', base: 'Old prompt.', yours: 'My prompt.', shipped: 'New prompt.', you_changed: true },
+    ]
+    mockApi({
+      stewards: [steward({ adjustable: true, adjustment: info })],
+      routes: { '/api/stewards/patch/adjustment': adjustment({ adjusted: true, revision: 2, update_available: true, changes }) },
+    })
+    apiPutMock.mockResolvedValue({ steward_id: 'patch', adjusted: true, mode: 'shadow', voided: 0, effective_hash: 'x', spec_hash: 'y' })
+    renderSection('/stewards/patch', true)
+
+    expect(await screen.findByText(/vesta ships a newer version of this steward/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Compare and decide' }))
+    const offer = await screen.findByRole('region', { name: 'Newer version from vesta' })
+    expect(within(offer).getByRole('checkbox', { name: /Take vesta’s description/ })).toBeChecked()
+    expect(within(offer).getByRole('checkbox', { name: /Take vesta’s prompt/ })).not.toBeChecked()
+    expect(within(offer).getByText('My prompt.')).toBeInTheDocument()
+
+    fireEvent.click(within(offer).getByRole('button', { name: 'Take the ticked parts' }))
+    await waitFor(() => expect(apiPutMock).toHaveBeenCalled())
+    const [, body] = apiPutMock.mock.calls[0] as [string, { take_shipped: string[] }]
+    expect(body.take_shipped).toEqual(['description'])
+    expect(await screen.findByText(/Took vesta’s Description./)).toBeInTheDocument()
+  })
+
+  it('keeps the adjustment as it is on Keep mine', async () => {
+    const changes = [{ field: 'prompt', base: 'a', yours: 'b', shipped: 'c', you_changed: true }]
+    mockApi({
+      stewards: [steward({ adjustable: true })],
+      routes: { '/api/stewards/patch/adjustment': adjustment({ adjusted: true, revision: 1, update_available: true, changes }) },
+    })
+    apiPutMock.mockResolvedValue({ steward_id: 'patch', adjusted: true, mode: 'shadow', voided: 0, effective_hash: 'x', spec_hash: 'y' })
+    renderSection('/stewards/patch', true)
+    fireEvent.click(await screen.findByRole('button', { name: 'Adjust' }))
+    const offer = await screen.findByRole('region', { name: 'Newer version from vesta' })
+    fireEvent.click(within(offer).getByRole('button', { name: 'Keep mine' }))
+    await waitFor(() => expect(apiPutMock).toHaveBeenCalled())
+    expect((apiPutMock.mock.calls[0] as [string, { take_shipped: string[] }])[1].take_shipped).toEqual([])
+  })
+
+  it('returns to what vesta ships after asking', async () => {
+    const info = { revision: 1, updated_at: '2026-12-01T00:00:00Z', updated_by: 'op', update_available: false, errors: [] }
+    mockApi({ stewards: [steward({ adjustable: true, adjustment: info })] })
+    apiPostMock.mockResolvedValue({ steward_id: 'patch', adjusted: false, mode: 'shadow', voided: 0, effective_hash: 'x', spec_hash: 'y' })
+    renderSection('/stewards/patch', true)
+    fireEvent.click(await screen.findByRole('button', { name: 'Use vesta’s version' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent(/standing permissions are voided/)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Use vesta’s version' }))
+    await waitFor(() => expect(apiPostMock).toHaveBeenCalledWith('/api/stewards/patch/adjustment/reset', { effective_hash: HASH }))
   })
 })

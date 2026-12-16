@@ -10,6 +10,8 @@ import type {
   BuilderFieldError,
   BuilderSaved,
   BuiltStewardRecord,
+  StewardAdjustment,
+  StewardAdjustmentSaved,
   SkillRecord,
   SkillSaved,
   SkillsResponse,
@@ -167,6 +169,65 @@ export function useBuiltSteward(stewardId: string, enabled = true) {
   })
 }
 
+/** What an operator may adjust of shipped steward `stewardId`, and what vesta changed since. */
+export function useAdjustment(stewardId: string, enabled = true) {
+  return useQuery({
+    queryKey: [...STEWARDS_KEY, 'adjustment', stewardId] as const,
+    queryFn: () => api.get<StewardAdjustment>(`/api/stewards/${encodeURIComponent(stewardId)}/adjustment`),
+    enabled,
+  })
+}
+
+/** The fields of a shipped steward an operator may change (the server's `OVERRIDE_FIELDS`). */
+export const ADJUSTABLE_FIELDS = [
+  'title',
+  'description',
+  'prompt',
+  'tools',
+  'constraints',
+  'timeouts',
+  'budget',
+  'sensitive_ok',
+  'skills',
+  'safeguards',
+] as const
+
+/** Only the adjustable fields of `data`: the rest stays as vesta ships it. */
+export function adjustableOf(data: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const key of ADJUSTABLE_FIELDS) if (key in data) out[key] = data[key]
+  return out
+}
+
+/**
+ * Save an adjustment of a shipped steward. `take_shipped` names the fields that take what vesta
+ * ships now and settles an offered update (an empty list keeps everything as adjusted).
+ */
+export function useSaveAdjustment(stewardId: string, effectiveHash: string | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { spec: Record<string, unknown>; take_shipped?: string[] }) =>
+      api.put<StewardAdjustmentSaved>(`/api/stewards/${encodeURIComponent(stewardId)}/adjustment`, {
+        spec: adjustableOf(body.spec),
+        effective_hash: effectiveHash,
+        ...(body.take_shipped ? { take_shipped: body.take_shipped } : {}),
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: STEWARDS_KEY }),
+  })
+}
+
+/** Run a shipped steward as vesta ships it again. */
+export function useResetAdjustment(stewardId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (effectiveHash: string | null) =>
+      api.post<StewardAdjustmentSaved>(`/api/stewards/${encodeURIComponent(stewardId)}/adjustment/reset`, {
+        effective_hash: effectiveHash,
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: STEWARDS_KEY }),
+  })
+}
+
 /** A shipped steward as built-steward data under `newId`, saving nothing: its data and what a built one may not keep. */
 export function useCloneDraft(shippedId: string, newId: string) {
   return useQuery({
@@ -183,6 +244,7 @@ export function useCloneDraft(shippedId: string, newId: string) {
 export type SaveBuiltTarget =
   | { mode: 'create'; source: string }
   | { mode: 'edit'; stewardId: string; effectiveHash: string | null }
+  | { mode: 'adjust'; stewardId: string; effectiveHash: string | null }
 
 /**
  * Create or save a built steward. Either moves the steward to `shadow` and voids its
@@ -196,7 +258,12 @@ export function useSaveBuilt(target: SaveBuiltTarget) {
     mutationFn: (spec: BuilderData) =>
       target.mode === 'create'
         ? api.post<BuilderSaved>('/api/stewards/custom', { spec, source: target.source })
-        : api.put<BuilderSaved>(`/api/stewards/custom/${encodeURIComponent(target.stewardId)}`, {
+        : target.mode === 'adjust'
+          ? api.put<BuilderSaved>(`/api/stewards/${encodeURIComponent(target.stewardId)}/adjustment`, {
+              spec: adjustableOf(spec as unknown as Record<string, unknown>),
+              effective_hash: target.effectiveHash,
+            })
+          : api.put<BuilderSaved>(`/api/stewards/custom/${encodeURIComponent(target.stewardId)}`, {
             spec,
             effective_hash: target.effectiveHash,
           }),
