@@ -293,8 +293,8 @@ DROP_RULES: tuple[tuple[str, Any], ...] = (
     ),
     (
         # Vesta's own reply, in full. It belongs to the conversation it was said
-        # in — the ticket's conversation tab (`replies=True` lifts this rule),
-        # and it is in the trail, which the audit tab
+        # in — the ticket's activity stream (`replies=True` lifts this rule),
+        # and it is in the trail, which the full trail view
         # shows verbatim. What the record shows of a turn is the summary vesta
         # wrote for it (`ticket_summary`) plus the deterministic lines this
         # module composes, so the record never becomes a second, worse
@@ -496,7 +496,7 @@ def project(events: Iterable[TicketEvent], *, replies: bool = False) -> list[Tim
 
     ``replies=True`` is the ticket read as a conversation: the same entries,
     plus vesta's own replies in full (:data:`CONVERSATION_KEEPS`). It is what the
-    detail view's conversation tab shows, where the reply is said and answered;
+    detail view's activity stream shows, where the reply is said and answered;
     the record (``replies=False``) keeps only what a turn came to.
     """
 

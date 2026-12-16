@@ -528,8 +528,9 @@ def build_ticket_routes(
     async def api_ticket_timeline(request: Request) -> JSONResponse:
         """This ticket's presented timeline: findings, people, and what vesta did.
 
-        The projection twin of ``/events``, which stays the raw trail and is
-        what the detail view's audit tab reads. Same authorization, because it
+        The projection twin of ``/events``, which stays the raw trail: the
+        detail view reads it when replies are hidden, and reads ``/events`` for
+        the stored rows an entry opens onto and the full trail. Same authorization, because it
         is the same rows seen differently: the filtering here is presentation,
         never access control, and a caller who may not read the trail may not
         read this either.
@@ -549,7 +550,7 @@ def build_ticket_routes(
     async def api_ticket_conversation(request: Request) -> JSONResponse:
         """This ticket read as a conversation: the timeline plus vesta's replies.
 
-        What the detail view's conversation tab renders, and what a reload
+        What the detail view's activity stream renders, and what a reload
         brings back of a chat held there — the live turn is a view, this is the
         durable conversation. Same rows and same authorization as ``/timeline``
         and ``/events``: a reading, never access control.

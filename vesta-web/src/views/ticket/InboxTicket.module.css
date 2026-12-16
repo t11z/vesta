@@ -67,6 +67,7 @@
   font-family: var(--font-mono);
 }
 
-.stream {
-  padding: var(--space-2) var(--ts-panel-pad, 20px) var(--space-4);
+/* The full trail inside its dialog: the rail's dots sit left of its line. */
+.trail {
+  padding-left: var(--space-2);
 }

@@ -33,7 +33,7 @@ import styles from './AskVestaDrawer.module.css'
  * **Each gate has exactly one place it is decided.** The copilot's transient
  * gate is a modal here (its only exits are Confirm & run and Cancel). A
  * ticket's gate is durable and belongs to the ticket, so it is decided on the
- * ticket page, on the card in its conversation tab; the drawer says what vesta
+ * ticket page, on the card in its activity stream; the drawer says what vesta
  * is waiting for and offers no buttons. Either way the frozen call and its
  * arguments are on the card being decided.
  */

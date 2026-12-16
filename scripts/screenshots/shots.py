@@ -225,11 +225,16 @@ MANIFEST: list[Shot] = [
         name="ticket-detail",
         hash="#/inbox/ticket/demo-tkt-flush",
         mode="full_page",
-        note="the grandpa-pc Wi-Fi ticket, read as a story (the Analysis tab): what was asked, what vesta looked at and changed, the gate somebody answered, the resolution.",
+        note="the grandpa-pc Wi-Fi ticket, read as a record (Without replies) with one line opened onto its stored rows: what was asked, what vesta looked at and changed, the gate somebody answered, the resolution.",
         actions=[
-            {"wait_for": "#ticket-tab-analysis"},
-            {"eval": "document.getElementById('ticket-tab-analysis').click()"},
+            {"wait_for": "button[aria-pressed]"},
+            {"eval": "[...document.querySelectorAll('button[aria-pressed]')].find(b => b.textContent.trim() === 'Without replies').click()"},
             {"wait_for": "[data-shot=ticket-timeline]"},
+            # Open the line with more than one row behind it onto those rows.
+            {"eval": "[...document.querySelectorAll('button[aria-expanded]')].find(b => /stored rows/.test(b.textContent)).click()"},
+            {"wait_for": "[data-shot=ticket-timeline] [aria-expanded=true]"},
+            # The conversation follows its own bottom; the figure starts at the top.
+            {"eval": "window.scrollTo(0, 0); document.querySelectorAll('*').forEach(e => { if (e.scrollTop) e.scrollTop = 0 })"},
             {"sleep": SETTLE_MS},
         ],
     ),

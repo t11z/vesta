@@ -437,7 +437,7 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   when the actor is the requester. The per-ticket turn cap (`VESTA_TICKET_MAX_TURNS`)
   bounds unattended work and exempts operator+-driven turns. Tickets must not file tickets: copilot ticket tools
   are in `EXCLUDED_TOOLS`.
-- **Gates are answered on the ticket page**, on the card in its conversation tab, beside the
+- **Gates are answered on the ticket page**, on the card in its activity stream, beside the
   frozen call; the inbox and the Ask drawer show that a decision is pending but never offer
   it. The ticket page's conversation and the drawer on a ticket route are one session
   (`chatStore`), bound by the page; a ticket route the drawer is not bound to renders "not

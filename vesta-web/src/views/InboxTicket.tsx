@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
@@ -7,15 +7,14 @@ import type { Me } from "../api/types";
 import EmptyState from "../components/EmptyState/EmptyState";
 import Loading from "../components/Loading/Loading";
 import Page from "../components/Page/Page";
+import Modal from "../components/Modal/Modal";
 import Panel from "../components/Panel/Panel";
 import Status from "../components/Status/Status";
-import Tabs, { tabPanelProps } from "../components/Tabs/Tabs";
 import AuditTrail from "./ticket/AuditTrail";
 import InlineEditField from "./ticket/InlineEditField";
 import LinkedAlerts, { type TicketAlertsResponse } from "./ticket/LinkedAlerts";
 import StewardCallback from "./ticket/StewardCallback";
 import TicketActions from "./ticket/TicketActions";
-import Timeline from "./ticket/Timeline";
 import TicketConversation from "./ticket/TicketConversation";
 import { formatAge } from "./inbox/age";
 import { actorLabel } from "./ticket/eventFormat";
@@ -40,14 +39,6 @@ import type {
 } from "./ticket/types";
 import styles from "./ticket/InboxTicket.module.css";
 
-type ActivityTab = "conversation" | "analysis" | "audit";
-
-const ACTIVITY_TABS: { key: ActivityTab; label: string }[] = [
-  { key: "conversation", label: "Conversation" },
-  { key: "analysis", label: "Analysis" },
-  { key: "audit", label: "Audit" },
-];
-
 interface ApprovalsListResponse {
   approvals: TicketApproval[];
 }
@@ -60,25 +51,31 @@ interface DirectoryResponse {
  * whether they still hold, what happened on it, the conversation with vesta,
  * the gate, and every lifecycle action.
  *
- * What happened is shown three ways, and the difference is the point.
- * *Conversation* is where the work happens: the ticket read with vesta's
- * replies kept, the live turn under it, the gate, and one composer that asks
- * vesta or writes a note (`TicketConversation`). *Analysis* is the ticket read
- * as a story: findings, what people said, what vesta changed — each already a
- * sentence, composed by the server (`ticket_timeline.py`). *Audit* is the trail
- * itself, every row with the arguments a call ran with. None is a permission
- * boundary; the server applies the same ownership check to all three.
+ * What happened is one stream (`TicketConversation`): the ticket read from its
+ * trail with vesta's replies kept, the live turn under it, the gate, and one
+ * composer that asks vesta or writes a note. Two readings hang off it rather
+ * than beside it. *Without replies* swaps the stream for the record alone
+ * (`/timeline`: findings, what people said, what vesta changed — each already
+ * a sentence, composed by the server in `ticket_timeline.py`). The stored rows
+ * are the evidence: each entry opens onto the rows it stands for, and *Full
+ * trail* shows every row, including the bookkeeping no entry stands for. None
+ * is a permission boundary; the server applies the same ownership check to all.
  *
  * The conversation is the ticket's own chat (`chatStore.openForTicket`), the
  * same one the Ask vesta drawer shows while this page is open, and it runs
  * under the ticket's gate. That gate is decided on this page, on the card in
- * the conversation tab, beside the frozen call it would run — never beside a
+ * the stream, beside the frozen call it would run — never beside a
  * title in a list.
  */
 export default function InboxTicket() {
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<ActivityTab>("conversation");
+  // Vesta's replies are shown unless the reader hides them for the record.
+  const [withoutReplies, setWithoutReplies] = useState(false);
+  // The trail is read only once somebody opens an entry onto it or asks for
+  // all of it: it is the largest reading and the one nobody needs by default.
+  const [trailWanted, setTrailWanted] = useState(false);
+  const [trailOpen, setTrailOpen] = useState(false);
 
   const me = useQuery({
     queryKey: ["me"],
@@ -118,24 +115,29 @@ export default function InboxTicket() {
     queryKey: id ? ticketTimelineKey(id) : ["ticket", "missing", "timeline"],
     queryFn: () =>
       api.get<{ entries: TimelineEntry[] }>(`/api/tickets/${id}/timeline`),
-    enabled: !!id,
+    enabled: !!id && withoutReplies,
   });
 
   const conversation = useQuery({
     queryKey: id ? ticketConversationKey(id) : ["ticket", "missing", "conversation"],
     queryFn: () =>
       api.get<{ entries: TimelineEntry[] }>(`/api/tickets/${id}/conversation`),
-    enabled: !!id && tab === "conversation",
+    enabled: !!id && !withoutReplies,
   });
 
-  // The raw trail is fetched only when somebody asks for it: it is the larger
-  // of the two and the one nobody reads by default.
   const events = useQuery({
     queryKey: id ? ticketEventsKey(id) : ["ticket", "missing", "events"],
     queryFn: () =>
       api.get<{ events: TicketEvent[] }>(`/api/tickets/${id}/events`),
-    enabled: !!id && tab === "audit",
+    enabled: !!id && trailWanted,
   });
+  const rowsById = useMemo(
+    () =>
+      events.data
+        ? new Map(events.data.events.map((event) => [event.id, event]))
+        : undefined,
+    [events.data],
+  );
 
   const isBlockedOnApproval = ticket.data?.blocked_on === "approval";
 
@@ -275,13 +277,6 @@ export default function InboxTicket() {
           onMutated={refetchTicket}
         />
       </div>
-      <Tabs
-        tabs={ACTIVITY_TABS}
-        value={tab}
-        onChange={setTab}
-        label="What happened on this ticket"
-        idBase="ticket"
-      />
     </>
   );
 
@@ -334,45 +329,54 @@ export default function InboxTicket() {
   return (
     <Page header={header} headerClassName={styles.wash} aside={aside}>
       <Panel
-        title={
-          tab === "conversation"
-            ? "Conversation"
-            : tab === "analysis"
-              ? "What happened"
-              : "Every stored row"
-        }
+        title="Activity"
         flush
+        actions={
+          <>
+            <button
+              type="button"
+              className={`ts-chip${withoutReplies ? " ts-chip--selected" : ""}`}
+              aria-pressed={withoutReplies}
+              onClick={() => setWithoutReplies(!withoutReplies)}
+            >
+              Without replies
+            </button>
+            <button
+              type="button"
+              className="ts-btn ts-btn--ghost"
+              onClick={() => {
+                setTrailWanted(true);
+                setTrailOpen(true);
+              }}
+            >
+              Full trail
+            </button>
+          </>
+        }
       >
-        <div
-          key={tab}
-          // The conversation lays out its own insets: its live turn, gate and
-          // composer run edge to edge under the stream.
-          className={`${tab === "conversation" ? "" : styles.stream} kc-swap`}
-          {...tabPanelProps("ticket", tab)}
-        >
-          {tab === "conversation" ? (
-            <TicketConversation
-              key={t.id}
-              ticket={t}
-              entries={conversation.data?.entries}
-              entriesUpdatedAt={conversation.dataUpdatedAt}
-              directory={directory.data?.users}
-              isOperator={isOperator}
-              assistantOn={assistantOn}
-              requesterLabel={requesterDisplayName}
-              onMutated={refetchTicket}
-            />
-          ) : tab === "analysis" ? (
-            timeline.data ? (
-              <Timeline
-                entries={timeline.data.entries}
-                directory={directory.data?.users}
-                agentId={t.agent_id}
-              />
-            ) : (
-              timeline.isPending && <Loading>Reading the ticket…</Loading>
-            )
-          ) : events.data ? (
+        <TicketConversation
+          key={t.id}
+          ticket={t}
+          entries={(withoutReplies ? timeline : conversation).data?.entries}
+          entriesUpdatedAt={
+            (withoutReplies ? timeline : conversation).dataUpdatedAt
+          }
+          directory={directory.data?.users}
+          isOperator={isOperator}
+          assistantOn={assistantOn}
+          requesterLabel={requesterDisplayName}
+          onMutated={refetchTicket}
+          trail={{ rows: rowsById, request: () => setTrailWanted(true) }}
+        />
+      </Panel>
+      <Modal
+        open={trailOpen}
+        onClose={() => setTrailOpen(false)}
+        title={`Ticket #${t.number} · every stored row`}
+        width={760}
+      >
+        <div className={styles.trail}>
+          {events.data ? (
             <AuditTrail
               events={events.data.events}
               directory={directory.data?.users}
@@ -381,7 +385,7 @@ export default function InboxTicket() {
             events.isPending && <Loading>Loading the trail…</Loading>
           )}
         </div>
-      </Panel>
+      </Modal>
     </Page>
   );
 }

@@ -29,23 +29,32 @@ export interface AuditTrailProps {
 export default function AuditTrail({ events, directory }: AuditTrailProps) {
   return (
     <div className={styles.rail} data-shot="ticket-audit">
-      {events.map((event) => {
-        const f = formatEvent(event, directory)
-        return (
-          <div key={event.id} className={`${styles.entry} kc-stagger-row`}>
-            <span className={`${styles.dot} ${styles[f.mark]}`} />
-            <div className={styles.headRow}>
-              <span className={styles.who} style={{ color: f.whoColor }}>
-                {f.who}
-              </span>
-              <span className={styles.time}>{formatEventTime(event.at)}</span>
-              <span className={styles.sourceId}>#{event.id}</span>
-            </div>
-            <div className={`${styles.text} ${styles.verbatim}`}>{f.text}</div>
-            {f.mono && <div className={styles.mono}>{f.mono}</div>}
-          </div>
-        )
-      })}
+      {events.map((event) => (
+        <AuditRow key={event.id} event={event} directory={directory} />
+      ))}
+    </div>
+  )
+}
+
+/**
+ * One stored row, verbatim. The full trail draws every row with it; a
+ * timeline entry draws the rows it stands for with it when it is opened, so a
+ * row reads the same wherever it is shown.
+ */
+export function AuditRow({ event, directory }: { event: TicketEvent; directory?: DirectoryUser[] }) {
+  const f = formatEvent(event, directory)
+  return (
+    <div className={`${styles.entry} kc-stagger-row`}>
+      <span className={`${styles.dot} ${styles[f.mark]}`} />
+      <div className={styles.headRow}>
+        <span className={styles.who} style={{ color: f.whoColor }}>
+          {f.who}
+        </span>
+        <span className={styles.time}>{formatEventTime(event.at)}</span>
+        <span className={styles.sourceId}>#{event.id}</span>
+      </div>
+      <div className={`${styles.text} ${styles.verbatim}`}>{f.text}</div>
+      {f.mono && <div className={styles.mono}>{f.mono}</div>}
     </div>
   )
 }
