@@ -1273,8 +1273,8 @@ to `shadow`, so a steward removed and shipped again later starts over in `shadow
 #### Adjusting a shipped steward
 
 An operator can **Adjust** a shipped steward on its page (all but triage, which is the ticket
-assistant's): its title, description, prompt, tools, allowed values, time limits, budget,
-skills and safeguards. Its parameters, triggers and preconditions stay as vesta ships them;
+assistant's): its title, description, prompt, model, tools, allowed values, time limits,
+budget, skills and safeguards. Its parameters, triggers and preconditions stay as vesta ships them;
 when and on which PCs it runs is still set under Setup. A save is an edit like any other:
 standing authorizations are voided and, unless **Report only after an edit** is off, it only
 reports until someone allows changes again. **Use vesta's version** removes the adjustment.
@@ -1303,6 +1303,10 @@ server provides, never adds to it.
   background runs act at any hour). Once any is off, the editor and the Run switches warn in
   plain words what the steward may then do. **Log every action** is always on. A tool that
   needs a safeguard off says which one (`unlocked_by` in the catalog).
+- **Model.** A dropdown of the models the AI provider or gateway lists
+  (`GET /api/ai/models`, operator+), or **Standard** for the instance's chat model. A model
+  the provider later retires stays shown as "no longer offered"; its runs use the standard
+  model and the steward's page says so until someone picks another.
 - **What it may be.** Its id is `custom_` followed by 2 to 33 lowercase letters, digits or
   `_`, so it never collides with a shipped steward. It names tools from the builder catalog
   only: never Ask vesta's steward tools, a ticket tool, `select_agent` or a tool only a

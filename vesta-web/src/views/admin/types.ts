@@ -401,6 +401,10 @@ export interface Steward {
   skills?: string[]
   /** Each safeguard by name: `true` while it holds. Absent on a server that predates them (all on). */
   safeguards?: Record<string, boolean>
+  /** Its own model id; `null` for the instance's standard model. */
+  model?: string | null
+  /** Its own model is missing from the provider's last model list: runs use the standard one. */
+  model_missing?: boolean
   /** Whether an operator may adjust this shipped steward (triage and built stewards: `false`). */
   adjustable?: boolean
   /** How a shipped steward was adjusted; `null` while it runs as vesta ships it. */
@@ -555,6 +559,16 @@ export interface BuilderData {
   skills: string[]
   /** Each safeguard by name, `false` where it is switched off. Missing names are on. */
   safeguards?: Record<string, boolean>
+  /** The model id it runs on; `null` (or absent) for the instance's standard model. */
+  model?: string | null
+}
+
+/** `GET /api/ai/models`: what the provider or gateway offers, or why there is no list. */
+export interface AiModelsResponse {
+  models: Array<{ id: string; name: string }>
+  /** The instance's chat model: what a steward without its own runs on. */
+  default: string | null
+  error: string | null
 }
 
 /** `GET /api/skills`: one skill without its files' content. */

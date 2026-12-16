@@ -24,6 +24,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+import time
 from collections.abc import Callable, Iterator, Mapping
 from typing import Any
 from urllib.parse import urlsplit
@@ -73,6 +74,9 @@ UNUSABLE_STOP_REASONS = frozenset({"max_tokens", "refusal"})
 #: the provider credentials and authenticates vesta by its own headers. The SDK
 #: refuses to build a client without some key.
 GATEWAY_PLACEHOLDER_KEY = "kenny-via-gateway"
+
+#: How long a model list read from the provider is reused before it is read again.
+MODELS_MAX_AGE_S = 600.0
 
 #: Switches every feature off at once, whatever its own switch says.
 MASTER_SETTING = "VESTA_AI_ENABLED"
@@ -202,6 +206,8 @@ class AiAccess:
         self._client: Any = None
         self._client_config: tuple[str, str, tuple[tuple[str, str], ...]] | None = None
         self._warned_headers: str | None = None
+        #: The last model list read, its client config, and when (monotonic).
+        self._models: tuple[Any, float, list[dict[str, str]]] | None = None
 
     def _raw(self, key: str) -> str:
         if self._settings is not None:
@@ -276,6 +282,35 @@ class AiAccess:
         """The model id for the short, cheap calls, as the gateway names it."""
 
         return self._raw(FAST_MODEL_SETTING) or DEFAULT_FAST_MODEL
+
+    def models(self, *, max_age_s: float = MODELS_MAX_AGE_S) -> list[dict[str, str]]:
+        """The models the provider or gateway offers now: ``[{"id", "name"}]``, newest first.
+
+        Read from the Models API (``GET /v1/models``) and kept for
+        ``max_age_s`` per key, base URL and header set. Raises what the client
+        raises (no key, a gateway that does not list models); the caller says
+        so instead of guessing a list. Blocking: call it off the event loop.
+        """
+
+        client = self.client()
+        config = (self._client_config, id(client))
+        now = time.monotonic()
+        cached = self._models
+        if cached is not None and cached[0] == config and now - cached[1] < max_age_s:
+            return [dict(m) for m in cached[2]]
+        found: list[dict[str, str]] = []
+        for model in client.models.list(limit=100):
+            model_id = str(getattr(model, "id", "") or "")
+            if model_id:
+                found.append({"id": model_id, "name": str(getattr(model, "display_name", "") or model_id)})
+        self._models = (config, now, found)
+        return [dict(m) for m in found]
+
+    def cached_models(self) -> list[str] | None:
+        """The model ids of the last list :meth:`models` read, or ``None``; never calls out."""
+
+        cached = self._models
+        return [m["id"] for m in cached[2]] if cached is not None else None
 
     def fast_request(self, max_tokens: int) -> dict[str, Any]:
         """The request arguments every fast-route call shares.

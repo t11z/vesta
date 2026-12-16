@@ -312,8 +312,38 @@ describe('the builder — a new steward', () => {
           no_agent_update: true,
           window_only: true,
         },
+        model: null,
       },
     })
+  })
+
+  it('picks the model from the list the server reads, and keeps a retired one visible', async () => {
+    mockApi({
+      routes: {
+        '/api/ai/models': {
+          models: [
+            { id: 'claude-opus-5-5', name: 'Claude Opus 5.5' },
+            { id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5' },
+          ],
+          default: 'claude-sonnet-5-5',
+          error: null,
+        },
+      },
+    })
+    apiPostMock.mockResolvedValue({ steward_id: 'custom_weekly', version: 1, mode: 'shadow', voided: 0 })
+    renderSection('/stewards/new', true)
+    await screen.findByRole('form', { name: 'New steward' })
+    const select = screen.getByLabelText('Model') as HTMLSelectElement
+    await screen.findByRole('option', { name: 'Claude Haiku 5.5 (claude-haiku-5-5)' })
+    expect(screen.getByRole('option', { name: 'Standard (claude-sonnet-5-5)' })).toBeInTheDocument()
+    fireEvent.change(select, { target: { value: 'claude-haiku-5-5' } })
+    type('ID', 'custom_weekly')
+    type('Title', 'Weekly check')
+    type('Prompt', 'Look.')
+    pick('winget_list')
+    fireEvent.click(screen.getByRole('button', { name: 'Create steward' }))
+    await waitFor(() => expect(apiPostMock).toHaveBeenCalled())
+    expect((apiPostMock.mock.calls[0] as [string, { spec: BuilderData }])[1].spec.model).toBe('claude-haiku-5-5')
   })
 
   it('switches a safeguard off, warns in plain words, and sends it', async () => {

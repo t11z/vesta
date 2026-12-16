@@ -976,6 +976,26 @@ def build_api_routes(
 
         return JSONResponse(ai.current().status())
 
+    async def api_ai_models(_request: Request) -> JSONResponse:
+        """The models the provider or gateway offers, for a steward's model dropdown.
+
+        ``{"models": [{"id", "name"}], "default", "error"}``: ``default`` is the
+        instance's chat model a steward without its own runs on; ``error`` says
+        why there is no list (no key, a gateway that lists none) instead of a guess.
+        """
+
+        default = str(settings.get("VESTA_CHAT_MODEL")) if settings is not None else None
+        access = ai.current()
+        if not access.available():
+            return JSONResponse({"models": [], "default": default, "error": "no API key or gateway is set"})
+        try:
+            models = await asyncio.to_thread(access.models)
+        except Exception as exc:  # noqa: BLE001 - reported to the operator verbatim
+            return JSONResponse(
+                {"models": [], "default": default, "error": str(exc) or type(exc).__name__}
+            )
+        return JSONResponse({"models": models, "default": default, "error": None})
+
     async def api_ai_test(_request: Request) -> JSONResponse:
         """Check the configured key against the Anthropic API."""
 
@@ -3555,6 +3575,7 @@ def build_api_routes(
         Route("/api/notify/test", guard(api_notify_test, **su), methods=["POST"]),
         Route("/api/ai/status", guard(api_ai_status)),
         Route("/api/ai/test", guard(api_ai_test, **su), methods=["POST"]),
+        Route("/api/ai/models", guard(api_ai_models, **op)),
         Route("/api/audit", guard(api_audit)),
         Route("/api/events", guard(api_events)),
         Route("/api/agent/{id}", guard(api_agent, **scoped)),

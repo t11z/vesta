@@ -1486,6 +1486,7 @@ class StewardRunner:
                     "latest_run": latest[0].to_public() if latest else None,
                     "builtin": self.catalog.is_built(spec.id),
                     "invalid": False,
+                    "model_missing": self.model_missing(spec),
                     "adjustable": self.adjustable(spec.id),
                     "adjustment": self.catalog.adjustment(spec.id),
                     **(self.catalog.built_meta(spec.id) or {}),
@@ -1831,6 +1832,46 @@ class StewardRunner:
             {"actor": actor, "version": row.version},
         )
         return {"steward_id": steward_id, "deleted": True, "voided": voided.get(steward_id, 0)}
+
+    # -- the model a run asks for ------------------------------------------------
+
+    async def _model_for(self, spec: StewardSpec, default: str) -> str:
+        """The model a run of ``spec`` asks for: its own, or ``default`` (the instance's).
+
+        A model the provider no longer offers falls back to ``default``, and the
+        run's steward records that, so the person sees why. When the list cannot
+        be read (no access, a gateway that lists none) the steward's own model
+        is tried as it is.
+        """
+
+        if spec.model is None or spec.model == default:
+            return default
+        access = self.ai_access
+        if access is None or not hasattr(access, "models"):
+            return spec.model
+        try:
+            offered = {m["id"] for m in await asyncio.to_thread(access.models)}
+        except Exception:  # noqa: BLE001 - no list: try the model as chosen
+            return spec.model
+        if spec.model in offered:
+            return spec.model
+        await self._record_event(
+            spec.id,
+            f"steward {spec.id}: its model {spec.model} is no longer offered; "
+            f"this run uses the standard model {default}",
+            {"model": spec.model, "fallback": default},
+            level="warning",
+        )
+        return default
+
+    def model_missing(self, spec: StewardSpec) -> bool:
+        """Whether ``spec``'s own model is absent from the last model list read (never calls out)."""
+
+        if spec.model is None:
+            return False
+        cached = getattr(self.ai_access, "cached_models", None)
+        known = cached() if callable(cached) else None
+        return known is not None and spec.model not in known
 
     # -- adjusted shipped stewards ----------------------------------------------
 
@@ -2374,7 +2415,8 @@ class StewardRunner:
         if executor is None:
             raise RuntimeError("run_generic needs an executor; call configure() first")
         if model is None:
-            model = self._model() if callable(self._model) else self._model
+            default = self._model() if callable(self._model) else self._model
+            model = await self._model_for(spec, default) if default else default
         if not model:
             raise RuntimeError("run_generic needs a model; call configure() first")
         if client is None and self._client_factory is None:

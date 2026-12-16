@@ -63,6 +63,8 @@ export interface FormState {
   skills: string[]
   /** Every safeguard by name; `false` where it is switched off. */
   safeguards: Record<SafeguardName, boolean>
+  /** The model id it runs on; `''` for the instance's standard model. */
+  model: string
 }
 
 /** What the lists of a form looked like when a request was made: an error's `tools[3]` means the fourth of these. */
@@ -101,6 +103,7 @@ export function emptyData(): BuilderData {
     sensitive_ok: false,
     skills: [],
     safeguards: normalizeSafeguards(null),
+    model: null,
   }
 }
 
@@ -157,6 +160,7 @@ export function normalizeData(raw: unknown): BuilderData | null {
     sensitive_ok: raw.sensitive_ok === true,
     skills: texts(raw.skills),
     safeguards: normalizeSafeguards(isRecord(raw.safeguards) ? (raw.safeguards as Record<string, boolean>) : null),
+    model: typeof raw.model === 'string' && raw.model ? raw.model : null,
   }
 }
 
@@ -262,6 +266,7 @@ export function formFromData(data: BuilderData, catalog: BuilderCatalog): FormSt
     sensitiveOk: data.sensitive_ok,
     skills: [...(data.skills ?? [])].sort(),
     safeguards: normalizeSafeguards(data.safeguards),
+    model: data.model ?? '',
     triggerKind: event ? 'event' : 'schedule',
     triggerEvent: event ? (data.trigger.event ?? '') : (catalog.events[0] ?? ''),
     minIntervalDays:
@@ -338,6 +343,7 @@ export function dataFromForm(form: FormState, catalog: BuilderCatalog): BuilderD
     sensitive_ok: form.sensitiveOk && selectedSensitive(form, catalog).length > 0,
     skills: [...form.skills].sort(),
     safeguards: { ...form.safeguards },
+    model: form.model.trim() || null,
   }
 }
 
@@ -368,6 +374,7 @@ export const region = {
   sensitive: 'sensitive',
   skills: 'skills',
   safeguards: 'safeguards',
+  model: 'model',
   general: 'general',
 } as const
 
@@ -411,6 +418,7 @@ export function placeError(error: BuilderFieldError, snapshot: Snapshot): { regi
     preconditions: region.preconditions,
     sensitive_ok: region.sensitive,
     skills: region.skills,
+    model: region.model,
   }
   if (field in direct) return { region: direct[field], sub: null }
   if (field === 'safeguards' || field.startsWith('safeguards.')) return { region: region.safeguards, sub: null }
