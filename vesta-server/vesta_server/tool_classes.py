@@ -151,6 +151,9 @@ TOOL_CLASSES: dict[str, str] = {
     # How a steward run ends; its handler may open a ticket for a
     # finding. Reversible server state, like the triage verdict.
     "steward_verdict": STANDARD_CHANGE,
+    # Reads a file of one of the run's own skills from the snapshot the run took
+    # at its start. Touches no machine and no record.
+    "skill_read": READ_ONLY,
     # -- what a ticket-bound turn leaves on the ticket ----------------------
     # Records, in vesta's own sentence, what the turn found or changed. READ_ONLY
     # and it has to be: it touches no machine and moves no ticket, it only writes

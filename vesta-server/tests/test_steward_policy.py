@@ -747,6 +747,8 @@ async def test_no_tool_in_the_catalog_is_ever_held(mode: str, agent_id: str | No
         mode=mode,
         agent_id=agent_id,
         tools=frozenset(TOOL_CLASSES),
+        # Every tool includes skill_read, which comes only with a listed skill.
+        skills=("some-skill",),
         sensitive_ok=True,
         verdict_tool=TRIAGE_VERDICT_TOOL,
         constraints=tuple(

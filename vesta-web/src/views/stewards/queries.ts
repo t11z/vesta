@@ -10,6 +10,9 @@ import type {
   BuilderFieldError,
   BuilderSaved,
   BuiltStewardRecord,
+  SkillRecord,
+  SkillSaved,
+  SkillsResponse,
   StewardAuthorizationsResponse,
   StewardParamsResponse,
   StewardRun,
@@ -271,3 +274,56 @@ export function useMarkReviewed() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: STEWARDS_KEY }),
   })
 }
+
+const skillBase = (name: string) => `/api/skills/${encodeURIComponent(name)}`
+
+/**
+ * Every skill without its files' text, with the stewards that list each. Kept under the
+ * stewards prefix: a skill edit moves the hash of every steward that lists it.
+ */
+export function useSkills() {
+  return useQuery({
+    queryKey: [...STEWARDS_KEY, 'skills'] as const,
+    queryFn: () => api.get<SkillsResponse>('/api/skills'),
+  })
+}
+
+export function useSkill(name: string | null) {
+  return useQuery({
+    queryKey: [...STEWARDS_KEY, 'skills', 'one', name] as const,
+    queryFn: () => api.get<SkillRecord>(skillBase(name ?? '')),
+    enabled: name !== null,
+  })
+}
+
+/** Create (`name` null) or save a skill from its files. A new `name:` in SKILL.md renames it. */
+export function useSaveSkill(name: string | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (files: Record<string, string>) =>
+      name === null
+        ? api.post<SkillSaved>('/api/skills', { files })
+        : api.put<SkillSaved>(skillBase(name), { files }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: STEWARDS_KEY }),
+  })
+}
+
+/** Import a skill folder packed as a zip (base64). A 409 means the name is taken; `overwrite` replaces it. */
+export function useImportSkill() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { zip: string; overwrite?: boolean }) => api.post<SkillSaved>('/api/skills/import', body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: STEWARDS_KEY }),
+  })
+}
+
+export function useDeleteSkill(name: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.delete<{ deleted: string; affected: string[] }>(skillBase(name)),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: STEWARDS_KEY }),
+  })
+}
+
+/** The href that downloads a skill as a zip of one folder. */
+export const skillZipHref = (name: string) => `${skillBase(name)}/zip`

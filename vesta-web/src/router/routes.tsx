@@ -9,6 +9,7 @@ import Log from '../views/Log'
 import Admin from '../views/Admin'
 import Rules from '../views/Rules'
 import StewardsView from '../views/stewards/StewardsView'
+import SkillsView from '../views/stewards/SkillsView'
 import WebFilterEditor from '../views/rules/WebFilterEditor'
 import Profile from '../views/Profile'
 
@@ -30,7 +31,7 @@ function ParamRedirect({ build }: { build: (params: Readonly<Record<string, stri
  *
  *   #/today  #/fleet  #/fleet/:host  #/inbox  #/inbox/:group
  *   #/inbox/ticket/:id  #/log  #/rules/:kind  #/rules/web-filter/:host
- *   #/stewards  #/stewards/:steward  #/admin/:section  #/profile
+ *   #/stewards  #/stewards/:steward  #/stewards/skills[/:skill]  #/admin/:section  #/profile
  *
  * plus redirects for every old route published as a bookmarkable deep link
  * (notes/api-contract-actual.md §5), so none of them 404:
@@ -81,6 +82,9 @@ export default function AppRoutes() {
         <Route path="rules/web-filter/:host" element={<WebFilterEditor />} />
         <Route path="rules/:kind" element={<Rules />} />
         <Route path="stewards" element={<StewardsView />} />
+        {/* Skills: the list, one skill, or `new`. Static segments outrank `:steward`. */}
+        <Route path="stewards/skills" element={<SkillsView />} />
+        <Route path="stewards/skills/:skill" element={<SkillsView />} />
         {/* One steward (`?area=` picks its page), or `new` for the builder. */}
         <Route path="stewards/:steward" element={<StewardsView />} />
         <Route path="admin/:section" element={<Admin />} />

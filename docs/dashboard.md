@@ -755,6 +755,19 @@ ran and how that ended). A card whose runs wait for you is outlined and says how
 steward that no longer validates is listed with its errors and does not run. A superuser gets
 **New steward**.
 
+**Skills** *(`#/stewards/skills`, one at `#/stewards/skills/{name}`, a new one at
+`#/stewards/skills/new` — operator+, writes signed in at the dashboard)* — knowledge a steward
+reads when it needs it. A skill is a folder with a `SKILL.md` (front matter `name:` and
+`description:`) and any further files, the format Agent Skills use, so a skill folder packed as a
+`.zip` imports as it is (links and binary files are left out and listed) and **Download .zip**
+gives it back in the same form. The editor shows the files on the left, the open file in the
+middle, and which stewards list the skill on the right, each marked **can run its scripts** when
+it has PowerShell or the shell, else **reads only**. Changing the `name:` renames the skill.
+A steward lists its skills under **Skills** in the builder; it sees each skill's name and
+description up front and opens the files with `skill_read` while it runs. Saving or deleting a
+skill changes what the stewards listing it read: each moves to a new effective hash, so one
+that was in `act` drops to `shadow` until a superuser sets it again.
+
 <figure markdown>
   ![Sending a steward](assets/screenshots/steward-send.png)
   <figcaption>Send: the steward's PCs with the server's answer for each, and preview or run now.</figcaption>

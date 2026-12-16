@@ -1,5 +1,6 @@
 import { stateWord } from '../../components/format'
 import { useId, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { ApiError } from '../../api/client'
 import type { BuilderCatalog, BuilderData, BuilderFieldError, BuilderSaved, BuilderTool } from '../admin/types'
 import { TierBadge } from './badges'
@@ -21,7 +22,7 @@ import {
   type Region,
   type Snapshot,
 } from './builderForm'
-import { builderFieldErrors, consentErrorMessage, useSaveBuilt } from './queries'
+import { builderFieldErrors, consentErrorMessage, useSaveBuilt, useSkills } from './queries'
 import { eventLabel } from './TriggersPanel'
 import shared from '../admin/shared.module.css'
 import styles from './stewards.module.css'
@@ -161,6 +162,7 @@ export default function BuilderPanel({
   const [stale, setStale] = useState(false)
   const [ownParam, setOwnParam] = useState<string | null>(null)
 
+  const skillList = useSkills()
   const save = useSaveBuilt(mode === 'create' ? { mode, source } : { mode, stewardId: initial.id, effectiveHash })
 
   const limits = catalog.limits
@@ -508,6 +510,57 @@ export default function BuilderPanel({
             />
           </Field>
         </div>
+      </section>
+
+      <section className={shared.card} aria-label="Skills" style={{ marginBottom: 0 }}>
+        <h3 className={styles.heading}>SKILLS</h3>
+        <p className={shared.help} style={{ marginTop: 0 }}>
+          Knowledge the steward reads when it needs it: a how-to, a checklist, a script. It only sees each skill’s name and
+          one-line description up front and opens the rest on demand. A skill grants no tool; it can only use the tools
+          ticked below.
+        </p>
+        <FieldErrors errors={at(region.skills)} />
+        {skillList.isError ? (
+          <p className={shared.help}>The skills could not be loaded.</p>
+        ) : (
+          (() => {
+            const known = skillList.data?.skills ?? []
+            const names = [...new Set([...known.map((k) => k.name), ...form.skills])].sort()
+            if (names.length === 0) {
+              return (
+                <p className={shared.help}>
+                  No skills yet. Write or import one under{' '}
+                  <Link to="/stewards/skills">Skills</Link>
+                  .
+                </p>
+              )
+            }
+            return (
+              <ul className={b.toolRows} aria-label="Available skills">
+                {names.map((name) => {
+                  const info = known.find((k) => k.name === name)
+                  return (
+                    <li key={name} className={b.toolRow}>
+                      <div className={b.toolHead}>
+                        <label className={styles.check}>
+                          <input
+                            type="checkbox"
+                            checked={form.skills.includes(name)}
+                            onChange={(e) => patch({ skills: toggleIn(form.skills, name, e.target.checked).sort() })}
+                          />
+                          <span className={styles.toolName}>{name}</span>
+                        </label>
+                      </div>
+                      <p className={shared.help} style={{ margin: '2px 0 0 24px' }}>
+                        {info ? info.description : skillList.isLoading ? '…' : 'This skill no longer exists.'}
+                      </p>
+                    </li>
+                  )
+                })}
+              </ul>
+            )
+          })()
+        )}
       </section>
 
       <section className={shared.card} aria-label="Tools" style={{ marginBottom: 0 }}>

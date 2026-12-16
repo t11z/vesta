@@ -58,6 +58,8 @@ export interface FormState {
   allowSchedule: boolean
   allowEvents: string[]
   allowCommand: boolean
+  /** Sorted, as the server addresses `skills[i]`. */
+  skills: string[]
 }
 
 /** What the lists of a form looked like when a request was made: an error's `tools[3]` means the fourth of these. */
@@ -94,6 +96,7 @@ export function emptyData(): BuilderData {
     preconditions: [],
     budget: { max_iterations: 8 },
     sensitive_ok: false,
+    skills: [],
   }
 }
 
@@ -148,6 +151,7 @@ export function normalizeData(raw: unknown): BuilderData | null {
           : base.budget.max_iterations,
     },
     sensitive_ok: raw.sensitive_ok === true,
+    skills: texts(raw.skills),
   }
 }
 
@@ -251,6 +255,7 @@ export function formFromData(data: BuilderData, catalog: BuilderCatalog): FormSt
     preconditions: [...data.preconditions],
     budget: String(data.budget.max_iterations),
     sensitiveOk: data.sensitive_ok,
+    skills: [...(data.skills ?? [])].sort(),
     triggerKind: event ? 'event' : 'schedule',
     triggerEvent: event ? (data.trigger.event ?? '') : (catalog.events[0] ?? ''),
     minIntervalDays:
@@ -322,6 +327,7 @@ export function dataFromForm(form: FormState, catalog: BuilderCatalog): BuilderD
     budget: { max_iterations: wholeOrText(form.budget) },
     // Least privilege: the flag only travels while a tool that needs it is picked.
     sensitive_ok: form.sensitiveOk && selectedSensitive(form, catalog).length > 0,
+    skills: [...form.skills].sort(),
   }
 }
 
@@ -350,10 +356,11 @@ export const region = {
   event: (name: string) => `event:${name}`,
   budget: 'budget',
   sensitive: 'sensitive',
+  skills: 'skills',
   general: 'general',
 } as const
 
-const INDEXED = /^(tools|constraints|timeouts|params|preconditions|triggers_allowed\.events)\[(\d+)\](?:\.(.+))?$/
+const INDEXED = /^(tools|constraints|timeouts|params|preconditions|skills|triggers_allowed\.events)\[(\d+)\](?:\.(.+))?$/
 
 /** Where the editor shows `error`; the sub-field (`param` in `constraints[0].param`) is kept to prefix the message. */
 export function placeError(error: BuilderFieldError, snapshot: Snapshot): { region: Region; sub: string | null } {
@@ -375,6 +382,8 @@ export function placeError(error: BuilderFieldError, snapshot: Snapshot): { regi
         return named(snapshot.params, region.param, region.params)
       case 'preconditions':
         return named(snapshot.preconditions, region.precondition, region.preconditions)
+      case 'skills':
+        return { region: region.skills, sub: sub ?? null }
       default:
         return named(snapshot.events, region.event, region.ceiling)
     }
@@ -390,6 +399,7 @@ export function placeError(error: BuilderFieldError, snapshot: Snapshot): { regi
     params: region.params,
     preconditions: region.preconditions,
     sensitive_ok: region.sensitive,
+    skills: region.skills,
   }
   if (field in direct) return { region: direct[field], sub: null }
   if (field === 'trigger' || field.startsWith('trigger.')) return { region: region.trigger, sub: null }

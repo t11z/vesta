@@ -180,6 +180,7 @@ const BUILT_DATA: BuilderData = {
   preconditions: [],
   budget: { max_iterations: 6 },
   sensitive_ok: false,
+  skills: [],
 }
 
 function record(over: Partial<BuiltStewardRecord> = {}): BuiltStewardRecord {
@@ -300,8 +301,39 @@ describe('the builder — a new steward', () => {
         preconditions: ['host_online'],
         budget: { max_iterations: 5 },
         sensitive_ok: false,
+        skills: [],
       },
     })
+  })
+
+  it('lists the skills it may read, sorted, and leaves skill_read out of the tools', async () => {
+    mockApi({
+      routes: {
+        '/api/skills': {
+          skills: [
+            { name: 'printer-spooler', description: 'Fix the print spooler.', files: ['SKILL.md'], used_by: [] },
+            { name: 'disk-cleanup', description: 'Free disk space.', files: ['SKILL.md'], used_by: [] },
+          ],
+          limits: {},
+        },
+      },
+    })
+    apiPostMock.mockResolvedValue({ steward_id: 'custom_sk', version: 1, mode: 'shadow', voided: 0 })
+    renderSection('/stewards/new', true)
+    await screen.findByRole('form', { name: 'New steward' })
+    expect(await screen.findByText('Fix the print spooler.')).toBeInTheDocument()
+
+    type('ID', 'custom_sk')
+    type('Title', 'Printer doctor')
+    type('Prompt', 'Fix printing.')
+    pick('printer-spooler')
+    pick('disk-cleanup')
+    fireEvent.click(screen.getByRole('button', { name: 'Create steward in shadow' }))
+
+    await waitFor(() => expect(apiPostMock).toHaveBeenCalledTimes(1))
+    const spec = apiPostMock.mock.calls[0][1].spec
+    expect(spec.skills).toEqual(['disk-cleanup', 'printer-spooler'])
+    expect(spec.tools).not.toContain('skill_read')
   })
 
   it('binds an argument to a parameter of the steward, picked from the catalog kinds', async () => {
