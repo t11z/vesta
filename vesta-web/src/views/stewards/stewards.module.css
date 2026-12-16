@@ -428,3 +428,38 @@
   color: var(--muted);
   text-align: center;
 }
+
+/* An update vesta offers for an adjusted shipped steward: per field, yours beside vesta's. */
+.diffList {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.diffRow {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.diffCols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.diffValue {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--glass);
+}

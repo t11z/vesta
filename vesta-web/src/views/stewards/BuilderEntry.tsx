@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import EmptyState from '../../components/EmptyState/EmptyState'
 import Modal from '../../components/Modal/Modal'
-import type { BuilderCatalog, InvalidSteward, Steward } from '../admin/types'
+import type { BuilderCatalog, InvalidSteward, Steward, StewardAdjustment, StewardAdjustmentChange } from '../admin/types'
 import BuilderPanel from './BuilderPanel'
 import { emptyData, normalizeData, takeDraft, type DraftResult } from './builderForm'
 import {
@@ -12,7 +12,10 @@ import {
   useBuilderCatalog,
   useBuiltSteward,
   useCloneDraft,
+  useAdjustment,
   useDeleteBuilt,
+  useResetAdjustment,
+  useSaveAdjustment,
 } from './queries'
 import shared from '../admin/shared.module.css'
 import styles from './stewards.module.css'
@@ -270,17 +273,261 @@ export function DeleteBuiltModal({
   )
 }
 
-/** The row of buttons an operator gets on a steward: copy a shipped one, edit or delete a built one. */
+/** What each adjustable field is called where a person reads it. */
+const FIELD_LABEL: Record<string, string> = {
+  title: 'Title',
+  description: 'Description',
+  prompt: 'Prompt',
+  tools: 'Tools',
+  constraints: 'Allowed values',
+  timeouts: 'Time limits',
+  budget: 'Budget',
+  sensitive_ok: 'Private data',
+  skills: 'Skills',
+  safeguards: 'Safeguards',
+}
+
+export function fieldLabel(field: string): string {
+  return FIELD_LABEL[field] ?? field
+}
+
+function Value({ value }: { value: unknown }) {
+  const text = typeof value === 'string' ? value : JSON.stringify(value, null, 2)
+  return <pre className={styles.diffValue}>{text || '(empty)'}</pre>
+}
+
+/**
+ * vesta ships a newer version than the one this adjustment was made against: each field vesta
+ * changed, beside the adjusted value, with a choice per field. A field only vesta changed is
+ * ticked to take; one both changed is left as adjusted until the person ticks it.
+ */
+export function UpdateOffer({
+  adjustment,
+  onDone,
+}: {
+  adjustment: StewardAdjustment
+  onDone: (message: string) => void
+}) {
+  const [take, setTake] = useState<Set<string>>(
+    () => new Set(adjustment.changes.filter((c) => !c.you_changed).map((c) => c.field)),
+  )
+  const save = useSaveAdjustment(adjustment.id, adjustment.effective_hash)
+  const apply = (fields: string[]) =>
+    save.mutate(
+      { spec: adjustment.data, take_shipped: fields },
+      {
+        onSuccess: (saved) =>
+          onDone(
+            fields.length === 0
+              ? 'Kept your adjustment as it is; the newer version is no longer offered.'
+              : `Took vesta’s ${fields.map(fieldLabel).join(', ')}.` +
+                  (saved.adjusted ? '' : ' Nothing of your adjustment is left: it now runs as vesta ships it.'),
+          ),
+      },
+    )
+  const row = (c: StewardAdjustmentChange) => (
+    <li key={c.field} className={styles.diffRow}>
+      <label className={styles.check}>
+        <input
+          type="checkbox"
+          checked={take.has(c.field)}
+          onChange={(e) =>
+            setTake((prev) => {
+              const next = new Set(prev)
+              if (e.target.checked) next.add(c.field)
+              else next.delete(c.field)
+              return next
+            })
+          }
+        />
+        <strong>Take vesta’s {fieldLabel(c.field).toLowerCase()}</strong>
+      </label>
+      <p className={shared.help}>
+        {c.you_changed
+          ? 'You changed this too. Taking vesta’s replaces your version.'
+          : 'You did not change this; vesta’s newer version is recommended.'}
+      </p>
+      <div className={styles.diffCols}>
+        <div>
+          <div className="ts-label">Yours now</div>
+          <Value value={c.yours} />
+        </div>
+        <div>
+          <div className="ts-label">vesta’s new version</div>
+          <Value value={c.shipped} />
+        </div>
+      </div>
+    </li>
+  )
+  return (
+    <section className={shared.card} aria-label="Newer version from vesta">
+      <h3 className={styles.heading}>vesta ships a newer version</h3>
+      <p className={shared.help}>
+        This steward keeps running as you adjusted it. vesta changed {adjustment.changes.length === 1 ? 'one part' : `${adjustment.changes.length} parts`}{' '}
+        of it since; pick what to take. Like any edit, taking something voids its standing permissions.
+      </p>
+      <ul className={styles.diffList}>{adjustment.changes.map(row)}</ul>
+      {save.isError && (
+        <div className={shared.errorBox} role="alert">
+          {consentErrorMessage(save.error, 'Could not save. Reload and try again.')}
+        </div>
+      )}
+      <div className={shared.actions}>
+        <button
+          type="button"
+          className={shared.btnPrimary}
+          disabled={save.isPending || take.size === 0}
+          onClick={() => apply([...take])}
+        >
+          Take the ticked parts
+        </button>
+        <button type="button" className={shared.btn} disabled={save.isPending} onClick={() => apply([])}>
+          Keep mine
+        </button>
+      </div>
+    </section>
+  )
+}
+
+/** The editor of a shipped steward's adjustment, loaded from `GET /api/stewards/{id}/adjustment`. */
+export function AdjustEditor({
+  stewardId,
+  title,
+  onCancel,
+  onSaved,
+}: {
+  stewardId: string
+  title: string
+  onCancel: () => void
+  onSaved: (message: string) => void
+}) {
+  const queryClient = useQueryClient()
+  const query = useAdjustment(stewardId)
+  return (
+    <div>
+      <button type="button" className={styles.backButton} onClick={onCancel}>
+        ← Back to {title}
+      </button>
+      <div className={styles.detailHead}>
+        <h2 className={styles.detailTitle}>Adjust {title}</h2>
+      </div>
+      <WithCatalog>
+        {(catalog) => {
+          if (query.isLoading) return <Loading className={shared.loading}>Loading…</Loading>
+          const data = normalizeData(query.data?.full)
+          if (query.isError || !query.data || !data) {
+            return <EmptyState title="Could not load this steward" message="Something went wrong. Reload to try again." />
+          }
+          const record = query.data
+          return (
+            <>
+              {record.changes.length > 0 && <UpdateOffer adjustment={record} onDone={onSaved} />}
+              <BuilderPanel
+                key={`${record.effective_hash}:${record.revision ?? 0}`}
+                catalog={catalog}
+                mode="adjust"
+                initial={{ ...data, id: stewardId }}
+                initialErrors={record.errors}
+                effectiveHash={record.effective_hash}
+                banner={
+                  <div className={record.errors.length > 0 ? shared.warnBox : shared.okBox} role="status">
+                    {record.errors.length > 0
+                      ? 'Your adjustment no longer fits this version of vesta, so the steward runs as vesta ships it. Fix what is marked and save, or return to what vesta ships.'
+                      : record.adjusted
+                        ? 'You adjusted this steward. Change what it is told, what it may use and its safeguards; the rest stays as vesta ships it.'
+                        : 'Change what this steward is told, what it may use and its safeguards. The rest stays as vesta ships it, and you can return to vesta’s version at any time.'}
+                  </div>
+                }
+                onSaved={(saved) =>
+                  onSaved(
+                    'Adjustment saved.' +
+                      (saved.mode === 'act' ? ' It keeps making changes.' : ' It only reports what it would do for now.') +
+                      (saved.voided > 0
+                        ? ` ${saved.voided} standing authorization${saved.voided === 1 ? '' : 's'} voided.`
+                        : ''),
+                  )
+                }
+                onCancel={onCancel}
+                onReload={() => queryClient.invalidateQueries({ queryKey: STEWARDS_KEY })}
+              />
+            </>
+          )
+        }}
+      </WithCatalog>
+    </div>
+  )
+}
+
+/** Returning a shipped steward to what vesta ships drops the adjustment; like any edit it voids what was granted. */
+export function ResetAdjustmentModal({
+  steward,
+  onClose,
+  onDone,
+}: {
+  steward: Steward
+  onClose: () => void
+  onDone: (message: string) => void
+}) {
+  const reset = useResetAdjustment(steward.id)
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={`Return ${steward.title} to vesta’s version`}
+      width={480}
+      actions={
+        <>
+          <button type="button" className={shared.btnGhost} onClick={onClose} disabled={reset.isPending}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className={shared.btnDanger}
+            disabled={reset.isPending}
+            onClick={() =>
+              reset.mutate(steward.effective_hash ?? null, {
+                onSuccess: () => onDone('It runs as vesta ships it again. It only reports what it would do for now.'),
+              })
+            }
+          >
+            {reset.isPending ? 'Resetting…' : 'Use vesta’s version'}
+          </button>
+        </>
+      }
+    >
+      <div className={shared.warnBox}>
+        Your adjustment of <strong>{steward.title}</strong> is removed and it runs exactly as vesta ships it. Its standing
+        permissions are voided and it only reports what it would do until someone switches “May make changes” on again. Its
+        setup (when and on which PCs) stays.
+      </div>
+      {reset.isError && (
+        <div className={shared.errorBox} role="alert">
+          {consentErrorMessage(reset.error, 'Could not reset the steward.')}
+        </div>
+      )}
+    </Modal>
+  )
+}
+
+/** The row of buttons an operator gets on a steward: adjust or copy a shipped one, edit or delete a built one. */
 export function BuilderActions({
   builtin,
+  adjustable = false,
+  adjusted = false,
   onClone,
   onEdit,
   onDelete,
+  onAdjust,
+  onReset,
 }: {
   builtin: boolean
+  adjustable?: boolean
+  adjusted?: boolean
   onClone: () => void
   onEdit: () => void
   onDelete: () => void
+  onAdjust?: () => void
+  onReset?: () => void
 }) {
   return (
     <div className={`${shared.actions} ${styles.banner}`}>
@@ -294,9 +541,21 @@ export function BuilderActions({
           </button>
         </>
       ) : (
-        <button type="button" className={shared.btn} onClick={onClone}>
-          Clone as a new steward
-        </button>
+        <>
+          {adjustable && onAdjust && (
+            <button type="button" className={shared.btn} onClick={onAdjust}>
+              Adjust
+            </button>
+          )}
+          {adjusted && onReset && (
+            <button type="button" className={shared.btnGhost} onClick={onReset}>
+              Use vesta’s version
+            </button>
+          )}
+          <button type="button" className={shared.btnGhost} onClick={onClone}>
+            Clone as a new steward
+          </button>
+        </>
       )}
     </div>
   )

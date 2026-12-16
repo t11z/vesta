@@ -521,6 +521,17 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   parameter constraints only; must end with `steward_verdict`; never triggered by
   `ticket_created`. An operator at the dashboard saves one; a model may draft. A built steward that stops validating after a release is kept and shown, does not
   run, and never blocks start-up.
+- **Adjusted shipped stewards** (`steward_overrides`): an operator at the dashboard may change
+  what a shipped steward is told, what it may use and its safeguards
+  (`builder.OVERRIDE_FIELDS`); its id, verdict, trigger set, parameters and preconditions stay
+  the release's, because server code reads them. What the release gave it (its own tools,
+  evidence constraints) may stay; anything added is held to the built-steward rules. The
+  adjustment runs in the shipped steward's place under its id, so the catalog every consumer
+  holds serves it; like any edit it moves the effective hash. Each adjustment keeps the shipped
+  fields and spec hash it was last reconciled with: when a release ships another hash the
+  adjustment keeps running and the editor offers vesta's changed fields to take or decline.
+  One that stops validating leaves the shipped steward running as shipped, with its errors
+  shown. Triage is the ticket assistant's and is not adjusted.
 - **Skills** (`stewards/skills.py`) are knowledge a steward loads when it needs it, in the
   Agent Skills shape: a folder whose `SKILL.md` front matter gives `name` and `description`,
   plus further UTF-8 files (references, scripts), imported and exported as a zip of that

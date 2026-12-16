@@ -5,7 +5,7 @@ import Panel from '../../components/Panel/Panel'
 import { formatRelativeTime } from '../host/format'
 import type { Steward, StewardRun } from '../admin/types'
 import AuthorizationsPanel from './AuthorizationsPanel'
-import { BuilderActions, CloneEditor, DeleteBuiltModal, EditEditor } from './BuilderEntry'
+import { AdjustEditor, BuilderActions, CloneEditor, DeleteBuiltModal, EditEditor, ResetAdjustmentModal } from './BuilderEntry'
 import ModePanel from './ModePanel'
 import ParamsPanel from './ParamsPanel'
 import RunsPanel from './RunsPanel'
@@ -115,13 +115,15 @@ export default function StewardPage({ steward, canManage, banner }: StewardPageP
   const area = areaOf(params.get(AREA_PARAM))
   const [openRun, setOpenRun] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
-  const [editing, setEditing] = useState<'clone' | 'edit' | null>(null)
+  const [editing, setEditing] = useState<'clone' | 'edit' | 'adjust' | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [resetting, setResetting] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const recs = useOpenRecommendations()
   const runs = useStewardRuns(steward.id)
   const waiting = (recs.data ?? []).filter((r) => r.steward_id === steward.id)
   const builtin = steward.builtin === true
+  const adjustment = steward.adjustment ?? null
   const canSend = sendable(steward) && steward.mode !== 'off'
 
   const selectArea = (key: AreaKey) => setParams(key === 'overview' ? {} : { [AREA_PARAM]: key })
@@ -153,10 +155,26 @@ export default function StewardPage({ steward, canManage, banner }: StewardPageP
     )
   }
 
+  if (editing === 'adjust') {
+    return (
+      <Page>
+        <AdjustEditor
+          stewardId={steward.id}
+          title={steward.title}
+          onCancel={() => setEditing(null)}
+          onSaved={(message) => {
+            setNotice(message)
+            setEditing(null)
+          }}
+        />
+      </Page>
+    )
+  }
+
   const header = (
     <>
       <div className="ts-label">
-        Steward · {builtin ? 'built in the dashboard' : 'shipped'} · {steward.mode}
+        Steward · {builtin ? 'built in the dashboard' : adjustment ? 'shipped, adjusted' : 'shipped'} · {steward.mode}
       </div>
       <div className={styles.headRow}>
         <h1 className={`${styles.name} kc-h1`}>
@@ -167,6 +185,13 @@ export default function StewardPage({ steward, canManage, banner }: StewardPageP
           {canManage && (
             <BuilderActions
               builtin={builtin}
+              adjustable={steward.adjustable === true}
+              adjusted={adjustment !== null}
+              onAdjust={() => {
+                setNotice(null)
+                setEditing('adjust')
+              }}
+              onReset={() => setResetting(true)}
               onClone={() => setEditing('clone')}
               onEdit={() => {
                 setNotice(null)
@@ -206,7 +231,37 @@ export default function StewardPage({ steward, canManage, banner }: StewardPageP
           {notice}
         </div>
       )}
+      {adjustment && adjustment.errors.length > 0 && (
+        <div className={shared.warnBox} role="status">
+          Your adjustment no longer fits this version of vesta, so this steward runs as vesta ships it.{' '}
+          {canManage && (
+            <button type="button" className={tags.linkButton} onClick={() => setEditing('adjust')}>
+              Fix the adjustment
+            </button>
+          )}
+        </div>
+      )}
+      {adjustment && adjustment.errors.length === 0 && adjustment.update_available && (
+        <div className={shared.warnBox} role="status">
+          vesta ships a newer version of this steward. It keeps running as you adjusted it until you decide.{' '}
+          {canManage && (
+            <button type="button" className={tags.linkButton} onClick={() => setEditing('adjust')}>
+              Compare and decide
+            </button>
+          )}
+        </div>
+      )}
       {deleting && <DeleteBuiltModal steward={steward} onClose={() => setDeleting(false)} />}
+      {resetting && (
+        <ResetAdjustmentModal
+          steward={steward}
+          onClose={() => setResetting(false)}
+          onDone={(message) => {
+            setNotice(message)
+            setResetting(false)
+          }}
+        />
+      )}
       <div className={styles.split}>
         <nav aria-label="Steward">
           <ul className={styles.nav}>
@@ -280,7 +335,9 @@ export default function StewardPage({ steward, canManage, banner }: StewardPageP
                 <p className={shared.help}>
                   {steward.builtin
                     ? 'Switch them in the steward’s editor (Edit).'
-                    : 'A shipped steward keeps every safeguard for now.'}
+                    : steward.adjustable
+                      ? 'Switch them under Adjust; the rest of the steward stays as vesta ships it.'
+                      : 'This steward keeps every safeguard: it is the ticket assistant’s own.'}
                 </p>
               </section>
               <SpecPanel steward={steward} />

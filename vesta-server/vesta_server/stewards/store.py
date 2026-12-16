@@ -28,6 +28,12 @@ under :func:`~vesta_server.store.write_lock`).
   and last saved it. Deleting one keeps the row as a tombstone (``deleted_at``)
   so the version counter never restarts: a steward re-created under the same id
   has a version, and so a spec hash, it never had before.
+* ``steward_overrides`` — the shipped stewards an operator adjusted: per
+  shipped id, the adjusted fields (``data``, as
+  ``stewards.builder.override_fields`` writes them), the shipped fields they
+  were last reconciled with (``base``) and that shipped spec's hash
+  (``based_on``), a ``revision`` every save increments, and who saved it.
+  Resetting one to what vesta ships deletes its row.
 
 Pure storage. Whether a run may start, and what it may do, is decided elsewhere.
 """
@@ -55,6 +61,7 @@ __all__ = [
     "RUN_STATUSES",
     "USAGE_KEYS",
     "BuiltSpecRow",
+    "OverrideRow",
     "SpecConflict",
     "StewardRun",
     "StewardStore",
@@ -139,7 +146,23 @@ CREATE TABLE IF NOT EXISTS steward_specs (
     deleted_at TEXT,
     deleted_by TEXT
 );
+
+CREATE TABLE IF NOT EXISTS steward_overrides (
+    id         TEXT PRIMARY KEY,
+    data       TEXT NOT NULL,
+    base       TEXT NOT NULL,
+    based_on   TEXT NOT NULL,
+    revision   INTEGER NOT NULL CHECK (revision >= 1),
+    created_at TEXT NOT NULL,
+    created_by TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    updated_by TEXT NOT NULL
+);
 """
+
+_OVERRIDE_COLUMNS = (
+    "id, data, base, based_on, revision, created_at, created_by, updated_at, updated_by"
+)
 
 _SPEC_COLUMNS = (
     "id, spec, version, source, created_at, created_by, updated_at, updated_by, "
@@ -302,6 +325,48 @@ class BuiltSpecRow:
         return {
             "source": self.source,
             "version": self.version,
+            "created_at": self.created_at,
+            "created_by": self.created_by,
+            "updated_at": self.updated_at,
+            "updated_by": self.updated_by,
+        }
+
+
+@dataclass(frozen=True)
+class OverrideRow:
+    """One row of ``steward_overrides``: a shipped steward an operator adjusted."""
+
+    id: str
+    #: The adjusted fields; ``None`` when the stored text is not a JSON object.
+    data: dict[str, Any] | None
+    #: The shipped fields ``data`` was last reconciled with (``{}`` if unreadable).
+    base: dict[str, Any]
+    #: The spec hash of the shipped steward ``base`` was read from.
+    based_on: str
+    revision: int
+    created_at: str
+    created_by: str
+    updated_at: str
+    updated_by: str
+
+    @classmethod
+    def _from_row(cls, row: aiosqlite.Row) -> OverrideRow:
+        values = {key: row[key] for key in row.keys()}
+        for key in ("data", "base"):
+            try:
+                parsed = json.loads(values[key])
+            except ValueError:
+                parsed = None
+            values[key] = parsed if isinstance(parsed, dict) else None
+        values["base"] = values["base"] or {}
+        values["revision"] = int(values["revision"])
+        return cls(**values)
+
+    def meta(self) -> dict[str, Any]:
+        """Who adjusted it and when, as the API shows it beside the steward."""
+
+        return {
+            "revision": self.revision,
             "created_at": self.created_at,
             "created_by": self.created_by,
             "updated_at": self.updated_at,
@@ -1152,3 +1217,118 @@ class StewardStore:
                 await self._conn.rollback()
                 raise
         return deleted
+
+    # -- adjusted shipped stewards ---------------------------------------------
+
+    async def list_overrides(self) -> list[OverrideRow]:
+        """Every adjusted shipped steward, by id."""
+
+        async with self._conn.execute(
+            f"SELECT {_OVERRIDE_COLUMNS} FROM steward_overrides ORDER BY id"
+        ) as cur:
+            rows = await cur.fetchall()
+        return [OverrideRow._from_row(row) for row in rows]
+
+    async def get_override(self, steward_id: str) -> OverrideRow | None:
+        """The adjustment of shipped steward ``steward_id``, or ``None``."""
+
+        async with self._conn.execute(
+            f"SELECT {_OVERRIDE_COLUMNS} FROM steward_overrides WHERE id = ?", (steward_id,)
+        ) as cur:
+            row = await cur.fetchone()
+        return OverrideRow._from_row(row) if row is not None else None
+
+    async def _demote_in_tx(self, steward_id: str, actor: str, demote: bool) -> str | None:
+        """Inside a write: the stored mode, and ``act`` dropped to ``shadow`` when ``demote``."""
+
+        async with self._conn.execute(
+            "SELECT mode FROM steward_settings WHERE steward_id = ?", (steward_id,)
+        ) as cur:
+            row = await cur.fetchone()
+        before = None if row is None or not row["mode"] else str(row["mode"])
+        if demote and before == "act":
+            await self._conn.execute(
+                "UPDATE steward_settings SET mode = 'shadow', act_hash = NULL, "
+                "updated_at = ?, updated_by = ? WHERE steward_id = ?",
+                (_now_iso(), actor, steward_id),
+            )
+        return before
+
+    @writes
+    async def put_override(
+        self,
+        steward_id: str,
+        data: Mapping[str, Any],
+        *,
+        base: Mapping[str, Any],
+        based_on: str,
+        expected_revision: int | None,
+        actor: str,
+        demote: bool = True,
+    ) -> str | None:
+        """Store an adjustment of a shipped steward; returns the mode stored before.
+
+        ``expected_revision`` is the revision the person saving was shown
+        (``None``: there was none): :class:`SpecConflict` otherwise. In the same
+        transaction a steward in ``act`` drops to ``shadow`` when ``demote``.
+        """
+
+        if steward_id not in CATALOG:
+            raise ValueError(f"{steward_id!r} is not a shipped steward's id")
+        now = _now_iso()
+        data_text = json.dumps(dict(data), sort_keys=True)
+        base_text = json.dumps(dict(base), sort_keys=True)
+        async with write_lock():
+            await _begin_immediate(self._conn)
+            try:
+                async with self._conn.execute(
+                    "SELECT revision FROM steward_overrides WHERE id = ?", (steward_id,)
+                ) as cur:
+                    row = await cur.fetchone()
+                current = int(row["revision"]) if row is not None else None
+                if current != expected_revision:
+                    raise SpecConflict(f"steward {steward_id} was changed since it was read")
+                if row is None:
+                    await self._conn.execute(
+                        f"INSERT INTO steward_overrides ({_OVERRIDE_COLUMNS}) "
+                        "VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?)",
+                        (steward_id, data_text, base_text, based_on, now, actor, now, actor),
+                    )
+                else:
+                    await self._conn.execute(
+                        "UPDATE steward_overrides SET data = ?, base = ?, based_on = ?, "
+                        "revision = revision + 1, updated_at = ?, updated_by = ? WHERE id = ?",
+                        (data_text, base_text, based_on, now, actor, steward_id),
+                    )
+                before = await self._demote_in_tx(steward_id, actor, demote)
+                await self._conn.commit()
+            except BaseException:
+                await self._conn.rollback()
+                raise
+        return before
+
+    @writes
+    async def delete_override(
+        self, steward_id: str, *, expected_revision: int, actor: str, demote: bool = True
+    ) -> str | None:
+        """Drop an adjustment: the shipped steward runs as vesta ships it. Returns the mode before.
+
+        :class:`SpecConflict` unless the row is still at ``expected_revision``.
+        In the same transaction a steward in ``act`` drops to ``shadow`` when ``demote``.
+        """
+
+        async with write_lock():
+            await _begin_immediate(self._conn)
+            try:
+                cur = await self._conn.execute(
+                    "DELETE FROM steward_overrides WHERE id = ? AND revision = ?",
+                    (steward_id, expected_revision),
+                )
+                if not (cur.rowcount or 0):
+                    raise SpecConflict(f"steward {steward_id} was changed since it was read")
+                before = await self._demote_in_tx(steward_id, actor, demote)
+                await self._conn.commit()
+            except BaseException:
+                await self._conn.rollback()
+                raise
+        return before

@@ -142,6 +142,14 @@ function StewardCard({
         </Link>
         <ModeBadge steward={steward} />
         {steward.builtin && <span className={`${tags.tag} ${tags.toneNeutral}`}>Built</span>}
+        {steward.adjustment && (
+          <span
+            className={`${tags.tag} ${tags.toneNeutral}`}
+            title={steward.adjustment.update_available ? 'vesta ships a newer version; open it to compare.' : undefined}
+          >
+            {steward.adjustment.update_available ? 'Adjusted · update' : 'Adjusted'}
+          </span>
+        )}
         {waiting > 0 && (
           <Link to={href(steward.id)} className={styles.pill}>
             {plural(waiting, 'recommendation')}

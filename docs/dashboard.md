@@ -1270,6 +1270,20 @@ runs older than 90 days, and voids every authorization bound to what a steward n
 For a steward no longer in the catalog it voids every authorization and drops a stored `act`
 to `shadow`, so a steward removed and shipped again later starts over in `shadow`.
 
+#### Adjusting a shipped steward
+
+An operator can **Adjust** a shipped steward on its page (all but triage, which is the ticket
+assistant's): its title, description, prompt, tools, allowed values, time limits, budget,
+skills and safeguards. Its parameters, triggers and preconditions stay as vesta ships them;
+when and on which PCs it runs is still set under Setup. A save is an edit like any other:
+standing authorizations are voided and, unless **Report only after an edit** is off, it only
+reports until someone allows changes again. **Use vesta's version** removes the adjustment.
+When a release ships a newer version of an adjusted steward, it keeps running as adjusted and
+its page says so; **Compare and decide** shows each part vesta changed beside yours, ticked
+to take where you left that part alone. **Take the ticked parts** or **Keep mine** settles it.
+An adjustment that no longer fits a release is shown with its errors while the steward runs
+as vesta ships it.
+
 #### Built stewards
 
 An operator can define a steward in the dashboard — from an empty form, as a copy of a
@@ -1360,6 +1374,18 @@ The API:
   `{"steward_id", "version", "spec_hash", "effective_hash", "mode", "voided"}`.
 - `DELETE /api/stewards/custom/{id}` *(operator+, signed in at the dashboard; no body)* —
   answers `{"steward_id", "deleted", "voided"}`; `404` for a shipped steward.
+- `GET /api/stewards/{id}/adjustment` *(operator+)* — a shipped steward's adjustable fields
+  as saved (`data`), the whole steward in the data form (`full`), the fields as this release
+  ships them (`shipped`), `adjusted`, `revision`, `update_available`, `changes` (per field vesta
+  changed since: `{field, base, yours, shipped, you_changed}`), `errors` and
+  `effective_hash`; `404` for triage and built stewards.
+- `PUT /api/stewards/{id}/adjustment` *(operator+, signed in at the dashboard)* — `{"spec",
+  "effective_hash", "take_shipped"?}`: `spec` holds adjustable fields only; `take_shipped`
+  names the fields that take what vesta ships now and settles an offered update. A save equal
+  to what vesta ships removes the adjustment. Answers `{"steward_id", "adjusted", "spec_hash",
+  "effective_hash", "mode", "voided"}`; `400` with field errors, `409` when the hash moved.
+- `POST /api/stewards/{id}/adjustment/reset` *(operator+, signed in at the dashboard)* —
+  `{"effective_hash"}`: runs it as vesta ships it again; `404` when it is not adjusted.
 
 `spec` is the data form: `id`, `title`, `description`, `prompt`, `trigger` (`{"kind":
 "schedule", "min_interval_days"}` or `{"kind": "event", "event"}`), `triggers_allowed`
