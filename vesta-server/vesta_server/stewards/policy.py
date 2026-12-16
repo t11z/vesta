@@ -260,6 +260,49 @@ class StewardSession:
         self.steward_run_id = self.id
 
 
+def constraint_violation(spec: StewardSpec, tool: str, args: dict[str, Any]) -> str | None:
+    """Why ``spec`` may not call change tool ``tool`` with ``args``, or ``None``.
+
+    Its constraints, its declared arguments, its timeout ceiling and, with the
+    ``bound_arguments`` safeguard on, no argument its constraints leave unbound.
+    The gate of a run and of a conversation acting as the steward both ask this.
+    """
+
+    constraints = spec.constraints_for(tool)
+    bounded = spec.guarded("bound_arguments")
+    if not constraints and bounded:
+        if tool == spec.verdict_tool and tool in VERDICT_TOOLS:
+            return None
+        return f"{tool} carries no argument constraint in this steward's spec"
+    if not constraints and tool == spec.verdict_tool and tool in VERDICT_TOOLS:
+        return None
+    undeclared = sorted(set(args) - _declared_args(tool))
+    if undeclared:
+        return f"{tool}: argument(s) {', '.join(undeclared)} are not part of the tool"
+    bound = {c.arg for c in constraints}
+    unbound = sorted(k for k in args if k != "timeout_s" and k not in bound)
+    if unbound and bounded:
+        return (
+            f"{tool}: argument(s) {', '.join(unbound)} are not bound by this "
+            "steward's constraints, so it may not set them"
+        )
+    if "timeout_s" in args:
+        value = args["timeout_s"]
+        ceiling = _timeout_ceiling(spec, tool)
+        if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= ceiling:
+            return (
+                f"{tool}: timeout_s={value!r} is not a whole number of seconds "
+                f"from 1 to {ceiling:g}"
+            )
+    for c in constraints:
+        if not c.admits(args):
+            return (
+                f"{tool}: {c.arg}={args.get(c.arg)!r} is not among the values "
+                "this steward may use"
+            )
+    return None
+
+
 class StewardPolicy:
     """The steward surface's answers to the tool loop's questions.
 
@@ -436,39 +479,7 @@ class StewardPolicy:
         return None
 
     def _constraint_violation(self, tool: str, args: dict[str, Any]) -> str | None:
-        constraints = self._spec.constraints_for(tool)
-        bounded = self._spec.guarded("bound_arguments")
-        if not constraints and bounded:
-            if tool == self._spec.verdict_tool and tool in VERDICT_TOOLS:
-                return None
-            return f"{tool} carries no argument constraint in this steward's spec"
-        if not constraints and tool == self._spec.verdict_tool and tool in VERDICT_TOOLS:
-            return None
-        undeclared = sorted(set(args) - _declared_args(tool))
-        if undeclared:
-            return f"{tool}: argument(s) {', '.join(undeclared)} are not part of the tool"
-        bound = {c.arg for c in constraints}
-        unbound = sorted(k for k in args if k != "timeout_s" and k not in bound)
-        if unbound and bounded:
-            return (
-                f"{tool}: argument(s) {', '.join(unbound)} are not bound by this "
-                "steward's constraints, so it may not set them"
-            )
-        if "timeout_s" in args:
-            value = args["timeout_s"]
-            ceiling = _timeout_ceiling(self._spec, tool)
-            if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= ceiling:
-                return (
-                    f"{tool}: timeout_s={value!r} is not a whole number of seconds "
-                    f"from 1 to {ceiling:g}"
-                )
-        for c in constraints:
-            if not c.admits(args):
-                return (
-                    f"{tool}: {c.arg}={args.get(c.arg)!r} is not among the values "
-                    "this steward may use"
-                )
-        return None
+        return constraint_violation(self._spec, tool, args)
 
     @staticmethod
     def _record(

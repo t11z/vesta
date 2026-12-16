@@ -23,7 +23,7 @@ or "can you check pc-kid's posture now?". Four tools answer, all ``READ_ONLY``:
   errors, so it can correct the draft and so that no card is offered for it. A
   draft they accept becomes a ``steward_draft`` event (the canonical data and the
   copilot's reason), live only like the run proposal; the browser's card opens the
-  editor with it, and the steward exists only if a superuser at the dashboard
+  editor with it, and the steward exists only if an operator at the dashboard
   saves it there. A draft's prompt is text the model wrote for a person to read:
   it is shown as data and nothing in it is ever run.
 
@@ -151,6 +151,12 @@ class CopilotStewards:
         self._runner = runner
         self._registry = registry
         self._store = store
+
+    @property
+    def runner(self) -> StewardRunner:
+        """The steward runner these tools read; a conversation acting as a steward binds through it."""
+
+        return self._runner
 
     def register_tools(self, executor: ToolExecutor) -> None:
         executor.register_server_tool(STEWARD_RUN_LIST_TOOL, self.run_list)

@@ -61,3 +61,31 @@
   margin: 0 20px 10px;
 }
 
+
+/* Who the conversation talks to: vesta, or one steward. A steward that changes
+   PCs without asking carries its warning directly under the pick. */
+.talkingTo {
+  flex: none;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.talkingLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font: var(--ts-label);
+  letter-spacing: var(--ts-label-ls);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.talkingSelect {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.talkingWarning {
+  margin: var(--space-2) 0 0;
+  font: var(--ts-small);
+  color: var(--alert);
+}

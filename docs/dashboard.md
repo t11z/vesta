@@ -1769,6 +1769,16 @@ not navigate away from wherever you were.
   automatically; opening it from anywhere else scopes it to the fleet. The scope is sent
   on every turn — even an empty one — so the server's session never silently points at a
   stale host.
+- **Talking to** — **vesta**, or one of the [stewards](#stewards) that is switched on
+  (operators only; never triage). Picked before the first message and kept for the
+  conversation (a new conversation keeps the pick; a resumed one shows the steward it was
+  held with). The conversation then follows that steward's instructions and skills, uses only
+  its tools and its model, and keeps within its limits; a call outside them is refused.
+  Whether a change waits for **confirm & run** follows the steward's own switches: with
+  **May make changes** on, a change within its limits runs without asking (a bigger one too, once
+  **Bigger changes need a permission** is off), and the line under the picker says so.
+  With **One PC per run** on, it stays on the PC the conversation is about. Your own role and
+  PCs still bound what it can reach, and the log names you.
 - **new** starts a fresh conversation; **history** browses, resumes, or deletes saved ones.
 - **Transcript** — user and assistant bubbles (assistant text is rendered markdown),
   tool-run chips (an `auto-run` tag for read-only calls), inline screenshots, and the
@@ -1820,10 +1830,10 @@ not navigate away from wherever you were.
   preconditions, the full prompt (collapsed, shown as text) and vesta's reason labelled as
   its suggestion. **Open in editor** hands the draft to the stewards builder
   (`#/stewards/new?draft=1`, the draft in `sessionStorage` under `vesta.stewardDraft`);
-  nothing is saved by the card or by vesta, only a superuser saving it in the editor makes
-  it a steward, and it starts in shadow. The editor shows the draft's triggers as drafted but
+  nothing is saved by the card or by vesta, only an operator saving it in the editor makes
+  it a steward, and it starts with **May make changes** off. The editor shows the draft's triggers as drafted but
   never carries over its `sensitive_ok`: the consent to read private data is ticked by the
-  superuser there.
+  operator there.
 - **Composer** — type and **send**; while a turn streams the button becomes **stop**.
   Suggestion chips ("Why is this PC flagged?", "Free up disk space", "Update all
   packages") pre-fill the box. A flagged section's **Fix via Ask vesta** button opens the
