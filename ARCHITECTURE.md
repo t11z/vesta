@@ -688,8 +688,10 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   carries `@store.writes`: it runs the method under `write_lock()` (chunked methods opt out
   with `hold_lock=False` and lock per chunk) and rolls back whatever transaction is still open
   when the outermost guarded call on that connection exits, by exception, cancellation or
-  return. A module-level helper handed a connection guards inline. A test fails for any
-  committing function without the guard.
+  return. On exception or cancellation the rollback is queued unconditionally, behind any
+  statement still pending on that connection's worker thread, because a cancelled statement
+  may not have run yet when the guard acts. A module-level helper handed a connection guards
+  inline. A test fails for any committing function without the guard.
 - **Retired tables stay unread.** A database written while vesta had a Discord surface
   keeps `discord_identities`, `discord_link_claims`, `discord_pending_requests`,
   `ticket_channels`, `notification_messages` and the `discord_*` columns of
