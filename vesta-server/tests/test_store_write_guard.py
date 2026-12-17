@@ -16,6 +16,7 @@ import ast
 import asyncio
 import pathlib
 import sqlite3
+import threading
 from datetime import datetime, timezone
 
 import pytest
@@ -92,6 +93,41 @@ async def test_cancelled_write_does_not_lock_out_other_stores(tmp_path) -> None:
         assert not events._db.in_transaction
         await telemetry.insert("pc-03", _now(), {"cpu": {}})
     finally:
+        await events.close()
+        await telemetry.close()
+
+
+async def test_write_cancelled_before_its_statement_ran_does_not_lock_out_other_stores(
+    tmp_path,
+) -> None:
+    """Cancelled while its INSERT is still queued on aiosqlite's worker thread.
+
+    At the moment of cancellation the INSERT has not run, so the connection
+    reports no open transaction; the worker runs it afterwards regardless. The
+    guard must still end the transaction that INSERT opens.
+    """
+
+    events, telemetry = await _two_stores(tmp_path)
+    gate = threading.Event()
+    try:
+        # Occupy the worker so the guarded write's INSERT queues behind it.
+        blocker = asyncio.ensure_future(events._db._execute(gate.wait, 5))
+        task = asyncio.create_task(_log(events))
+        for _ in range(20):
+            await asyncio.sleep(0)
+        assert not task.done()
+        assert not events._db.in_transaction  # the INSERT has not run yet
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        gate.set()
+        await blocker
+        # Drain the worker queue: the INSERT, then whatever the guard queued.
+        await events._db._execute(lambda: None)
+        assert not events._db.in_transaction
+        await telemetry.insert("pc-03", _now(), {"cpu": {}})
+    finally:
+        gate.set()
         await events.close()
         await telemetry.close()
 
