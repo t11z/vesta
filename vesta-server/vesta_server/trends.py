@@ -474,6 +474,8 @@ def _pcie_regression(
     return None
 
 
+# POSSIBLY DEAD: the detector calls `_pcie_regression` directly; only tests call this
+# boolean wrapper.
 def pcie_width_regression(loaded_max: Series, width_max: Series | None = None) -> bool:
     """Whether a GPU's link under load is narrower than it has been.
 
@@ -573,6 +575,8 @@ def _error_rate(counts: Series, today: date | str | None) -> tuple[float, float]
     return recent, prior / RATE_PRIOR_DAYS * 7.0
 
 
+# POSSIBLY DEAD: the detector calls `_error_rate` directly; only tests call this
+# boolean wrapper.
 def error_rate_rising(counts: Series, today: date | str | None = None) -> bool:
     """Whether a daily event count is climbing.
 
