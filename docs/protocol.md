@@ -865,7 +865,8 @@ Results:
 
 Errors: an unknown `target` is `bad_args`; a target of the other OS is `unsupported`; on macOS
 both tools are `unsupported`; a busy host is `exec_failed`; `fs_cleanup` while remote control
-is off is `disabled`.
+is off is `disabled`. The message of a refused `target` (`bad_args` or `unsupported` on Windows
+or Linux) ends with the target names that OS serves, in catalog order.
 
 #### Service restart
 
