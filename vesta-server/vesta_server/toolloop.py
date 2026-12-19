@@ -29,6 +29,8 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Collection, Iter
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from .cleanup_targets import ALL_TARGETS
+from .cleanup_targets import TARGETS as CLEANUP_TARGETS
 from .registry import AgentRegistry
 from .store import TelemetryStore
 from .tool_classes import READ_ONLY, classify, is_state_changing
@@ -679,9 +681,25 @@ _POWER_TIMERS_SCHEMA: dict[str, Any] = {
     },
 }
 
-# Capability arguments that travel as something other than a string, given to
-# the model as their wire type so it does not send a JSON string in their place.
+# `target` of the disk-cleanup tools names one entry of the agent's fixed catalog,
+# never a path; the enum is the catalog the agent serves, per OS.
+_CLEANUP_TARGET_SCHEMA: dict[str, Any] = {
+    "type": "string",
+    "enum": sorted(ALL_TARGETS),
+    "description": "One cleanup catalog entry (never a path). "
+    + " ".join(
+        f"{os_name.capitalize()} agents: {', '.join(names)}."
+        for os_name, names in CLEANUP_TARGETS.items()
+    )
+    + " A target of the other OS is refused as unsupported.",
+}
+
+# Capability arguments that travel as something other than a free string, given
+# to the model as their wire type (or their closed set of values) so it does not
+# send a JSON string or a guess in their place.
 _ARG_SCHEMAS: dict[str, dict[str, dict[str, Any]]] = {
+    "fs_cleanup_scan": {"target": _CLEANUP_TARGET_SCHEMA},
+    "fs_cleanup": {"target": _CLEANUP_TARGET_SCHEMA},
     "power_set": {"ac": _POWER_TIMERS_SCHEMA, "dc": _POWER_TIMERS_SCHEMA},
     "power_features_set": {
         "hibernate": {"type": "boolean"},
@@ -1197,7 +1215,7 @@ class ToolExecutor:
 
         agent = self.registry.get(agent_id)
         if agent is not None:
-            return {"active_agent": agent.agent_id, "online": agent.online}
+            return {"active_agent": agent.agent_id, "online": agent.online, "os": agent.os}
         if agent_id in await self.store.known_agents():
             # Known only from stored telemetry (currently offline/unregistered).
             return {"active_agent": agent_id, "online": False}

@@ -149,7 +149,8 @@ impl CatalogOs {
 /// Resolve a request's `args` to a catalog entry for `os`.
 ///
 /// Another OS's target is `unsupported`, an unknown or missing one `bad_args`, and on an
-/// OS without a catalog every call is `unsupported`.
+/// OS without a catalog every call is `unsupported`. Every refusal of a target names the
+/// targets this OS serves, so a caller that guessed (a path, a drive) can correct itself.
 pub fn lookup(os: CatalogOs, args: &Value) -> Result<CatalogEntry, (ErrorCode, String)> {
     let (native, other) = match os {
         CatalogOs::Windows => (WINDOWS_CATALOG, LINUX_CATALOG),
@@ -161,10 +162,11 @@ pub fn lookup(os: CatalogOs, args: &Value) -> Result<CatalogEntry, (ErrorCode, S
             ))
         }
     };
+    let valid = valid_targets(native);
     let Some(target) = args.get("target").and_then(Value::as_str) else {
         return Err((
             ErrorCode::BadArgs,
-            "`target` must be a string naming a catalog entry".to_string(),
+            format!("`target` must be a string naming a catalog entry; {valid}"),
         ));
     };
     if let Some(e) = native.iter().find(|e| e.target == target) {
@@ -173,10 +175,19 @@ pub fn lookup(os: CatalogOs, args: &Value) -> Result<CatalogEntry, (ErrorCode, S
     if other.iter().any(|e| e.target == target) {
         return Err((
             ErrorCode::Unsupported,
-            format!("cleanup target {target:?} is not available on this OS"),
+            format!("cleanup target {target:?} is not available on this OS; {valid}"),
         ));
     }
-    Err((ErrorCode::BadArgs, "unknown cleanup target".to_string()))
+    Err((
+        ErrorCode::BadArgs,
+        format!("unknown cleanup target {target:?}; {valid}"),
+    ))
+}
+
+/// The sentence a refused target ends with: the catalog names this OS serves.
+fn valid_targets(catalog: &[CatalogEntry]) -> String {
+    let names: Vec<&str> = catalog.iter().map(|e| e.target).collect();
+    format!("valid targets on this OS: {}", names.join(", "))
 }
 
 // ---------------------------------------------------------------------------------

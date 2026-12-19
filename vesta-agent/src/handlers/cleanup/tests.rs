@@ -209,6 +209,23 @@ fn lookup_maps_targets_to_bad_args_and_unsupported() {
             "{args}"
         );
     }
+    // Every refusal of a target names this OS's catalog, so a caller that guessed a
+    // path can correct itself.
+    for args in [t("/"), t("temp_system"), json!({})] {
+        let msg = lookup(CatalogOs::Linux, &args).unwrap_err().1;
+        assert!(
+            msg.ends_with("valid targets on this OS: tmp, package_cache, journal, logs_old"),
+            "{msg}"
+        );
+    }
+    let msg = lookup(CatalogOs::Windows, &t("C:\\")).unwrap_err().1;
+    assert!(
+        msg.ends_with(
+            "valid targets on this OS: temp_system, temp_users, windows_update_cache, \
+             recycle_bin, logs_old"
+        ),
+        "{msg}"
+    );
     // macOS and friends: everything is unsupported.
     for args in [t("tmp"), t("temp_system"), t("nope"), json!({})] {
         assert_eq!(

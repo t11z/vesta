@@ -45,7 +45,15 @@ def chat_tools(spec: StewardSpec) -> frozenset[str]:
 class StewardChatPolicy(FleetPolicy):
     """Ask vesta's gate, narrowed and shaped by one steward (module docstring)."""
 
-    def __init__(self, spec: StewardSpec, *, acts: bool, skills: Mapping[str, Any]) -> None:
+    def __init__(
+        self,
+        spec: StewardSpec,
+        *,
+        acts: bool,
+        skills: Mapping[str, Any],
+        registry: Any = None,
+    ) -> None:
+        super().__init__(registry=registry)
         self.spec = spec
         self.acts = acts
         self.skills = dict(skills)

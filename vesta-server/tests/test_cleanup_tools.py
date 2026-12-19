@@ -20,6 +20,7 @@ from fastmcp.exceptions import ToolError
 from test_server_e2e import SERVER_SEED_B64, MockAgent, _free_port, _Server
 
 from vesta_server import tool_classes, toolloop
+from vesta_server.cleanup_targets import ALL_TARGETS
 from vesta_server.main import build_app
 from vesta_server.tool_classes import NORMAL_CHANGE, READ_ONLY, classify, is_state_changing
 from vesta_server.tools import (
@@ -102,7 +103,12 @@ def test_tiers() -> None:
 def test_the_chat_schema_has_the_string_argument_required(tool: str) -> None:
     schema = toolloop._capability_schema(tool, CAPABILITY_TOOLS[tool])
     key = ARG_KEY[tool]
-    assert schema["properties"][key] == {"type": "string"}
+    assert schema["properties"][key]["type"] == "string"
+    if key == "target":
+        # A closed set: the model is offered the catalog, never a free path.
+        assert set(schema["properties"][key]["enum"]) == ALL_TARGETS
+    else:
+        assert schema["properties"][key] == {"type": "string"}
     assert schema["required"] == [key]
     assert "agent_id" in schema["properties"]
 

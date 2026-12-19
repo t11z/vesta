@@ -3796,7 +3796,9 @@ def build_chat_routes(
                 {"error": str(exc), "session_id": session.id}, status_code=409
             )
         session.skills = dict(bound["skills"])
-        policy = StewardChatPolicy(bound["spec"], acts=bound["acts"], skills=bound["skills"])
+        policy = StewardChatPolicy(
+            bound["spec"], acts=bound["acts"], skills=bound["skills"], registry=registry
+        )
         return policy, bound["model"], None
 
     def take_steward(body: dict[str, Any], session: FleetSession) -> None:

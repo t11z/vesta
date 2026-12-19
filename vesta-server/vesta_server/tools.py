@@ -38,7 +38,7 @@ from typing import Any
 
 from fastmcp import FastMCP
 
-from . import availability, findings, health_rules
+from . import availability, cleanup_targets, findings, health_rules
 from .registry import AgentRegistry
 from .store import EventStore, TelemetryStore
 from .tunnel import AgentTunnel, ToolError
@@ -648,6 +648,23 @@ async def availability_summary(
     )
 
 
+_CLEANUP_TARGET_NOTE = (
+    " `target` names one entry of the agent's cleanup catalog, never a path: "
+    + "; ".join(
+        f"{os_name} agents serve {', '.join(names)}"
+        for os_name, names in cleanup_targets.TARGETS.items()
+    )
+    + "."
+)
+
+#: Extra description text for capability tools whose arguments take a closed set
+#: of values the generic "args: ..." line cannot convey.
+_TOOL_ARG_NOTES: dict[str, str] = {
+    "fs_cleanup_scan": _CLEANUP_TARGET_NOTE,
+    "fs_cleanup": _CLEANUP_TARGET_NOTE,
+}
+
+
 def register_tools(
     mcp: FastMCP,
     *,
@@ -741,6 +758,7 @@ def register_tools(
             f"Forward `{tool_name}` to a specific agent "
             f"(args: {', '.join(keys) if keys else 'none'}, plus a required `agent_id` "
             "naming the target host — call list_agents/select_agent first to find it)."
+            + _TOOL_ARG_NOTES.get(tool_name, "")
         )
         mcp.tool(name=tool_name, description=desc)(forwarder)
 
@@ -780,7 +798,7 @@ def register_tools(
                     registry._active_by_key[key] = id  # noqa: SLF001
                 return {"active_agent": id, "online": False}
             raise
-        return {"active_agent": agent.agent_id, "online": agent.online}
+        return {"active_agent": agent.agent_id, "online": agent.online, "os": agent.os}
 
     @mcp.tool(name="fleet_overview", description="Per-agent rolled-up health for the dashboard.")
     async def fleet_overview() -> dict[str, Any]:

@@ -111,8 +111,10 @@ CHAT_EVENT_TYPES: frozenset[str] = LOOP_EVENT_TYPES | {
 
 _SYSTEM_PROMPT = (
     "You are vesta, an assistant embedded in a remote-admin server. You help a "
-    "trusted operator inspect and maintain a small fleet of Windows machines "
-    '("agents") by calling tools.\n\n'
+    "trusted operator inspect and maintain a small fleet of Windows and Linux "
+    'machines ("agents") by calling tools. Each agent reports its operating '
+    "system (`os` in list_agents, select_agent and fleet_overview); go by it and "
+    "never assume one.\n\n"
     "How to work:\n"
     "- Use the server-only tools (list_agents, fleet_overview, agent_health, "
     "agent_snapshot, agent_availability) to understand fleet state; "
@@ -213,7 +215,13 @@ def _cached_tools() -> list[dict[str, Any]]:
     return tools
 
 
-def _context_note(session: "FleetSession") -> list[dict[str, Any]]:
+#: How the context note names an agent OS family (``Agent.os``).
+_OS_NAMES: dict[str, str] = {"windows": "Windows", "linux": "Linux", "macos": "macOS"}
+
+
+def _context_note(
+    session: "FleetSession", agent_os: str | None = None
+) -> list[dict[str, Any]]:
     """An extra, uncached system block naming the session's scope.
 
     The dashboard shows the operator a "context: <agent>" pill and scopes
@@ -228,6 +236,10 @@ def _context_note(session: "FleetSession") -> list[dict[str, Any]]:
     Kept separate from the cached ``_SYSTEM_PROMPT`` block (``_cached_system``)
     since it varies per session and must not bust that prompt-cache prefix —
     every per-session sentence belongs here, never there.
+
+    ``agent_os`` is the selected agent's operating system as the registry knows
+    it, stated so the model picks OS-specific tools and arguments (cleanup
+    targets, the shell tool) for that machine instead of guessing.
 
     This block says which machines are in view. It never says what may run: the
     confirm-gate is stated once, in the cached prompt, and applies identically
@@ -254,6 +266,7 @@ def _context_note(session: "FleetSession") -> list[dict[str, Any]]:
                 "in the dashboard (shown as the chat's context). Assume unqualified "
                 'references to "this machine"/"this PC"/"it" refer to that agent '
                 "unless the operator names a different one."
+                + (f" It runs {_OS_NAMES.get(agent_os, agent_os)}." if agent_os else "")
             ),
         }
     ]
@@ -403,8 +416,23 @@ class FleetPolicy:
     different one without forking the loop.
     """
 
+    #: Where the selected agent's OS is looked up for the context note; ``None``
+    #: leaves the OS unstated.
+    registry: Any = None
+
+    def __init__(self, *, registry: Any = None) -> None:
+        self.registry = registry
+
+    def agent_os(self, session: "FleetSession") -> str | None:
+        """The OS of the session's selected agent, if the registry knows the agent."""
+
+        if self.registry is None or not session.agent_id:
+            return None
+        agent = self.registry.get(session.agent_id)
+        return agent.os if agent is not None else None
+
     def system_blocks(self, session: "FleetSession") -> list[dict[str, Any]]:
-        return _cached_system() + _context_note(session)
+        return _cached_system() + _context_note(session, self.agent_os(session))
 
     def tool_schemas(self) -> list[dict[str, Any]]:
         return _cached_tools()
@@ -686,7 +714,7 @@ async def _drive(
     tool_events: list[dict[str, Any]] = []
     final: dict[str, Any] | None = None
     async for ev in drive_events(
-        session, executor, client=client, model=model, policy=policy or _FLEET_POLICY, actor=actor
+        session, executor, client=client, model=model, policy=policy or FleetPolicy(registry=executor.registry), actor=actor
     ):
         if ev["type"] in ("tool_result", "pending", "denied"):
             tool_events.append(ev)
@@ -954,7 +982,7 @@ async def run_turn_events(
         async for ev in _surface_events(
             drive_events(
                 session, executor, client=client, model=model,
-                policy=policy or _FLEET_POLICY, actor=actor,
+                policy=policy or FleetPolicy(registry=executor.registry), actor=actor,
             )
         ):
             yield ev
@@ -1035,7 +1063,7 @@ async def confirm_pending_events(
         async for ev in _surface_events(
             drive_events(
                 session, executor, client=client, model=model,
-                policy=policy or _FLEET_POLICY, actor=actor,
+                policy=policy or FleetPolicy(registry=executor.registry), actor=actor,
             )
         ):
             yield ev
