@@ -152,7 +152,7 @@ async def test_the_live_loop_flags_the_two_cases_differently(tmp_path) -> None:
     from test_chat import FakeAnthropic, _Response, tool_use_block
     from test_toolloop import FakeSession, _executor
 
-    from vesta_server.chat import _FLEET_POLICY
+    from vesta_server.chat import FleetPolicy
     from vesta_server.store import TelemetryStore
     from vesta_server.toolloop import drive_events
 
@@ -176,7 +176,7 @@ async def test_the_live_loop_flags_the_two_cases_differently(tmp_path) -> None:
         events = [
             ev
             async for ev in drive_events(
-                session, executor, client=client, model="m", policy=_FLEET_POLICY
+                session, executor, client=client, model="m", policy=FleetPolicy()
             )
         ]
     finally:
