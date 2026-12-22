@@ -3058,6 +3058,8 @@ def build_api_routes(
         if normalize_domain(body.get("domain")) is None:
             return JSONResponse({"error": "invalid domain"}, status_code=400)
         note = body.get("note")
+        if note is not None and not isinstance(note, str):
+            return JSONResponse({"error": "note must be a string"}, status_code=400)
         try:
             domain = await webfilter.add_domain(
                 agent_id, str(body["domain"]), action, note, body.get("category")
