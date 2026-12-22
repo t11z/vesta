@@ -46,6 +46,9 @@ def test_verify_totp_window_and_reject() -> None:
     assert not security.verify_totp(secret, security.totp_at(secret, now - 90), timestamp=now)
     assert not security.verify_totp(secret, "000000", timestamp=now)
     assert not security.verify_totp(secret, "", timestamp=now)
+    # Six characters ``str.isdigit`` accepts, but not a code: rejected, never raised.
+    assert not security.verify_totp(secret, "²" * 6, timestamp=now)
+    assert not security.verify_totp(secret, "٣" * 6, timestamp=now)
 
 
 def test_password_hash_roundtrip_and_salting() -> None:

@@ -168,7 +168,8 @@ def verify_totp(
     if not secret or not code:
         return False
     code = code.strip()
-    if not code.isdigit() or len(code) != digits:
+    # ASCII first: ``isdigit`` accepts ``²`` and ``٣``, which ``compare_digest`` refuses.
+    if not (code.isascii() and code.isdigit()) or len(code) != digits:
         return False
     now = time.time() if timestamp is None else timestamp
     try:

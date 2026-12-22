@@ -79,7 +79,7 @@ def test_unknown_or_malformed_sources_attribute_nothing(source: object) -> None:
     assert hc.severity_for(source, 17) is None
 
 
-@pytest.mark.parametrize("eid", [None, "x", True, [], {}, 99999])
+@pytest.mark.parametrize("eid", [None, "x", "²", "9" * 5000, True, [], {}, 99999])
 def test_unknown_or_malformed_event_ids_attribute_nothing(eid: object) -> None:
     assert hc.component_for("Microsoft-Windows-WHEA-Logger", eid) is None
     assert hc.severity_for("Microsoft-Windows-WHEA-Logger", eid) is None
