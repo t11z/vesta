@@ -381,6 +381,17 @@ def test_a_ticket_closed_by_a_person_ends_the_callback_quietly(world) -> None:
     assert w.runs() == [] and w.announced == []
 
 
+def test_a_too_deeply_nested_body_is_a_bad_request(world) -> None:
+    w = world()
+    ticket = w.alert_ticket()
+    r = w.c.post(
+        f"/api/tickets/{ticket.id}/callback",
+        content='{"a":' * 100_000,
+        headers={"Content-Type": "application/json"},
+    )
+    assert r.status_code == 400 and r.json()["error"] == "invalid JSON body"
+
+
 def test_withdrawing_it_stops_the_run(world) -> None:
     w = world()
     ticket = w.alert_ticket()

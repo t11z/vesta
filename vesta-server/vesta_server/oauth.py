@@ -29,7 +29,6 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
-import json
 import logging
 import os
 import secrets
@@ -235,7 +234,7 @@ def build_oauth_routes(*, oauth_store, user_store) -> list[Route]:
     async def register(request: Request) -> JSONResponse:
         try:
             body = await request.json()
-        except (json.JSONDecodeError, ValueError):
+        except (ValueError, RecursionError):  # malformed or too deeply nested
             return JSONResponse(
                 {"error": "invalid_client_metadata", "error_description": "body must be JSON"},
                 status_code=400,

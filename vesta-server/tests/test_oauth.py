@@ -160,6 +160,15 @@ def test_register_rejects_non_loopback_http(app) -> None:
         assert r.json()["error"] == "invalid_redirect_uri"
 
 
+def test_register_rejects_too_deeply_nested_json(app) -> None:
+    """The route is public, so any body the parser refuses is a 400, never a 500."""
+
+    with TestClient(app) as c:
+        r = c.post("/register", content='{"a":' * 100_000)
+        assert r.status_code == 400
+        assert r.json()["error"] == "invalid_client_metadata"
+
+
 # -- full authorization-code + PKCE flow --------------------------------------
 
 
