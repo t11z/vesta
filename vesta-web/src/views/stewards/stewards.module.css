@@ -49,59 +49,9 @@
   margin-top: 12px;
   margin-bottom: 0;
 }
-.noticeText {
-  margin: 0 0 8px;
-}
-
-/* ── List ─────────────────────────────────────────────────────────────── */
-
-.stewardRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px 16px;
-  align-items: start;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.stewardTitle {
-  font: var(--ts-text);
-  color: var(--ink);
-  text-decoration: none;
-}
-.stewardTitle:hover {
-  text-decoration: underline;
-  text-decoration-color: var(--accent);
-}
-.stewardTitle:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.desc {
-  font: var(--ts-small);
-  color: var(--muted);
-  margin: 4px 0 0;
-}
-
-.facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-top: 8px;
-  font: var(--ts-small);
-  color: var(--muted);
-}
 
 .hash {
   font-family: var(--font-mono);
-}
-
-.rowSide {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
 }
 
 /* ── Detail ───────────────────────────────────────────────────────────── */
@@ -197,16 +147,6 @@
 .kindTag {
   composes: ts-label from global;
   margin: 0 8px 0 0;
-}
-
-.mono {
-  font: var(--ts-data);
-}
-
-/* ── Mode ─────────────────────────────────────────────────────────────── */
-
-.modeButtons {
-  margin: 8px 0;
 }
 
 /* ── Forms ────────────────────────────────────────────────────────────── */
@@ -350,21 +290,9 @@
 }
 
 @media (max-width: 760px) {
-  .stewardRow {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .rowSide {
-    align-items: flex-start;
-  }
   .dl {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
 }
 
 .linkBtn {

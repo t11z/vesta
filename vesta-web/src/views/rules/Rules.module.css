@@ -139,14 +139,6 @@
 
 /* ── Add forms ──────────────────────────────────────────────────────── */
 
-.form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px 16px;
-  padding: var(--ts-panel-pad);
-}
-
 .field {
   display: flex;
   flex: 1 1 150px;
@@ -167,10 +159,6 @@
 .text {
   composes: ts-input from global;
   min-width: 0;
-}
-
-.grow {
-  flex: 2 1 200px;
 }
 
 .error {
