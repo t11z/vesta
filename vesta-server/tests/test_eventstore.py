@@ -6,6 +6,7 @@ and the 30-day ``prune`` retention window. Uses a temp DB path per test.
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -69,6 +70,19 @@ async def test_insert_audit_round_trip(events: EventStore) -> None:
     assert by_tool["winget_update"]["source"] == "server"
     assert by_tool["powershell_exec"]["ok"] is False
     assert by_tool["powershell_exec"]["error"] == "timeout"
+
+
+async def test_event_fields_are_always_servable(events: EventStore) -> None:
+    """Call arguments are recorded as they arrived; one value a JSON response cannot
+    carry must not make every later read of the log fail."""
+
+    args = {"n": [float("nan"), float("inf"), float("-inf")], "s": "a\ud800b", "\ud800": 1}
+    await events.insert_audit(agent_id="pc1", tool="power_set", ok=False, fields={"args": args})
+    (row,) = await events.query(kind="audit")
+    json.dumps(row, allow_nan=False, ensure_ascii=False).encode("utf-8")
+    assert row["fields"]["args"] == {
+        "n": ["NaN", "Infinity", "-Infinity"], "s": "a?b", "?": 1,
+    }
 
 
 async def test_query_filters(events: EventStore) -> None:

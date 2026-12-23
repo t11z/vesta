@@ -38,7 +38,7 @@ ErrorCode = Literal[
 ]
 
 
-def _reject_non_finite(value: Any) -> None:
+def reject_non_finite(value: Any) -> None:
     """Raise ``ValueError`` if a JSON-decoded value holds a NaN or infinity.
 
     Python's JSON parser, and pydantic's, accept ``NaN``/``Infinity`` and overflowing
@@ -73,7 +73,7 @@ class Section(BaseModel):
 
     @model_validator(mode="after")
     def _finite_extras(self) -> "Section":
-        _reject_non_finite(self.model_extra)
+        reject_non_finite(self.model_extra)
         return self
 
 
@@ -228,7 +228,7 @@ class Log(BaseModel):
     @field_validator("fields")
     @classmethod
     def _finite_fields(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
-        _reject_non_finite(value)
+        reject_non_finite(value)
         return value
 
 

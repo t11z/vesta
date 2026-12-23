@@ -41,6 +41,7 @@ from starlette.routing import Route
 from .. import ai, tool_classes
 from ..auth import Principal
 from ..copilot_tickets import EvidenceReader
+from ..jsonbody import read_json
 from ..ticket_alerts import TicketAlertReader
 from ..ticket_rules import DECISIONS, EVENT_TYPES, KNOWN_SECTIONS, TicketRuleList
 from ..ticket_timeline import project
@@ -84,7 +85,7 @@ logger = logging.getLogger("vesta.webui.tickets")
 
 async def _body(request: Request) -> dict[str, Any]:
     try:
-        data = await request.json()
+        data = await read_json(request)
     except Exception:  # noqa: BLE001 - malformed/empty body
         return {}
     return data if isinstance(data, dict) else {}

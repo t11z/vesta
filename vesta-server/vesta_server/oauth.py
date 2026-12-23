@@ -40,6 +40,7 @@ from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Re
 from starlette.routing import Route
 
 from .auth import _MARK_SVG, _PAGE_STYLE, COOKIE_NAME
+from .jsonbody import read_json
 from .urls import mcp_resource_url, public_base_url
 
 logger = logging.getLogger("vesta.oauth")
@@ -234,7 +235,7 @@ def build_oauth_routes(*, oauth_store, user_store) -> list[Route]:
 
     async def register(request: Request) -> JSONResponse:
         try:
-            body = await request.json()
+            body = await read_json(request)
         except (json.JSONDecodeError, ValueError):
             return JSONResponse(
                 {"error": "invalid_client_metadata", "error_description": "body must be JSON"},

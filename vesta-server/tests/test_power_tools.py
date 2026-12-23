@@ -263,3 +263,32 @@ def test_route_role_matches_the_mcp_role(tmp_path, tool: str) -> None:
     else:
         # Past the guard; the host is offline, so it fails at the tunnel.
         assert own.status_code != 403
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("literal", ["1e999", "NaN"])
+async def test_a_non_finite_result_is_refused_and_not_stored(
+    tmp_path, monkeypatch, literal
+) -> None:
+    """An agent's result is not trusted to be JSON-servable: stored into the snapshot,
+    a non-finite number would fail every later read of the host."""
+
+    async def run(app, agent, c, base) -> None:
+        await agent.push_telemetry()
+        await asyncio.sleep(0.2)
+        before = await app.state.store.latest("dev")
+
+        async def reply(frame: dict) -> None:
+            await agent.ws.send(
+                '{"type": "response", "id": "%s", "ok": true, "result": '
+                '{"power": {"status": "ok", "summary": "s", "x": %s}}}' % (frame["id"], literal)
+            )
+
+        agent._handle_request = reply
+        r = await c.post(f"{base}/api/agent/dev/power/power_set", json={"ac": {"sleep_s": 1800}})
+        assert r.status_code == 502
+        assert "non-finite" in r.json()["error"]
+        assert await app.state.store.latest("dev") == before
+        assert (await c.get(f"{base}/api/agent/dev")).status_code == 200
+
+    await _with_agent(tmp_path, monkeypatch, run)
