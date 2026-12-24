@@ -43,7 +43,6 @@ def _api_key(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 NOW = datetime(2026, 8, 1, 12, 0, 0, tzinfo=timezone.utc)
-GUILD = "guild-1"
 
 Seed = Callable[[UserStore, TicketStore, TicketService], Awaitable[dict[str, Any]]]
 
