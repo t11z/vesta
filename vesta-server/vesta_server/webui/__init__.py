@@ -2696,6 +2696,8 @@ def build_api_routes(
             result = await backup_mgr.verify(name, source)
         except ValueError as exc:
             return JSONResponse({"error": str(exc)}, status_code=400)
+        except Exception as exc:  # noqa: BLE001 - surface transport failures to the UI
+            return JSONResponse({"error": str(exc)}, status_code=502)
         return JSONResponse(result)
 
     async def api_backups_delete(request: Request) -> JSONResponse:
@@ -2719,6 +2721,8 @@ def build_api_routes(
             await backup_mgr.stage_restore(name, source)
         except ValueError as exc:
             return JSONResponse({"error": str(exc)}, status_code=400)
+        except Exception as exc:  # noqa: BLE001 - surface transport failures to the UI
+            return JSONResponse({"error": str(exc)}, status_code=502)
         if event_store is not None:
             await event_store.insert_alert(
                 agent_id=None,
