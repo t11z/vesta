@@ -208,6 +208,11 @@ also editable in the dashboard's [Admin](dashboard.md#admin) page:
 
 A change applies immediately.
 
+**Longest durations.** Every `_SECS` and `_DAYS` setting that Admin can change accepts at most
+100 years (36,500 days, or 3,153,600,000 seconds). The dashboard refuses a larger value. One
+set in the environment, or already stored, counts as the maximum, not as the default. The same
+holds for any other numeric setting with a maximum, such as `VESTA_ALERT_DAILY_HOUR` (23).
+
 > **Security:** if `VESTA_OPERATOR_TOKEN` is unset the server uses a loud, insecure dev token. Always
 > set real tokens and serve over `wss`/`https` for anything non-local. See
 > [ARCHITECTURE.md §4](https://github.com/t11z/vesta/blob/main/ARCHITECTURE.md#4-trust-and-authentication).
