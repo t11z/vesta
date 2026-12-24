@@ -694,6 +694,10 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   keeps `discord_identities`, `discord_link_claims`, `discord_pending_requests`,
   `ticket_channels`, `notification_messages` and the `discord_*` columns of
   `ticket_approvals`; no store reads or writes them, and their names are not reused.
+- **No read outlives its call.** A store opens its connection with `store._open_connection`,
+  whose cursors read the whole result inside `execute()`. A result left half-read pins a
+  snapshot, and the next write on that connection then fails at once
+  (`SQLITE_BUSY_SNAPSHOT`), which `busy_timeout` does not cover.
 - **Retention:** snapshots and `events` ~30 days (pruned); chat history unlimited,
   manual-delete only (copilot conversations persist only after a turn settles; transient gate
   state never persists for the copilot); ticket trails unpruned; hardware history per its

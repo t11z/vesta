@@ -37,7 +37,7 @@ from datetime import datetime, timedelta, timezone
 import aiosqlite
 
 from . import security
-from .store import _configure_connection, writes
+from .store import _open_connection, writes
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -141,8 +141,7 @@ class UserStore:
     async def connect(self) -> None:
         if self._db is not None:
             return
-        self._db = await aiosqlite.connect(self.db_path)
-        await _configure_connection(self._db)
+        self._db = await _open_connection(self.db_path)
         await self._db.executescript(_SCHEMA)
         await self._migrate()
         await self._db.commit()

@@ -48,7 +48,7 @@ from typing import Any
 
 import aiosqlite
 
-from ..store import DEFAULT_DB_PATH, _begin_immediate, _configure_connection, write_lock, writes
+from ..store import DEFAULT_DB_PATH, _begin_immediate, _open_connection, write_lock, writes
 from ..tool_classes import NORMAL_CHANGE, TOOL_CLASSES
 from ..tools import CAPABILITY_TOOLS
 from .spec import StewardSpec
@@ -242,8 +242,7 @@ class AuthorizationStore:
     async def connect(self) -> None:
         if self._db is not None:
             return
-        self._db = await aiosqlite.connect(self.db_path)
-        await _configure_connection(self._db)
+        self._db = await _open_connection(self.db_path)
         await self._db.executescript(_SCHEMA)
         await self._db.commit()
 

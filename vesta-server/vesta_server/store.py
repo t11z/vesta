@@ -12,14 +12,16 @@ from __future__ import annotations
 
 import asyncio
 import functools
+import itertools
 import json
 import logging
 import os
+import sqlite3
 import uuid
 import weakref
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
-from typing import Any, AsyncIterator, Awaitable, Callable, Mapping, TypeVar, overload
+from typing import Any, AsyncIterator, Awaitable, Callable, Iterator, Mapping, TypeVar, overload
 
 import aiosqlite
 
@@ -98,6 +100,62 @@ async def _configure_connection(db: aiosqlite.Connection) -> None:
         pass
     async with db.execute("PRAGMA synchronous=NORMAL"):
         pass
+
+
+class _BufferedCursor(sqlite3.Cursor):
+    """A cursor that reads its whole result set inside :meth:`execute`.
+
+    A ``SELECT`` that has been executed but not read to its end keeps a read
+    snapshot open on its connection. With aiosqlite the execute and the fetch are
+    separate steps on the worker thread, so another task's write on the same
+    connection can run between them; if any other connection has committed since
+    the snapshot was taken, SQLite refuses that write at once with
+    ``SQLITE_BUSY_SNAPSHOT`` ("database is locked"), and ``busy_timeout`` does not
+    apply. Buffering here ends the snapshot before any other statement can run.
+    """
+
+    _rows: Iterator[Any] = iter(())
+
+    def execute(self, sql: str, parameters: Any = (), /) -> _BufferedCursor:
+        self._rows = iter(())
+        super().execute(sql, parameters)
+        if self.description is not None:
+            self._rows = iter(super().fetchall())
+        return self
+
+    def __iter__(self) -> _BufferedCursor:
+        return self
+
+    def __next__(self) -> Any:
+        return next(self._rows)
+
+    def fetchone(self) -> Any:
+        return next(self._rows, None)
+
+    def fetchmany(self, size: int | None = None) -> list[Any]:
+        return list(itertools.islice(self._rows, self.arraysize if size is None else size))
+
+    def fetchall(self) -> list[Any]:
+        return list(self._rows)
+
+
+class _BufferedConnection(sqlite3.Connection):
+    """A connection whose reads never outlive the call that starts them."""
+
+    def cursor(self, factory: type[sqlite3.Cursor] = _BufferedCursor) -> sqlite3.Cursor:
+        return super().cursor(factory)
+
+    def execute(self, sql: str, parameters: Any = (), /) -> sqlite3.Cursor:
+        # The built-in ``execute`` makes a plain cursor without asking ``cursor()``.
+        return self.cursor().execute(sql, parameters)
+
+
+async def _open_connection(db_path: str) -> aiosqlite.Connection:
+    """Open and configure a store's long-lived connection to ``db_path``."""
+
+    db = await aiosqlite.connect(db_path, factory=_BufferedConnection)
+    await _configure_connection(db)
+    return db
 
 
 # -- process-wide write serialization ------------------------------
@@ -392,8 +450,7 @@ class TelemetryStore:
     async def connect(self) -> None:
         if self._db is not None:
             return
-        self._db = await aiosqlite.connect(self.db_path)
-        await _configure_connection(self._db)
+        self._db = await _open_connection(self.db_path)
         await self._db.executescript(_SCHEMA)
         await self._db.commit()
 
@@ -796,8 +853,7 @@ class HardwareHistoryStore:
     async def connect(self) -> None:
         if self._db is not None:
             return
-        self._db = await aiosqlite.connect(self.db_path)
-        await _configure_connection(self._db)
+        self._db = await _open_connection(self.db_path)
         await self._db.executescript(_HW_SCHEMA)
         await self._db.commit()
 
@@ -965,12 +1021,10 @@ class PresenceStore:
     async def connect(self) -> None:
         if self._db is not None:
             return
-        self._db = await aiosqlite.connect(self.db_path)
-        await _configure_connection(self._db)
+        self._db = await _open_connection(self.db_path)
         await self._db.executescript(_PRESENCE_SCHEMA)
         await self._db.commit()
-        self._rdb = await aiosqlite.connect(self.db_path)
-        await _configure_connection(self._rdb)
+        self._rdb = await _open_connection(self.db_path)
 
     async def close(self) -> None:
         for db in (self._rdb, self._db):
@@ -1429,8 +1483,7 @@ class EventStore:
     async def connect(self) -> None:
         if self._db is not None:
             return
-        self._db = await aiosqlite.connect(self.db_path)
-        await _configure_connection(self._db)
+        self._db = await _open_connection(self.db_path)
         await self._db.executescript(_EVENTS_SCHEMA)
         await self._migrate()
         await self._db.commit()
@@ -1767,8 +1820,7 @@ class AlertStateStore:
     async def connect(self) -> None:
         if self._db is not None:
             return
-        self._db = await aiosqlite.connect(self.db_path)
-        await _configure_connection(self._db)
+        self._db = await _open_connection(self.db_path)
         await self._db.executescript(_ALERT_STATE_SCHEMA)
         await self._db.commit()
 
@@ -1893,8 +1945,7 @@ class PolicyStore:
     async def connect(self) -> None:
         if self._db is not None:
             return
-        self._db = await aiosqlite.connect(self.db_path)
-        await _configure_connection(self._db)
+        self._db = await _open_connection(self.db_path)
         await self._db.executescript(_POLICY_SCHEMA)
         await self._db.commit()
 
@@ -2004,8 +2055,7 @@ class ShellAllowStore:
     async def connect(self) -> None:
         if self._db is not None:
             return
-        self._db = await aiosqlite.connect(self.db_path)
-        await _configure_connection(self._db)
+        self._db = await _open_connection(self.db_path)
         async with self._db.execute(
             "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'shell_allow_rules'"
         ) as cur:
@@ -2252,8 +2302,7 @@ class ReliabilitySuppressionStore:
     async def connect(self) -> None:
         if self._db is not None:
             return
-        self._db = await aiosqlite.connect(self.db_path)
-        await _configure_connection(self._db)
+        self._db = await _open_connection(self.db_path)
         await self._db.executescript(_RELIABILITY_SUPPRESSION_SCHEMA)
         await _add_hit_columns(self._db, "reliability_suppressions")
         await self._db.commit()
@@ -2391,8 +2440,7 @@ class EventClassificationStore:
     async def connect(self) -> None:
         if self._db is not None:
             return
-        self._db = await aiosqlite.connect(self.db_path)
-        await _configure_connection(self._db)
+        self._db = await _open_connection(self.db_path)
         await self._db.executescript(_EVENT_CLASSIFICATION_SCHEMA)
         await self._migrate()
         await self._db.commit()
@@ -2516,8 +2564,7 @@ class TicketRuleStore:
     async def connect(self) -> None:
         if self._db is not None:
             return
-        self._db = await aiosqlite.connect(self.db_path)
-        await _configure_connection(self._db)
+        self._db = await _open_connection(self.db_path)
         await self._db.executescript(_TICKET_RULE_SCHEMA)
         await _add_hit_columns(self._db, "ticket_rules")
         await self._db.commit()
@@ -2641,8 +2688,7 @@ class BackupTargetStore:
     async def connect(self) -> None:
         if self._db is not None:
             return
-        self._db = await aiosqlite.connect(self.db_path)
-        await _configure_connection(self._db)
+        self._db = await _open_connection(self.db_path)
         await self._db.executescript(_BACKUP_TARGET_SCHEMA)
         await self._db.commit()
 
@@ -2871,8 +2917,7 @@ class UpdateStore:
     async def connect(self) -> None:
         if self._db is not None:
             return
-        self._db = await aiosqlite.connect(self.db_path)
-        await _configure_connection(self._db)
+        self._db = await _open_connection(self.db_path)
         await self._db.executescript(_UPDATE_SCHEMA)
         await self._migrate()
         await self._db.commit()
@@ -3275,8 +3320,7 @@ class SettingsStore:
     async def connect(self) -> None:
         if self._db is not None:
             return
-        self._db = await aiosqlite.connect(self.db_path)
-        await _configure_connection(self._db)
+        self._db = await _open_connection(self.db_path)
         await self._db.executescript(_SETTINGS_SCHEMA)
         # Overrides stored under a pre-rename KENNY_* key move to their VESTA_* key.
         # A VESTA_* row that already exists wins; the old row goes either way.
@@ -3460,8 +3504,7 @@ class WebFilterStore:
     async def connect(self) -> None:
         if self._db is not None:
             return
-        self._db = await aiosqlite.connect(self.db_path)
-        await _configure_connection(self._db)
+        self._db = await _open_connection(self.db_path)
         await self._db.executescript(_WEBFILTER_SCHEMA)
         added = await self._migrate()
         if "webfilter_config.history" in added:
@@ -4111,8 +4154,7 @@ class ChatHistoryStore:
     async def connect(self) -> None:
         if self._db is not None:
             return
-        self._db = await aiosqlite.connect(self.db_path)
-        await _configure_connection(self._db)
+        self._db = await _open_connection(self.db_path)
         await self._db.executescript(_CHAT_HISTORY_SCHEMA)
         async with self._db.execute("PRAGMA table_info(chat_conversations)") as cur:
             cols = {row["name"] for row in await cur.fetchall()}
