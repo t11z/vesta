@@ -716,6 +716,9 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
     variable is read under the new key (the new one wins when both are set), and a stored
     override moves to the new key on load. A stored override for a key the catalog no
     longer has is dropped.
+  - Every writable duration has an upper bound (100 years), so date arithmetic on it cannot
+    overflow. A value above a setting's `max` that did not come through a dashboard write
+    reads as `max`, not as the default.
   - Settings writes are superuser-only and currently write no audit event.
 - **Secrets at rest are cleartext in the live database** (tokens' hashes aside), masked in
   every API response. Read access to `vesta.sqlite` is equivalent to holding them.

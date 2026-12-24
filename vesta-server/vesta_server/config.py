@@ -75,6 +75,12 @@ _DEFAULT_PIRACY_URL = (
     "https://raw.githubusercontent.com/blocklistproject/Lists/master/piracy.txt"
 )
 
+# Upper bounds of every writable duration. Consumers subtract these from the
+# current time, and a span longer than the calendar reaches back raises
+# ``OverflowError`` there. A century is as good as "forever" and always works.
+_MAX_DAYS = 36_500
+_MAX_SECS = _MAX_DAYS * 86_400
+
 _DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 _LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 
@@ -117,11 +123,22 @@ class SettingSpec:
         if self.type == "bool":
             return raw.strip().lower() in _BOOL_TRUE
         if self.type == "int":
-            return int(raw)
+            return self._capped(int(raw))
         if self.type == "float":
-            return float(raw)
+            return self._capped(float(raw))
         # str, enum and secret are all raw strings to the consumer.
         return raw
+
+    def _capped(self, value: Any) -> Any:
+        """``value``, lowered to ``max`` if it exceeds it.
+
+        :meth:`validate` guards writes from the dashboard only; an environment
+        variable, or an override stored under a looser bound, arrives here
+        unchecked. The bound is nearer to what was asked for than the default: a
+        retention meant as "forever" must not fall back to 30 days and delete data.
+        """
+
+        return self.max if self.max is not None and value > self.max else value
 
     def validate(self, raw: str) -> None:
         """Raise :class:`ValueError` if ``raw`` is not an acceptable value."""
@@ -138,7 +155,7 @@ class SettingSpec:
             if self.min is not None and value < self.min:
                 raise ValueError(f"{self.key}: must be >= {self.min:g}")
             if self.max is not None and value > self.max:
-                raise ValueError(f"{self.key}: must be <= {self.max:g}")
+                raise ValueError(f"{self.key}: must be <= {self.max:.15g}")
             return
         if self.type == "enum":
             if self.choices is not None and raw not in self.choices:
@@ -190,16 +207,16 @@ def group_slug(name: str) -> str:
 _SPECS: list[SettingSpec] = [
     # -- Alerts & notifications (live; AlertEngine reads them each pass) -------
     _spec("VESTA_ALERT_COOLDOWN_SECS", "Alerts & notifications", "int", "3600",
-          "Alert cooldown (s)", lifecycle="live", min=0,
+          "Alert cooldown (s)", lifecycle="live", min=0, max=_MAX_SECS,
           help="Per-scope suppression window bounding a flapping section to one "
                "alert plus one recovery per window."),
     _spec("VESTA_ALERT_OFFLINE_AFTER_SECS", "Alerts & notifications", "int", "2700",
-          "Offline threshold (s)", lifecycle="live", min=0,
+          "Offline threshold (s)", lifecycle="live", min=0, max=_MAX_SECS,
           help="An agent counts as offline when its newest snapshot is older "
                "than this and no live connection exists. Offline hosts are not "
                "health-evaluated; being offline notifies no one."),
     _spec("VESTA_ALERT_MISSING_AFTER_DAYS", "Alerts & notifications", "int", "7",
-          "Missing threshold (days)", lifecycle="live", min=1,
+          "Missing threshold (days)", lifecycle="live", min=1, max=_MAX_DAYS,
           help="A host that has sent no telemetry for this long is reported as "
                "missing (broken or uninstalled agent) in the daily summary."),
     _spec("VESTA_ALERT_DAILY_HOUR", "Alerts & notifications", "int", "8",
@@ -345,7 +362,7 @@ _SPECS: list[SettingSpec] = [
                "refused. One run of a steward on a machine started by a person, "
                "preview or command, runs at a time."),
     _spec("VESTA_STEWARDS_SCHEDULE_INTERVAL_SECS", "AI", "int", "300",
-          "Scheduled stewards check (s)", lifecycle="live", min=60,
+          "Scheduled stewards check (s)", lifecycle="live", min=60, max=_MAX_SECS,
           help="How often vesta checks whether a scheduled steward is due. The "
                "steward's own maintenance window decides whether it runs; this is "
                "only how finely vesta looks."),
@@ -356,28 +373,28 @@ _SPECS: list[SettingSpec] = [
     # -- Tickets ---------------------------------------------------------------
     # The ticket store, lifecycle service and sweeper run on every server.
     _spec("VESTA_TICKET_APPROVAL_TTL_SECS", "Tickets", "int", "86400",
-          "Approval/consent lifetime (s)", lifecycle="live", min=0,
+          "Approval/consent lifetime (s)", lifecycle="live", min=0, max=_MAX_SECS,
           help="How long a held tool call waits for a decision before the "
                "sweeper expires it (an expiry counts as a denial). 0 means the "
                "gate never expires."),
     _spec("VESTA_TICKET_AUTOCLOSE_SECS", "Tickets", "int", "172800",
-          "Auto-close resolved after (s)", lifecycle="live", min=0,
+          "Auto-close resolved after (s)", lifecycle="live", min=0, max=_MAX_SECS,
           help="Reopen window: a resolved ticket untouched for this long is "
                "closed by the sweeper. 0 disables auto-closing."),
     _spec("VESTA_TICKET_STALL_NUDGE_SECS", "Tickets", "int", "172800",
-          "Stall reminder after (s)", lifecycle="live", min=0,
+          "Stall reminder after (s)", lifecycle="live", min=0, max=_MAX_SECS,
           help="A ticket blocked on a reply (from the requester or an operator) "
                "for this long gets one reminder from the sweeper. 0 disables "
                "reminders."),
     _spec("VESTA_TICKET_STALL_GIVEUP_SECS", "Tickets", "int", "604800",
-          "Stall escalate-to-operator after (s)", lifecycle="live", min=0,
+          "Stall escalate-to-operator after (s)", lifecycle="live", min=0, max=_MAX_SECS,
           help="A ticket still waiting on the requester after this long is "
                "re-blocked on an operator instead — the requester was not "
                "going to answer, so a human needs to pick it up. Never applies "
                "to a ticket already waiting on an operator. 0 disables "
                "escalation."),
     _spec("VESTA_TICKET_ABANDON_SECS", "Tickets", "int", "1209600",
-          "Give up on an untouched ticket after (s)", lifecycle="live", min=0,
+          "Give up on an untouched ticket after (s)", lifecycle="live", min=0, max=_MAX_SECS,
           help="A new or in-progress ticket that neither an operator nor its "
                "requester has touched for this long is cancelled by the "
                "sweeper. Machine activity does not count, so a ticket vesta is "
@@ -385,14 +402,14 @@ _SPECS: list[SettingSpec] = [
                "waiting on an approval gate — that has its own timeout. "
                "0 disables it."),
     _spec("VESTA_TICKET_RETENTION_DAYS", "Tickets", "int", "30",
-          "Ticket transcript retention (days)", lifecycle="live", min=1,
+          "Ticket transcript retention (days)", lifecycle="live", min=1, max=_MAX_DAYS,
           help="How long a closed ticket keeps its raw working transcript — the "
                "verbatim conversation and tool output needed only to resume it. "
                "The ticket, its summary and its audit trail are never pruned, so "
                "the record outlives the transcript by design."),
     # -- Backup (live; the backup loop and BackupManager read them per run) ----
     _spec("VESTA_BACKUP_INTERVAL_SECS", "Backup", "int", "21600",
-          "Backup interval (s)", lifecycle="live", min=0,
+          "Backup interval (s)", lifecycle="live", min=0, max=_MAX_SECS,
           help="Cadence of the automatic backup loop. Changing it retimes the "
                "running loop; 0 pauses automatic backups until it is raised "
                "again."),
@@ -408,7 +425,7 @@ _SPECS: list[SettingSpec] = [
                "campaign is active. Off by default. Never enables a rollout by "
                "itself — an operator must still approve a campaign first."),
     _spec("VESTA_UPDATE_CAMPAIGN_MAX_AGE_SECS", "Updates", "int", "1209600",
-          "Campaign max age (s)", lifecycle="live", min=0,
+          "Campaign max age (s)", lifecycle="live", min=0, max=_MAX_SECS,
           help="An approved campaign auto-expires after this long even if not "
                "every agent reached the target version (default 14 days). It "
                "already auto-completes earlier once every known agent is on the "
@@ -452,7 +469,7 @@ _SPECS: list[SettingSpec] = [
           "Log level", lifecycle="live", choices=_LOG_LEVELS,
           help="Root/uvicorn/kenny log verbosity. Applied immediately."),
     _spec("VESTA_TELEMETRY_RETENTION_DAYS", "System", "int", "30",
-          "Snapshot retention (days)", lifecycle="live", min=1,
+          "Snapshot retention (days)", lifecycle="live", min=1, max=_MAX_DAYS,
           help="How long raw telemetry snapshots are kept. Snapshots dominate "
                "this database's size (~90 KB per row); lowering this is the "
                "main lever on disk usage. Lowering it prunes on the next alert "
@@ -460,7 +477,7 @@ _SPECS: list[SettingSpec] = [
                "reuse but does not shrink the database file — restore from a "
                "backup or VACUUM offline to reclaim disk."),
     _spec("VESTA_HW_HISTORY_RETENTION_DAYS", "System", "int", "730",
-          "Hardware history retention (days)", lifecycle="live", min=30,
+          "Hardware history retention (days)", lifecycle="live", min=30, max=_MAX_DAYS,
           help="How long the compact per-device daily hardware metrics are kept "
                ": disk wear and error counters, GPU link width, fan "
                "speed per duty band and hardware-error counts. They are rolled "

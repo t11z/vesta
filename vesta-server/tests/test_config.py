@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import asyncio
+from datetime import datetime, timedelta, timezone
+
 import pytest
+from starlette.testclient import TestClient
 
 from vesta_server import notify
 from vesta_server.alerting import AlertEngine
 from vesta_server.config import CATALOG, SettingNotWritable, Settings
+from vesta_server.main import build_app
 from vesta_server.store import SettingsStore
 
 
@@ -390,3 +395,52 @@ async def test_alert_engine_reads_cooldown_live() -> None:
     # ...but a live drop to 5s lets it through.
     settings._overrides["VESTA_ALERT_COOLDOWN_SECS"] = "5"
     assert engine._cooldown_passed(recent, now) is True
+
+
+# -- durations stay inside what a date can express ----------------------------
+
+
+def _duration_keys() -> list[str]:
+    return [
+        key
+        for key, spec in CATALOG.items()
+        if spec.writable and spec.type == "int" and key.endswith(("_SECS", "_DAYS"))
+    ]
+
+
+@pytest.mark.parametrize("key", _duration_keys())
+async def test_every_writable_duration_is_bounded(key) -> None:
+    """Consumers do ``now - timedelta(...)``; an unbounded value raises there."""
+
+    s = _settings()
+    with pytest.raises(ValueError):
+        await s.set(key, "9" * 30)
+    unit = "seconds" if key.endswith("_SECS") else "days"
+    datetime.now(timezone.utc) - timedelta(**{unit: CATALOG[key].max})
+
+
+async def test_an_oversized_stored_or_env_value_reads_as_the_bound() -> None:
+    """Not as the default: 30 days would delete data meant to be kept forever."""
+
+    key = "VESTA_TELEMETRY_RETENTION_DAYS"
+    stored = _settings(initial={key: "999999"})
+    await stored.load()
+    assert stored.get(key) == CATALOG[key].max
+    assert _settings(env={key: "999999"}).get(key) == CATALOG[key].max
+
+
+async def test_server_boots_with_an_oversized_stored_retention(tmp_path) -> None:
+    db_path = str(tmp_path / "boot.sqlite")
+    store = SettingsStore(db_path)
+    await store.connect()
+    await store.set("VESTA_TELEMETRY_RETENTION_DAYS", "999999")
+    await store.set("VESTA_TICKET_STALL_NUDGE_SECS", "9" * 30)
+    await store.close()
+
+    def boot() -> int:
+        app = build_app(db_path=db_path)
+        with TestClient(app) as c:
+            headers = {"Authorization": f"Bearer {app.state.operator_token}"}
+            return c.get("/api/today", headers=headers).status_code
+
+    assert await asyncio.to_thread(boot) == 200
