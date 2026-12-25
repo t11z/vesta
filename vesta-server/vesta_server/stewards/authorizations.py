@@ -134,7 +134,9 @@ def _parse_instant(value: datetime | str) -> datetime:
     elif isinstance(value, str) and value.strip():
         try:
             moment = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
-        except ValueError as exc:
+            if moment.tzinfo is not None:
+                moment = moment.astimezone(timezone.utc)
+        except (ValueError, OverflowError) as exc:  # OverflowError: no such instant in UTC
             raise AuthorizationError(f"expires_at {value!r} is not an ISO-8601 instant") from exc
     else:
         raise AuthorizationError("expires_at is required")

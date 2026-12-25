@@ -232,6 +232,8 @@ def test_a_grant_against_a_hash_nobody_was_shown_is_refused(tmp_path) -> None:
         {"max_attempts_per_day": 0},
         {"expires_at": _expiry(days=181)},
         {"expires_at": "2020-01-01T00:00:00Z"},
+        {"expires_at": "0001-01-01T00:00:00+14:00"},
+        {"expires_at": "9999-12-31T23:59:59-14:00"},
         {"tool": None},
         {"note": 5},
     ],
