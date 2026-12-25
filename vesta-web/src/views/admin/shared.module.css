@@ -1,11 +1,5 @@
 /* Shared chrome across every Admin section and its modals. */
 
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
 /* A list of setting rows runs edge to edge of the section panel; the rows pad
  * themselves. Everything else in a section sits on the panel's own padding. */
 .rows {
@@ -161,12 +155,6 @@ textarea.input {
   color: var(--muted);
 }
 
-.empty {
-  padding: 24px 0;
-  font: var(--ts-text);
-  color: var(--muted);
-}
-
 /* A native checkbox or radio with its label, in the accent rather than the
  * browser's blue. */
 .check {
@@ -206,14 +194,6 @@ textarea.input {
 }
 .flushTop {
   margin-top: 0;
-}
-.w160 {
-  width: 160px;
-  max-width: 100%;
-}
-.w200 {
-  width: 200px;
-  max-width: 100%;
 }
 .pre {
   font: var(--ts-data);

@@ -413,9 +413,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .section {
-    transition: none;
-  }
   .chartLine {
     animation: none;
   }

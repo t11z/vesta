@@ -117,7 +117,3 @@ p.fieldErrors {
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
 }
-
-.banner {
-  margin-bottom: 0;
-}

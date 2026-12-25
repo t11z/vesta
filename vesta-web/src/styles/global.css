@@ -354,6 +354,8 @@ a {
   animation: kc-fill-x var(--dur-slow) var(--ease) both;
 }
 
+/* POSSIBLY DEAD: no element carries this class today; the `kc-draw` keyframes
+ * themselves are used by MobileTabBar. */
 .kc-draw {
   transform-origin: center;
   animation: kc-draw var(--dur-slow) var(--ease) both;
@@ -502,6 +504,7 @@ a {
   .kc-h1 {
     font-size: 28px !important;
   }
+  /* POSSIBLY DEAD: no element carries this class today. */
   .kc-2col {
     grid-template-columns: 1fr !important;
   }
