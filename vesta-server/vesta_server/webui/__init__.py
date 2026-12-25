@@ -1643,7 +1643,7 @@ def build_api_routes(
         run_id = request.path_params["run_id"]
         try:
             body = json.loads(await request.body() or b"{}")
-        except ValueError:
+        except (ValueError, RecursionError):  # malformed or too deeply nested
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict) or body.get("state") != "done":
             return JSONResponse({"error": 'state must be "done"'}, status_code=400)
@@ -1700,7 +1700,7 @@ def build_api_routes(
         if raw.strip():
             try:
                 body = json.loads(raw)
-            except ValueError:
+            except (ValueError, RecursionError):  # malformed or too deeply nested
                 return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
             return JSONResponse({"error": "body must be a JSON object"}, status_code=400)
@@ -1893,7 +1893,7 @@ def build_api_routes(
             return cross_site
         try:
             body = json.loads(await request.body() or b"{}")
-        except ValueError:
+        except (ValueError, RecursionError):  # malformed or too deeply nested
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict) or not isinstance(body.get("steward_id"), str):
             return JSONResponse({"error": "steward_id is required"}, status_code=400)
@@ -3058,6 +3058,8 @@ def build_api_routes(
         if normalize_domain(body.get("domain")) is None:
             return JSONResponse({"error": "invalid domain"}, status_code=400)
         note = body.get("note")
+        if note is not None and not isinstance(note, str):
+            return JSONResponse({"error": "note must be a string"}, status_code=400)
         try:
             domain = await webfilter.add_domain(
                 agent_id, str(body["domain"]), action, note, body.get("category")

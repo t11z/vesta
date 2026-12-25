@@ -368,6 +368,13 @@ def test_unknown_mode_and_bad_host(world_factory) -> None:
     assert r.status_code == 400 and "name one" in r.json()["error"]
 
 
+def test_a_too_deeply_nested_body_is_a_bad_request(world_factory) -> None:
+    w = world_factory()
+    for path in ("installer/runs", "runs/any/review"):
+        r = w.c.post(f"/api/stewards/{path}", content='{"a":' * 100_000)
+        assert r.status_code == 400 and r.json()["error"] == "invalid JSON body", path
+
+
 def test_the_host_must_be_among_the_stewards_hosts(world_factory) -> None:
     w = world_factory()
     w.online(OTHER)

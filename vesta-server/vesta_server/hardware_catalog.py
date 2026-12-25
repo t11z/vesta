@@ -101,8 +101,14 @@ def _event_id(value: Any) -> int | None:
         return value
     if isinstance(value, float) and value.is_integer():
         return int(value)
-    if isinstance(value, str) and value.strip().isdigit():
-        return int(value.strip())
+    if isinstance(value, str):
+        # ``isdigit`` accepts characters ``int`` refuses (``²``), and ``int`` caps the
+        # length of the text it converts: only a successful conversion is an id.
+        text = value.strip()
+        try:
+            return int(text) if text.isdigit() else None
+        except ValueError:
+            return None
     return None
 
 

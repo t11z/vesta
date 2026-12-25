@@ -1210,6 +1210,13 @@ async def test_integration_webfilter_schedule(tmp_path, monkeypatch) -> None:
             )
             assert r.status_code == 400
 
+            # So is a note that is not text.
+            r = await c.post(
+                f"{base}/api/agent/dev/webfilter/domains",
+                json={"domain": "x.example", "action": "block", "note": ["x"]},
+            )
+            assert r.status_code == 400
+
             # Bad window input is refused with a message, not a 500.
             r = await c.post(
                 f"{base}/api/agent/dev/webfilter/schedule",
