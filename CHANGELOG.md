@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.1](https://github.com/t11z/vesta/compare/v3.0.0...v3.0.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* tell Ask vesta the agent's OS and the cleanup targets it may scan ([#455](https://github.com/t11z/vesta/issues/455)) ([0125f1b](https://github.com/t11z/vesta/commit/0125f1b1a20fefdbbbfc05a5aca27980c0aa7f4e))
+
 ## [3.0.0](https://github.com/t11z/vesta/compare/v2.10.0...v3.0.0) (2026-12-16)
 
 
