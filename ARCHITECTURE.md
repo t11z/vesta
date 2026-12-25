@@ -694,6 +694,10 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
   keeps `discord_identities`, `discord_link_claims`, `discord_pending_requests`,
   `ticket_channels`, `notification_messages` and the `discord_*` columns of
   `ticket_approvals`; no store reads or writes them, and their names are not reused.
+- **No read outlives its call.** A store opens its connection with `store._open_connection`,
+  whose cursors read the whole result inside `execute()`. A result left half-read pins a
+  snapshot, and the next write on that connection then fails at once
+  (`SQLITE_BUSY_SNAPSHOT`), which `busy_timeout` does not cover.
 - **Retention:** snapshots and `events` ~30 days (pruned); chat history unlimited,
   manual-delete only (copilot conversations persist only after a turn settles; transient gate
   state never persists for the copilot); ticket trails unpruned; hardware history per its
@@ -716,6 +720,9 @@ Schemas are not repeated here. Frames, tools and telemetry sections live in
     variable is read under the new key (the new one wins when both are set), and a stored
     override moves to the new key on load. A stored override for a key the catalog no
     longer has is dropped.
+  - Every writable duration has an upper bound (100 years), so date arithmetic on it cannot
+    overflow. A value above a setting's `max` that did not come through a dashboard write
+    reads as `max`, not as the default.
   - Settings writes are superuser-only and currently write no audit event.
 - **Secrets at rest are cleartext in the live database** (tokens' hashes aside), masked in
   every API response. Read access to `vesta.sqlite` is equivalent to holding them.

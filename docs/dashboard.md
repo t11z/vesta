@@ -999,9 +999,10 @@ Every setting row shows its **label**, a description from the settings catalog, 
 `ENV` when the server environment sets it, `CHANGED` when it was saved here. A value saved
 here wins over the environment; **reset to default** drops it, so the setting
 falls back to the environment or the built-in default. A secret shows only as *set* /
-*not set* and can be replaced but never read back. Settings apply immediately; a
-setting that only takes effect on the next server restart says so in its editor, and its
-row carries a **Restart pending** chip while a stored change waits for one.
+*not set* and can be replaced but never read back. A number outside the setting's
+range is refused ([longest durations](setup.md#environment-variables)). Settings apply
+immediately; a setting that only takes effect on the next server restart says so in its
+editor, and its row carries a **Restart pending** chip while a stored change waits for one.
 
 ### Alerts & notifications
 
@@ -1625,7 +1626,8 @@ for the full rationale.
   so it never blocks concurrent reads/writes).
 - **Backup list** — every known snapshot, newest first: name, timestamp, size, trigger
   (scheduled vs. manual), and which target(s) hold a copy. Per row: **Download**,
-  **Verify** (re-checks integrity on demand and shows the result inline), **Restore**
+  **Verify** (re-checks integrity on demand and shows the result inline; a backup that
+  cannot be fetched gives an error with the reason), **Restore**
   (stages the chosen backup and restarts the server to apply it — a confirmation dialog
   spells this out before you can proceed, since restore is the most destructive action in
   the product), and **Delete**.

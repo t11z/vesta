@@ -8,6 +8,7 @@ Follows the ``build_app`` + ``TestClient`` + bearer-token pattern used by
 
 from __future__ import annotations
 
+import pytest
 from starlette.testclient import TestClient
 
 from vesta_server.main import build_app
@@ -179,3 +180,17 @@ def test_backup_routes_require_superuser(tmp_path) -> None:
         assert c.get("/api/backups", headers=h).status_code == 403
         assert c.get("/api/backup-targets", headers=h).status_code == 403
         assert c.post("/api/backups", headers=h).status_code == 403
+
+
+@pytest.mark.parametrize("action", ["verify", "restore"])
+def test_backup_that_cannot_be_retrieved_is_502(tmp_path, action) -> None:
+    """A valid name whose file is gone (pruned, or an unreachable target)."""
+
+    app = _app(tmp_path)
+    with TestClient(app) as c:
+        h = _bearer(app)
+        name = "vesta-backup-20200101T000000Z.sqlite"
+        r = c.post(f"/api/backups/{name}/{action}", headers=h)
+        assert r.status_code == 502
+        assert r.json()["error"]
+        assert not (tmp_path / "backup_api.sqlite.restore-marker").exists()

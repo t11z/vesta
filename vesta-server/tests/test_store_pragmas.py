@@ -46,6 +46,7 @@ from vesta_server.store import (
     TicketRuleStore,
     UpdateStore,
     WebFilterStore,
+    _BufferedConnection,
 )
 from vesta_server.ticketstore import TicketStore
 from vesta_server.tokenstore import AgentTokenStore
@@ -329,3 +330,44 @@ async def test_concurrent_writers_across_stores_do_not_raise(tmp_path) -> None:
             await verify.close()
     finally:
         store_mod._BUSY_TIMEOUT_MS = monkeypatch_value
+
+
+async def test_a_read_in_progress_does_not_fail_the_next_write(tmp_path) -> None:
+    """A read another task has executed but not fetched yet must not pin a snapshot.
+
+    Otherwise a commit on any other connection makes the next write on this one
+    fail at once with ``SQLITE_BUSY_SNAPSHOT``, which ``busy_timeout`` does not cover.
+    """
+
+    path = str(tmp_path / "snapshot.sqlite")
+    tickets, events = TicketStore(path), EventStore(path)
+    await tickets.connect()
+    await events.connect()
+    try:
+        first = await tickets.create(title="a", origin="dashboard")
+        await tickets.create(title="b", origin="dashboard")
+        cur = await tickets._conn.execute("SELECT title FROM tickets ORDER BY title")
+        await events.insert_log(
+            source="server", at="2026-01-01T00:00:00+00:00", level="info", message="m"
+        )
+        await tickets.append_event(ticket_id=first.id, kind="note", actor="system")
+        # The rows are the ones the read saw, through every fetch style.
+        assert (await cur.fetchone())["title"] == "a"
+        assert [r["title"] for r in await cur.fetchmany(5)] == ["b"]
+        assert await cur.fetchone() is None
+        assert list(await cur.fetchall()) == []
+    finally:
+        await tickets.close()
+        await events.close()
+
+
+@pytest.mark.parametrize("store_cls,kwargs", ALL_STORES)
+async def test_every_store_buffers_its_reads(store_cls, kwargs, tmp_path) -> None:
+    store = store_cls(str(tmp_path / "buffered.sqlite"), **kwargs)
+    await store.connect()
+    try:
+        for db in (store._db, getattr(store, "_rdb", None)):
+            if db is not None:
+                assert isinstance(db._conn, _BufferedConnection)
+    finally:
+        await store.close()
