@@ -73,10 +73,17 @@ def _refresh_ttl() -> int:
     return _int_env("VESTA_OAUTH_REFRESH_TTL_SECS", _DEFAULT_REFRESH_TTL_SECS)
 
 
+def _same_text(a: str, b: str) -> bool:
+    """Constant-time text equality. ``hmac.compare_digest`` raises on non-ASCII text,
+    which a client can send, so the comparison is on bytes."""
+
+    return hmac.compare_digest(a.encode("utf-8"), b.encode("utf-8"))
+
+
 def pkce_s256_challenge(verifier: str) -> str:
     """The ``S256`` code challenge for a PKCE ``code_verifier`` (RFC 7636)."""
 
-    digest = hashlib.sha256(verifier.encode("ascii")).digest()
+    digest = hashlib.sha256(verifier.encode("utf-8")).digest()
     return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
 
 
@@ -377,7 +384,7 @@ def build_oauth_routes(*, oauth_store, user_store) -> list[Route]:
             return _error_page("The authorization request is no longer valid.")
 
         expected_csrf = _consent_token(sid, client_id, redirect_uri)
-        if not hmac.compare_digest(str(form.get("csrf", "")), expected_csrf):
+        if not _same_text(str(form.get("csrf", "")), expected_csrf):
             return _error_page("This authorization form has expired. Please try again.")
 
         if str(form.get("action")) != "allow":
@@ -420,7 +427,7 @@ def build_oauth_routes(*, oauth_store, user_store) -> list[Route]:
                 return _token_error("invalid_grant", "code invalid, expired, or already used")
             if redirect_uri != row["redirect_uri"]:
                 return _token_error("invalid_grant", "redirect_uri mismatch")
-            if not hmac.compare_digest(pkce_s256_challenge(verifier), row["code_challenge"]):
+            if not _same_text(pkce_s256_challenge(verifier), row["code_challenge"]):
                 return _token_error("invalid_grant", "PKCE verification failed")
             access, refresh, _fam = await oauth_store.issue_token_pair(
                 client_id=row["client_id"],

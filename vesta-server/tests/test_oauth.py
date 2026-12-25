@@ -413,6 +413,46 @@ def test_disabling_account_revokes_oauth_tokens(app) -> None:
         assert r.status_code == 401
 
 
+@pytest.mark.parametrize("field", ["code_verifier", "code_challenge", "csrf"])
+def test_non_ascii_values_are_refused_not_a_500(app, field) -> None:
+    with TestClient(app) as c:
+        _first_user(c)
+        client_id = _register(c)
+        verifier, challenge = _pkce()
+        if field == "code_verifier":
+            verifier = "é" * 43
+        if field == "code_challenge":
+            challenge = "é" * 43
+        az = c.get("/authorize", params=_authorize_params(client_id, challenge))
+        csrf = re.search(r'name="csrf" value="([^"]+)"', az.text).group(1)
+        cons = c.post(
+            "/authorize/consent",
+            data={
+                "client_id": client_id,
+                "redirect_uri": REDIRECT_URI,
+                "code_challenge": challenge,
+                "csrf": "é" if field == "csrf" else csrf,
+                "action": "allow",
+            },
+            follow_redirects=False,
+        )
+        if field == "csrf":
+            assert cons.status_code == 400
+            return
+        code = re.search(r"[?&]code=([^&]+)", cons.headers["location"]).group(1)
+        tok = c.post(
+            "/token",
+            data={
+                "grant_type": "authorization_code",
+                "code": code,
+                "redirect_uri": REDIRECT_URI,
+                "code_verifier": verifier,
+            },
+        )
+        assert tok.status_code == 400
+        assert tok.json()["error"] == "invalid_grant"
+
+
 # -- backward compatibility ---------------------------------------------------
 
 

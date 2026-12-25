@@ -30,6 +30,17 @@ def test_bad_bearer_rejected(tmp_path) -> None:
         assert r.status_code == 401
 
 
+def test_non_ascii_credentials_are_rejected_not_a_500(tmp_path) -> None:
+    """Anyone can send one, and ``hmac.compare_digest`` raises on non-ASCII text."""
+
+    app = _app(tmp_path)
+    with TestClient(app) as c:
+        r = c.get("/api/fleet", headers={"Authorization": "Bearer é".encode("latin-1")})
+        assert r.status_code == 401
+        r = c.get("/api/fleet", headers={"Cookie": "vesta_op=é".encode("latin-1")})
+        assert r.status_code == 401
+
+
 def test_malformed_cookie_header_does_not_500(tmp_path) -> None:
     """A `Cookie` header is attacker/client controlled and is parsed on every
     request before ``_is_public`` is even checked. ``http.cookies.SimpleCookie``
