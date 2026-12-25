@@ -365,8 +365,6 @@ def _win_update_ok(base: datetime) -> dict[str, Any]:
 # demo builds these sections against the base clock, otherwise every event would
 # read as long gone.
 
-_GIB = 1024**3
-
 
 def _nvme_row(
     model: str, serial: str, size_gb: int, *, used: int, device: int = 0, written: int = 9_000_000
