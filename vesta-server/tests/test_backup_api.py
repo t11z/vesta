@@ -8,6 +8,7 @@ Follows the ``build_app`` + ``TestClient`` + bearer-token pattern used by
 
 from __future__ import annotations
 
+import pytest
 from starlette.testclient import TestClient
 
 from vesta_server.main import build_app
@@ -83,6 +84,18 @@ def test_backups_verify_unknown_name_is_400(tmp_path) -> None:
         h = _bearer(app)
         r = c.post("/api/backups/not-a-real-name.sqlite/verify", headers=h)
         assert r.status_code == 400
+
+
+@pytest.mark.parametrize("action", ["verify", "restore"])
+@pytest.mark.parametrize("source", [[], {"a": 1}, 7])
+def test_backups_non_string_source_is_400(tmp_path, action, source) -> None:
+    app = _app(tmp_path)
+    with TestClient(app, raise_server_exceptions=False) as c:
+        h = _bearer(app)
+        name = c.post("/api/backups", headers=h).json()["name"]
+        r = c.post(f"/api/backups/{name}/{action}", headers=h, json={"source": source})
+        assert r.status_code == 400
+        assert r.json()["error"] == "source must be a string"
 
 
 def test_backups_restore_stages_and_schedules_shutdown(tmp_path, monkeypatch) -> None:

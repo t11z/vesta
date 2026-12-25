@@ -63,6 +63,7 @@ from starlette.routing import Route
 
 from . import agent_release
 from .agent_release import _sha256_file as _sha256_file  # re-export (used by tests)
+from .jsonbody import read_json
 from .keystore import KeyStore
 from .registry import AgentRegistry
 from .tokenstore import AgentTokenStore
@@ -624,7 +625,7 @@ def build_download_routes(
         """
 
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed/empty body
             body = {}
         if not isinstance(body, dict):
@@ -695,9 +696,11 @@ def build_download_routes(
             return JSONResponse({"error": "key store not configured"}, status_code=503)
         agent_id = request.path_params["id"]
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
+        if not isinstance(body, dict):
+            return JSONResponse({"error": "body must be a JSON object"}, status_code=400)
 
         auth_header = request.headers.get("authorization", "")
         token = ""

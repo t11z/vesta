@@ -23,6 +23,7 @@ from starlette.routing import Route
 
 from .. import security
 from ..auth import COOKIE_NAME, _session_ttl_secs, _set_session_cookie
+from ..jsonbody import read_json
 from ..oauthstore import OAuthStore
 from ..registry import AgentRegistry
 from ..store import TelemetryStore
@@ -32,7 +33,7 @@ from .authz import guard, principal_of, require_user
 
 async def _body(request: Request) -> dict[str, Any]:
     try:
-        data = await request.json()
+        data = await read_json(request)
     except Exception:  # noqa: BLE001 - malformed/empty body
         return {}
     return data if isinstance(data, dict) else {}

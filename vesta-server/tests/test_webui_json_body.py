@@ -18,12 +18,14 @@ both shapes of the bug against a real running app.
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 import pytest
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
 
+import vesta_server
 from vesta_server.chat import ChatSessions
 from vesta_server.main import build_app
 from vesta_server.registry import AgentRegistry
@@ -128,3 +130,48 @@ def test_chat_confirm_unhashable_session_id_is_404(tmp_path, path) -> None:
         for sid in ([1], [], {"a": 1}):
             resp = c.post(path, headers=_bearer(app), json={"session_id": sid})
             assert resp.status_code == 404
+
+
+@pytest.mark.parametrize("path", ["/api/chat", "/api/chat/stream"])
+@pytest.mark.parametrize("sid", [[1], {"a": 1}, 7])
+def test_chat_non_string_session_id_is_400(tmp_path, path, sid) -> None:
+    app = _build_chat_app(tmp_path)
+    with TestClient(app, raise_server_exceptions=False) as c:
+        resp = c.post(path, json={"message": "hi", "session_id": sid})
+        assert resp.status_code == 400
+        assert resp.json() == {"error": "session_id must be a string"}
+
+
+@pytest.mark.parametrize("value", ["1e999", "NaN", "-Infinity", '"\\ud800"', '{"\\ud800": 1}'])
+@pytest.mark.parametrize(
+    ("path", "body"),
+    [
+        ("/register", '{"redirect_uris": ["https://example.com/cb"], "client_name": %s}'),
+        ("/api/agents/pc1/enroll", '{"token": %s}'),
+        ("/api/agents/share-link", '{"name": %s}'),
+        ("/api/users", '{"username": %s, "password": "pw-123456", "role": "user"}'),
+        ("/api/tickets", '{"title": %s}'),
+        ("/api/agent/pc1/power/power_set", '{"ac": {"sleep_s": %s}}'),
+    ],
+)
+def test_a_value_no_response_can_carry_is_a_bad_request(tmp_path, path, body, value) -> None:
+    """Python's parser takes a non-finite number and a lone surrogate; SQLite and a
+    JSON response do not, so the body is refused before anything is stored."""
+
+    app = build_app(db_path=str(tmp_path / "api.sqlite"))
+    with TestClient(app, raise_server_exceptions=False) as c:
+        resp = c.post(path, headers=_bearer(app), content=body % value)
+        assert resp.status_code == 400, resp.text
+
+
+def test_routes_read_their_json_body_through_read_json() -> None:
+    """The routes that treat an unusable body as an empty one are the exceptions:
+    refusing a value there would widen what the call acts on."""
+
+    package = Path(vesta_server.__file__).parent
+    direct = {
+        path.relative_to(package).as_posix(): count
+        for path in package.rglob("*.py")
+        if (count := path.read_text(encoding="utf-8").count("await request.json()"))
+    }
+    assert direct == {"jsonbody.py": 1, "agent_updates.py": 1, "webui/__init__.py": 1}

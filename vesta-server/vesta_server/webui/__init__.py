@@ -44,6 +44,7 @@ from ..chat import (
     run_turn,
     run_turn_events,
 )
+from ..jsonbody import read_json
 from ..policy import PolicyEngine
 from ..protocol import parse_snapshot
 from ..event_categories import annotate_snapshots
@@ -1241,7 +1242,7 @@ def build_api_routes(
         if policy_store is None:
             return JSONResponse({"error": "policy store not configured"}, status_code=503)
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
@@ -1340,7 +1341,7 @@ def build_api_routes(
                 {"error": "shell allow store not configured"}, status_code=503
             )
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
@@ -1417,7 +1418,7 @@ def build_api_routes(
         if suppression is None:
             return JSONResponse({"error": "suppression store not configured"}, status_code=503)
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
@@ -1534,7 +1535,7 @@ def build_api_routes(
                 {"error": f"{key} is managed via the environment"}, status_code=403
             )
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
@@ -1961,7 +1962,7 @@ def build_api_routes(
         if steward_id not in stewards.catalog:
             return JSONResponse({"error": f"unknown steward {steward_id}"}, status_code=404)
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         mode = body.get("mode") if isinstance(body, dict) else None
@@ -2040,7 +2041,7 @@ def build_api_routes(
         if stewards.authorizations is None:
             return JSONResponse(_AUTHORIZATIONS_UNAVAILABLE, status_code=503)
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
@@ -2126,7 +2127,7 @@ def build_api_routes(
         if refused is not None:
             return refused
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         params = body.get("params") if isinstance(body, dict) else None
@@ -2175,7 +2176,7 @@ def build_api_routes(
         if refused is not None:
             return refused
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         triggers = body.get("triggers") if isinstance(body, dict) else None
@@ -2261,7 +2262,7 @@ def build_api_routes(
         if refused is not None:
             return refused
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
@@ -2417,7 +2418,7 @@ def build_api_routes(
         if refused is not None:
             return refused
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
@@ -2478,7 +2479,7 @@ def build_api_routes(
         if not BUILT_ID_RE.fullmatch(steward_id):
             return JSONResponse({"error": f"no built steward {steward_id}"}, status_code=404)
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
@@ -2549,7 +2550,7 @@ def build_api_routes(
             return refused
         steward_id = request.path_params["steward_id"]
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
@@ -2596,7 +2597,7 @@ def build_api_routes(
             return refused
         steward_id = request.path_params["steward_id"]
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         reviewed, refused = _reviewed_hash(body)
@@ -2692,6 +2693,8 @@ def build_api_routes(
         name = request.path_params["name"]
         body = await _optional_json_body(request)
         source = body.get("source", "local")
+        if not isinstance(source, str):
+            return JSONResponse({"error": "source must be a string"}, status_code=400)
         try:
             result = await backup_mgr.verify(name, source)
         except ValueError as exc:
@@ -2715,6 +2718,8 @@ def build_api_routes(
         name = request.path_params["name"]
         body = await _optional_json_body(request)
         source = body.get("source", "local")
+        if not isinstance(source, str):
+            return JSONResponse({"error": "source must be a string"}, status_code=400)
         try:
             await backup_mgr.stage_restore(name, source)
         except ValueError as exc:
@@ -2746,7 +2751,7 @@ def build_api_routes(
         if backup_target_store is None:
             return JSONResponse({"error": "backups not configured"}, status_code=503)
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
@@ -2774,7 +2779,7 @@ def build_api_routes(
         if existing is None:
             return JSONResponse({"error": "not found"}, status_code=404)
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
@@ -2935,7 +2940,7 @@ def build_api_routes(
             return JSONResponse({"error": "updates not configured"}, status_code=503)
         agent_id = request.path_params["id"]
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
@@ -2995,7 +3000,7 @@ def build_api_routes(
             return JSONResponse({"error": "webfilter not configured"}, status_code=503)
         agent_id = request.path_params["id"]
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
@@ -3044,7 +3049,7 @@ def build_api_routes(
             return JSONResponse({"error": "webfilter not configured"}, status_code=503)
         agent_id = request.path_params["id"]
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
@@ -3082,7 +3087,7 @@ def build_api_routes(
             return JSONResponse({"error": "webfilter not configured"}, status_code=503)
         agent_id = request.path_params["id"]
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
@@ -3236,7 +3241,7 @@ def build_api_routes(
         if tool not in _ACCOUNT_TOOLS:
             return JSONResponse({"error": f"unknown account tool {tool!r}"}, status_code=404)
         try:
-            args = await request.json()
+            args = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(args, dict):
@@ -3284,7 +3289,7 @@ def build_api_routes(
         async def handler(request: Request) -> JSONResponse:
             agent_id = request.path_params["id"]
             try:
-                args = await request.json()
+                args = await read_json(request)
             except Exception:  # noqa: BLE001 - malformed JSON
                 return JSONResponse({"error": "invalid JSON body"}, status_code=400)
             if not isinstance(args, dict):
@@ -3820,7 +3825,7 @@ def build_chat_routes(
 
     async def api_chat(request: Request) -> JSONResponse:
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
@@ -3828,7 +3833,10 @@ def build_chat_routes(
         message = str(body.get("message", "")).strip()
         if not message:
             return JSONResponse({"error": "message is required"}, status_code=400)
-        session = sessions.get_or_create(body.get("session_id"))
+        session_id = body.get("session_id")
+        if session_id is not None and not isinstance(session_id, str):
+            return JSONResponse({"error": "session_id must be a string"}, status_code=400)
+        session = sessions.get_or_create(session_id)
         if session.pending is not None:
             return JSONResponse(
                 {
@@ -3864,7 +3872,7 @@ def build_chat_routes(
 
     async def api_chat_confirm(request: Request) -> JSONResponse:
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
@@ -3901,7 +3909,7 @@ def build_chat_routes(
         """
 
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
@@ -3909,7 +3917,10 @@ def build_chat_routes(
         message = str(body.get("message", "")).strip()
         if not message:
             return JSONResponse({"error": "message is required"}, status_code=400)
-        session = sessions.get_or_create(body.get("session_id"))
+        session_id = body.get("session_id")
+        if session_id is not None and not isinstance(session_id, str):
+            return JSONResponse({"error": "session_id must be a string"}, status_code=400)
+        session = sessions.get_or_create(session_id)
         if session.pending is not None:
             return JSONResponse(
                 {
@@ -3951,7 +3962,7 @@ def build_chat_routes(
         """Streaming twin of ``/api/chat/confirm``."""
 
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
@@ -4004,7 +4015,7 @@ def build_chat_routes(
         if cross_site is not None:
             return cross_site
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
@@ -4075,7 +4086,7 @@ def build_chat_routes(
         """
 
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
@@ -4122,7 +4133,7 @@ def build_chat_routes(
         from .. import diffs, trends
 
         try:
-            body = await request.json()
+            body = await read_json(request)
         except Exception:  # noqa: BLE001 - malformed JSON
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):

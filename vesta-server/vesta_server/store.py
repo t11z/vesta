@@ -1412,6 +1412,21 @@ def _alert_row(row: Any) -> dict[str, Any]:
     }
 
 
+def _event_fields_json(fields: dict[str, Any] | None) -> str | None:
+    """``fields`` as the JSON text an event row stores, always servable.
+
+    A caller's arguments reach an audit row as they arrived, and Python's parser
+    accepts what a response cannot carry: ``NaN``/``1e999`` and lone surrogates. One
+    such row would fail every read that includes it, so a non-finite number is kept
+    as its name (``"Infinity"``) and a lone surrogate as ``?``.
+    """
+
+    if fields is None:
+        return None
+    text = json.dumps(fields, ensure_ascii=False).encode("utf-8", "replace").decode("utf-8")
+    return json.dumps(json.loads(text, parse_constant=str))
+
+
 class EventStore:
     """Async SQLite-backed store for log lines and tool-call audit events.
 
@@ -1487,7 +1502,7 @@ class EventStore:
                     level,
                     target,
                     message,
-                    json.dumps(fields) if fields is not None else None,
+                    _event_fields_json(fields),
                 ),
             )
             await self._conn.commit()
@@ -1520,7 +1535,7 @@ class EventStore:
                     tool,
                     1 if ok else 0,
                     error,
-                    json.dumps(fields) if fields is not None else None,
+                    _event_fields_json(fields),
                 ),
             )
             await self._conn.commit()
@@ -1556,7 +1571,7 @@ class EventStore:
                     agent_id,
                     level,
                     message,
-                    json.dumps(fields) if fields is not None else None,
+                    _event_fields_json(fields),
                 ),
             )
             event_id = cur.lastrowid

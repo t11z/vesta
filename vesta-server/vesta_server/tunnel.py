@@ -57,6 +57,7 @@ from .protocol import (
     Telemetry,
     dump_frame,
     parse_frame,
+    reject_non_finite,
 )
 from .registry import AgentRegistry, AuthError
 from .store import EventStore, PolicyStore, PresenceStore, ShellAllowStore, TelemetryStore
@@ -295,6 +296,12 @@ class AgentTunnel:
             self._pending_owner.pop(request_id, None)
 
         if response.ok:
+            try:
+                reject_non_finite(response.result)
+            except ValueError as exc:
+                # Not JSON: the result could be neither served nor stored. Failed
+                # here rather than dropped as a frame, so the caller is told at once.
+                raise ToolError("internal", f"agent returned an unusable result: {exc}") from exc
             return response.result or {}
         err = response.error
         raise ToolError(

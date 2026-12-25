@@ -191,6 +191,15 @@ def test_enroll_missing_public_key_400(tmp_path):
         assert r.status_code == 400
 
 
+@pytest.mark.parametrize("body", [[], None, 1, "s"])
+def test_enroll_non_object_body_400(tmp_path, body):
+    """The route is public, so a body of the wrong shape must not raise."""
+    app = _app(tmp_path)
+    with TestClient(app, raise_server_exceptions=False) as c:
+        r = c.post("/api/agents/bad-pc/enroll", content=json.dumps(body))
+        assert r.status_code == 400
+
+
 # -- agent-binary status / fetch / precedence --------------------
 
 
