@@ -507,6 +507,9 @@ def build_destination(kind: str, config: dict[str, Any]) -> BackupDestination:
     ``local`` is normally constructed directly by :class:`~vesta_server.backup.BackupManager`
     (it needs a directory, not a generic ``config`` dict) but is dispatchable here too
     for symmetry/testing: pass ``{"backup_dir": ...}``.
+
+    Raises ``ValueError`` for an unknown kind or a config the kind cannot use.
+    Building one opens no connection, so this also validates a config.
     """
 
     if kind == "local":
@@ -514,4 +517,9 @@ def build_destination(kind: str, config: dict[str, Any]) -> BackupDestination:
     cls = _KINDS.get(kind)
     if cls is None:
         raise ValueError(f"unknown backup destination kind: {kind!r}")
-    return cls(config)
+    try:
+        return cls(config)
+    except KeyError as exc:
+        raise ValueError(f"backup destination config is missing {exc}") from exc
+    except (TypeError, ValueError, AttributeError, OverflowError) as exc:
+        raise ValueError(f"backup destination config is invalid: {exc}") from exc

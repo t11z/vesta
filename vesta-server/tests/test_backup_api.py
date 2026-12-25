@@ -8,6 +8,9 @@ Follows the ``build_app`` + ``TestClient`` + bearer-token pattern used by
 
 from __future__ import annotations
 
+from functools import partial
+
+import pytest
 from starlette.testclient import TestClient
 
 from vesta_server.main import build_app
@@ -164,6 +167,39 @@ def test_backup_targets_reject_local_kind(tmp_path) -> None:
             json={"kind": "local", "label": "nope", "config": {}},
         )
         assert r.status_code == 400
+
+
+@pytest.mark.parametrize(
+    ("kind", "config"),
+    [
+        ("ftp", {}),
+        ("scp", {"username": "u"}),
+        ("http", {"token": "t"}),
+        ("ftp", {"host": "ftp.example.test", "port": ""}),
+        ("ftp", {"host": "ftp.example.test", "port": []}),
+        ("scp", {"host": "scp.example.test", "remote_dir": 5}),
+    ],
+)
+def test_backup_target_with_an_unusable_config_is_refused(tmp_path, kind, config) -> None:
+    app = _app(tmp_path)
+    with TestClient(app) as c:
+        h = _bearer(app)
+        body = {"kind": kind, "label": "Offsite", "config": config}
+        r = c.post("/api/backup-targets", headers=h, json=body)
+        assert r.status_code == 400
+        assert "config" in r.json()["error"]
+        assert c.get("/api/backup-targets", headers=h).json()["targets"] == []
+
+        good = {"url": "https://b.example.test", "host": "b.example.test"}
+        body["config"] = good
+        target = c.post("/api/backup-targets", headers=h, json=body).json()
+        url = f"/api/backup-targets/{target['id']}"
+        assert c.put(url, headers=h, json={"config": config}).status_code == 400
+
+        # One stored without this check is reported, not a 500.
+        store = app.state.backup_target_store
+        c.portal.call(partial(store.update, target["id"], config=config))
+        assert c.post(f"{url}/test", headers=h).status_code == 400
 
 
 def test_backup_routes_require_superuser(tmp_path) -> None:

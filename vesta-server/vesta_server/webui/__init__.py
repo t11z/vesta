@@ -2762,6 +2762,10 @@ def build_api_routes(
             return JSONResponse({"error": "label is required"}, status_code=400)
         if not isinstance(config, dict):
             return JSONResponse({"error": "config is required"}, status_code=400)
+        try:
+            build_destination(kind, config)
+        except ValueError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=400)
         target_id = await backup_target_store.add(kind=kind, label=label, config=config)
         row = await backup_target_store.get(target_id)
         return JSONResponse(_mask_target(row), status_code=201)
@@ -2791,6 +2795,10 @@ def build_api_routes(
             for key in _SECRET_CONFIG_KEYS:
                 if not merged_config.get(key):
                     merged_config[key] = existing_config.get(key)
+            try:
+                build_destination(existing["kind"], merged_config)
+            except ValueError as exc:
+                return JSONResponse({"error": str(exc)}, status_code=400)
         ok = await backup_target_store.update(target_id, label=label, config=merged_config)
         if not ok:
             return JSONResponse({"error": "not found"}, status_code=404)
