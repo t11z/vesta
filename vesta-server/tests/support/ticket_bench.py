@@ -309,11 +309,6 @@ class Bench:
                 blocks += [b for b in message["content"] if b.get("type") == "tool_result"]
         return blocks
 
-    async def the_ticket(self) -> Ticket:
-        rows = await self.ticket_store.list()
-        assert len(rows) == 1, f"expected exactly one ticket, got {len(rows)}"
-        return rows[0]
-
     async def trail(self, ticket_id: str, kind: str | None = None):  # type: ignore[no-untyped-def]
         rows = await self.tickets.events(ticket_id)
         return [e for e in rows if kind is None or e.kind == kind]
