@@ -212,11 +212,18 @@ _GUARDED: "weakref.WeakKeyDictionary[asyncio.Task, set[int]]" = weakref.WeakKeyD
 
 
 async def _end_open_transaction(db: aiosqlite.Connection) -> None:
-    """Roll back ``db``'s open transaction, if any. Never raises."""
+    """Roll back ``db``'s open transaction, if any. Never raises.
+
+    The rollback is queued unconditionally rather than only when
+    ``db.in_transaction`` reads true. That flag is read on the event loop, but
+    statements run later on aiosqlite's worker thread: a write cancelled while
+    its ``execute()`` is still queued reads "no transaction" here, and the
+    statement then runs anyway and opens one nobody ends. Queued behind it on
+    the same worker, the rollback ends it; with nothing open it is a no-op.
+    """
 
     try:
-        if db.in_transaction:
-            await db.rollback()
+        await db.rollback()
     except Exception:  # noqa: BLE001 - the original error is the one that matters
         logger.exception("rollback of an abandoned transaction failed")
 
