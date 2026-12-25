@@ -460,8 +460,6 @@ class FleetPolicy:
         return None
 
 
-_FLEET_POLICY = FleetPolicy()
-
 
 def _tool_result_is_denied(content: Any) -> bool:
     """True if a (text) tool_result content is the operator-denied payload."""
