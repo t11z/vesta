@@ -35,6 +35,17 @@ def test_match_ignores_a_non_finite_event_id() -> None:
     assert sup.match("PC-A", "Microsoft-Windows-CAPI2", float("inf")) is None
 
 
+def test_mark_survives_a_last_seen_with_no_utc_instant() -> None:
+    sup = SuppressionList(None)
+    sup.set_rules(
+        [{"id": rule_id("", "App", 1), "agent_id": "", "source": "App", "event_id": 1,
+          "note": "", "created_at": "t", "created_by": ""}]
+    )
+    event = {"source": "App", "event_id": 1, "last_seen": "0001-01-01T00:00:00+14:00"}
+    sup.mark("PC-A", {"reliability": {"events": [event]}})
+    assert event["suppressed"] is True
+
+
 def test_match_exact_fleet_rule() -> None:
     sup = SuppressionList(None)
     sup.set_rules(

@@ -1633,6 +1633,8 @@ for the full rationale.
   always-on local copy: **HTTP** (POST to a simple API), **SCP/SFTP**, or **FTP/FTPS**.
   Add, edit, enable/disable, **test the connection**, or remove a target; credential
   fields are write-only — they show as *set* or *not set*, never echoed back.
+  Settings a target cannot work with, such as a missing host or a blank port, are refused
+  with the reason when you save.
 
 ### Updates
 

@@ -1207,7 +1207,7 @@ def _reliability_day_age_hours(day: str, now: datetime) -> float | None:
 
     try:
         end = datetime.fromisoformat(day).replace(tzinfo=timezone.utc) + timedelta(days=1)
-    except ValueError:
+    except (ValueError, OverflowError):  # OverflowError: the day has no next day
         return None
     return max(0.0, (now - end).total_seconds() / 3600)
 

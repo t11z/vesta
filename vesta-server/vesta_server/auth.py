@@ -170,7 +170,8 @@ def _token_valid(provided: str | None, expected: str | list[str]) -> bool:
     candidates = [expected] if isinstance(expected, str) else expected
     matched = False
     for candidate in candidates:
-        if hmac.compare_digest(provided, candidate):
+        # As bytes: compare_digest refuses non-ASCII text, and ``provided`` is untrusted.
+        if hmac.compare_digest(provided.encode("utf-8"), candidate.encode("utf-8")):
             matched = True
     return matched
 

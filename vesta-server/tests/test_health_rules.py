@@ -1256,6 +1256,10 @@ def test_group_activity_age_falls_back_to_the_end_of_the_last_day() -> None:
     assert act["recent"] is True
 
 
+def test_group_activity_ignores_a_last_day_with_no_next_day() -> None:
+    assert _activity({"count": 2, "by_day": {"9999-12-31": 2}})["age_hours"] is None
+
+
 def test_group_activity_without_any_timestamp_is_never_active() -> None:
     act = _activity({"count": 5})
     assert act["age_hours"] is None
