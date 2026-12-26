@@ -12,7 +12,6 @@ import binascii
 import json
 import logging
 import os
-import re
 import signal
 import time
 from pathlib import Path
@@ -44,7 +43,7 @@ from ..chat import (
     run_turn,
     run_turn_events,
 )
-from ..policy import PolicyEngine
+from ..policy import PolicyEngine, compile_pattern
 from ..protocol import parse_snapshot
 from ..event_categories import annotate_snapshots
 from .. import findings, hardware_history, hardware_metrics
@@ -1260,8 +1259,8 @@ def build_api_routes(
         if not isinstance(pattern, str) or not pattern:
             return JSONResponse({"error": "pattern is required"}, status_code=400)
         try:
-            re.compile(pattern)
-        except re.error as exc:
+            compile_pattern(pattern)
+        except ValueError as exc:
             return JSONResponse({"error": f"invalid pattern: {exc}"}, status_code=400)
         if not reason:
             return JSONResponse({"error": "reason is required"}, status_code=400)
@@ -1359,8 +1358,8 @@ def build_api_routes(
         if not isinstance(pattern, str) or not pattern:
             return JSONResponse({"error": "pattern is required"}, status_code=400)
         try:
-            re.compile(pattern)
-        except re.error as exc:
+            compile_pattern(pattern)
+        except ValueError as exc:
             return JSONResponse({"error": f"invalid pattern: {exc}"}, status_code=400)
         if not reason:
             return JSONResponse({"error": "reason is required"}, status_code=400)
