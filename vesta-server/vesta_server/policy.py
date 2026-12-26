@@ -66,6 +66,20 @@ _SELF_PROTECTION_TOOLS = {
 SHELL_ALLOW_DEFAULTS_FILE = "shell_allow_defaults.json"
 
 
+def compile_pattern(pattern: str) -> re.Pattern[str]:
+    """Compile a rule's pattern; ``ValueError`` says why it cannot be used.
+
+    ``re.compile`` reports a malformed pattern with ``re.error``, but an oversized
+    repetition count (``a{99999999999}``) with ``OverflowError`` and one nested too
+    deeply with ``RecursionError``.
+    """
+
+    try:
+        return re.compile(pattern)
+    except (re.error, OverflowError, RecursionError) as exc:
+        raise ValueError(str(exc)) from exc
+
+
 def _policy_dirs() -> list[Path]:
     """Ordered candidate directories for the shipped policy files."""
 
@@ -153,8 +167,8 @@ def load_shell_allow_defaults() -> list[dict[str, str]]:
             logger.warning("shipped shell allow rule %s skipped: bad applies_to", rule["id"])
             continue
         try:
-            re.compile(rule["pattern"])
-        except re.error as exc:
+            compile_pattern(rule["pattern"])
+        except ValueError as exc:
             logger.warning("shipped shell allow rule %s skipped: %s", rule["id"], exc)
             continue
         out.append(rule)
@@ -193,8 +207,8 @@ def _compile_group(rules: list[Any]) -> dict[str, list[tuple[str, re.Pattern[str
             logger.warning("policy rule %s skipped: bad applies_to/pattern", rid)
             continue
         try:
-            compiled = re.compile(pattern)
-        except re.error as exc:
+            compiled = compile_pattern(pattern)
+        except ValueError as exc:
             logger.warning("policy rule %s skipped: pattern failed to compile (%s)", rid, exc)
             continue
         groups[applies_to].append((reason, compiled))

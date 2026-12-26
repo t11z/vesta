@@ -1006,6 +1006,19 @@ def _count(usage: Any, name: str) -> int:
 # -- execution --------------------------------------------------------------
 
 
+def _host_id(args: dict[str, Any]) -> str:
+    """The ``id`` a host-reading server tool needs.
+
+    ``args`` is what the model wrote, not checked against the tool's schema, so a
+    missing ``id`` is an error result the model can correct, never a ``KeyError``
+    that ends the turn.
+    """
+
+    if args.get("id") is None:
+        raise ToolError("bad_args", "id is required: the agent_id of the host")
+    return str(args["id"])
+
+
 class ToolExecutor:
     """Executes tool calls against the registry/store/tunnel and records them."""
 
@@ -1073,7 +1086,7 @@ class ToolExecutor:
         if tool == "list_agents":
             return await self._list_agents(session)
         if tool == "select_agent":
-            result = await self._select_agent(str(args["id"]))
+            result = await self._select_agent(_host_id(args))
             if session is not None:
                 # The session's own selection is the only state this changes
                 # — no shared registry slot is written, so concurrent
@@ -1083,14 +1096,17 @@ class ToolExecutor:
         if tool == "fleet_overview":
             return await self._fleet_overview()
         if tool == "agent_health":
-            return await self._agent_health(str(args["id"]))
+            return await self._agent_health(_host_id(args))
         if tool == "agent_snapshot":
+            section = args.get("section")
+            if section is not None and not isinstance(section, str):
+                raise ToolError("bad_args", f"section must be a string, got {section!r}")
             return await self._agent_snapshot(
-                str(args["id"]), args.get("section"), withhold=withheld_sections(session)
+                _host_id(args), section, withhold=withheld_sections(session)
             )
         if tool == "agent_availability":
             return await availability_summary(
-                str(args["id"]),
+                _host_id(args),
                 args.get("days"),
                 registry=self.registry,
                 store=self.store,

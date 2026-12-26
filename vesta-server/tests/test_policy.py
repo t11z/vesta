@@ -397,6 +397,29 @@ def test_shell_allow_api_rejects_bad_input(tmp_path) -> None:
             assert resp.status_code == 400, f"{patch} should be rejected: {why}"
 
 
+#: Patterns ``re.compile`` refuses with something other than ``re.error``.
+_UNCOMPILABLE = ["a{99999999999}", "(" * 5000 + ")" * 5000]
+
+
+@pytest.mark.parametrize("path", ["/api/policy/rules", "/api/policy/shell-allow"])
+@pytest.mark.parametrize("pattern", _UNCOMPILABLE, ids=["repeat", "nesting"])
+def test_a_pattern_the_compiler_overflows_on_is_a_bad_request(tmp_path, path, pattern) -> None:
+    app = build_app(db_path=str(tmp_path / "overflow.sqlite"))
+    with TestClient(app) as c:
+        rule = {"id": "x", "applies_to": "posix", "pattern": pattern, "reason": "r"}
+        resp = c.post(path, headers=_bearer(app), json=rule)
+        assert resp.status_code == 400
+        assert resp.json()["error"].startswith("invalid pattern")
+
+
+@pytest.mark.parametrize("pattern", _UNCOMPILABLE, ids=["repeat", "nesting"])
+def test_the_mirror_skips_a_pattern_the_compiler_overflows_on(pattern) -> None:
+    engine = PolicyEngine()
+    good = {"id": "g", "applies_to": "posix", "pattern": "zzz", "reason": "good"}
+    engine.set_operator_rules([{**good, "id": "x", "pattern": pattern}, good])
+    assert engine.check("shell_exec", {"command": "zzz"}) is not None
+
+
 def test_deny_rules_accept_posix(tmp_path) -> None:
     # The contract, the mirror and the agent guard all carry the `posix` group;
     # the API validator used to omit it, so no Linux shell rule could be added.

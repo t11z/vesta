@@ -802,6 +802,39 @@ async def test_run_capability_fails_closed_without_a_target(
     assert excinfo.value.code == "no_agent"
 
 
+@pytest.mark.parametrize(
+    ("tool", "args"),
+    [
+        ("select_agent", {}),
+        ("agent_health", {}),
+        ("agent_health", {"id": None}),
+        ("agent_snapshot", {}),
+        ("agent_snapshot", {"id": "alpha", "section": ["disk"]}),
+        ("agent_availability", {}),
+    ],
+)
+async def test_unusable_server_tool_args_are_an_error_result_not_a_dead_turn(
+    store: TelemetryStore, tool: str, args: dict[str, Any]
+) -> None:
+    """The model reads what was wrong and goes on; the turn does not end."""
+
+    await store.insert("alpha", "2026-01-01T00:00:00+00:00", {"disk": {"status": "ok"}})
+    executor, _registry, _tunnel = _executor(store)
+    client = FakeAnthropic(
+        [
+            _Response([tool_use_block("t1", tool, args)], "tool_use"),
+            _Response([text_block("Recovered.")], "end_turn"),
+        ]
+    )
+    events = await _collect(
+        run_turn_events(FleetSession(id="s"), "Check it", executor=executor, client=client)
+    )
+    result = next(e for e in events if e["type"] == "tool_result")
+    assert result["ok"] is False
+    assert result["error"]["code"] == "bad_args"
+    assert events[-1]["assistant_text"] == "Recovered."
+
+
 async def test_run_capability_rejects_non_numeric_timeout_s(
     store: TelemetryStore,
 ) -> None:
