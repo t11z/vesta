@@ -285,14 +285,18 @@ def _entry_point() -> Path | None:
 def _dist_file(rel: str) -> Path | None:
     """Resolve ``rel`` (a URL path, no leading slash) to a real file under the
     built SPA's ``dist/`` tree, or ``None`` if it isn't one. Traversal-safe:
-    the resolved path must still live under ``dist/``."""
+    the resolved path must still live under ``dist/``. A path the filesystem
+    refuses outright (a NUL byte, an over-long name) names no file."""
 
     if not _DIST_DIR.is_dir():
         return None
     dist_root = _DIST_DIR.resolve()
-    candidate = (_DIST_DIR / rel).resolve()
-    if candidate.is_relative_to(dist_root) and candidate.is_file():
-        return candidate
+    try:
+        candidate = (_DIST_DIR / rel).resolve()
+        if candidate.is_relative_to(dist_root) and candidate.is_file():
+            return candidate
+    except (OSError, ValueError):
+        return None
     return None
 
 
@@ -406,12 +410,13 @@ def build_api_routes(
         dist_file = _dist_file(f"assets/{rel}")
         if dist_file is not None:
             return FileResponse(dist_file)
-        name = Path(rel).name
-        if "\x00" in name:
+        try:
+            path = (_ASSETS / Path(rel).name).resolve()
+            media = _ASSET_TYPES.get(path.suffix.lower())
+            found = path.parent == _ASSETS.resolve() and path.is_file()
+        except (OSError, ValueError):  # a NUL byte or an over-long name
             return Response(status_code=404)
-        path = (_ASSETS / name).resolve()
-        media = _ASSET_TYPES.get(path.suffix.lower())
-        if media is None or path.parent != _ASSETS.resolve() or not path.is_file():
+        if media is None or not found:
             return Response(status_code=404)
         return FileResponse(path, media_type=media)
 

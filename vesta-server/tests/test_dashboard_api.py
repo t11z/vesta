@@ -5,9 +5,10 @@ from __future__ import annotations
 import sqlite3
 from functools import partial
 
+import pytest
 from starlette.testclient import TestClient
 
-from vesta_server import PROTOCOL_VERSION, agent_release
+from vesta_server import PROTOCOL_VERSION, agent_release, webui
 from vesta_server.main import build_app
 from vesta_server.webui import _fleet_summary, _severity_label
 
@@ -359,6 +360,23 @@ def test_asset_route_rejects_unknown_and_traversal(tmp_path):
         assert c.get("/assets/secret.txt").status_code == 404
         # path traversal cannot escape the assets dir
         assert c.get("/assets/..%2f..%2f__init__.py").status_code in (404, 400)
+
+
+@pytest.mark.parametrize("name", ["a%00b", "x" * 300, "x" * 5000])
+def test_a_path_the_filesystem_refuses_is_not_a_file(tmp_path, monkeypatch, name):
+    """A NUL byte or an over-long name names no file, with or without a built SPA."""
+
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("spa")
+    app = build_app(db_path=str(tmp_path / "names.sqlite"))
+    with TestClient(app) as c:
+        assert c.get(f"/assets/{name}.png").status_code == 404
+        monkeypatch.setattr(webui, "_DIST_DIR", dist)
+        monkeypatch.setattr(webui, "_DIST_INDEX", dist / "index.html")
+        assert c.get(f"/assets/{name}.png").status_code == 404
+        fallback = c.get(f"/{name}", headers=_bearer(app))
+        assert (fallback.status_code, fallback.text) == (200, "spa")
 
 
 def test_agent_changes_endpoint(tmp_path):
