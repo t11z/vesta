@@ -542,6 +542,21 @@ async def test_upsert_events_bad_event_rolls_back_and_does_not_poison_the_connec
     assert [r["domain"] for r in rows] == ["good.example"]
 
 
+async def test_upsert_events_running_hits_total_stays_storable(wstore: WebFilterStore) -> None:
+    """Every push adds to the stored count, so a total at SQLite's limit must stay
+    there: an overflow would refuse this host's every later batch, not just one."""
+
+    seen = {"first_seen": "2026-07-01T10:00:00Z", "last_seen": "2026-07-01T10:00:00Z",
+            "sources": [], "flagged": False, "category": None}
+    await wstore.upsert_events("pc1", [{"domain": "busy.example", "hits": 2**63 - 1, **seen}])
+    await wstore.upsert_events(
+        "pc1",
+        [{"domain": "busy.example", "hits": 1, **seen}, {"domain": "other.example", "hits": 1, **seen}],
+    )
+    rows = await wstore.activity("pc1", "2026-07-01T00:00:00Z")
+    assert {r["domain"]: r["hits"] for r in rows} == {"busy.example": 2**63 - 1, "other.example": 1}
+
+
 async def test_store_prune(wstore: WebFilterStore) -> None:
     now = datetime(2026, 7, 2, tzinfo=timezone.utc)
     old = (now - timedelta(days=40)).isoformat()
