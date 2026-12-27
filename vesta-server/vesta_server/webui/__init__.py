@@ -266,6 +266,20 @@ def _consent_refusal(request: Request, *, needs_json: bool = True) -> JSONRespon
     return _browser_write_refusal(request, needs_json=needs_json)
 
 
+def _encodable(body: Any) -> bool:
+    """Whether a response could carry every string of the parsed JSON ``body``.
+
+    Python's parser accepts a lone surrogate (``"\\ud800"``), which has no UTF-8
+    encoding: a refusal that repeats it could not be sent.
+    """
+
+    try:
+        json.dumps(body, ensure_ascii=False).encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def _actor_of(request: Request) -> str | None:
     """The username the audit trail names for an action this request takes."""
 
@@ -1704,6 +1718,8 @@ def build_api_routes(
                 return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
             return JSONResponse({"error": "body must be a JSON object"}, status_code=400)
+        if not _encodable(body):
+            return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         run_mode = body.get("mode")
         if run_mode is not None and run_mode not in ("preview", "act"):
             return JSONResponse({"error": 'mode must be "preview" or "act"'}, status_code=400)
@@ -1894,6 +1910,8 @@ def build_api_routes(
         try:
             body = json.loads(await request.body() or b"{}")
         except ValueError:
+            return JSONResponse({"error": "invalid JSON body"}, status_code=400)
+        if not _encodable(body):
             return JSONResponse({"error": "invalid JSON body"}, status_code=400)
         if not isinstance(body, dict) or not isinstance(body.get("steward_id"), str):
             return JSONResponse({"error": "steward_id is required"}, status_code=400)
