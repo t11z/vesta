@@ -230,6 +230,7 @@ def test_a_grant_against_a_hash_nobody_was_shown_is_refused(tmp_path) -> None:
         {"scope": []},
         {"scope": "server"},
         {"max_attempts_per_day": 0},
+        {"max_attempts_per_day": 2**63},
         {"expires_at": _expiry(days=181)},
         {"expires_at": "2020-01-01T00:00:00Z"},
         {"tool": None},

@@ -183,6 +183,11 @@ def test_a_sensitive_tool_needs_its_flag() -> None:
 def test_constraints_take_values_or_a_parameter_never_evidence() -> None:
     evidence = [{"tool": "winget_install", "arg": "id", "evidence": "unused_rules"}]
     assert "constraints[0].evidence" in _fields(_data(constraints=evidence))
+    # A name that is not text is a field error, with or without an evidence binding.
+    for bad in ([], {}):
+        entry = {"tool": "winget_install", "arg": "id", "evidence": "unused_rules"}
+        for key in entry:
+            assert f"constraints[0].{key}" in _fields(_data(constraints=[{**entry, key: bad}]))
     # Literal values work; an empty list is never "all".
     literal = [{"tool": "winget_install", "arg": "id", "allowed": [SEVENZIP]}]
     assert build_from_data(_data(constraints=literal), _Registry()).constraints[0].allowed == {SEVENZIP}

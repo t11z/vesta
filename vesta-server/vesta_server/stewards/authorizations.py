@@ -15,8 +15,9 @@ What it enforces, and where:
   matches nothing.
 * **Grant refusals**: a tool outside the steward's spec, a tool that is not
   ``normal_change``, an empty scope (an empty list is never "all"), the server
-  sentinel for a tool that always runs on a host, an attempt budget below one,
-  an expiry in the past or more than :data:`MAX_EXPIRY_DAYS` out. Who may grant (a
+  sentinel for a tool that always runs on a host, an attempt budget below one
+  or above :data:`MAX_ATTEMPTS_PER_DAY`, an expiry in the past or more than
+  :data:`MAX_EXPIRY_DAYS` out. Who may grant (a
   superuser) is the API's to enforce; this module has no principal.
 * **Consume, then execute**: :meth:`consume` finds a live match and records the
   attempt in one transaction under :func:`~vesta_server.store.write_lock`, so
@@ -55,6 +56,7 @@ from .spec import StewardSpec
 
 __all__ = [
     "BUDGET_WINDOW",
+    "MAX_ATTEMPTS_PER_DAY",
     "MAX_EXPIRY_DAYS",
     "NEVER_AUTHORIZED",
     "SERVER_SCOPE",
@@ -71,6 +73,9 @@ NEVER_AUTHORIZED: frozenset[str] = frozenset({"shell_exec", "powershell_exec", "
 
 #: The longest an authorization may run before it lapses.
 MAX_EXPIRY_DAYS = 180
+
+#: The most attempts per host and day one authorization may allow.
+MAX_ATTEMPTS_PER_DAY = 10_000
 
 #: The scope of an authorization for a server-side change: the call names no host.
 SERVER_SCOPE = "server"
@@ -301,6 +306,8 @@ class AuthorizationStore:
             or max_attempts_per_day < 1
         ):
             raise AuthorizationError("max_attempts_per_day must be a whole number of at least 1")
+        if max_attempts_per_day > MAX_ATTEMPTS_PER_DAY:
+            raise AuthorizationError(f"max_attempts_per_day is more than {MAX_ATTEMPTS_PER_DAY}")
         expiry = _parse_instant(expires_at)
         if expiry <= moment:
             raise AuthorizationError("expires_at is in the past")

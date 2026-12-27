@@ -429,6 +429,18 @@ def test_a_stale_hash_is_refused_at_arming(world) -> None:
     assert r.status_code == 409 and r.json()["code"] == "hash_stale"
 
 
+def test_a_value_no_response_can_carry_is_a_bad_request(world) -> None:
+    w = world()
+    ticket = w.alert_ticket()
+    for raw in (
+        b'{"steward_id": "\\ud800"}',
+        b'{"steward_id": "fixer", "effective_hash": "\\ud800"}',
+    ):
+        r = w.c.post(f"/api/tickets/{ticket.id}/callback", content=raw,
+                     headers={"Content-Type": "application/json"})
+        assert r.status_code == 400, r.text
+
+
 def test_a_ticket_a_person_wrote_cannot_be_handed_to_a_steward(world) -> None:
     w = world()
 

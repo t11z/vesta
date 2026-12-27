@@ -3956,7 +3956,9 @@ class WebFilterStore:
                         lasts = [x for x in (existing["last_seen"], last_seen) if x]
                         first_seen = min(firsts) if firsts else None
                         last_seen = max(lasts) if lasts else None
-                        hits += int(existing["hits"] or 0)
+                        # Every push adds to this total; past SQLite's integer
+                        # limit no later batch of this host could be stored.
+                        hits = min(hits + int(existing["hits"] or 0), 2**63 - 1)
                         if existing["sources"]:
                             sources |= set(json.loads(existing["sources"]))
                     await self._conn.execute(

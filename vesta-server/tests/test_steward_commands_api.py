@@ -362,6 +362,15 @@ def test_unknown_mode_and_bad_host(world_factory) -> None:
     r = w.c.post("/api/stewards/installer/runs", json={"mode": "now", "host_id": HOST})
     assert r.status_code == 400
     assert w.command(host_id=7).status_code == 400
+    for raw in (
+        # A lone surrogate parses, but no response can carry it back.
+        b'{"mode": "preview", "host_id": "\\ud800"}',
+        b'{"mode": "act", "host_id": "\\ud800"}',
+        b'{"mode": "act", "host_id": "pc-kid", "effective_hash": "\\ud800"}',
+    ):
+        r = w.c.post("/api/stewards/installer/runs", content=raw,
+                     headers={"Content-Type": "application/json"})
+        assert r.status_code == 400, r.text
     r = w.command(host_id="nobody")
     assert r.status_code == 400 and "no such machine" in r.json()["error"]
     r = w.command(host_id=None)

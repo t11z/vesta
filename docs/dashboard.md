@@ -1164,6 +1164,7 @@ off is `shadow`, on is `act`.
   at the dashboard)* — grants one, bound to `effective_hash`, the steward's hash as `GET
   /api/stewards` showed it: `400` without one, `409` when the steward has changed
   since. `scope` is a list of host ids, or `"server"` for a change that touches no host.
+  `max_attempts_per_day` is a whole number from 1 to 10000.
 - `DELETE /api/stewards/{steward_id}/authorizations/{auth_id}` *(operator+, signed
   in at the dashboard)* — revokes one; the next call it would have covered is refused.
 

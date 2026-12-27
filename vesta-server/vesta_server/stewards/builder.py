@@ -573,6 +573,7 @@ def _constraints(
         kept = (entry.get("tool"), entry.get("arg"), entry.get("evidence"))
         if (
             "evidence" in entry
+            and all(isinstance(name, str) for name in kept)
             and kept in evidence_ok
             and "allowed" not in entry
             and "param" not in entry
