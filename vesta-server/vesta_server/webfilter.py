@@ -437,7 +437,7 @@ class ExternalListCache:
             if path.is_file():
                 try:
                     self._sets[source] = _parse_list(path.read_text(encoding="utf-8"))
-                except OSError as exc:  # pragma: no cover - unlikely
+                except (OSError, ValueError) as exc:  # unreadable, or not UTF-8
                     logger.warning("failed to read %s cache: %s", source, exc)
 
     def _write_disk(self, source: str, domains: frozenset[str]) -> None:

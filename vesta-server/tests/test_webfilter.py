@@ -367,6 +367,16 @@ async def test_external_cache_success(tmp_path) -> None:
     assert "evil.example" in reloaded.get("adult")
 
 
+def test_a_damaged_disk_cache_is_skipped(tmp_path) -> None:
+    folder = tmp_path / "webfilter_cache"
+    folder.mkdir()
+    (folder / "adult.txt").write_bytes(b"evil.example\n\xff\xfe")
+    (folder / "bypass.txt").write_bytes(b"proxy.example\n")
+    cache = ExternalListCache(str(tmp_path))
+    assert cache.get("adult") == frozenset()
+    assert cache.get("bypass") == frozenset({"proxy.example"})
+
+
 @pytest.mark.asyncio
 async def test_external_cache_404_keeps_stale(tmp_path) -> None:
     state = {"ok": True}
