@@ -49,7 +49,6 @@ steward spec may name them (``stewards.catalog.check_dispatchable``): their
 from __future__ import annotations
 
 import json
-import logging
 from typing import Any
 
 from .steward_notes import build_run_note
@@ -68,8 +67,6 @@ from .toolloop import (
 )
 from .tool_classes import TOOL_CLASSES
 from .tunnel import ToolError
-
-logger = logging.getLogger("vesta.copilot.stewards")
 
 #: Runs ``steward_run_list`` returns by default, and at most.
 DEFAULT_LIST_LIMIT = 10
