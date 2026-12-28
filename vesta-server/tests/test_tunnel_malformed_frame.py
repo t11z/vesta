@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import base64
 import json
+import sqlite3
 
 import pytest
 from starlette.testclient import TestClient
@@ -116,6 +117,34 @@ async def test_serve_drops_malformed_frame_and_keeps_the_tunnel_open(
 
     assert ws.closed_code is None
     assert await store.latest("pc1") is not None
+
+    await store.close()
+    await events.close()
+
+
+@pytest.mark.asyncio
+async def test_a_failed_log_write_keeps_the_tunnel_open(tmp_path, monkeypatch) -> None:
+    tunnel, registry, store, events = await _make_tunnel(tmp_path)
+    await registry.register_async(
+        "pc1", "tok", {"hostname": "h", "os": "windows", "version": "1"}, lambda p: None
+    )
+
+    async def locked(**_kwargs) -> None:
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(events, "insert_log", locked)
+    log = {
+        "type": "log",
+        "agent_id": "pc1",
+        "at": "2026-07-01T00:00:00Z",
+        "level": "info",
+        "target": "t",
+        "message": "m",
+    }
+    ws = _FakeWebSocket([json.dumps(log), json.dumps({"type": "ping"})])
+    with pytest.raises(AssertionError, match="receive_text called"):
+        await tunnel._serve(ws, "pc1")
+    assert ws.sent == [{"type": "pong"}]
 
     await store.close()
     await events.close()

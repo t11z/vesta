@@ -896,15 +896,22 @@ class AgentTunnel:
                         _MAX_TELEMETRY_BYTES,
                     )
                     continue
-                await self.event_store.insert_log(
-                    source="agent",
-                    agent_id=frame.agent_id,
-                    at=frame.at,
-                    level=frame.level,
-                    target=frame.target,
-                    message=frame.message,
-                    fields=frame.fields,
-                )
+                try:
+                    await self.event_store.insert_log(
+                        source="agent",
+                        agent_id=frame.agent_id,
+                        at=frame.at,
+                        level=frame.level,
+                        target=frame.target,
+                        message=frame.message,
+                        fields=frame.fields,
+                    )
+                except Exception:  # noqa: BLE001 - a store hiccup must not drop the tunnel
+                    # As for telemetry above: losing one log line is cheaper than
+                    # failing every request in flight on this connection.
+                    logger.exception(
+                        "log insert failed for %s; keeping tunnel open", agent_id
+                    )
             elif isinstance(frame, Ping):
                 await websocket.send_json(dump_frame(Pong()))
             elif isinstance(frame, Pong):
