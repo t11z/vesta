@@ -128,6 +128,27 @@ def test_a_zip_that_escapes_or_has_no_skill_is_refused() -> None:
         sk.files_from_zip(b"not a zip")
 
 
+def test_a_zip_that_cannot_be_unpacked_is_refused() -> None:
+    good = _zip({"SKILL.md": SKILL_MD})
+    central = good.rindex(b"PK\x01\x02")
+    # (offset of the byte in the member's directory entry, its new value)
+    for offset, value, reason in (
+        (8, 0x01, "password-protected"),  # encrypted
+        (10, 99, "damaged"),  # an unknown compression method
+        (16, good[central + 16] ^ 0xFF, "damaged"),  # a wrong checksum
+    ):
+        data = bytearray(good)
+        data[central + offset] = value
+        with pytest.raises(sk.SkillError, match=reason):
+            sk.files_from_zip(bytes(data))
+    # A directory entry whose UTF-8 file name is not UTF-8.
+    data = bytearray(good)
+    data[central + 9] |= 0x08
+    data[central + 46] = 0xFF
+    with pytest.raises(sk.SkillError, match="not a zip archive"):
+        sk.files_from_zip(bytes(data))
+
+
 # -- the seams ---------------------------------------------------------------------
 
 

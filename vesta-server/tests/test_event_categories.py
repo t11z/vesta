@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import time
 
 import pytest
@@ -108,6 +109,30 @@ def test_cache_avoids_second_call():
     mapping = _run(ec.categorize_events(client, groups))
     assert mapping[("disk", 51)]["category"] == "Disk & storage"
     assert client.calls[0] == 1
+
+
+@pytest.mark.parametrize("field", ["category", "severity", "user_impact"])
+@pytest.mark.parametrize("value", [["Other"], {"a": 1}])
+def test_a_list_or_object_for_a_word_degrades_that_field_only(field, value):
+    groups = [
+        {"source": "disk", "event_id": 51, "sample": "x"},
+        {"source": "Weird", "event_id": 9, "sample": "?"},
+    ]
+    good = {"category": "Disk & storage", "severity": "serious", "cause": "bad sectors"}
+    client = _FakeClient(json.dumps([good, {**good, field: value}]))
+    mapping = _run(ec.categorize_events(client, groups))
+    assert mapping[("disk", 51)]["severity"] == "serious"
+    fallback = {"category": "Other", "severity": "unknown", "user_impact": "unknown"}
+    assert mapping[("Weird", 9)][field] == fallback[field]
+    assert mapping[("Weird", 9)]["cause"] == "bad sectors"
+
+
+@pytest.mark.parametrize("text", ["[" * 100_000 + "]", "[" + "9" * 5000 + "]"])
+def test_an_unparseable_response_backs_off(text):
+    groups = [{"source": "disk", "event_id": 51, "sample": "x"}]
+    mapping = _run(ec.categorize_events(_FakeClient(text), groups))
+    assert mapping[("disk", 51)]["category"] == "Other"
+    assert ("disk", 51) in ec._failed_until
 
 
 def test_no_client_returns_fallback():

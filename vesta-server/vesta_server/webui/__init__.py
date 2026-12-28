@@ -2707,6 +2707,8 @@ def build_api_routes(
             results = await backup_mgr.delete(name, target)
         except ValueError as exc:
             return JSONResponse({"error": str(exc)}, status_code=400)
+        except Exception as exc:  # noqa: BLE001 - surface transport failures to the UI
+            return JSONResponse({"error": str(exc)}, status_code=502)
         return JSONResponse({"ok": True, "results": results})
 
     async def api_backups_restore(request: Request) -> JSONResponse:

@@ -30,7 +30,12 @@ from typing import Any, Callable
 
 import aiosqlite
 
-from .backup_targets import BackupDestination, LocalDestination, build_destination
+from .backup_targets import (
+    BackupDestination,
+    LocalDestination,
+    build_destination,
+    usable_metas,
+)
 from .config import CATALOG
 from .store import BackupTargetStore, _configure_connection
 
@@ -245,7 +250,7 @@ class BackupManager:
         merged: dict[str, dict[str, Any]] = {}
         for target_id, dest in await self._active_targets():
             try:
-                metas = await dest.list()
+                metas = usable_metas(await dest.list())
             except Exception:  # noqa: BLE001 - one bad target must not break listing
                 logger.exception("list failed for target %s", target_id)
                 continue

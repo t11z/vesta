@@ -249,6 +249,7 @@ so it is always current.
 The server fetches every **external** category's source (`adult`, `bypass`, `gambling`,
 `piracy`) over HTTPS on a timer (default **every 24h**), with a write-through disk cache and
 a **seed/stale fallback** when offline, guarded by size caps against an oversized upstream.
+A cache file that cannot be read is skipped at startup; the next refresh replaces it.
 
 The **capped** categories (`adult`, `gambling`, `piracy`) share one budget pushed to the
 agent — **default 5000** domains, **hard cap 10000** — so turning on a second content

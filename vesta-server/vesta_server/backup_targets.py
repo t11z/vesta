@@ -34,12 +34,38 @@ import shutil
 from abc import ABC, abstractmethod
 from ftplib import FTP, FTP_TLS, error_perm
 from pathlib import Path
+from types import NoneType
 from typing import Any
 
 import asyncssh
 import httpx
 
 logger = logging.getLogger("vesta.backup.targets")
+
+
+def usable_metas(metas: list[Any]) -> list[dict[str, Any]]:
+    """The entries of a destination's listing that describe a backup.
+
+    A remote listing is whatever the other end returns. An entry is usable if it
+    is an object with a text ``name``, a text ``created_at`` (or none) and only
+    values a JSON response can carry; any other is left alone, neither listed
+    nor pruned.
+    """
+
+    usable: list[dict[str, Any]] = []
+    for meta in metas:
+        if not isinstance(meta, dict) or not isinstance(meta.get("name"), str):
+            continue
+        if not isinstance(meta.get("created_at"), (str, NoneType)):
+            continue
+        try:
+            json.dumps(meta, ensure_ascii=False, allow_nan=False).encode("utf-8")
+        except (ValueError, RecursionError):
+            continue
+        usable.append(meta)
+    if len(usable) < len(metas):
+        logger.warning("ignored %d unusable backup listing entries", len(metas) - len(usable))
+    return usable
 
 
 class BackupDestination(ABC):
@@ -69,7 +95,7 @@ class BackupDestination(ABC):
         here (none assumes a server-side prune endpoint).
         """
 
-        metas = await self.list()
+        metas = usable_metas(await self.list())
         ordered = sorted(metas, key=lambda m: m.get("created_at") or "", reverse=True)
         excess = ordered[retention:] if retention >= 0 else []
         deleted = 0

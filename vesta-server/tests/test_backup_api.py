@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from starlette.testclient import TestClient
 
+from vesta_server.backup_targets import HttpDestination
 from vesta_server.main import build_app
 
 
@@ -179,3 +180,57 @@ def test_backup_routes_require_superuser(tmp_path) -> None:
         assert c.get("/api/backups", headers=h).status_code == 403
         assert c.get("/api/backup-targets", headers=h).status_code == 403
         assert c.post("/api/backups", headers=h).status_code == 403
+
+
+def test_an_unusable_remote_listing_does_not_hide_the_other_backups(tmp_path, monkeypatch) -> None:
+    good = {"name": "vesta-backup-20260101T000000Z.sqlite", "created_at": "2026-01-01T00:00:00Z"}
+    junk = [
+        "a.sqlite",
+        None,
+        {"name": ["x"]},
+        {"name": 5},
+        {**good, "created_at": 5},
+        {**good, "size": float("nan")},
+        {**good, "trigger": "\ud800"},
+    ]
+    deleted: list[str] = []
+
+    async def listing(self):
+        return [*junk, good]
+
+    async def delete(self, name):
+        deleted.append(name)
+        return True
+
+    app = _app(tmp_path)
+    with TestClient(app) as c:
+        h = _bearer(app)
+        name = c.post("/api/backups", headers=h).json()["name"]
+        target = {"kind": "http", "label": "nas", "config": {"url": "http://nas.test"}}
+        assert c.post("/api/backup-targets", headers=h, json=target).status_code == 201
+        monkeypatch.setattr(HttpDestination, "list", listing)
+        monkeypatch.setattr(HttpDestination, "delete", delete)
+
+        r = c.get("/api/backups", headers=h)
+        assert r.status_code == 200
+        assert [b["name"] for b in r.json()["backups"]] == [name, good["name"]]
+
+        # Pruning still works, and never deletes what it could not read.
+        c.portal.call(app.state.backup_mgr.prune, 0)
+        assert deleted == [good["name"]]
+
+
+def test_deleting_from_an_unreachable_target_is_a_502(tmp_path, monkeypatch) -> None:
+    async def delete(self, name):
+        raise RuntimeError("HTTP destination delete failed: no route to host")
+
+    monkeypatch.setattr(HttpDestination, "delete", delete)
+    app = _app(tmp_path)
+    with TestClient(app) as c:
+        h = _bearer(app)
+        body = {"kind": "http", "label": "nas", "config": {"url": "http://nas.test"}}
+        target = c.post("/api/backup-targets", headers=h, json=body).json()["id"]
+        url = f"/api/backups/vesta-backup-20260101T000000Z.sqlite?target={target}"
+        r = c.delete(url, headers=h)
+        assert r.status_code == 502
+        assert "no route to host" in r.json()["error"]
