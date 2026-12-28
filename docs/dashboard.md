@@ -760,8 +760,8 @@ the skills, and **New steward** the builder.
 `#/stewards/skills/new` — operator+, writes signed in at the dashboard)* — knowledge a steward
 reads when it needs it. A skill is a folder with a `SKILL.md` (front matter `name:` and
 `description:`) and any further files, the format Agent Skills use, so a skill folder packed as a
-`.zip` imports as it is (links and binary files are left out and listed) and **Download .zip**
-gives it back in the same form. The editor shows the files on the left, the open file in the
+`.zip` imports as it is (links and binary files are left out and listed; a password-protected or damaged archive is
+refused with the reason) and **Download .zip** gives it back in the same form. The editor shows the files on the left, the open file in the
 middle, and which stewards list the skill on the right, each marked **can run its scripts** when
 it has PowerShell or the shell, else **reads only**. Changing the `name:` renames the skill.
 A steward lists its skills under **Skills** in the builder; it sees each skill's name and
@@ -1624,7 +1624,9 @@ for the full rationale.
 - **Create backup now** — triggers an out-of-schedule snapshot immediately (`VACUUM INTO`,
   so it never blocks concurrent reads/writes).
 - **Backup list** — every known snapshot, newest first: name, timestamp, size, trigger
-  (scheduled vs. manual), and which target(s) hold a copy. Per row: **Download**,
+  (scheduled vs. manual), and which target(s) hold a copy. An entry a remote target reports
+  without a text name, or with a creation date that is not text, is neither listed nor
+  pruned. Per row: **Download**,
   **Verify** (re-checks integrity on demand and shows the result inline), **Restore**
   (stages the chosen backup and restarts the server to apply it — a confirmation dialog
   spells this out before you can proceed, since restore is the most destructive action in
