@@ -282,7 +282,7 @@ def files_from_zip(data: bytes) -> tuple[dict[str, str], list[str]]:
 
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
-    except zipfile.BadZipFile as exc:
+    except Exception as exc:  # noqa: BLE001 - a damaged directory raises a dozen unrelated types
         raise SkillError([{"field": "file", "error": "not a zip archive"}]) from exc
     with archive:
         members = [m for m in archive.infolist() if not m.is_dir() and not _ZIP_NOISE.search(m.filename)]
@@ -316,8 +316,15 @@ def files_from_zip(data: bytes) -> tuple[dict[str, str], list[str]]:
             total += member.file_size
             if total > LIMITS["total_bytes_max"]:
                 raise SkillError([{"field": "file", "error": "the unpacked skill is too large"}])
-            with archive.open(member) as fh:
-                raw = fh.read(LIMITS["file_bytes_max"] + 1)
+            if member.flag_bits & 0x1:
+                raise SkillError([{"field": "file", "error": "the zip is password-protected"}])
+            try:
+                with archive.open(member) as fh:
+                    raw = fh.read(LIMITS["file_bytes_max"] + 1)
+            except Exception as exc:  # noqa: BLE001 - every codec raises its own type
+                raise SkillError(
+                    [{"field": f"files[{path}]", "error": "cannot be unpacked; the zip is damaged"}]
+                ) from exc
             if len(raw) > LIMITS["file_bytes_max"]:
                 raise SkillError([{"field": f"files[{path}]", "error": "too large for a skill file"}])
             try:
