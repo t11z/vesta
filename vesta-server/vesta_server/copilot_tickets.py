@@ -23,7 +23,6 @@ the ticket's record says what happened rather than what somebody typed.
 
 from __future__ import annotations
 
-import logging
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -38,8 +37,6 @@ from .toolloop import (
 )
 from .ticketstore import TicketStore
 from .tunnel import ToolError
-
-logger = logging.getLogger("vesta.copilot.tickets")
 
 #: Ceiling on a drafted title. The same 80 the dashboard's own new-ticket form
 #: applies (``vesta-web/src/views/inbox/NewTicketModal.tsx``) — a draft that
