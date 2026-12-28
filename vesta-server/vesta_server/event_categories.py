@@ -65,7 +65,7 @@ import logging
 import re
 import time
 from collections import OrderedDict
-from typing import Any, Callable
+from typing import Any, Callable, Collection
 
 from . import ai
 from .recommend import ai_available  # re-exported for callers
@@ -379,6 +379,16 @@ def _extract_text(resp: Any) -> str:
     return "".join(parts)
 
 
+def _one_of(value: Any, allowed: Collection[str], fallback: str) -> str:
+    """``value`` if it is one of ``allowed``, else ``fallback``.
+
+    The model may put a list or an object where a word belongs; neither can be
+    looked up in a set.
+    """
+
+    return value if isinstance(value, str) and value in allowed else fallback
+
+
 def _parse_classifications(text: str, expected: int) -> list[Classification] | None:
     """Parse the model's JSON array of ``{category, severity, cause}`` objects.
 
@@ -396,7 +406,7 @@ def _parse_classifications(text: str, expected: int) -> list[Classification] | N
         return None
     try:
         arr = json.loads(match.group(0))
-    except json.JSONDecodeError:
+    except (ValueError, RecursionError):  # malformed, an over-long number, or nested too deeply
         return None
     if not isinstance(arr, list) or len(arr) != expected:
         return None
@@ -407,11 +417,11 @@ def _parse_classifications(text: str, expected: int) -> list[Classification] | N
         cause = item.get("cause") if isinstance(item, dict) else None
         impact = item.get("user_impact") if isinstance(item, dict) else None
         symptom = item.get("symptom") if isinstance(item, dict) else None
-        impact = impact if impact in _IMPACT_SET else IMPACT_FALLBACK
+        impact = _one_of(impact, _IMPACT_SET, IMPACT_FALLBACK)
         out.append(
             {
-                "category": cat if cat in _CATEGORY_SET else FALLBACK,
-                "severity": sev if sev in _SEVERITY_SET else SEVERITY_FALLBACK,
+                "category": _one_of(cat, _CATEGORY_SET, FALLBACK),
+                "severity": _one_of(sev, _SEVERITY_SET, SEVERITY_FALLBACK),
                 "cause": cause.strip()[:160] if isinstance(cause, str) else "",
                 "user_impact": impact,
                 # A symptom without an impact is a sentence with nothing behind
