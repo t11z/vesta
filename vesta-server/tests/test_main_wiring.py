@@ -51,6 +51,16 @@ class _FakeAnthropic:
     """Stands in for the Anthropic client so no API key is needed anywhere."""
 
 
+def _on_app_loop(client: TestClient, coro: Any) -> Any:
+    """Run ``coro`` on the running app's own event loop and return its result.
+
+    ``asyncio.run`` would use a second loop. The stores serialize their writes per
+    loop, so the app's background writers could then roll back the test's write.
+    """
+
+    return client.portal.call(lambda: coro)
+
+
 def _bearer(app: Any) -> dict[str, str]:
     return {"Authorization": f"Bearer {app.state.operator_token}"}
 
@@ -292,7 +302,7 @@ def test_ticket_rules_are_wired_and_a_seeded_rule_survives_a_boot(tmp_path) -> N
         assert resp.status_code == 201
 
     app2 = build_app(db_path=db_path)
-    with TestClient(app2):
+    with TestClient(app2) as client:
         # The lifespan's ``await ticket_rules.load()`` ran before any request
         # could be served -- the mirror already reflects the seeded row.
         rules = app2.state.ticket_rules.rules()
@@ -303,7 +313,8 @@ def test_ticket_rules_are_wired_and_a_seeded_rule_survives_a_boot(tmp_path) -> N
         # And it is the exact mirror the alert engine consults.
         assert app2.state.alert_engine._ticket_rules is app2.state.ticket_rules
 
-        asyncio.run(
+        _on_app_loop(
+            client,
             app2.state.store.insert(
                 "pc1",
                 (NOW - timedelta(days=8)).isoformat(),
@@ -325,7 +336,7 @@ def test_ticket_rules_are_wired_and_a_seeded_rule_survives_a_boot(tmp_path) -> N
                 return None
 
         app2.state.alert_engine._registry = _OfflineRegistry()
-        sent = asyncio.run(app2.state.alert_engine.evaluate_once(NOW))
+        sent = _on_app_loop(client, app2.state.alert_engine.evaluate_once(NOW))
         assert len(sent) == 1
         assert sent[0].event_type == "offline"
         assert opened == []  # suppressed by the seeded rule
@@ -355,19 +366,19 @@ def test_a_recurring_alert_notes_itself_on_the_open_ticket_instead_of_opening_an
     """
 
     app = build_app(db_path=str(tmp_path / "dedup.sqlite"))
-    with TestClient(app):
+    with TestClient(app) as client:
         open_ticket = app.state.alert_engine._open_ticket
         store = app.state.ticket_store
 
         note = _alert("pc1", title="pc1 health: crit", sections={"reliability": "crit"})
-        asyncio.run(open_ticket(note))
-        asyncio.run(open_ticket(note))
-        asyncio.run(open_ticket(note))
+        _on_app_loop(client, open_ticket(note))
+        _on_app_loop(client, open_ticket(note))
+        _on_app_loop(client, open_ticket(note))
 
-        tickets = asyncio.run(store.list(limit=50))
+        tickets = _on_app_loop(client, store.list(limit=50))
         assert len(tickets) == 1
         # The two suppressed alerts are still on the record, on that ticket.
-        events = asyncio.run(store.list_events(tickets[0].id))
+        events = _on_app_loop(client, store.list_events(tickets[0].id))
         recurrences = [e for e in events if "alerted again" in (e.summary or "")]
         assert len(recurrences) == 2
 
@@ -380,16 +391,16 @@ def test_a_different_subject_still_opens_its_own_ticket(tmp_path) -> None:
     """
 
     app = build_app(db_path=str(tmp_path / "dedup2.sqlite"))
-    with TestClient(app):
+    with TestClient(app) as client:
         open_ticket = app.state.alert_engine._open_ticket
         store = app.state.ticket_store
 
-        asyncio.run(open_ticket(_alert("pc1", title="t", sections={"reliability": "crit"})))
-        asyncio.run(open_ticket(_alert("pc1", title="t", sections={"disk": "crit"})))
+        _on_app_loop(client, open_ticket(_alert("pc1", title="t", sections={"reliability": "crit"})))
+        _on_app_loop(client, open_ticket(_alert("pc1", title="t", sections={"disk": "crit"})))
         # Same section, different host.
-        asyncio.run(open_ticket(_alert("pc2", title="t", sections={"reliability": "crit"})))
+        _on_app_loop(client, open_ticket(_alert("pc2", title="t", sections={"reliability": "crit"})))
 
-        assert len(asyncio.run(store.list(limit=50))) == 3
+        assert len(_on_app_loop(client, store.list(limit=50))) == 3
 
 
 def test_the_dedup_key_ignores_section_ordering_but_not_the_title(tmp_path) -> None:
@@ -400,35 +411,37 @@ def test_the_dedup_key_ignores_section_ordering_but_not_the_title(tmp_path) -> N
     """
 
     app = build_app(db_path=str(tmp_path / "dedup3.sqlite"))
-    with TestClient(app):
+    with TestClient(app) as client:
         open_ticket = app.state.alert_engine._open_ticket
         store = app.state.ticket_store
 
-        asyncio.run(
+        _on_app_loop(
+            client,
             open_ticket(_alert("pc1", title="one wording", sections={"disk": "warn", "memory": "warn"}))
         )
-        asyncio.run(
+        _on_app_loop(
+            client,
             open_ticket(_alert("pc1", title="quite another", sections={"memory": "warn", "disk": "warn"}))
         )
-        assert len(asyncio.run(store.list(limit=50))) == 1
+        assert len(_on_app_loop(client, store.list(limit=50))) == 1
 
 
 def test_a_resolved_ticket_does_not_suppress_a_fresh_one(tmp_path) -> None:
     """Once somebody has dealt with the condition, its return is news again."""
 
     app = build_app(db_path=str(tmp_path / "dedup4.sqlite"))
-    with TestClient(app):
+    with TestClient(app) as client:
         open_ticket = app.state.alert_engine._open_ticket
         service = app.state.tickets
         store = app.state.ticket_store
 
         note = _alert("pc1", title="pc1 health: crit", sections={"reliability": "crit"})
-        asyncio.run(open_ticket(note))
-        first = asyncio.run(store.list(limit=50))[0]
-        asyncio.run(service.transition(first.id, "resolved", actor="operator", reason="handled"))
+        _on_app_loop(client, open_ticket(note))
+        first = _on_app_loop(client, store.list(limit=50))[0]
+        _on_app_loop(client, service.transition(first.id, "resolved", actor="operator", reason="handled"))
 
-        asyncio.run(open_ticket(note))
-        assert len(asyncio.run(store.list(limit=50))) == 2
+        _on_app_loop(client, open_ticket(note))
+        assert len(_on_app_loop(client, store.list(limit=50))) == 2
 
 
 def test_human_tickets_are_never_deduplicated(tmp_path) -> None:
@@ -439,14 +452,14 @@ def test_human_tickets_are_never_deduplicated(tmp_path) -> None:
     """
 
     app = build_app(db_path=str(tmp_path / "dedup5.sqlite"))
-    with TestClient(app):
+    with TestClient(app) as client:
         service = app.state.tickets
         store = app.state.ticket_store
 
         for _ in range(3):
-            asyncio.run(service.create(title="my PC is slow", origin="dashboard", agent_id="pc1"))
-        assert len(asyncio.run(store.list(limit=50))) == 3
-        assert asyncio.run(store.find_open_by_dedup_key("")) is None
+            _on_app_loop(client, service.create(title="my PC is slow", origin="dashboard", agent_id="pc1"))
+        assert len(_on_app_loop(client, store.list(limit=50))) == 3
+        assert _on_app_loop(client, store.find_open_by_dedup_key("")) is None
 
 
 def test_triage_is_not_wired_without_an_api_key(tmp_path, monkeypatch) -> None:
@@ -650,15 +663,15 @@ def test_the_alert_event_is_linked_to_the_ticket_it_opened(tmp_path) -> None:
     """
 
     app = build_app(db_path=str(tmp_path / "link.sqlite"))
-    with TestClient(app):
+    with TestClient(app) as client:
         engine = app.state.alert_engine
         note = _alert("pc1", title="pc1: disk is full", sections={"disk": "crit"})
 
-        asyncio.run(engine._dispatch(note, _within_retention()))
+        _on_app_loop(client, engine._dispatch(note, _within_retention()))
 
-        tickets = asyncio.run(app.state.ticket_store.list(limit=50))
+        tickets = _on_app_loop(client, app.state.ticket_store.list(limit=50))
         assert len(tickets) == 1
-        alerts = asyncio.run(app.state.event_store.alerts_for_ticket(tickets[0].id))
+        alerts = _on_app_loop(client, app.state.event_store.alerts_for_ticket(tickets[0].id))
         assert [a["title"] for a in alerts] == ["pc1: disk is full"]
 
 
@@ -668,16 +681,16 @@ def test_a_deduplicated_recurrence_links_to_the_same_ticket(tmp_path) -> None:
     a line of prose on the trail."""
 
     app = build_app(db_path=str(tmp_path / "link2.sqlite"))
-    with TestClient(app):
+    with TestClient(app) as client:
         engine = app.state.alert_engine
         at = _within_retention()
         for i in range(3):
             note = _alert("pc1", title=f"pc1: disk is full ({i})", sections={"disk": "crit"})
-            asyncio.run(engine._dispatch(note, at + timedelta(hours=i)))
+            _on_app_loop(client, engine._dispatch(note, at + timedelta(hours=i)))
 
-        tickets = asyncio.run(app.state.ticket_store.list(limit=50))
+        tickets = _on_app_loop(client, app.state.ticket_store.list(limit=50))
         assert len(tickets) == 1
-        alerts = asyncio.run(app.state.event_store.alerts_for_ticket(tickets[0].id))
+        alerts = _on_app_loop(client, app.state.event_store.alerts_for_ticket(tickets[0].id))
         assert [a["title"] for a in alerts] == [
             "pc1: disk is full (0)",
             "pc1: disk is full (1)",
@@ -690,10 +703,10 @@ def test_an_alert_that_opens_no_ticket_is_linked_to_nothing(tmp_path) -> None:
     event row stays unowned rather than attaching itself to a nearby ticket."""
 
     app = build_app(db_path=str(tmp_path / "link3.sqlite"))
-    with TestClient(app):
+    with TestClient(app) as client:
         engine = app.state.alert_engine
         at = _within_retention()
-        asyncio.run(engine._dispatch(_alert("pc1", title="up", sections={"disk": "crit"}), at))
+        _on_app_loop(client, engine._dispatch(_alert("pc1", title="up", sections={"disk": "crit"}), at))
         recovery = Notification(
             title="pc1 recovered",
             body="body",
@@ -702,11 +715,11 @@ def test_an_alert_that_opens_no_ticket_is_linked_to_nothing(tmp_path) -> None:
             event_type="health",
             sections={"disk": "ok"},
         )
-        asyncio.run(engine._dispatch(recovery, at + timedelta(hours=1)))
+        _on_app_loop(client, engine._dispatch(recovery, at + timedelta(hours=1)))
 
-        tickets = asyncio.run(app.state.ticket_store.list(limit=50))
+        tickets = _on_app_loop(client, app.state.ticket_store.list(limit=50))
         assert len(tickets) == 1
-        alerts = asyncio.run(app.state.event_store.alerts_for_ticket(tickets[0].id))
+        alerts = _on_app_loop(client, app.state.event_store.alerts_for_ticket(tickets[0].id))
         assert [a["title"] for a in alerts] == ["up"]
 
 
@@ -719,7 +732,7 @@ def test_a_forecast_and_an_acute_disk_finding_share_one_ticket(tmp_path) -> None
     """
 
     app = build_app(db_path=str(tmp_path / "subject.sqlite"))
-    with TestClient(app):
+    with TestClient(app) as client:
         open_ticket = app.state.alert_engine._open_ticket
 
         forecast = Notification(
@@ -730,12 +743,12 @@ def test_a_forecast_and_an_acute_disk_finding_share_one_ticket(tmp_path) -> None
             event_type="disk_forecast",
             sections={"disk": "warn"},
         )
-        asyncio.run(open_ticket(forecast))
-        asyncio.run(open_ticket(_alert("pc1", title="pc1: disk is crit", sections={"disk": "crit"})))
+        _on_app_loop(client, open_ticket(forecast))
+        _on_app_loop(client, open_ticket(_alert("pc1", title="pc1: disk is crit", sections={"disk": "crit"})))
 
-        tickets = asyncio.run(app.state.ticket_store.list(limit=50))
+        tickets = _on_app_loop(client, app.state.ticket_store.list(limit=50))
         assert len(tickets) == 1
-        events = asyncio.run(app.state.ticket_store.list_events(tickets[0].id))
+        events = _on_app_loop(client, app.state.ticket_store.list_events(tickets[0].id))
         assert any("alerted again" in (e.summary or "") for e in events)
 
 
@@ -748,7 +761,7 @@ def test_a_change_and_a_finding_on_one_section_stay_separate(tmp_path) -> None:
     """
 
     app = build_app(db_path=str(tmp_path / "space.sqlite"))
-    with TestClient(app):
+    with TestClient(app) as client:
         open_ticket = app.state.alert_engine._open_ticket
 
         change = Notification(
@@ -759,10 +772,10 @@ def test_a_change_and_a_finding_on_one_section_stay_separate(tmp_path) -> None:
             event_type="change",
             sections={"services": ""},
         )
-        asyncio.run(open_ticket(change))
-        asyncio.run(open_ticket(_alert("pc1", title="pc1: services crit", sections={"services": "crit"})))
+        _on_app_loop(client, open_ticket(change))
+        _on_app_loop(client, open_ticket(_alert("pc1", title="pc1: services crit", sections={"services": "crit"})))
 
-        assert len(asyncio.run(app.state.ticket_store.list(limit=50))) == 2
+        assert len(_on_app_loop(client, app.state.ticket_store.list(limit=50))) == 2
 
 
 def test_offline_and_a_forecast_on_one_host_stay_separate(tmp_path) -> None:
@@ -771,7 +784,7 @@ def test_offline_and_a_forecast_on_one_host_stay_separate(tmp_path) -> None:
     "the PC is unreachable" absorbs "the disk is filling up"."""
 
     app = build_app(db_path=str(tmp_path / "fallback.sqlite"))
-    with TestClient(app):
+    with TestClient(app) as client:
         open_ticket = app.state.alert_engine._open_ticket
 
         offline = Notification(
@@ -789,10 +802,10 @@ def test_offline_and_a_forecast_on_one_host_stay_separate(tmp_path) -> None:
             event_type="disk_forecast",
             sections={"disk": "warn"},
         )
-        asyncio.run(open_ticket(offline))
-        asyncio.run(open_ticket(forecast))
+        _on_app_loop(client, open_ticket(offline))
+        _on_app_loop(client, open_ticket(forecast))
 
-        assert len(asyncio.run(app.state.ticket_store.list(limit=50))) == 2
+        assert len(_on_app_loop(client, app.state.ticket_store.list(limit=50))) == 2
 
 
 # -- the presence record (availability) -----------------------------------------
@@ -816,14 +829,15 @@ def test_each_boot_is_a_server_run_closed_on_shutdown(tmp_path) -> None:
 
     db = str(tmp_path / "presence_runs.sqlite")
     app = build_app(db_path=db)
-    with TestClient(app):
+    with TestClient(app) as client:
         first_run = app.state.presence.run_id
         assert first_run is not None
     assert app.state.presence.run_id is None
 
     app2 = build_app(db_path=db)
-    with TestClient(app2):
-        runs = asyncio.run(
+    with TestClient(app2) as client:
+        runs = _on_app_loop(
+            client,
             app2.state.presence.runs("2000-01-01", "2100-01-01")
         )
         assert [r["current"] for r in runs] == [False, True]

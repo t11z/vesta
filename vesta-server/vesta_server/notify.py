@@ -26,6 +26,7 @@ point and receives every route, labelled, to filter for itself.
 
 from __future__ import annotations
 
+import base64
 import logging
 import os
 from collections.abc import Mapping
@@ -125,6 +126,22 @@ class _HttpNotifier:
         return None, resp
 
 
+def _header_text(value: str) -> str:
+    """``value`` as an HTTP header can carry it, on one line.
+
+    Titles hold text from hosts and from the health rules ("97°C", an umlaut, a
+    truncation "…"), while ``httpx`` only sends ASCII header text and refuses line
+    breaks. Anything but printable ASCII is sent as an RFC 2047 encoded word,
+    which ntfy decodes.
+    """
+
+    text = " ".join(value.split())
+    if text.isascii() and text.isprintable():
+        return text
+    encoded = base64.b64encode(text.encode("utf-8")).decode("ascii")
+    return f"=?UTF-8?B?{encoded}?="
+
+
 class NtfyNotifier(_HttpNotifier):
     """POST to an ntfy topic URL (https://ntfy.sh/<topic> or self-hosted)."""
 
@@ -142,7 +159,7 @@ class NtfyNotifier(_HttpNotifier):
 
     async def send(self, notification: Notification) -> str | None:
         headers = {
-            "Title": notification.title,
+            "Title": _header_text(notification.title),
             "Priority": notification.priority,
         }
         if notification.tags:

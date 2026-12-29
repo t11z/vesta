@@ -10,10 +10,11 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
+import httpx
 import pytest
 
 from vesta_server.alerting import AlertEngine
-from vesta_server.notify import Notification, Notifier
+from vesta_server.notify import Notification, Notifier, NtfyNotifier
 from vesta_server.store import AlertStateStore, EventStore, TelemetryStore
 
 NOW = datetime(2026, 7, 1, 12, 0, 0, tzinfo=timezone.utc)
@@ -1555,3 +1556,24 @@ async def test_the_daily_summary_survives_a_restart(stores) -> None:
     restarted = make_engine(stores, notifier, daily_hour=8, digest_enabled=False)
     assert await restarted.maybe_send_daily(slot + timedelta(minutes=1)) is False
     assert len(notifier.sent) == 1
+
+
+async def test_an_overheating_host_reaches_ntfy(stores) -> None:
+    """The rule's reason ("97°C") becomes the title, which ntfy takes as a header."""
+
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200)
+
+    ntfy = NtfyNotifier(
+        "https://ntfy.example/x",
+        client_factory=lambda: httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+    )
+    engine = make_engine(stores, ntfy)
+    hot = {"thermals": {"status": "ok", "summary": "", "sensors": [{"temperature_c": 97.0}]}}
+    await stores[0].insert("pc1", NOW.isoformat(), hot)
+    await engine.evaluate_once(NOW)
+    assert len(requests) == 1
+    assert "97°C" in requests[0].content.decode()
