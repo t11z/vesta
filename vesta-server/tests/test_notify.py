@@ -10,6 +10,8 @@ being visible to the very next resolution.
 
 from __future__ import annotations
 
+from email.header import decode_header, make_header
+
 import httpx
 import pytest
 
@@ -56,6 +58,28 @@ async def test_ntfy_posts_body_and_headers() -> None:
     assert req.headers["Tags"] == "rotating_light"
     assert req.headers["Authorization"] == "Bearer tok"
     assert req.content == b"disk: warn -> crit (C: 96% full)"
+
+
+@pytest.mark.parametrize(
+    ("title", "shown"),
+    [
+        ("pc1: thermals: Hottest sensor 97°C (>=95°C)", None),
+        ("büro-pc: " + "x" * 80 + "…", None),
+        ("pc1: Datenträger\r\nPriority: low", "pc1: Datenträger Priority: low"),
+        ("pc1: two\nlines ", "pc1: two lines"),
+        ("pc1: bell\x07", None),
+    ],
+)
+async def test_ntfy_delivers_a_title_a_header_cannot_carry_as_is(title, shown) -> None:
+    """httpx refuses such a header, which used to drop the whole notification."""
+
+    captured: list[httpx.Request] = []
+    notifier = NtfyNotifier("https://ntfy.example/x", client_factory=_capture_factory(captured))
+    assert await notifier.send(Notification(title=title, body="b", priority="high")) is None
+    (req,) = captured
+    assert str(make_header(decode_header(req.headers["Title"]))) == (shown or title)
+    assert req.headers["Title"].isascii()
+    assert req.headers["Priority"] == "high"
 
 
 async def test_ntfy_without_token_or_tags() -> None:
