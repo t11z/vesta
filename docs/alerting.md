@@ -347,7 +347,7 @@ HTTP POST each):
 
 | Channel | Setting | Payload |
 |---------|---------|---------|
-| **ntfy** | `VESTA_NTFY_URL` (+ optional `VESTA_NTFY_TOKEN` bearer) | POST body to an ntfy topic; title/priority/tags as headers — works out of the box with the ntfy phone apps |
+| **ntfy** | `VESTA_NTFY_URL` (+ optional `VESTA_NTFY_TOKEN` bearer) | POST body to an ntfy topic; title/priority/tags as headers, a title that is not plain ASCII (`97°C`) as an RFC 2047 encoded word — works out of the box with the ntfy phone apps |
 | **Generic webhook** | `VESTA_WEBHOOK_URL` | JSON POST (`kind`, `route`, `title`, `body`, `priority`, `tags`, `agent_id`, `event_type`, `sections`, `at`) — every route, not only pushes |
 
 Set them in **Admin → Alerts & notifications**, or in the environment. A value saved in the
