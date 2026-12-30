@@ -102,7 +102,7 @@ it is used with this one.
 | `VESTA_GITHUB_TOKEN` | server | — | Token for polling a **private** `vesta-server` package on GHCR. The agent binary and the changelog are read from GitHub anonymously and ignore it. |
 | `VESTA_GITHUB_REPO` | server | `t11z/vesta` | Repo to fetch the agent binary release from. |
 | `VESTA_AGENT_BINARY_CACHE` | server | `<dir of VESTA_DB_PATH>/vesta-agent.exe` | Where the auto-fetched binary is cached (the `/data` volume in the container). |
-| `VESTA_AGENT_VERSION` | server | `0.2.0` | **Fallback** version label only — the GitHub release tag of the fetched binary leads. Used when no tag is known (e.g. a manually-placed binary without a `.version` sidecar). |
+| `VESTA_AGENT_VERSION` | server | `0.2.0` | **Fallback** version label only — the GitHub release tag of the fetched binary leads. Used when no tag is known (e.g. a manually-placed binary without a readable `.version` sidecar: a text file next to it, named after it plus `.version`, holding the tag). |
 | `VESTA_HOST` / `VESTA_PORT` | server | `127.0.0.1` / `8000` | Bind address (container sets `0.0.0.0`). |
 | `VESTA_DB_PATH` | server | `vesta.sqlite` | SQLite store (snapshots, events, tokens, keys, chat, web filter — one file). Container: `/data/vesta.sqlite`. |
 | `VESTA_TELEMETRY_RETENTION_DAYS` | server | `30` | How long raw telemetry snapshots are kept. Also editable in Admin → System. Snapshots dominate this database's size (~90 KB/row); lowering this is the main lever on disk usage. A decrease prunes on the next alert cycle (~60s); `DELETE` frees space for reuse but does not shrink the file — restore from a backup or `VACUUM` offline to reclaim disk. |
