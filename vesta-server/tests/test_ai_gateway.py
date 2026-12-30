@@ -348,6 +348,19 @@ def test_an_invalid_environment_value_is_reported_without_calling_out(gateway) -
     assert gateway.requests == []
 
 
+@pytest.mark.parametrize("url", ["https://gateway.example:abc", "http://[::1"])
+def test_an_unusable_environment_url_is_reported_in_the_stream(tmp_path, monkeypatch, url) -> None:
+    """Nothing validates the environment, so the client may fail to build at request time."""
+
+    monkeypatch.setenv(ai.BASE_URL_SETTING, url)
+    app = build_app(db_path=str(tmp_path / "env.sqlite"))
+    with TestClient(app) as c:
+        assert c.get("/api/ai/status", headers=_bearer(app)).json()["configured"] is True
+        r = c.post("/api/chat/stream", headers=_bearer(app), json={"message": "hi"})
+        assert r.status_code == 200
+        assert '"type": "error"' in r.text and "Invalid port" in r.text
+
+
 # -- settings: validated on write, never read back, never backed up ---------
 
 
@@ -358,6 +371,7 @@ def test_an_invalid_environment_value_is_reported_without_calling_out(gateway) -
         (ai.BASE_URL_SETTING, "http://gateway.example"),
         (ai.BASE_URL_SETTING, "https://user:pw@gateway.example"),
         (ai.BASE_URL_SETTING, "https://gateway.example/?tenant=a"),
+        (ai.BASE_URL_SETTING, "https://gateway.example:abc"),
         (ai.HEADERS_SETTING, "no colon here"),
         (ai.HEADERS_SETTING, "Content-Length: 0"),
         (ai.HEADERS_SETTING, "X-Api-Key: sk-sneaky"),
@@ -468,6 +482,11 @@ def test_headers_that_must_not_reach_the_wire_are_refused(raw) -> None:
         ("http://[2001:db8::1]:8080", False),  # no dot, but not local
         ("http://[::1]:8080", True),
         ("gateway.example", False),
+        ("http://gate_way:8080", True),
+        ("https://gateway.example:abc", False),
+        ("https://gateway.example:99999", False),
+        ("https://\u00b2", False),
+        ("http://[::1", False),
     ],
 )
 def test_base_url_check(url, ok) -> None:

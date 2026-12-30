@@ -3927,11 +3927,11 @@ def build_chat_routes(
         policy, model, refused = await steward_turn(request, session)
         if refused is not None:
             return refused
-        client = client_factory()
         actor = driver_of(request)
 
         async def gen() -> Any:
             try:
+                client = client_factory()
                 async for ev in run_turn_events(
                     session, message, executor=executor, client=client, model=model,
                     actor=actor, policy=policy,
@@ -3966,11 +3966,11 @@ def build_chat_routes(
         policy, model, refused = await steward_turn(request, session)
         if refused is not None:
             return refused
-        client = client_factory()
         actor = driver_of(request)
 
         async def gen() -> Any:
             try:
+                client = client_factory()
                 async for ev in confirm_pending_events(
                     session, approve=approve, executor=executor, client=client, model=model,
                     actor=actor, policy=policy,
@@ -4096,10 +4096,10 @@ def build_chat_routes(
             return JSONResponse(
                 {"error": "section is not flagged or has no telemetry"}, status_code=400
             )
-        client = client_factory()
 
         async def gen() -> Any:
             try:
+                client = client_factory()
                 async for ev in recommend_events(client, facts):
                     yield _sse(ev)
             except Exception as exc:  # noqa: BLE001 - surface to the UI in-band
@@ -4180,10 +4180,9 @@ def build_chat_routes(
         if not ai.current().enabled("forecast"):
             return stream_text(deterministic_summary(facts))
 
-        client = client_factory()
-
         async def gen() -> Any:
             try:
+                client = client_factory()
                 async for ev in forecast_events(client, facts):
                     yield _sse(ev)
             except Exception as exc:  # noqa: BLE001 - surface to the UI in-band
