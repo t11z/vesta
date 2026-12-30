@@ -20,6 +20,7 @@ This module imports nothing from ``distribution`` to keep the dependency one-way
 
 from __future__ import annotations
 
+import codecs
 import hashlib
 import os
 import re
@@ -131,10 +132,19 @@ def version_sidecar(binary_path: str) -> str:
 
 
 def _read_sidecar(binary_path: str) -> str | None:
+    """The version in the binary's sidecar, or None when there is none to read.
+
+    An operator may write the file by hand, and Windows PowerShell's ``>`` writes
+    UTF-16 with a byte order mark, so the mark decides the encoding. A file that
+    is not text counts as no sidecar.
+    """
+
     try:
-        with open(version_sidecar(binary_path), "r", encoding="utf-8") as fh:
-            return _normalize_version(fh.read()) or None
-    except OSError:
+        with open(version_sidecar(binary_path), "rb") as fh:
+            raw = fh.read()
+        utf16 = raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))
+        return _normalize_version(raw.decode("utf-16" if utf16 else "utf-8-sig")) or None
+    except (OSError, UnicodeDecodeError):
         return None
 
 
