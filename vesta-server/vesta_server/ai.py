@@ -29,6 +29,8 @@ from collections.abc import Callable, Iterator, Mapping
 from typing import Any
 from urllib.parse import urlsplit
 
+import httpx
+
 logger = logging.getLogger("vesta.ai")
 
 #: Feature name -> the setting that switches it. The dashboard's status payload,
@@ -160,6 +162,13 @@ def check_base_url(raw: str) -> None:
     if not value:
         return
     parts = urlsplit(value)
+    try:
+        # The SDK builds its client on httpx, which refuses ports and host names
+        # that urlsplit lets through.
+        httpx.URL(value)
+        parts.port  # noqa: B018 - raises ValueError outside 0-65535
+    except (httpx.InvalidURL, ValueError) as exc:
+        raise ValueError(f"not a usable URL: {exc}") from None
     host = parts.hostname or ""
     if parts.scheme not in ("http", "https") or not host:
         raise ValueError("expected an http(s) URL such as https://gateway.example")
@@ -245,7 +254,10 @@ class AiAccess:
         """The gateway's host for display; never its path or its headers."""
 
         url = self.base_url()
-        return (urlsplit(url).hostname or url) if url else None
+        try:
+            return (urlsplit(url).hostname or url) if url else None
+        except ValueError:  # from the environment, which nothing validates
+            return "an invalid URL"
 
     def config_error(self) -> str | None:
         """Why the gateway configuration in force is unusable, or ``None``.

@@ -141,6 +141,24 @@ def test_resolve_version_tag_leads_over_env(tmp_path, monkeypatch):
     assert agent_release.resolve_agent_version(str(binary)) == "0.3.0"
 
 
+@pytest.mark.parametrize(
+    ("raw", "version"),
+    [
+        ("v3.0.0\r\n".encode("utf-16"), "3.0.0"),  # PowerShell's `>`
+        ("v3.0.0\n".encode("utf-8-sig"), "3.0.0"),
+        (b"\xe9\x00\xff", "9.9.9"),  # not text: as if there were no sidecar
+        (b"\xff\xfev", "9.9.9"),  # truncated UTF-16
+    ],
+)
+def test_a_hand_written_sidecar_never_breaks_the_version(tmp_path, monkeypatch, raw, version):
+    monkeypatch.setenv("VESTA_AGENT_VERSION", "9.9.9")
+    binary = tmp_path / "vesta-agent.exe"
+    binary.write_bytes(EXE_BYTES)
+    (tmp_path / "vesta-agent.exe.version").write_bytes(raw)
+    assert agent_release.resolve_agent_version(str(binary)) == version
+    assert agent_release.binary_status(manual_path=str(binary)).version == version
+
+
 def test_resolve_version_env_fallback_and_default(monkeypatch):
     monkeypatch.delenv("VESTA_AGENT_VERSION", raising=False)
     assert agent_release.resolve_agent_version(None) == agent_release.DEFAULT_VERSION

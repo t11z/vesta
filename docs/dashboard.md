@@ -1038,7 +1038,8 @@ the models, and the assistant's limits
   gateway, and which features are running.
 - **AI gateway URL** and **AI gateway headers** — route every model call through an AI
   gateway instead of straight to the Anthropic API; see
-  [Setup → AI gateway](setup.md#ai-gateway). The headers are never shown back and not
+  [Setup → AI gateway](setup.md#ai-gateway). A URL that cannot work, such as one with an
+  invalid port or host name, is refused when saved. The headers are never shown back and not
   included in backups. Behind a gateway that holds the provider key, the key can stay
   empty.
 - **Ask vesta**, **Recommendations**, **Forecast prose**, **Reliability event
