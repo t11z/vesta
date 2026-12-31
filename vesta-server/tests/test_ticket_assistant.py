@@ -61,10 +61,6 @@ def tool_use_block(tool_id: str, name: str, inp: dict[str, Any]) -> _Block:
     return _Block(type="tool_use", id=tool_id, name=name, input=inp)
 
 
-def _chunks(text: str) -> list[str]:
-    return re.findall(r"\S+\s*", text) or ([text] if text else [])
-
-
 class _StreamCtx:
     def __init__(self, response: _Response) -> None:
         self._response = response

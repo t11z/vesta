@@ -438,9 +438,6 @@ class _Script:
         return self.client
 
 
-LEGACY_TOKEN = "legacy-shared-token"
-
-
 def _pat_for(c: TestClient, username: str) -> str:
     users = {u["username"]: u for u in c.get("/api/users").json()["users"]}
     return c.post(f"/api/users/{users[username]['id']}/pats", json={"label": "t"}).json()["token"]

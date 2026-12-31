@@ -83,7 +83,10 @@ const EXTRA_ICONS: Record<string, LucideIconType> = {
 
 /** A section's problem-card icon. `HardDrive`/`RotateCw` come from the shared,
  * enumerable icon set; everything else falls back to a locally-imported icon,
- * and finally to a generic glyph if the name matches nothing known. */
+ * and finally to a generic glyph if the name matches nothing known.
+ *
+ * POSSIBLY DEAD: no component renders a section icon; only tests call this.
+ * `EXTRA_ICONS` has no other reader. */
 export function sectionIcon(name: string): LucideIcon {
   const key = name.toLowerCase()
   if (key === 'disk' || key === 'disk_smart') return HardDrive

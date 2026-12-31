@@ -23,6 +23,9 @@ export function readEnterToSend(): boolean {
   return (safeGetItem(ENTER_TO_SEND_KEY) ?? safeGetItem(LEGACY_ENTER_TO_SEND_KEY)) === 'on'
 }
 
+// POSSIBLY DEAD: no control in the console calls this, only tests do, so an operator
+// cannot turn the preference on. `docs/dashboard.md` describes the preference; either
+// a toggle is missing or the preference should go.
 export function writeEnterToSend(on: boolean): void {
   safeSetItem(ENTER_TO_SEND_KEY, on ? 'on' : 'off')
 }
