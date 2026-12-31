@@ -111,7 +111,7 @@ async def seed_app(app: Any, base: datetime | None = None) -> SeedResult:
         await _seed_presence(state.presence, hosts, base)
 
     await _seed_activity(state.event_store, base)
-    await _seed_chat_history(state.chat_history_store, base)
+    await _seed_chat_history(state.chat_history_store)
     if getattr(state, "tickets", None) is not None:
         await _seed_tickets(state.tickets, base, user_ids)
         await _seed_ticket_alerts(state.event_store, base)
@@ -431,7 +431,7 @@ async def _seed_ticket_alerts(event_store: Any, base: datetime) -> None:
         await event_store.link_alert_to_ticket(event_id, "demo-tkt-phantom")
 
 
-async def _seed_chat_history(store: Any, base: datetime) -> None:
+async def _seed_chat_history(store: Any) -> None:
     """A couple of persisted conversations for the chat-history panel."""
 
     await store.save(

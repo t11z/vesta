@@ -20,7 +20,9 @@ export function osLabel(os: string): string {
 /** Ordinal position for charting only — `ok` highest, `crit` lowest — never a
  * threshold decision. The `overall` value plotted is already the server's own
  * worst-of classification (`health_rules.worst`); this only assigns it a Y
- * position on the sparkline. */
+ * position on the sparkline.
+ *
+ * POSSIBLY DEAD: no component charts `overall`; only tests call this. */
 export function severityRank(s: Severity): number {
   switch (s) {
     case 'ok':
